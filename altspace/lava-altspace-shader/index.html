@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Lava — AltspaceVR Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0a0b;--panel:#131314;--panel2:#17181a;--line:#2c2c2f;--line-strong:#3d3d41;--ink:#f2f2f0;--ink-dim:#a9a9a6;--ink-faint:#747471;--accent:#ff7a1a;--accent-bright:#ffb37a;--amber:#e8b34b;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+.topnav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.topnav a{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:10px 14px;background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em}
+.topnav a:active{border-color:var(--accent);color:var(--accent-bright)}
+.topnav a:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+.topnav .back-main{color:var(--accent-bright)}
+.topnav .back-sub{color:var(--ink-dim);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:66ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#140b06;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:300px;touch-action:none;background:#140b06}
+@media(min-width:760px){canvas{height:54vh}}
+.hint{position:absolute;left:10px;bottom:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;letter-spacing:.1em;color:#f3ddc8;background:rgba(0,0,0,.45);padding:5px 8px;pointer-events:none}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c1c10;color:#f0d3ae;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button:active{background:#33200f;border-color:var(--accent)}
+.presets button.on{border-color:var(--accent);color:var(--accent-bright)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);border-top:1px solid #26272a;padding:12px 0 2px;margin:10px 0 0}
+#controls .grid{display:grid;grid-template-columns:1fr;gap:2px 18px}
+@media(min-width:700px){#controls .grid{grid-template-columns:1fr 1fr}}
+.ctl{display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0;min-height:36px}
+.ctl label{flex:0 0 46%;color:#c9c6bd;line-height:1.35}
+.ctl input[type=range]{flex:1;min-width:0;accent-color:var(--accent);min-height:32px}
+.ctl input[type=color]{width:44px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+.ctl .val{flex:0 0 38px;text-align:right;color:var(--ink-dim);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
+.motion{max-width:880px;margin:0 auto;padding:14px 16px 2px}
+.motion-title{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-bright);margin-bottom:4px}
+.motion-row{display:flex;align-items:center;gap:10px;min-height:44px}
+.motion-row label{flex:0 0 42%;font-size:13.5px;color:var(--ink)}
+.motion-row input[type=range]{flex:1;min-width:0;height:36px;accent-color:var(--accent);cursor:pointer}
+.motion-row .val{flex:0 0 44px;text-align:right;color:var(--ink-dim);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.motion-note{font-size:13px;color:var(--ink-dim);line-height:1.6;margin:4px 0 0}
+.motion-note b{color:var(--ink)}
+.modes{max-width:880px;margin:0 auto;padding:12px 16px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.modes-label{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-bright)}
+.modes button{flex:1;min-width:96px;background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:11px 10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;cursor:pointer;min-height:44px}
+.modes button.on{border-color:var(--accent);color:var(--accent-bright);background:#33200f}
+.bigslider{max-width:880px;margin:0 auto;padding:12px 16px 2px}
+.bigslider label{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-bright);margin-bottom:6px}
+.bigslider input[type=range]{width:100%;height:36px;accent-color:var(--accent);cursor:pointer}
+.bigslider-scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-faint);font-family:ui-monospace,Menlo,Consolas,monospace}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#2b1200;font-weight:700;font-size:15px;text-decoration:none;padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn.secondary{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);margin-top:10px}
+.download-btn:active{filter:brightness(.9)}
+.download-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout,.route-note{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child,.route-note p:last-child{margin-bottom:0}
+.callout .tag,.route-note .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:44%}
+table.spec td{color:var(--ink-dim)}
+dl{margin:0 0 12px}
+dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d8d5cf;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(255,122,26,.08)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-body strong{color:var(--ink-dim)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.step-reset:active{background:#33200f;border-color:var(--accent)}
+.step-reset:focus-visible,.step-tick input[type=checkbox]:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+.eyebrow{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-bright)}
+.warn{background:#2c1c10;border:1px solid var(--accent);padding:10px 12px;font-size:13.5px;color:#f0d3ae;margin:12px 0 0}
+.menu{max-width:880px;margin:0 auto;padding:10px 16px 0}
+.menu summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.08em;color:var(--ink);background:var(--panel2);border:1px solid var(--line-strong);padding:10px 14px;list-style:none}
+.menu summary::-webkit-details-marker{display:none}
+.menu nav{display:flex;flex-direction:column;border:1px solid var(--line-strong);border-top:0}
+.menu nav a{min-height:44px;display:flex;align-items:center;padding:10px 14px;color:var(--ink);text-decoration:none;border-top:1px solid var(--line);font-size:14px}
+.diagram{margin:16px 0;background:#101114;border:1px solid var(--line-strong);padding:10px}
+.diagram svg{width:100%;height:auto;display:block}
+.diagram figcaption{font-size:12.5px;color:var(--ink-dim);padding-top:8px}
+@media(max-width:759px){canvas{min-height:405px}header{padding:8px 16px 6px}.topnav{padding-top:8px}h1{font-size:22px}.warn{font-size:12.5px;padding:8px 10px;margin-top:8px}.lede{font-size:13px;margin-top:8px}.menu{padding-top:8px}}
+
+.quick{max-width:880px;margin:0 auto;padding:4px 16px 14px}
+.quick-box{background:var(--panel);border:1px solid var(--accent);padding:14px 16px}
+.quick-box h2{border-top:0;padding-top:0;margin-bottom:6px}
+.quick-box ol{margin-bottom:8px}
+.quick-box p{margin-bottom:0}
+.note-line{max-width:880px;margin:0 auto;padding:6px 16px 0;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.note-line b{color:var(--ink)}
+details.fold{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 14px}
+details.fold>summary{min-height:48px;display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:12px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:"\25B8";margin-left:auto;color:var(--accent-bright);font-size:16px;flex:0 0 auto}
+details.fold[open]>summary::after{content:"\25BE"}
+details.fold>summary:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+.fold-intro-out{font-size:14px;color:var(--ink-dim);line-height:1.6;margin:14px 0 6px}
+.viewer-fold .fold-intro-out{margin-top:0}
+.fold-intro{padding:0 14px 12px;font-size:14px;color:var(--ink-dim);line-height:1.6;margin:0}
+.fold-body{padding:2px 14px 8px;border-top:1px solid var(--line)}
+.fold-body h3:first-child{margin-top:10px}
+main details.fold{margin-top:14px}
+.viewer-fold{max-width:880px;margin:10px auto 0;padding:0 16px}
+.viewer-fold details.fold{margin-bottom:0}
+.viewer-fold .viewer-note{padding:10px 0 4px}
+</style>
+</head>
+<body>
+<nav class="topnav" aria-label="Site"><a href="../../quest-shaders/index.html" aria-label="Back to main page — Quest Shaders"><span class="back-main">&larr; Quest Shaders</span><span class="back-sub">Back to main page</span></a></nav>
+<header>
+<div class="eyebrow">AltspaceVR shader series &middot; 15</div>
+<h1>Lava</h1>
+<div class="sub">ALTSPACEVR &middot; UNITY 6000.3.21f1 &middot; URP 17.4.0 &middot; CREATOR SDK 4.0.46 &middot; <b>STANDALONE QUEST ASSUMED</b></div>
+<p class="warn"><strong>AltspaceVR version</strong> &mdash; Unity 6000.3.21f1 / URP 17.4.0 / Creator SDK 4.0.46, standalone Quest assumed. Not the VRChat version (Unity 2022.3.22f1 / Built-in RP / VRChat Worlds SDK 3.10.6) &mdash; a different download; that file will not work here.</p>
+<p class="lede">Flowing molten rock, <strong>glowing cracking crust</strong>, emissive channels cooling into dark basalt. Modes <strong>Bubbly / Settled / Flowing</strong>, six presets, PBR basalt set included. <strong>Preview is a WebGL approximation, not a Unity URP / Quest render.</strong> Drag to orbit.</p>
+</header>
+
+<div class="quick"><div class="quick-box">
+<h2><span class="n">Start here</span> Quick apply &mdash; AltspaceVR lava lake</h2>
+<p>The shortest route to lava in your world. Tick each step as you do it &mdash; ticks are saved on this device. Full detail for every step is in <a href="#setup">section 03</a>.</p>
+<div class="step-progress" data-progress="quick"></div>
+<ol class="step-checklist" data-group="quick">
+<li><strong>Download</strong> (section 01 below): <code>LavaAltspaceURP.shader</code> + the three <code>LavaBasalt_*.png</code> textures. <code>README.md</code> is optional. AltspaceVR/URP files only &mdash; the VRChat download will not work here.</li>
+<li><strong>Project:</strong> Unity 6000.3.21f1, Universal 3D (URP) project, Creator SDK 4.0.46 installed, Setup &gt; Fix All done.</li>
+<li><strong>Import</strong> the shader + textures into <code>Assets/AltspaceShaders/Lava/</code> and set the texture import settings exactly as listed in the &ldquo;How it works&rdquo; box in section 02 (albedo sRGB on; normal map type Normal map; ORM sRGB off; all Repeat, mip maps on, Android ASTC 6x6, Max Size 512).</li>
+<li><strong>Material:</strong> create a material, set its Shader to <strong>Altspace/Lava</strong>, drag the three textures into Basalt albedo / Basalt normal map / ORM packed.</li>
+<li><strong>Lake:</strong> add a Plane, drag the material onto it, tick <strong>World-space pattern</strong> on the material. Press Play &mdash; done. Tune Crust coverage, Crack width and Heat intensity first.</li>
+</ol>
+<p>Channel/river, crusted rock, displacement and tuning are in the closed dropdown boxes in section 03 &mdash; open only the one you need. Preview below is a WebGL approximation, not a Unity/Quest render; Unity, Altspace upload and Quest frame time are <strong>unverified</strong> (section 08).</p>
+</div></div>
+<div id="wrap"><canvas id="gl"></canvas><div class="hint">DRAG TO ORBIT &middot; SCROLL TO ZOOM</div></div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live lava preview can&rsquo;t run here. You can still download the Unity shader below and use it in Unity 6000.3.21f1 &mdash; see the setup steps in section 03.</p>
+<details class="menu"><summary>&#9776;&nbsp; Sections</summary><nav aria-label="Sections">
+<a href="#download">01 Download</a><a href="#how">02 How it works</a><a href="#setup">03 Step-by-step &mdash; AltspaceVR setup</a><a href="#controls-table">04 All 33 Inspector controls</a><a href="#cost">05 Performance / cost</a><a href="#budgets">06 Standalone Quest budgets</a><a href="#altspace">07 Custom shaders &amp; deviations</a><a href="#verify">08 Verification status &amp; credits</a>
+</nav></details>
+<div class="section-label">Presets &mdash; preview only</div>
+<p class="note-line">Tap a preset to see that look in the preview. <b>Presets and every slider on this page change the preview only</b> &mdash; they do not change the download or any Unity material. To use a look in Unity, type its values from &ldquo;Preset values&rdquo; in section 03 into your material. <b>Volcano Lake</b> = shipped defaults (active on load) &middot; <b>Forge Channel</b> = fast, mostly molten channel &middot; <b>Fresh Eruption</b> = Bubbly, bright, open melt &middot; <b>Cooling Flow</b> = Settled, thick crust, hairline seams &middot; <b>Hellscape</b> = dark red, heavy crust &middot; <b>Alien Magma</b> = blue/purple-shifted melt.</p>
+<div class="presets" id="presets"></div>
+<div class="modes" id="modes" role="group" aria-label="Lava mode"><span class="modes-label">Mode</span><button type="button" data-mode="0">Bubbly</button><button type="button" data-mode="1">Settled</button><button type="button" data-mode="2" class="on">Flowing</button></div>
+<p class="note-line"><b>Mode</b> (preview only; same Mode dropdown in Unity): <b>Bubbly</b> = swelling, bursting bubble domes &middot; <b>Settled</b> = mostly still cooling crust &middot; <b>Flowing</b> = crust plates drifting with glowing channels (default).</p>
+<div class="motion">
+<div class="motion-title">Motion &mdash; the three key sliders</div>
+<div class="motion-row"><label for="mDir">1 &middot; Flow direction</label><input type="range" id="mDir" min="0" max="360" step="1" value="35"><span class="val" id="mDirVal">35&deg;</span></div>
+<div class="motion-row"><label for="mRate">2 &middot; Flow rate</label><input type="range" id="mRate" min="0" max="1" step="0.01" value="0.12"><span class="val" id="mRateVal">0.12</span></div>
+<div class="motion-row"><label for="mWobble">3 &middot; Vertex displacement wobble</label><input type="range" id="mWobble" min="0" max="1" step="0.01" value="0.12"><span class="val" id="mWobbleVal">0.12</span></div>
+<p class="motion-note">Direction + flow rate give the <b>flowing</b> look. The wobble slider gives the <b>settled / bubbling</b> look &mdash; moving around but static-ish, in place. They are the same Unity properties as Flow direction, Flow speed and Displacement amount in the full controls below, and they work with the Bubbly / Settled / Flowing mode selector above.</p>
+</div>
+<div class="bigslider"><label for="colourShift">Lava colour &mdash; sweep all colours</label><input type="range" id="colourShift" min="0" max="1" step="0.001" value="0"><div class="bigslider-scale"><span>natural orange</span><span>red</span><span>purple</span><span>blue</span><span>green</span><span>yellow</span><span>orange</span></div></div>
+<div class="section-label">All preview controls &mdash; preview only</div>
+<p class="note-line">27 of the 33 Unity properties are live here. <b>Checked against <code>LavaAltspaceURP.shader</code>: every slider range and default below matches Unity exactly &mdash; no range/default mismatch.</b> Two differences to know: colour pickers here are hex approximations used raw, so preview tint is brighter/less saturated than the same values in Unity&rsquo;s sRGB-aware pickers; and 6 properties are Inspector-only (the 3 texture slots &mdash; preview already loads those PNGs &mdash; World-space pattern &mdash; preview lake is already world-space &mdash; and the 2 Performance toggles, both off by default; the preview always shows the full-quality default Unity renders with them off).</p>
+<div id="controls"></div>
+<div class="viewer-fold"><p class="fold-intro-out">The preview mirrors the shader maths on a flat lake, but lighting, scenery, shadows and colour handling differ from Unity URP on Quest. Open for the full list before judging exact brightness or colour.</p><details class="fold"><summary>Preview vs Unity &mdash; differences in detail</summary><div class="fold-body"><p class="viewer-note"><b>Viewer notes:</b> Preview is a WebGL approximation, not a Unity URP / Quest render. It mirrors the shader maths &mdash; irregular ridged-noise crack network (no Voronoi cells), heat zones, temperature ramp, edge cooling, crack glow &mdash; on a flat lake plane in world metres (single plane intersection with parallax offset, not a raymarched volume) (drag to orbit, scroll to zoom). Load state = shipped shader numeric defaults (colours as nearest 8-bit hex) = <b>Volcano Lake</b>, marked active on load; preset buttons reset every control to load defaults first, then apply their overrides. <b>27 of 33</b> properties are live; 3 Motion sliders duplicate Flow direction / Flow speed / Displacement amount in sync both ways; <b>6 Inspector-only</b>: the three texture slots (preview loads the same PNGs; albedo sRGB, normal/ORM linear), World-space pattern (preview already world-space; UV mode cannot be previewed), and the 2 Performance toggles (both off by default; preview shows the full-quality default, so it matches Unity with them off &mdash; ticking either in Unity changes the look away from this preview). No preset sets World-space pattern, texture slots or the Performance toggles (leave both off for the previewed look). Colour pickers are hex approximations used raw with no sRGB conversion, so preview tint is brighter/less saturated than Unity. Preview hard-codes: edge cooling from world origin (Unity: local object XZ, so a scaled plane differs), displacement as parallax + gradient normal (Unity: per-vertex, normals not recomputed, coarser mesh reads rougher), fixed light direction, ambient and sun/specular tints (no ORM-B metal tint in the preview; the supplied ORM blue is 0, so Unity has none with this set either), <b>no shadow receiving</b> (Unity crust receives the main directional&rsquo;s shadow), flat-lake normal-map unpack, preview fog, night sky / ridge / drifting embers scenery (not in the download), preview tonemap/gamma (Unity URP tonemapping/colour grading depends on project settings), uncompressed PNG texture sampling (Unity uses the ASTC-compressed imports), the procedural bump tangent frame on a flat surface (preview axis-aligned; Unity derives it from the surface normal), and a different time origin, so flow/pulse phase will not match a Unity scene frame-for-frame &mdash; exact brightness/colour in URP will differ somewhat. In Unity the lava goes on your own geometry; none of the scenery values apply.</p></div></details></div>
+<div class="download-wrap" id="download"><div class="download-card">
+<h2><span class="n">01</span> Download &mdash; AltspaceVR / URP</h2>
+<p class="download-meta" style="margin:0 0 12px">You need the <strong>shader + all three textures</strong> (first four buttons). <code>README.md</code> is optional &mdash; the same steps as section 03 in a text file. These are the <strong>AltspaceVR / URP</strong> files for Unity 6000.3.21f1; they are <strong>not interchangeable</strong> with the VRChat Built-in RP download.</p>
+<a class="download-btn" href="assets/LavaAltspaceURP.shader" download="LavaAltspaceURP.shader">Download URP shader &mdash; LavaAltspaceURP.shader</a>
+<a class="download-btn secondary" href="assets/LavaBasalt_Albedo.png" download="LavaBasalt_Albedo.png">Download basalt albedo &mdash; LavaBasalt_Albedo.png (sRGB)</a>
+<a class="download-btn secondary" href="assets/LavaBasalt_Normal.png" download="LavaBasalt_Normal.png">Download basalt normal map &mdash; LavaBasalt_Normal.png</a>
+<a class="download-btn secondary" href="assets/LavaBasalt_ORM.png" download="LavaBasalt_ORM.png">Download basalt ORM &mdash; LavaBasalt_ORM.png (AO / Roughness / Metalness)</a>
+<a class="download-btn secondary" href="assets/README.md" download="README.md">Download README &mdash; README.md, the same steps as a text file</a>
+<p class="download-meta">Five separate files, no zip and no bake script/tool. Shader name in Unity: <code>Altspace/Lava</code> &middot; 33 Inspector properties (31 original + 2 Performance toggles, default off) &middot; no generator, no scripts &mdash; the material goes on your own lake/channel/rock geometry. <code>LavaAltspaceURP.shader</code> 35,306 bytes &middot; SHA-256 <code>19b673f5a3327bbeb4908ae8fee49103371835e06828625539deb999927894b8</code>. <code>LavaBasalt_Albedo.png</code> 261,001 bytes &middot; <code>44f06b0ebaa0761726e56c767db8aac6c624be57a11a89e13184ad445e960cd8</code>. <code>LavaBasalt_Normal.png</code> 431,445 bytes &middot; <code>261c7d3bbf5f7aeca81337c71dc4dbee9d3edb53b9f949fa7622e7bd77f27bba</code>. <code>LavaBasalt_ORM.png</code> 266,701 bytes &middot; <code>7f425ea4f001896c5eaba55476a24589c6fec0892db71d0c94dabc6bc76cb48a</code>. <code>README.md</code> 53,532 bytes &middot; <code>554030c18e9c6b669e28a6cb6903559f080c7515ea1771c45bb56f9ed3bd216e</code>. Textures 512&times;512 tileable; the supplied ORM blue channel is 0 everywhere (metalness 0). Exact import settings in section 02, steps in section 03.</p>
+</div></div>
+<main>
+<section id="how"><h2><span class="n">02</span> How it works</h2>
+<p>Modes, cracking crust, PBR basalt textures with exact import settings, and the three things that decide whether it works. Open the box for the full explanation and diagram &mdash; you only need the texture import settings from here during setup.</p>
+<p class="fold-intro-out">Bubbly / Settled / Flowing modes, the ridged-noise crack network, exact PNG import settings, pattern coordinates, displacement vertices and the separate glow light.</p><details class="fold"><summary>How it works &mdash; full detail + texture import settings</summary><div class="fold-body">
+<p><strong>Modes &mdash; Bubbly / Settled / Flowing.</strong> <strong>Bubbly</strong>: slow swelling bubble domes grow in the molten surface and burst into bright rings; crust coverage drops (&minus;0.12), flow slows to a creep (&times;0.25), and with vertex displacement on the domes physically swell out of the surface. <strong>Settled</strong>: mostly still, cooling crust with glowing cracks &mdash; flow (&times;0.05) and displacement (&times;0.15) nearly stop, coverage rises (+0.18), heat pulse (&times;0.3) and emission (&times;0.85) calm down. <strong>Flowing</strong> (default): crust plates drift in the flow direction with emissive channels between them, at the full Flow speed.</p>
+<p><strong>Cracking crust &mdash; no obvious Voronoi.</strong> The crack network is <strong>irregular, domain-warped ridged noise at two scales</strong>, not a Voronoi cell pattern: no regular polygonal plates, no uniform crack widths. Channels pinch shut in places and gape open in others, and a low-frequency heat-zone field widens cracks into open molten pools where it is hottest and closes them to hairline seams where the crust has set. Temperature drives the emissive ramp <strong>Cool &rarr; Mid &rarr; Hot</strong>, pulses slowly per plate, and cools toward the edge of the object. The big <strong>Lava colour</strong> slider sweeps the whole melt ramp and glow spill through red, purple, blue, green and yellow and back to natural orange at 1; crust colours are untouched.</p>
+<p><strong>PBR textured crust.</strong> The crust is shaded from a tileable 512&times;512 basalt set &mdash; <strong>albedo</strong>, <strong>normal map</strong> and <strong>ORM-packed</strong> map (R = ambient occlusion, G = roughness, B = metalness) &mdash; included in the download and loaded by this preview. Ambient occlusion and crust roughness come from the ORM map, blended by Crust texture amount; the supplied ORM blue channel is 0 everywhere, so metalness is 0 and the specular-tint factor is 0 with this set (a replacement ORM with blue above 0 would tint the specular toward the lava colour). Roughness drops to 0.15 on the molten channels so the melt glints, while the crust stays comparatively matte with a weaker specular (&times;0.3 factor). Emission is driven through the cracks by the temperature ramp, not by a texture. Inspector tiling/offset on the texture slots has no effect (as in the original) &mdash; use <strong>Texture scale</strong> on the material.</p>
+<h3>PBR textures &mdash; exact Unity import settings</h3>
+<ul>
+<li><strong>LavaBasalt_Albedo.png</strong> &mdash; Texture Type <strong>Default</strong>, sRGB (Color Texture) <strong>ON</strong>, Wrap <strong>Repeat</strong>, Filter <strong>Bilinear</strong>, Generate Mip Maps <strong>ON</strong>, Compression <strong>Normal Quality</strong>; Android Max Size 512, compressed, <strong>ASTC 6x6</strong> override is fine.</li>
+<li><strong>LavaBasalt_Normal.png</strong> &mdash; Texture Type <strong>Normal map</strong> (sRGB off &mdash; leave it off), Create from Grayscale <strong>OFF</strong>, Wrap <strong>Repeat</strong>, Filter <strong>Bilinear</strong>, Mip Maps <strong>ON</strong>, Compression <strong>Normal Quality</strong>, Android Max Size 512, <strong>ASTC 6x6</strong> override.</li>
+<li><strong>LavaBasalt_ORM.png</strong> &mdash; Texture Type <strong>Default</strong>, sRGB <strong>OFF</strong> (data, not colour; sRGB on corrupts roughness/occlusion), Wrap <strong>Repeat</strong>, Filter <strong>Bilinear</strong>, Mip Maps <strong>ON</strong>, Compression <strong>Normal Quality</strong>, Android Max Size 512, <strong>ASTC 6x6</strong> override. Channels: R = ambient occlusion, G = roughness, B = metalness (0 everywhere in the supplied file).</li>
+</ul>
+<p><strong>Three things decide whether this works.</strong> (1) <strong>Pattern coordinates:</strong> by default the pattern follows mesh UVs directly (author UVs at roughly 1 unit per metre, or raise Pattern scale for 0..1 UVs); tick <strong>World-space pattern</strong> for a flat lake you scale freely &mdash; world XZ metres, UVs ignored, but it stretches on steep geometry (use UV mode there, Route C). (2) <strong>Vertex displacement needs vertices:</strong> per-vertex, so a subdivided mesh (a vertex every 0.5&ndash;1 m) is needed where it should read; on a flat unsubdivided mesh turn it off (Route A step 9). (3) <strong>It emits no real light:</strong> add a baked or real-time orange point light above the lava if nearby objects should glow &mdash; that light will not light the lava itself; the crust is lit by the main directional + ambient only, as in the original.</p>
+<p>No GrabPass, no Scene Color, no Scene Depth / depth texture read, no opaque texture, no tessellation, no scripts, no DepthNormals or Meta pass (emissive does not bake into lightmaps/probes) &mdash; one opaque forward pass (Queue Geometry, no Blend state, ZWrite On, Cull Back) plus ShadowCaster, and DepthOnly where a depth-texture pass runs (Windows; Quest opaque/depth textures are off). 1 Unity unit = 1 m; Pattern scale is plates per metre. There is <strong>no editor generator</strong> for this shader &mdash; no mesh generation; the material goes on your own geometry, so do not hunt for a missing .cs file.</p>
+<figure class="diagram"><svg viewBox="0 0 820 340" role="img" aria-label="Setup diagram: a lava lake plane in cross-section with crust plates, glowing cracks, a heat-zone pool and a cooled edge rim; flow direction and displacement wobble on a subdivided mesh compared with a single quad; UV pattern versus world XZ pattern; basalt albedo, normal and ORM textures feeding the material; and a separate glow point light above the lake lighting the banks, not the lava." xmlns="http://www.w3.org/2000/svg">
+<rect width="820" height="340" fill="#101114"/>
+<g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" fill="#d8d5cf">
+<text x="20" y="26" fill="#e8b34b">LAKE PLANE — CROSS-SECTION</text>
+<path d="M20 150 L110 118 L180 132 L260 112 L340 130 L430 116 L520 134 L600 120 L700 138 L800 122" fill="none" stroke="#57c8c0" stroke-dasharray="5 4"/>
+<path d="M20 170 L800 170" stroke="#3d3d41"/>
+<g fill="#2a2b2e" stroke="#747471"><polygon points="30,166 130,166 115,148 45,148"/><polygon points="250,166 360,166 345,146 265,146"/><polygon points="560,166 680,166 665,148 575,148"/><polygon points="700,166 795,166 785,150 712,150"/></g>
+<g fill="#ff7a1a"><polygon points="135,166 245,166 235,154 150,154"/><polygon points="365,166 555,166 540,150 385,150"/><polygon points="685,166 700,166 698,156 688,156"/></g>
+<text x="150" y="140" fill="#ffb37a">glowing crack</text><text x="400" y="140" fill="#ffb37a">heat-zone pool</text>
+<text x="30" y="190">crust plates</text><text x="640" y="190">edge-cooling rim</text>
+<line x1="80" y1="215" x2="300" y2="215" stroke="#e8b34b" stroke-width="2"/><polygon points="300,215 284,208 284,222" fill="#e8b34b"/>
+<text x="80" y="238" fill="#e8b34b">flow direction + displacement wobble</text>
+<text x="80" y="258">subdivided mesh: wobble reads</text><text x="80" y="278">single quad: turn displacement off</text>
+<text x="430" y="215" fill="#57c8c0">UV pattern: steep rock / cone</text>
+<text x="430" y="238" fill="#57c8c0">world XZ pattern: flat lake</text>
+<text x="430" y="268">albedo + normal + ORM (512) → material slots</text>
+<circle cx="730" cy="60" r="10" fill="#e8b34b"/><text x="640" y="40">glow point light</text>
+<text x="600" y="86">lights banks, not the lava</text>
+<line x1="730" y1="72" x2="700" y2="140" stroke="#e8b34b" stroke-dasharray="4 4"/>
+<text x="20" y="318" fill="#747471">material goes on your own lake / channel / rock geometry — no generator</text>
+</g></svg><figcaption>Lake cross-section, flow and wobble, UV vs world-XZ pattern, basalt texture slots, and the separate glow light.</figcaption></figure></div></details>
+</section>
+<section id="setup"><h2><span class="n">03</span> Step-by-step &mdash; AltspaceVR setup</h2>
+<p>Tap the small box beside a step when you have done it &mdash; ticks, progress and Reset are saved on this device. <strong>Quick route:</strong> common prerequisites + Route A below are open. Everything extra (Routes B&ndash;D, preset values, baking, upload check, error checklist) is in closed dropdown boxes &mdash; tap a box&rsquo;s arrow to open only what you need. Each route restarts at Step 1 and stands on its own.</p>
+<h3>Setup — common prerequisites (once)</h3>
+<div class="step-progress" data-progress="common"></div>
+<ol class="step-checklist" data-group="common">
+<li>Download <code>LavaAltspaceURP.shader</code> and the three texture PNGs (<code>LavaBasalt_Albedo.png</code>, <code>LavaBasalt_Normal.png</code>, <code>LavaBasalt_ORM.png</code>); <code>README.md</code> is optional. No generator, no bake tool &mdash; the material goes on your own lake/channel/rock geometry.</li>
+<li>Unity Hub: install/open exactly Unity 6000.3.21f1 with Android Build Support (SDK/NDK/OpenJDK) and Windows Build Support (IL2CPP).</li>
+<li>Create/open a Universal 3D (URP) project. Do not use a Built-in RP project.</li>
+<li>Install the Creator SDK: download <code>Install-com.sidequest.creator-sdk-latest.unitypackage</code>, then double-click it with the project open, or use Assets &gt; Import Package &gt; Custom Package... and import everything. Updates: Window &gt; Package Manager &gt; SideQuest Creator SDK &gt; Update.</li>
+<li>Run Setup: the Setup panel opens itself; if not, Creator SDK &gt; Setup. Press Fix All. Checklist includes Universal Render Pipeline (Forward on Quest; Forward suggested or Forward+ on Windows), Graphics APIs and Linear color space &mdash; leave every item green/ticked before continuing. Keep <strong>Strip Unused Variants</strong> ticked (Project Settings &gt; Graphics &gt; URP &gt; Additional Shader Stripping Settings) and keep <strong>Probe Blending</strong> and <strong>Box Projection</strong> enabled in the URP assets including the Android asset (other materials may need them; this lava reads no probe). On the Android renderer, Soft Shadows / Screen Space Ambient Occlusion / Decal features should be off (Quest app has hard shadows only, no SSAO/decals) to cut variants &mdash; Setup/Builder guidance, do not hand-tune beyond it.</li>
+<li>In the Project window make a folder <code>Assets/AltspaceShaders/Lava/</code> and drag <code>LavaAltspaceURP.shader</code> and the three PNGs into it. Set each texture&#x27;s import settings exactly as in &quot;PBR textures &mdash; exact Unity import settings&quot; above (albedo sRGB ON; normal map type Normal map; ORM sRGB OFF; all Repeat wrap, mip maps on, ASTC 6x6 Android override). Check Console (Window &gt; General &gt; Console): no shader errors. If pink/errors, stop and note the exact Console line before changing anything.</li>
+<li>Make the lava material: right-click in <code>Assets/AltspaceShaders/Lava/</code> &gt; Create &gt; Material, name it e.g. <code>LavaLake</code>. Select it, set Shader (top of Inspector) to <strong>Altspace/Lava</strong>, drag the three textures into <strong>Basalt albedo</strong>, <strong>Basalt normal map</strong>, <strong>ORM packed</strong>. Leave every other property at its default for now (Mode = Flowing), or type in a preset from the preset list. Duplicate the material only when lake/channel/rock need different settings; never modify a shared material at runtime to animate one lava &mdash; duplicate first.</li>
+<li>Pick the route before building anything: <strong>Route A</strong> lava lake / pool (flat plane, world-space pattern), <strong>Route B</strong> lava channel / river (elongated strip), <strong>Route C</strong> crusted rock / volcano cone (UV mesh), then <strong>Route D</strong> displacement mesh + tuning for any of them.</li>
+<li>Renderer settings on every lava renderer: <strong>Cast Shadows On</strong> if the lava should shadow its banks (channel / crusted rock; a flat lake usually Off &mdash; it has nothing to cast onto and saves the shadow-map draw), <strong>Receive Shadows On</strong> (the crust receives the main directional&#x27;s shadow; the melt is emissive and unaffected), <strong>Light Probes</strong> and <strong>Reflection Probes</strong> have no effect on this shader (it reads neither &mdash; ambient is SH from the scene environment) but leave them as your scene standard. Keep it on the Default layer (layers 25+ belong to the app). Keep/add a Collider if players should not fall through the lake &mdash; the shader is only the surface.</li>
+<li>Scene prerequisites: Linear colour space (Setup step 5), a main directional light if the crust should be sun-lit (no main light = ambient-only crust, melt still glows), and real metre scale: Pattern scale 0.55 is ~1.8 m plates; a 10&times;-scaled lake in UV mode needs Pattern scale raised to match (or tick World-space pattern, Route A).</li>
+</ol>
+<h3>Route A — Lava lake / pool (flat plane, numbering restarts)</h3>
+<div class="step-progress" data-progress="routea"></div>
+<ol class="step-checklist" data-group="routea">
+<li>In the Hierarchy, right-click &rarr; 3D Object &rarr; Plane. Name it <code>LavaLake</code>.</li>
+<li>Scale it to your pool size (e.g. Scale X 4, Z 4 = a 40 m &times; 40 m lake, since Unity&#x27;s plane is 10 m &times; 10 m). Position it at your lava height.</li>
+<li>Drag the <code>LavaLake</code> material onto the plane.</li>
+<li>Select the material and tick <strong>World-space pattern</strong>, so plate size stays in real metres no matter how you scale the plane.</li>
+<li>Set <strong>Pattern scale</strong> to about <strong>0.55</strong> (plates &asymp; 1.8 m across). Raise it for smaller, busier plates; lower it for huge slabs.</li>
+<li>Set <strong>Edge cooling radius</strong> to roughly half your lake&#x27;s width in local object units, and <strong>Edge cooling amount</strong> to about <strong>0.35</strong>, so the rim cools into dark crust where it meets the rock. (Edge cooling is measured from the object origin in local space: on a scaled plane, local XZ is unscaled, so a 40 m lake at Scale 4 has local radius 5 &mdash; set Edge cooling radius near 5, not 20, or the rim never cools.)</li>
+<li>Set <strong>Flow direction</strong> so the drift runs the way your lake should creep (0&deg; = +X, 90&deg; = +Z), and keep <strong>Flow speed</strong> slow (0.05&ndash;0.2 m/s) &mdash; lava is viscous.</li>
+<li>Vertex displacement is on by default and the standard Plane&#x27;s 10&times;10 grid will show a gentle wobble at this size. If you scaled the plane up a lot and the wobble looks faceted, either use a subdivided plane mesh (Route D) or untick <strong>Vertex displacement</strong> (step 9).</li>
+<li><strong>Flat unsubdivided surface variant:</strong> if your lava surface is a single quad or any mesh without interior vertices, untick <strong>Vertex displacement</strong> and set <strong>Displacement amount</strong> to 0. The crust, flow, emission and edge cooling are unaffected &mdash; only the surface wobble goes away.</li>
+<li>Press Play and look. Tune <strong>Crust coverage</strong> and <strong>Crack width</strong> first, then <strong>Heat intensity</strong>. To start from a look, pick a preset in the web preview and copy its slider values into the material.</li>
+</ol>
+<p class="fold-intro-out">Use instead of Route A if your lava is a long channel or river strip rather than a round lake. Tick-box steps inside; numbering restarts at Step 1.</p><details class="fold"><summary>Route B &mdash; Lava channel / river</summary><div class="fold-body">
+<div class="step-progress" data-progress="routeb"></div>
+<ol class="step-checklist" data-group="routeb">
+<li>Create or import your channel mesh (a long, slightly dished strip), or use a Plane scaled long and thin (e.g. Scale X 0.6, Z 6).</li>
+<li>Drag the <code>LavaLake</code> material onto it (make a second material, <code>LavaChannel</code>, if the lake already uses the first).</li>
+<li>If the mesh has sensible UVs running along the channel, leave <strong>World-space pattern</strong> off; otherwise tick it on.</li>
+<li>Set <strong>Flow direction</strong> to point <strong>along</strong> the channel (0&deg; = +X, 90&deg; = +Z in world mode; in UV mode, along +U at 0&deg;).</li>
+<li>Raise <strong>Flow speed</strong> to about <strong>0.3&ndash;0.5</strong> so the crust visibly travels downstream, and lower <strong>Crust coverage</strong> to about <strong>0.35</strong> so the channel stays mostly molten.</li>
+<li>Set <strong>Edge cooling amount</strong> to <strong>0</strong> unless the channel should crust over at its far end &mdash; edge cooling is measured from the object&#x27;s origin, so it cools both ends equally.</li>
+<li>Press Play and check the flow runs the right way; if it runs backwards, add 180&deg; to <strong>Flow direction</strong>.</li>
+</ol>
+</div></details>
+<p class="fold-intro-out">Use instead of Route A if the lava crust goes on a rock or cone mesh with UVs (steep faces). Tick-box steps inside; numbering restarts at Step 1.</p><details class="fold"><summary>Route C &mdash; Crusted rock / volcano cone</summary><div class="fold-body">
+<div class="step-progress" data-progress="routec"></div>
+<ol class="step-checklist" data-group="routec">
+<li>Select your rock or cone mesh. It needs UVs &mdash; any non-overlapping unwrap works; roughly even texel density keeps plate size even. It also needs tangents for the normal map (Unity generates them on import by default; if the crust normal detail looks wrong, check the model&#x27;s Tangent setting).</li>
+<li>Drag a copy of the material onto it. Leave <strong>World-space pattern</strong> off, so the pattern follows the surface instead of stretching down steep faces.</li>
+<li>If the UVs span 0..1 across a large mesh, raise <strong>Pattern scale</strong> until plates are the size you want (a 20 m cone with 0..1 UVs needs Pattern scale around 10 for ~2 m plates &mdash; the slider stops at 4, so for very large 0..1-UV meshes either author UVs nearer 1 unit per metre or accept larger plates; the range is the original&#x27;s, unchanged).</li>
+<li>Raise <strong>Crust coverage</strong> to about <strong>0.75</strong> and lower <strong>Crack width</strong> to about <strong>0.05</strong>, so it reads as solid rock with glowing seams.</li>
+<li>Set <strong>Flow speed</strong> to <strong>0</strong> for a static crust, or leave a very slow creep (0.02) for a living volcano.</li>
+<li>Set <strong>Edge cooling amount</strong> to <strong>0</strong> &mdash; on a rock there is no pool edge to cool toward. Untick <strong>Vertex displacement</strong> unless the rock is densely subdivided (Route D).</li>
+<li>Press Play and orbit it. If seams stretch on steep faces, the UVs are stretched there; fix the unwrap, not the shader.</li>
+</ol>
+</div></details>
+<p class="fold-intro-out">Optional, after Route A, B or C: subdivided mesh for the surface wobble, mode/colour tuning order, glow light and presets. Tick-box steps inside.</p><details class="fold"><summary>Route D &mdash; Displacement mesh + tuning (advanced)</summary><div class="fold-body">
+<div class="step-progress" data-progress="routed"></div>
+<ol class="step-checklist" data-group="routed">
+<li>Displacement is per-vertex: for a big lake use a subdivided plane (e.g. imported from Blender, a vertex every 0.5&ndash;1 m where the wobble should read) or keep the lake modest in size. Count the triangles against the scene budget below &mdash; a 40 m lake at 0.5 m spacing is ~12.8k tris, fine; at 0.25 m it is ~51k, still fine alone but adds up across a world.</li>
+<li><strong>Displacement amount</strong> is the wave height in metres (0.12 default), <strong>Displacement speed</strong> how fast the waves travel; direction is the same <strong>Flow direction</strong> as the crust drift, so surface and pattern move together. In Bubbly mode the domes add up to ~1.6&times; the amount on top &mdash; leave headroom below banks/rim geometry so swells do not poke through.</li>
+<li>The displaced surface does not recompute normals (as in the original): shading comes from the crust bump/normal map, so keep Displacement amount modest or the silhouette wobbles more than the lighting suggests.</li>
+<li>Mode tuning: <strong>Bubbly</strong> for a boiling pool (coverage drops, domes burst into bright rings), <strong>Settled</strong> for a cooling flow (nearly still, hairline seams), <strong>Flowing</strong> for a drifting lake/channel. The mode multiplies Flow speed / coverage / pulse / heat / displacement &mdash; set the base sliders for Flowing, then check the other two modes still read.</li>
+<li>Colour tuning order: <strong>Heat intensity</strong> (how hard the channels glow) &rarr; <strong>Lava colour</strong> big slider (0 natural orange, sweep to alien colours) &rarr; Hot/Mid/Cool colours &rarr; Crust tints. Crust texture amount 0 = flat tinted crust: albedo/normal samples are skipped at exactly 0 and ORM occlusion/roughness are blended out, but the ORM map is still sampled for its blue-channel specular tint (0 in the supplied ORM, so no tint with this set).</li>
+<li>Real light: add a baked or real-time orange point light above the lava if banks/nearby objects should glow. It counts toward the 4-extra-lights-per-object Quest limit for the objects it touches, casts no Quest shadow, and does not change the lava surface itself.</li>
+<li>Presets: type a preset from the list below into the material to start from Volcano Lake / Forge Channel / Fresh Eruption / Cooling Flow / Hellscape / Alien Magma, then tune. Start from the shipped defaults first (preview preset buttons reset to preview load defaults, then apply their overrides; in Unity reset to shipped defaults, then apply).</li>
+</ol>
+</div></details>
+<p class="fold-intro-out">Reference list, no tick boxes: the exact values behind the six preset buttons, to type into your material in Unity. Start from shipped defaults, then apply the overrides listed.</p><details class="fold"><summary>Preset values &mdash; type into the Unity material</summary><div class="fold-body">
+<p>Start from the shipped defaults, then apply the overrides listed; every property not listed keeps the shipped default. Colours are shader RGB values to type into the colour picker (hex approximations in brackets; the preview uses hex raw, Unity pickers are sRGB-aware). No preset sets World-space pattern or the texture slots &mdash; set those for your geometry (Routes A&ndash;C); the preview lake is already world-space with the basalt set loaded. No preset sets the two Performance toggles: leave both off for the look as previewed, and leave Vertex displacement on (the default) unless a route says otherwise. Preset buttons above first reset every control to the preview load defaults, then apply their overrides.</p>
+<ul>
+<li><strong>Volcano Lake</strong> &mdash; no overrides: exactly the shipped defaults (Mode Flowing). This is the load state, and its button is marked active on load.</li>
+<li><strong>Forge Channel</strong> &mdash; Flow speed 0.45 &middot; Flow direction 90 &middot; Pattern scale 0.8 &middot; Crust coverage 0.3 &middot; Crack width 0.14 &middot; Heat intensity 2.2 &middot; Edge cooling amount 0 &middot; Crack glow spill 0.9 &middot; Displacement amount 0.06 &middot; Displacement speed 0.9.</li>
+<li><strong>Fresh Eruption</strong> &mdash; Mode Bubbly &middot; Crust coverage 0.18 &middot; Crack width 0.2 &middot; Heat intensity 2.8 &middot; Flow speed 0.25 &middot; Crack glow spill 1.2 &middot; Displacement amount 0.2 &middot; Displacement speed 0.8.</li>
+<li><strong>Cooling Flow</strong> &mdash; Mode Settled &middot; Crust coverage 0.88 &middot; Crack width 0.05 &middot; Heat intensity 1.1 &middot; Heat pulse amount 0.1 &middot; Flow speed 0.03 &middot; Edge cooling amount 0.6 &middot; Displacement amount 0.04 &middot; Displacement speed 0.25.</li>
+<li><strong>Hellscape</strong> &mdash; Crust coverage 0.72 &middot; Crack width 0.16 &middot; Heat intensity 2.4 &middot; Pattern scale 0.4 &middot; Domain warp amount 0.8 &middot; Crust tint (0.80, 0.71, 0.62) [#ccb59e] &middot; Crust tint 2 (0.34, 0.27, 0.23) [#57453b] &middot; Mid colour (0.91, 0.24, 0) [#e83d00] &middot; Cool colour (0.30, 0.02, 0) [#4d0500].</li>
+<li><strong>Alien Magma</strong> &mdash; Lava colour 0.62 &middot; Crust coverage 0.4 &middot; Heat intensity 2.4 &middot; Crack glow spill 1.0.</li>
+</ul>
+</div></details>
+<p class="fold-intro-out">Optional, only if Quest profiling demands it: tick-box bake-down route to a static URP Lit material. No bake script or tool ships with this download &mdash; baking is manual/external work.</p><details class="fold"><summary>Bake-down to URP Lit &mdash; optional tick route (advanced)</summary><div class="fold-body">
+<p>Live lava normally needs <strong>no baking</strong>: it is animated (flow drift, heat pulse, bubble domes, displacement) and the emissive channels are the point. <strong>No bake script or bake tool ships with this download</strong> &mdash; no generator, no editor script, and no separate albedo/emissive/normal/ORM output mode in the shader. A plain capture of the surface mixes lit crust, emissive melt, glow spill and specular together; it does not separate cleanly into albedo + emissive + normal + ORM. Baking is manual/external work with your own capture setup, Blender, or an edited shader copy you make and test yourself.</p>
+<div class="step-progress" data-progress="bake"></div>
+<ol class="step-checklist" data-group="bake">
+<li><strong>Freeze and compare first.</strong> Duplicate the live material/scene so the live version stays available, and profile it on standalone Quest (both eyes, lava filling the view) before baking &mdash; without that, no gain can be shown afterwards. Settled mode at Flow speed 0 is the closest live equivalent. What a bake loses: the domain-warped crack network stops drifting/flowing, heat zones stop widening into pools, the per-plate heat pulse stops, Bubbly bubble domes stop swelling/bursting, the Cool/Mid/Hot emissive ramp and Lava colour sweep freeze at one moment, glow spill and specular freeze or change to URP Lit&rsquo;s, edge cooling becomes a fixed darkening (if captured at all), and vertex displacement is gone unless the geometry is pre-displaced statically.</li>
+<li><strong>UVs.</strong> Baked maps need a non-overlapping UV0 unwrap with even texel density and padding/dilation around islands for mip seams. Live pattern-space tiling (Texture scale repeats per plate) and the world-XZ pattern do not carry over: a bake is fixed to this mesh&rsquo;s UVs, so plate size, crack placement and basalt detail freeze per object and seams appear where the unwrap cuts.</li>
+<li><strong>Author the maps externally.</strong> Produce a base/albedo map (crust colour and scorch, without the glow), an emissive map (frozen crack/pool emission; Heat intensity values above 1 clip in an LDR PNG, so plan the Lit emission intensity to compensate), a tangent-space normal map (combined basalt normal + procedural bump if your external setup can capture both &mdash; the supplied basalt normal alone tiles in pattern space, not object UVs), and occlusion/roughness/metalness data. None of this is generated by the download; expect differences from the live look.</li>
+<li><strong>Repack ORM for URP Lit &mdash; do not drop it in as-is.</strong> The supplied ORM packing (R = AO, G = Roughness, B = Metalness, B = 0) is not Lit&rsquo;s metallic-map packing. Repack externally: Metallic map R = Metalness (0 from the supplied ORM), G = Occlusion (from ORM R), B = Detail mask (0, no detail maps), A = Smoothness (1 &minus; Roughness, from ORM G); or supply a separate Occlusion map (occlusion in G). The ORM file straight into Lit&rsquo;s Metallic slot would read AO as metalness and roughness as occlusion &mdash; wrong.</li>
+<li><strong>Resolution, memory vs hash cost.</strong> Pick a size per object (1024 or 2048 are typical starting points). At ASTC 6x6 with mip maps, one map is roughly 0.59 MiB at 1024&times;1024 or 2.37 MiB at 2048&times;2048, so four baked maps (base, normal, metallic, emissive) are roughly 2.4 MiB or 9.5 MiB per baked object, before other platform variants. The live shader instead shares three 512&times;512 maps (roughly 0.44 MiB total at ASTC 6x6 with mips) and pays per pixel: 11 three-octave fbm fields (33 value-noise / ~132 hash calls) plus grain, and three texture taps. Baked Lit pays no crack fbm/hash, but samples up to four maps and runs Lit lighting (additional lights, lightmaps/APV and probes then apply, unlike this shader). No frame gain is claimed either way &mdash; profile the same scene.</li>
+<li><strong>Import the baked maps.</strong> Base and emissive: Texture Type Default, sRGB <strong>ON</strong>. Normal: Texture Type <strong>Normal map</strong> (sRGB off), Create from Grayscale OFF. Metallic/occlusion: Default, sRGB <strong>OFF</strong>. All: Wrap <strong>Clamp</strong> for a non-tiling object bake (Repeat only if authored to tile), Filter Bilinear or Trilinear, Generate Mip Maps <strong>ON</strong>, Compression Normal Quality, Android Max Size set to the baked size with ASTC 6x6 override.</li>
+<li><strong>Build the URP Lit material.</strong> Shader <strong>Universal Render Pipeline/Lit</strong>, Surface Type Opaque, Workflow Metallic. Assign Base Map, Normal Map, Metallic Map (and Occlusion Map if separate) and Emission Map with Emission enabled; Metallic and Smoothness sliders at 1 if the metallic map encodes them (sliders multiply the map), Normal scale 1, emission colour/intensity matched to the frozen heat. Lit lighting differs from the lava shader: additional lights, probes and lightmaps now affect the surface, and there is no flow, pulse, bubble or displacement animation.</li>
+<li><strong>Swap on a duplicate and test.</strong> Apply the Lit material to a duplicate mesh/scene, keep the live version for iteration, check in the editor and in Altspace on standalone Quest, both eyes, and profile frame time and texture memory against step 1. If it is not faster, or the frozen look is worse, revert to the live shader.</li>
+</ol>
+<p><strong>Integrated route &mdash; not implemented:</strong> merging lava cracks into a base rock shader would keep the base lighting under the effect but needs an edited copy per base shader; this package does not do that &mdash; the replacement-material route (lava material on the lake/channel/rock mesh) is the implemented one. <strong>Triplanar vs UV:</strong> this shader is UV or world-XZ only, no triplanar &mdash; world-XZ suits flat lakes, UV suits steep rock; a triplanar lava would be a different, costlier shader and is not included. <strong>Bake-down vs procedural:</strong> crust detail is procedural noise plus the basalt set sampled in pattern space; there is no baked crack texture to swap in, because the crack network must drift, widen in heat zones and pulse.</p>
+</div></details>
+<p class="fold-intro-out">When the lava looks right in the editor: build, upload with the Creator SDK Builder, and check in Altspace on PC and standalone Quest. Tick-box steps inside.</p><details class="fold"><summary>Upload check &mdash; Builder to headset</summary><div class="fold-body">
+<div class="step-progress" data-progress="upload"></div>
+<ol class="step-checklist" data-group="upload">
+<li>Play-test in editor: lava visible on every intended renderer, crust drifting the right way, cracks glowing, no pink, no Console shader errors. (Flat-screen Play mode cannot reveal one-eye stereo faults or Quest fill cost &mdash; headset check is step 6.)</li>
+<li>Open Creator SDK &gt; Builder (or Open Builder in Setup). Tabs: World / Inventory / Snippet bundles / Avatars &mdash; stay on World.</li>
+<li>Sign in: Sign in opens altvr.app/link &mdash; enter the code shown.</li>
+<li>Drop the .unity scene onto the drop area. Pick the world in the World dropdown, or Create one. Builder-created worlds are Private by default. Add a spawn point if the scene has none (GameObject &gt; BS &gt; Player &gt; Spawn Point) or players land at origin.</li>
+<li>Tick Upload after building if you want one press, then Build &amp; upload (other buttons: Build / Upload web files / Upload all / Analyze bundle). Read the checklist and Logs pane; press Re-check after fixing anything. Watch: Materials (empty slots, broken shaders, Built-in pipeline shaders pink), VR shaders (hand-written pass eye / read screen textures per eye), Shader stripping (Strip Unused Variants), Reflection probes (realtime flagged; Probe Blending/Box Projection), Scene size (~1M tris / 1024MB textures), Android textures &lt;= 2048 compressed. First build is slow (platform imports + shader compilation for Vulkan/GLES3 and D3D11/D3D12/Vulkan); later builds use the shader cache.</li>
+<li>After the confirmation, visit via WORLDS &gt; MY WORLDS or Enter world. Check in Altspace on PC and standalone Quest, both eyes: lake/channel/rock routes, flow direction, edge cooling rim, bubble domes in Bubbly, crust shadowed by banks, glow light on nearby objects, 30+ seconds, and frame time with the lava filling the view. After a re-upload, wait/rejoin past the ~5-minute scene cache before judging a fix.</li>
+<li>If upload validation rejects custom shaders/materials, stop and note the exact message from the checklist/Logs &mdash; do not substitute the VRChat Built-in shader.</li>
+</ol>
+</div></details>
+<p class="fold-intro-out">Something looks wrong? Find the symptom here first &mdash; each line is a tick-box check with the fix. Covers pink material, plate size, flow direction, black crust, edge cooling, wobble and Builder errors.</p><details class="fold"><summary>First test checklist / likely errors</summary><div class="fold-body">
+<div class="step-progress" data-progress="checklist"></div>
+<ol class="step-checklist" data-group="checklist">
+<li>Pink: wrong pipeline (Built-in project / VRChat file) or shader compile error; copy the exact Console line.</li>
+<li>Plates enormous / microscopic: Pattern scale vs your UVs. In UV mode the pattern follows UV units; raise/lower Pattern scale, or tick World-space pattern for metre-true sizing on flat geometry.</li>
+<li>Pattern stretches down a slope: you are in World-space mode on steep geometry. Switch to UV mode (Route C).</li>
+<li>Flow runs backwards: add 180&deg; to Flow direction.</li>
+<li>Whole surface glowing, no crust: Crust coverage too low or Crack width too high. Raise coverage toward 0.7, lower crack width. Check Mode is not Bubbly with coverage already low (Bubbly subtracts a further 0.12).</li>
+<li>Crust pitch black: the scene has no main directional light/ambient, or crust colours are near black. The melt is emissive and unaffected; add scene lighting for the crust.</li>
+<li>Crust not shadowed by banks/rock: Receive Shadows On, the occluder casts, main directional casts shadows; screen-space shadows enabled in the project = unshadowed fallback by design (see Deviations).</li>
+<li>Rim never cools / whole lake cooled: Edge cooling radius is in local object units &mdash; on a scaled plane set it near the local radius (Route A step 6), not world metres.</li>
+<li>Wobble faceted or invisible: mesh not subdivided enough (Route D step 1), or Vertex displacement unticked / amount 0. Single quad = no wobble, by design (Route A step 9).</li>
+<li>Bubble domes poke through banks: Bubbly displacement adds ~1.6&times; Displacement amount on top; lower amount or raise banks.</li>
+<li>Crust texture smeared/wrong scale: Texture scale is repeats per plate in pattern space; Inspector tiling/offset does nothing. Check ORM sRGB is OFF and normal map type is Normal map.</li>
+<li>Seams shimmer at distance: procedural pattern with no mip-mapped crack texture. Lower Pattern scale or Detail amount on distant surfaces.</li>
+<li>Nearby objects do not glow orange: the shader emits no real light. Add your own glow light (Route D step 6).</li>
+<li>Point/spot lights do not light the crust: by design, main directional + ambient only, as in the original.</li>
+<li>Frame time spikes with lava filling view: per-pixel fbm cost, both eyes. Smaller coverage first, then Cost section order; Bubbly over a huge lake is the worst case.</li>
+<li>Builder Materials/VR shaders fail: stereo macros are in the .shader file (all three passes); empty material slots and Built-in shaders are flagged. Record the exact checklist/Logs message.</li>
+<li>Passthrough hole wrong / Safe warning: shader writes no stencil bit 128; Safe BS/Mobile applies to avatars/inventory, not this world material.</li>
+<li>Upload size fail: keep asset.world under 300 MB (docs conflict 1 GiB vs 300 MB). One eye only: stereo macros are in the .shader file; record Builder VR-shaders message; check in headset, not Play mode. Pink on one platform only: missing graphics-API variants &mdash; Setup Graphics APIs fix, rebuild. Old version after re-upload: ~5-minute scene cache; wait and rejoin before judging.</li>
+</ol></div></details>
+</section>
+<section id="controls-table"><h2><span class="n">04</span> All 33 Inspector controls</h2>
+<p>Properties are in Inspector order: the original 31 with identical names/labels/ranges/defaults to the VRChat version, plus 2 Performance toggles at the end (both default off). Preview mapping: mode selector + big Lava colour slider + 19 sliders + 5 colour pickers + 1 checkbox = <strong>27 of 33 live</strong>; the three Motion sliders are duplicates of Flow direction / Flow speed / Displacement amount, kept in sync both ways (moving wobble above 0 auto-ticks displacement on); <strong>0 preview-only controls</strong>; <strong>6 Inspector-only</strong> &mdash; the three texture slots (preview loads the same PNGs), World-space pattern (preview lake already world-space), and the 2 Performance toggles (default off; preview shows the full-quality default). Preview group order differs from Inspector property order (colours/texture scale pulled forward). Load defaults equal the shipped shader numeric defaults (colours nearest 8-bit hex) = Volcano Lake, marked active on load. Colour pickers are 8-bit hex approximations used raw with no sRGB&rarr;linear conversion (Hot #fff29e, Mid #ff6b05, Cool #730d00, Crust #fff5eb, Crust 2 #8c7a6b), so preview tint renders brighter/less saturated than the same numbers typed into Unity, whose pickers are sRGB-aware.</p>
+<p class="fold-intro-out">Every Inspector property in order, with its Unity range and default. Preview ranges/defaults match these exactly; colour pickers and the 6 Inspector-only properties are flagged in the note above.</p><details class="fold"><summary>All 33 controls &mdash; ranges, defaults, what each does</summary><div class="fold-body"><table class="spec">
+<tr><th>Mode (Bubbly / Settled / Flowing) <code>_Mode</code></th><td>Dropdown, default Flowing. Bubbly = swelling/bursting bubble domes in the melt; Settled = mostly still cooling crust, glowing cracks, minimal movement; Flowing = plates drifting in the flow direction with emissive channels. Same selector as the preview.</td></tr>
+<tr><th>Basalt albedo (sRGB) <code>_AlbedoMap</code></th><td>Texture slot, Inspector-only. sRGB albedo; import settings in section 02.</td></tr>
+<tr><th>Basalt normal map <code>_NormalMap</code></th><td>Texture slot, Inspector-only. Tangent-space normal detail on the cooled crust; Texture Type must be Normal map.</td></tr>
+<tr><th>ORM packed (R=AO G=Roughness B=Metalness) <code>_ORMMap</code></th><td>Texture slot, Inspector-only. R = ambient occlusion, G = roughness, B = metalness &mdash; B is 0 everywhere in the supplied file, so metalness is 0. sRGB must be OFF.</td></tr>
+<tr><th>Texture scale (repeats per plate) <code>_TextureScale</code></th><td>Range 0.1&ndash;8, default 2. Texture repeats per crust plate.</td></tr>
+<tr><th>Normal map strength <code>_NormalStrength</code></th><td>Range 0&ndash;2, default 1. Strength of the normal-mapped crust detail.</td></tr>
+<tr><th>Hot colour (crack core) <code>_HotColor</code></th><td>Default (1, 0.95, 0.62). White-hot colour at the centre of the hottest cracks.</td></tr>
+<tr><th>Mid colour (molten) <code>_MidColor</code></th><td>Default (1, 0.42, 0.02). Main molten orange. Also tints the glow spill on the crust.</td></tr>
+<tr><th>Cool colour (cooling edge) <code>_CoolColor</code></th><td>Default (0.45, 0.05, 0). Deep red where lava is nearly solid.</td></tr>
+<tr><th>Crust tint (over albedo) <code>_CrustColor</code></th><td>Default (1, 0.96, 0.92). Tint multiplied over the basalt albedo.</td></tr>
+<tr><th>Crust tint 2 (plate variation) <code>_CrustColor2</code></th><td>Default (0.55, 0.48, 0.42). Darker plate-variation tint.</td></tr>
+<tr><th>Flow speed (m/s) <code>_FlowSpeed</code></th><td>Range 0&ndash;1, default 0.12. How fast the crust skin drifts. 0 = still.</td></tr>
+<tr><th>Flow direction (degrees) <code>_FlowAngle</code></th><td>Range 0&ndash;360, default 35. Drift direction; 0&deg; = +X, 90&deg; = +Z in world mode, along +U/+V in UV mode.</td></tr>
+<tr><th>Pattern scale (plates per metre) <code>_PatternScale</code></th><td>Range 0.1&ndash;4, default 0.55. Plate density; higher = smaller plates. In UV mode it multiplies UV units, so 0..1 UVs on a big mesh need a much higher value (Route C step 3).</td></tr>
+<tr><th>Crust coverage <code>_CrustCoverage</code></th><td>Range 0&ndash;1, default 0.62. How closed the crust is; higher narrows cracks toward hairline seams (hot zones still widen them into pools), 0 = mostly open melt.</td></tr>
+<tr><th>Crack width <code>_CrackWidth</code></th><td>Range 0.01&ndash;0.4, default 0.10. Base crack width before heat zones widen it into pools.</td></tr>
+<tr><th>Heat intensity (emissive) <code>_HeatIntensity</code></th><td>Range 0&ndash;4, default 2.0. Emissive brightness of the melt &mdash; the channels clearly glow by default; raise it for a furnace, lower it toward 0.5 for dying embers.</td></tr>
+<tr><th>Lava colour (sweep all colours) <code>_ColourShift</code></th><td>Range 0&ndash;1, default 0. The big colour slider: 0 = natural orange, then the melt sweeps red &rarr; purple &rarr; blue &rarr; green &rarr; yellow &rarr; back to orange at 1. Rotates the whole temperature ramp and the glow spill; crust colours are untouched.</td></tr>
+<tr><th>Heat pulse speed <code>_PulseSpeed</code></th><td>Range 0&ndash;3, default 0.6. Speed of the slow per-plate heat breathing.</td></tr>
+<tr><th>Heat pulse amount <code>_PulseAmount</code></th><td>Range 0&ndash;1, default 0.25. Strength of that breathing; 0 = steady.</td></tr>
+<tr><th>Domain warp amount <code>_WarpAmount</code></th><td>Range 0&ndash;1.5, default 0.9. How much the crack channels wander; 0 = straighter, more fractured cracks.</td></tr>
+<tr><th>Crust texture amount <code>_DetailAmount</code></th><td>Range 0&ndash;1, default 0.9. Blend of albedo/normal and ORM occlusion/roughness over flat tint; at exactly 0 the albedo/normal samples are skipped and occlusion/roughness blend out, but the ORM blue-channel specular tint still applies (0 in the supplied ORM).</td></tr>
+<tr><th>Edge cooling amount <code>_EdgeCooling</code></th><td>Range 0&ndash;1, default 0.35. How much the rim cools toward dark crust.</td></tr>
+<tr><th>Edge cooling radius (m) <code>_EdgeRadius</code></th><td>Range 0.5&ndash;50, default 8. Local-object distance from the origin where cooling completes (cooling starts at 45% of the radius); metres only on an unscaled object &mdash; on a scaled plane use local units (Route A step 6).</td></tr>
+<tr><th>Crack glow spill on crust <code>_GlowAmount</code></th><td>Range 0&ndash;2, default 0.7. Warm light the cracks throw onto nearby crust.</td></tr>
+<tr><th>Crust bump strength <code>_BumpStrength</code></th><td>Range 0&ndash;2, default 0.8. Relief shading on the crust plates.</td></tr>
+<tr><th>Molten specular sheen <code>_Specular</code></th><td>Range 0&ndash;2, default 0.6. Directional-light glint, strongest on the melt and weaker (&times;0.3, high roughness) on the crust; not shadow-attenuated.</td></tr>
+<tr><th>World-space pattern (ignore UVs) <code>_WorldSpace</code></th><td>Toggle, default off. On: pattern from world XZ in metres, UVs ignored. Off: pattern follows mesh UVs. Not in the preview controls &mdash; the preview lake is already world-space.</td></tr>
+<tr><th>Vertex displacement (wobble / drift) <code>_VertexDisplacement</code></th><td>Toggle, default on. Selectable travelling waves along Flow direction so the surface wobbles and drifts that way. Per-vertex &mdash; needs a subdivided mesh; turn off on flat unsubdivided surfaces.</td></tr>
+<tr><th>Displacement amount (m) <code>_DisplacementAmount</code></th><td>Range 0&ndash;1, default 0.12. Wobble height in object-space units along the vertex normal; a scaled object scales the world-space height too.</td></tr>
+<tr><th>Displacement speed <code>_DisplacementSpeed</code></th><td>Range 0&ndash;3, default 0.5. How fast the waves travel along Flow direction.</td></tr>
+<tr><th>Performance: fast cracks (single scale, changes look) <code>_PerfFastCracks</code></th><td>Toggle, <strong>default off</strong>, Inspector-only. Opt-in cheaper crack field: single ridged scale instead of two, skipping 1 of the 11 fbm fields per pixel (3 value-noise / ~12 hash calls). <strong>Changes the look</strong> &mdash; finer crack detail goes. The preview does not show it and always shows the full-quality off look. Uniform material-property branch, not a keyword/variant (section 05); no frame saving is guaranteed or measured.</td></tr>
+<tr><th>Performance: skip crust bump detail (changes look) <code>_PerfSkipBumpDetail</code></th><td>Toggle, <strong>default off</strong>, Inspector-only. Opt-in: skips the 2 bump-gradient fbm taps per pixel (6 value-noise / ~24 hash calls); procedural crust relief flattens, normal map still applies. <strong>Changes the look.</strong> The preview does not show it and always shows the full-quality off look. Uniform material-property branch, not a keyword/variant (section 05); no frame saving is guaranteed or measured. Both toggles on: 8 fbm fields remain, plus grain.</td></tr>
+</table></div></details>
+</section>
+<section id="cost"><h2><span class="n">05</span> Performance &mdash; cost / limits, read this</h2>
+<p>What this shader costs on standalone Quest, its exact-zero and opt-in gates, and its hard limits, in plain terms. Open before covering large areas with lava. <strong>No frame-time gain is claimed</strong> &mdash; there is no measured before/after comparison and Quest frame time is unmeasured.</p>
+<p class="fold-intro-out">Findings first: per-pixel noise is the dominant cost, then texture taps; exact-zero early-outs at defaults, two opt-in Performance toggles (default off), Bubbly bubble search, displacement cost, first knobs to turn, and limits.</p><details class="fold"><summary>Performance &mdash; findings, toggles, cost / limits</summary><div class="fold-body">
+<p><strong>Findings first, from the code.</strong> Dominant cost is per-pixel procedural noise, paid in both eyes over every lava pixel: <strong>11 three-octave fbm fields per pixel</strong> in Flowing/Settled at the defaults (domain warp &times;2, crack field at two scales, crack erosion, plate id, heat zone, pool, crust detail + 2 bump-gradient taps = 33 value-noise evaluations, ~132 hash calls) plus one grain value-noise (4 more hash calls). Next: <strong>three texture taps</strong> (albedo, ORM, normal) at Crust texture amount above 0, at one pattern-space projection &mdash; <strong>no triplanar</strong> (single UV or world-XZ projection), so no 3&times; texture cost. PBR/emissive work is lighter: one main-light shadow lookup, SH ambient, two <code>pow</code> (temperature, specular), one <code>exp</code> (glow) at the defaults. The hue-shift function is called twice per pixel (melt + glow spill) but returns immediately at Lava colour 0 &mdash; the default &mdash; so no hue rotation runs at defaults. Branches are mostly uniform (material properties / mode) and gate per wavefront, not per pixel; Bubbly&rsquo;s 3&times;3 bubble search is the one mode-gated heavy block (fragment, plus vertex with displacement on). Passes/overdraw: one opaque forward pass (Queue Geometry, RenderType Opaque, no Blend state, ZWrite On, Cull Back, ZTest default LEqual, fog in this pass only), early-Z friendly, no transparency overdraw. ShadowCaster (ZWrite On, ZTest LEqual, ColorMask 0, Cull Back) re-runs vertex displacement when the renderer casts shadows; DepthOnly (ZWrite On, ColorMask R, Cull Back) only where a depth-texture pass runs (Windows; Quest opaque/depth textures are off) &mdash; so displacement vertex fbm is not automatically paid three times on Quest. No Scene Color/Depth dependence, no DepthNormals or Meta pass.</p>
+<p><strong>Gates.</strong> Output-identical exact-zero early-outs/reuse, plus two opt-in toggles default off. All are uniform branches on material properties, not keywords. Exact-zero (look cannot change): hue rotation skipped at Lava colour 0 &mdash; <strong>the default, so this fires at shipped defaults</strong> (2 sin/cos rotations per pixel); domain warp at Warp amount 0; pulse sine at Pulse amount 0; edge-cooling length at Edge cooling 0; glow at Glow amount 0; specular <code>pow</code> at Specular 0; bump-gradient taps at Bump strength 0; albedo/normal samples at Crust texture amount 0 (ORM still sampled &mdash; its B channel tints specular regardless, and B is 0 in the supplied ORM so there is no tint with this set); shared (1&minus;lavaMask), edge-cooling factor and mode factors computed once. At the shipped defaults only the hue early-out and the reuse fire; the rest help only when those sliders are set to exactly 0. <strong>Opt-in Performance toggles</strong> (end of the Inspector, both <strong>off by default</strong>, ticking either <strong>changes the look</strong>): <strong>Performance: fast cracks</strong> (single-scale crack field, skips 1 of 11 fbm fields &mdash; 3 value-noise / ~12 hash calls per pixel &mdash; finer crack detail goes) and <strong>Performance: skip crust bump detail</strong> (skips the 2 bump-gradient fbm taps &mdash; 6 value-noise / ~24 hash calls &mdash; procedural relief flattens, normal map remains). Both on: 8 fbm fields remain, plus grain. The preview shows neither toggle; it always shows the full-quality look Unity renders with both off.</p>
+<p><strong>Gate mechanism, plainly:</strong> both toggles are [Toggle] Float material properties stored on the material and read as uniform branches. No <code>shader_feature</code> or <code>multi_compile</code> keyword exists for either, so ticking one creates no shader variant and both code paths stay in the compiled shader. Uniform means one decision for every pixel of that material, so a GPU may skip the block &mdash; but that is not a compile-time exclusion and no frame saving is guaranteed or measured. Existing property names/types are unchanged, so saved material values carry over; a material with no stored value for the two new toggles uses their shader default (off). No half-precision maths: all maths is float, and the only half type is the <code>half4</code> fragment return type in each pass.</p>
+<p><strong>Earlier version / baseline, plainly:</strong> no measured before/after comparison exists and <strong>no frame-time gain is claimed</strong> for the gates above. If comparing against an earlier version of this shader, keep a copy of that earlier shader and material, profile both in the same scene on standalone Quest (both eyes, lava filling the view), and compare frame time there; a file hash alone is not a baseline measurement.</p>
+<div class="callout"><span class="tag">Quest cost, stated plainly</span>
+<p>Opaque, Queue Geometry, Cull Back, ZWrite On: no transparency, no overdraw beyond the surface itself, early-Z friendly. The cost is per-pixel maths: several 3-octave value-noise fbm fields (domain warp &times;2, crack field at two scales, erosion, plate id, heat zone, pool, crust detail + two bump-gradient taps, grain) and three texture samples at Crust texture amount above 0 (albedo, ORM, normal; albedo/normal skipped at exactly 0, ORM still sampled for its blue-channel specular tint, 0 in the supplied ORM). Bubbly adds a 3&times;3 bubble search per pixel (and per vertex when displacement is on). Vertex displacement adds fbm per vertex in the forward pass, in ShadowCaster when casting, and in DepthOnly only where a depth pass runs (Windows, not Quest). Gating: displacement skips when the toggle is off or amount is 0; bubble search runs only in Bubbly; the two Performance toggles and exact-zero early-outs are uniform material-property branches, not keywords/variants &mdash; no frame saving is guaranteed or measured.</p>
+<p>First knobs, in order of effect: smaller lava coverage (do not cover every surface in a world with it); Cast Shadows Off on flat lakes; coarser displacement mesh; Settled/Flowing instead of Bubbly over huge areas.</p></div>
+<ul>
+<li><strong>Flat bump crust, not real height</strong> &mdash; silhouettes stay smooth except for vertex displacement.</li>
+<li><strong>Displacement needs a subdivided mesh</strong> and normals are not recomputed; keep amount modest.</li>
+<li><strong>World-XZ stretches on steep faces</strong> &mdash; use UV mode there.</li>
+<li><strong>Edge cooling is radial from the object origin in local units</strong>, not distance to the mesh edge; scaled planes need the radius in local units (Route A step 6).</li>
+<li><strong>Main-directional-only lighting</strong> plus SH ambient: extra lights, lightmap/APV and probes do not affect the crust; crust receives the main directional&rsquo;s shadow, melt is emissive.</li>
+<li><strong>Emits no real light</strong> &mdash; add your own glow light (Route D step 6).</li>
+<li><strong>Pattern scale capped at 4</strong> (0.1&ndash;4), so very large 0..1-UV meshes cannot reach small plates without better UVs.</li>
+<li><strong>Distant seam shimmer</strong> &mdash; procedural pattern, no mip-mapped crack texture; lower Pattern scale or Detail amount on distant surfaces.</li>
+</ul>
+</div></details>
+</section>
+<section id="budgets"><h2><span class="n">06</span> Standalone Quest budgets</h2>
+<p>Whole-world standalone Quest ceilings this shader counts toward: triangles, textures, lights, upload size.</p>
+<p class="fold-intro-out">Scene-size warnings, Android texture rules, variant stripping, probe settings, the 4-extra-lights limit and conflicting upload-size docs (plan to 300MB).</p><details class="fold"><summary>Standalone Quest budgets &mdash; full list</summary><div class="fold-body">
+<ul>
+<li>Scene size checklist warns above <strong>~1M triangles</strong> or <strong>1024MB textures</strong> for the whole world &mdash; ceilings, not targets. A subdivided displacement lake is the tri cost to watch; the three 512&times;512 basalt maps are small and ASTC-compressed on Android.</li>
+<li>Android textures <strong>&le;2048, compressed</strong> (uncompressed &ge;1024 warn); no mandated ASTC block size documented. The supplied 512 set is already inside the rule.</li>
+<li>Keep <strong>Strip Unused Variants</strong> ticked (Project Settings &gt; Graphics &gt; URP &gt; Additional Shader Stripping Settings).</li>
+<li>Keep <strong>Probe Blending</strong> and <strong>Box Projection</strong> enabled in the URP assets including the Android asset (other materials may need them; this lava reads no probe). Realtime reflection probes do not update on Quest (probe Type: Baked).</li>
+<li>Quest: Forward rendering, <strong>max 4 extra lights per object</strong>, only the main directional casts shadows (hard, 1 cascade, 1024). This shader spends none of the extra-light budget; a glow point light you add spends budget on the objects it touches, not on the lava. No SSAO/decals on Quest.</li>
+<li>Upload limits: docs conflict on <code>asset.world</code> &mdash; <strong>1 GiB</strong> vs <strong>300MB</strong>; <strong>plan to 300MB</strong>. index/script 10MB, other web files 50MB each.</li>
+<li>No official draw-call limit found in the inspected docs &mdash; unverifiable, not invented. Each lava object is 1 forward draw per material slot, plus a shadow draw if Cast Shadows On; share one material across lavas with the same look.</li>
+</ul>
+</div></details>
+</section>
+<section id="altspace"><h2><span class="n">07</span> Custom shaders in AltspaceVR &amp; deviations</h2>
+<p>How custom shaders are allowed in AltspaceVR worlds, and exactly what changed from the VRChat version. You do not need this to apply the shader.</p>
+<p class="fold-intro-out">Stereo macros in all three passes, screen-texture and stencil rules, Safe-level scope, and the pipeline/lighting deviations from the VRChat Built-in version.</p><details class="fold"><summary>Custom shaders &amp; deviations &mdash; full detail</summary><div class="fold-body">
+<p>Custom shaders are documented for worlds in this SDK (single-pass instanced / multiview). The five stereo macros &mdash; UNITY_VERTEX_INPUT_INSTANCE_ID, UNITY_VERTEX_OUTPUT_STEREO, UNITY_SETUP_INSTANCE_ID, UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO, UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX &mdash; are in the .shader file itself in <strong>all three passes</strong> (UniversalForward, ShadowCaster, DepthOnly), where the Builder VR-shaders check reads them. Opaque/depth textures are OFF on Quest and Scene Color / Scene Depth are Windows-only; this shader reads neither. No Stencil block, no passthrough bit 128. The Safe-level 15-shader <code>BS/Mobile/...</code> restriction applies to other players&rsquo; avatars and inventory, <strong>not world materials</strong>. Forward rendering on Quest. C# scripts / Udon do not run in published worlds &mdash; animated heat/eruption events and glow-light flicker are separate unverified JavaScript/Visual Scripting work, not included.</p>
+<h3>Deviations from the VRChat version</h3>
+<ul>
+<li><strong>Pipeline:</strong> URP Core.hlsl + Lighting.hlsl (GetMainLight with shadow coordinate, SampleSH), HLSLINCLUDE shared by all three passes, TransformObjectToWorld / TransformWorldToHClip / TransformObjectToWorldNormal / TransformObjectToWorldDir, GetCameraPositionWS, CBUFFER UnityPerMaterial (30 properties in Properties order; textures as TEXTURE2D/SAMPLER with no _ST &mdash; Inspector tiling/offset ignored, as original), half4 fragment return type (was fixed4), all maths float. Tags gain RenderPipeline=UniversalPipeline; Queue Geometry / RenderType Opaque, no Blend state, Cull Back / ZWrite On explicit (Unity defaults originally), ZTest default LEqual in the forward pass; LOD 200 kept. FallBack &ldquo;Diffuse&rdquo; &rarr; FallBack Off with explicit ShadowCaster (ZTest LEqual, ColorMask 0) + DepthOnly (ColorMask R, runs only where a depth-texture pass runs). No DepthNormals (Windows SSAO/decals get no correct normals; Quest has neither) and no Meta pass (emissive does not bake into lightmaps/probes).</li>
+<li><strong>Shadow receiving preserved</strong> via _MAIN_LIGHT_SHADOWS / _MAIN_LIGHT_SHADOWS_CASCADE variants; no _MAIN_LIGHT_SHADOWS_SCREEN variant, no soft-shadow keyword (Quest hard shadows) &mdash; screen-space shadows in the project mean an unshadowed-crust fallback, not failure. Specular is not shadow-attenuated, as original.</li>
+<li><strong>Displacement now also in ShadowCaster + DepthOnly</strong> (original caster ignored it), so cast shadow/depth match the displaced surface; slight extra vertex cost.</li>
+<li><strong>Fog</strong> via MixFog/ComputeFogFactor, as the original applied scene fog. <strong>Ambient</strong> SampleSH replaces ShadeSH9; guarded zero-sun with no main light. Additional lights/lightmap/APV/probes not read, matching the original. Normal unpack URP UnpackNormal + XY strength scale as original; tangent sign as authored.</li>
+<li><strong>Instructions:</strong> no Udon; animated heat/glow flicker rerouted to JS/Visual Scripting as unverified separate pieces; basalt Android texture budgets; two code-derived corrections (Edge cooling radius in local units on scaled planes; Pattern scale 0.1&ndash;4 cap vs large 0..1-UV meshes); steps updated for Unity 6000.3.21f1.</li>
+<li>Everything else &mdash; maths/constants, original 31 properties, modes, presets, opaque Queue Geometry design &mdash; unchanged, plus exact-zero early-outs/reuse and 2 default-off Performance toggles (section 05); no default visual change to reflect in the preview, and the preview does not show either toggle.</li>
+</ul>
+<h3>Separate pieces (not in this shader)</h3>
+<ul><li>Real glow light + flicker; embers/smoke/steam particles (preview embers are scenery only); animated heat/eruption events; damage/respawn on touch (collider + world logic); integrated lava inside a base rock shader (not implemented).</li></ul>
+</div></details>
+</section>
+<section id="verify"><h2><span class="n">08</span> Verification status &amp; credits</h2>
+<p><strong>Not verified: Unity 6000.3.21f1 shader compile, Altspace Builder upload validation, in-Altspace look, and Quest frame time.</strong> Preview is a WebGL approximation, not a Quest render. Open for what was checked, technique and download hashes.</p>
+<p class="fold-intro-out">What was parity-checked on 16 Dec 2026, what remains untested in Unity/Altspace/Quest, technique credits and exact download sizes/hashes.</p><details class="fold"><summary>Verification status &amp; credits &mdash; full detail</summary><div class="fold-body">
+<p>Parity and instruction labels checked against the shader and downloads: original 31 properties plus 2 default-off Performance toggles = 33, 27 of 33 live in the preview, 0 preview-only controls, 6 Inspector-only, load defaults = shipped numeric defaults (colours nearest 8-bit hex) = Volcano Lake (active on load), reset-then-apply presets, supplied 512&times;512 texture set with ORM blue = 0.</p>
+<p><strong>Not verified: Unity 6000.3.21f1 shader compile, Altspace Builder upload validation, in-Altspace look, and Quest frame time.</strong> None of those have been tested. Check the Console on import, read the Builder checklist, and profile in headset, both eyes, lava filling the view, before relying on it in a published world.</p>
+<p>Technique: domain-warped ridged-noise crack network at two scales (deliberately not Voronoi cells), heat-zone crack widening with molten pools, temperature emissive ramp with per-plate pulse and radial edge cooling, hue-rotation colour sweep, noise-gradient crust bump + normal-mapped PBR basalt set (albedo/normal/ORM), crack glow spill, molten specular sheen, selectable vertex displacement with Bubbly bubble domes &mdash; implemented for this shader series; no third-party code copied. Preview night sky, ridge silhouette and drifting embers are procedural preview scenery.</p>
+<p class="verify">Downloads serve the exact source files: <code>LavaAltspaceURP.shader</code> 35,306 bytes, SHA-256 <code>19b673f5a3327bbeb4908ae8fee49103371835e06828625539deb999927894b8</code>; <code>LavaBasalt_Albedo.png</code> 261,001 bytes, <code>44f06b0ebaa0761726e56c767db8aac6c624be57a11a89e13184ad445e960cd8</code>; <code>LavaBasalt_Normal.png</code> 431,445 bytes, <code>261c7d3bbf5f7aeca81337c71dc4dbee9d3edb53b9f949fa7622e7bd77f27bba</code>; <code>LavaBasalt_ORM.png</code> 266,701 bytes, <code>7f425ea4f001896c5eaba55476a24589c6fec0892db71d0c94dabc6bc76cb48a</code>; <code>README.md</code> 53,532 bytes, <code>554030c18e9c6b669e28a6cb6903559f080c7515ea1771c45bb56f9ed3bd216e</code>. No measured before/after baseline; no frame-time gain claimed (section 05).</p>
+</div></details>
+</section>
+</main>
+<script>
+(function(){try{var c=document.createElement('canvas');if(!c.getContext('webgl2')){document.getElementById('fallback').style.display='block';}}catch(e){document.getElementById('fallback').style.display='block';}})();
+
+var DEFAULTS={hot:'#fff29e',mid:'#ff6b05',cool:'#730d00',crust:'#fff5eb',crust2:'#8c7a6b',
+ flowSpeed:0.12,flowAngle:35,patternScale:0.55,warp:0.9,
+ coverage:0.62,crackWidth:0.10,heat:2.0,pulseSpeed:0.6,pulseAmount:0.25,detail:0.9,
+ edgeCooling:0.35,edgeRadius:8,glow:0.7,bump:0.8,specular:0.6,texScale:2,normalStrength:1,mode:2,
+ dispOn:1,dispAmount:0.12,dispSpeed:0.5,colourShift:0};
+var state=Object.assign({},DEFAULTS);
+
+var GROUPS=[
+ ['Colours',[
+  ['hot','Hot colour (crack core)','color'],['mid','Mid colour (molten)','color'],
+  ['cool','Cool colour (cooling edge)','color'],['crust','Crust tint (over albedo)','color'],
+  ['crust2','Crust tint 2 (plate variation)','color']]],
+ ['Flow & pattern',[
+  ['flowSpeed','Flow speed (m/s)',0,1,0.01],['flowAngle','Flow direction (degrees)',0,360,1],
+  ['patternScale','Pattern scale (plates/m)',0.1,4,0.01],['warp','Domain warp amount',0,1.5,0.01]]],
+ ['Heat & crust',[
+  ['coverage','Crust coverage',0,1,0.01],['crackWidth','Crack width',0.01,0.4,0.005],
+  ['heat','Heat intensity (emission)',0,4,0.05],['pulseSpeed','Heat pulse speed',0,3,0.05],
+  ['pulseAmount','Heat pulse amount',0,1,0.01],['detail','Crust texture amount',0,1,0.01]]],
+ ['PBR basalt textures',[['texScale','Texture scale (repeats/plate)',0.1,8,0.1],['normalStrength','Normal map strength',0,2,0.05]]],
+ ['Edges & light',[
+  ['edgeCooling','Edge cooling amount',0,1,0.01],['edgeRadius','Edge cooling radius (m)',0.5,50,0.5],
+  ['glow','Crack glow spill',0,2,0.05],['bump','Crust bump strength',0,2,0.05],
+  ['specular','Molten specular sheen',0,2,0.05]]],
+ ['Vertex displacement (wobble / drift)',[
+  ['dispOn','Vertex displacement on/off','check'],
+  ['dispAmount','Displacement amount (m)',0,1,0.01],
+  ['dispSpeed','Displacement speed (along Flow direction)',0,3,0.05]]]
+];
+
+var inputs={};
+var controlsEl=document.getElementById('controls');
+GROUPS.forEach(function(g){
+  var h=document.createElement('h2');h.textContent=g[0];controlsEl.appendChild(h);
+  var grid=document.createElement('div');grid.className='grid';controlsEl.appendChild(grid);
+  g[1].forEach(function(c){
+    var key=c[0],label=c[1];
+    var row=document.createElement('div');row.className='ctl';
+    var lab=document.createElement('label');lab.textContent=label;lab.htmlFor='ctl-'+key;row.appendChild(lab);
+    var inp=document.createElement('input');inp.id='ctl-'+key;
+    var val=document.createElement('span');val.className='val';
+    if(c[2]==='color'){inp.type='color';inp.value=state[key];val.textContent='';}
+    else if(c[2]==='check'){inp.type='checkbox';inp.checked=!!state[key];inp.style.width='22px';inp.style.height='22px';inp.style.accentColor='var(--accent)';val.textContent=state[key]?'on':'off';}
+    else{inp.type='range';inp.min=c[2];inp.max=c[3];inp.step=c[4];inp.value=state[key];val.textContent=(+state[key]).toFixed(2);}
+    inp.addEventListener('input',function(){
+      clearPresetMark();
+      if(c[2]==='color'){state[key]=inp.value;}
+      else if(c[2]==='check'){state[key]=inp.checked?1:0;val.textContent=inp.checked?'on':'off';}
+      else{state[key]=parseFloat(inp.value);val.textContent=state[key].toFixed(2);syncMotion();}
+    });
+    row.appendChild(inp);row.appendChild(val);grid.appendChild(row);
+    inputs[key]={inp:inp,val:val,kind:c[2]};
+  });
+});
+var shiftEl=document.getElementById('colourShift');
+shiftEl.addEventListener('input',function(){clearPresetMark();state.colourShift=parseFloat(shiftEl.value);});
+var modeBtns=Array.prototype.slice.call(document.querySelectorAll('#modes button'));
+function markMode(){modeBtns.forEach(function(b){b.classList.toggle('on',+b.getAttribute('data-mode')===state.mode);});}
+modeBtns.forEach(function(b){b.addEventListener('click',function(){clearPresetMark();state.mode=+b.getAttribute('data-mode');markMode();});});
+var motion=[['mDir','flowAngle','mDirVal',function(v){return Math.round(v)+'\u00B0';}],
+ ['mRate','flowSpeed','mRateVal',function(v){return v.toFixed(2);}],
+ ['mWobble','dispAmount','mWobbleVal',function(v){return v.toFixed(2);}]];
+function syncMotion(){motion.forEach(function(m){var el=document.getElementById(m[0]);
+ el.value=state[m[1]];document.getElementById(m[2]).textContent=m[3](+state[m[1]]);});}
+motion.forEach(function(m){document.getElementById(m[0]).addEventListener('input',function(e){
+ clearPresetMark();state[m[1]]=parseFloat(e.target.value);
+ document.getElementById(m[2]).textContent=m[3](state[m[1]]);
+ var o=inputs[m[1]];if(o){o.inp.value=state[m[1]];o.val.textContent=state[m[1]].toFixed(2);}
+ if(m[1]==='dispAmount'&&state[m[1]]>0&&!state.dispOn){state.dispOn=1;refreshInputs();}
+});});
+
+function refreshInputs(){
+  Object.keys(inputs).forEach(function(k){
+    var o=inputs[k];
+    if(o.kind==='color'){o.inp.value=state[k];}
+    else if(o.kind==='check'){o.inp.checked=!!state[k];o.val.textContent=state[k]?'on':'off';}
+    else{o.inp.value=state[k];o.val.textContent=(+state[k]).toFixed(2);}
+  });
+  shiftEl.value=state.colourShift;markMode();syncMotion();
+}
+
+var PRESETS=[
+ ['Volcano Lake',{}],
+ ['Forge Channel',{flowSpeed:0.45,flowAngle:90,patternScale:0.8,coverage:0.3,crackWidth:0.14,heat:2.2,edgeCooling:0,glow:0.9,dispAmount:0.06,dispSpeed:0.9}],
+ ['Fresh Eruption',{mode:0,coverage:0.18,crackWidth:0.2,heat:2.8,flowSpeed:0.25,glow:1.2,dispAmount:0.2,dispSpeed:0.8}],
+ ['Cooling Flow',{mode:1,coverage:0.88,crackWidth:0.05,heat:1.1,pulseAmount:0.1,flowSpeed:0.03,edgeCooling:0.6,dispAmount:0.04,dispSpeed:0.25}],
+ ['Hellscape',{coverage:0.72,crackWidth:0.16,heat:2.4,patternScale:0.4,warp:0.8,crust:'#ccb59e',crust2:'#57453b',mid:'#e83d00',cool:'#4d0500'}],
+ ['Alien Magma',{colourShift:0.62,coverage:0.4,heat:2.4,glow:1.0}]
+];
+var presetsEl=document.getElementById('presets');
+function clearPresetMark(){Array.prototype.forEach.call(presetsEl.children,function(b){b.classList.remove('on');});}
+PRESETS.forEach(function(pr,i){
+  var b=document.createElement('button');b.type='button';b.textContent=pr[0];
+  if(i===0)b.classList.add('on');
+  b.addEventListener('click',function(){
+    state=Object.assign({},DEFAULTS,pr[1]);refreshInputs();
+    clearPresetMark();b.classList.add('on');
+  });
+  presetsEl.appendChild(b);
+});
+
+/* ---------- WebGL2 preview: same maths as LavaAltspaceURP.shader (WebGL approximation) ---------- */
+var canvas=document.getElementById('gl');
+var gl=canvas.getContext('webgl2',{antialias:false});
+var yaw=0.6,pitch=0.52,radius=9.5;
+if(gl){
+var VS='#version 300 es\nlayout(location=0) in vec2 aPos;void main(){gl_Position=vec4(aPos,0.,1.);}';
+var FS='#version 300 es\nprecision highp float;\nout vec4 fragColor;\n'+
+'uniform vec2 uRes;uniform float uTime,uYaw,uPitch,uRadius;\n'+
+'uniform vec3 uHot,uMid,uCool,uCrust,uCrust2;\n'+
+'uniform float uFlowSpeed,uFlowAngle,uScale,uWarp,uCoverage,uCrack,uHeat,uPulseSpeed,uPulseAmount,uDetail,uEdgeCool,uEdgeRadius,uGlow,uBump,uSpec,uDispOn,uDispAmount,uDispSpeed,uShift,uTexScale,uNormalStrength,uMode;\n'+
+'uniform sampler2D uAlbedo,uNormal,uORM;\n'+
+'float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\n'+
+'vec2 hash22(vec2 p){float n=hash21(p);return vec2(n,hash21(p+n+17.17));}\n'+
+'float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);'+
+'return mix(mix(hash21(i),hash21(i+vec2(1,0)),u.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),u.x),u.y);}\n'+
+'float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<3;i++){v+=a*vnoise(p);p=p*2.03+19.7;a*=.5;}return v;}\n'+
+'float crackField(vec2 pw){float r1=1.-abs(2.*fbm(pw*.85)-1.);'+
+'vec2 rot=vec2(pw.x*.8-pw.y*.6,pw.x*.6+pw.y*.8);'+
+'float r2=1.-abs(2.*fbm(rot*1.9+13.7)-1.);'+
+'return (1.-max(r1,r2*.92))*.55;}\n'+
+'vec3 hueShift(vec3 col,float shift){float ang=shift*6.2831853;float c=cos(ang),s=sin(ang);'+
+'vec3 k=vec3(.57735);return col*c+cross(k,col)*s+k*dot(k,col)*(1.-c);}\n'+
+'float waveH(vec2 dp,vec2 flowDir){vec2 q=dp*uScale*1.6-flowDir*(uTime*uDispSpeed);'+
+'float h=fbm(q)-.5;h+=.35*sin(dot(dp,flowDir)*2.2-uTime*uDispSpeed*3.);return h;}\n'+
+'float bubbleDome(vec2 p,float t,out vec2 gradDir){vec2 ip=floor(p),fp=fract(p);float best=8.;vec2 bestR=vec2(0.);float id=0.;'+
+'for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j));vec2 r=g+hash22(ip+g)-fp;float d=dot(r,r);'+
+'if(d<best){best=d;bestR=r;id=hash21(ip+g);}}float dist=sqrt(best);float phase=fract(t*.07+id);'+
+'float grow=smoothstep(0.,.7,phase)*(1.-smoothstep(.85,1.,phase));float radius=.16+.30*grow;'+
+'float dome=smoothstep(radius,radius*.2,dist)*grow;'+
+'float ring=smoothstep(.07,0.,abs(dist-radius))*smoothstep(.78,.95,phase);'+
+'gradDir=dist>.001?-bestR/dist:vec2(0.);return clamp(dome+ring*.7,0.,1.);}\n'+
+'void main(){\n'+
+'vec2 uv=(2.*gl_FragCoord.xy-uRes)/uRes.y;\n'+
+'vec3 ro=vec3(sin(uYaw)*cos(uPitch),sin(uPitch),cos(uYaw)*cos(uPitch))*uRadius;\n'+
+'vec3 ta=vec3(0.,0.,0.);vec3 fw=normalize(ta-ro);vec3 rt=normalize(cross(fw,vec3(0,1,0)));vec3 up=cross(rt,fw);\n'+
+'vec3 rd=normalize(fw*1.6+uv.x*rt+uv.y*up);\n'+
+'float ang=radians(uFlowAngle);vec2 flowDir=vec2(cos(ang),sin(ang));\n'+
+'vec3 col;\n'+
+'if(rd.y<-0.012){\n'+
+' float t=-ro.y/rd.y;vec3 p=ro+rd*t;\n'+
+' float hgt=0.;vec2 grad=vec2(0.);\n'+
+' if(uDispOn>0.5&&uDispAmount>0.){\n'+
+'  hgt=waveH(p.xz,flowDir)*uDispAmount*((uMode>0.5&&uMode<1.5)?0.15:1.);\n'+
+'  if(uMode<0.5){vec2 bd;hgt+=bubbleDome(p.xz*uScale*1.7-flowDir*(uTime*0.03),uTime,bd)*uDispAmount*1.6;}\n'+
+'  float e=.18;grad=vec2(waveH(p.xz+vec2(e,0),flowDir)-waveH(p.xz-vec2(e,0),flowDir),waveH(p.xz+vec2(0,e),flowDir)-waveH(p.xz-vec2(0,e),flowDir))/(2.*e)*uDispAmount;\n'+
+'  p.xz-=rd.xz/max(-rd.y,.25)*hgt;\n'+
+' }\n'+
+' float flowMul=uMode<0.5?0.25:(uMode<1.5?0.05:1.);\n'+
+' float coverageEff=clamp(uCoverage+(uMode<0.5?-0.12:(uMode<1.5?0.18:0.)),0.,1.);\n'+
+' float pulseMul=(uMode>0.5&&uMode<1.5)?0.3:1.;float heatMul=(uMode>0.5&&uMode<1.5)?0.85:1.;\n'+
+' vec2 pp=p.xz*uScale-flowDir*(uTime*uFlowSpeed*flowMul*uScale);\n'+
+' vec2 warp=vec2(fbm(pp*.55+vec2(0.,uTime*.015)),fbm(pp*.55+vec2(31.4,17.2)-vec2(0.,uTime*.012)));\n'+
+' vec2 pw=pp+(warp-.5)*2.*uWarp;\n'+
+' float crackDist=crackField(pw)+(fbm(pw*3.1+5.2)-.5)*.09;float plateId=fbm(pw*.45+3.1);\n'+
+' float heatZone=smoothstep(.38,.78,fbm(pw*.32+7.3));\n'+
+' float cw=uCrack*(1.6-1.25*coverageEff)*(.35+1.9*heatZone);\n'+
+' float lavaMask=1.-smoothstep(cw,cw+.10,crackDist);\n'+
+' float pool=smoothstep(.60,.80,fbm(pw*.28+21.4));lavaMask=clamp(lavaMask+pool*heatZone*.85,0.,1.);\n'+
+' float core=1.-smoothstep(0.,max(cw,.001),crackDist);\n'+
+' float bubble=0.;vec2 bubbleDir=vec2(0.);\n'+
+' if(uMode<0.5){bubble=bubbleDome(pw*1.7-flowDir*(uTime*0.03),uTime,bubbleDir);lavaMask=clamp(lavaMask+bubble*0.3,0.,1.);core=clamp(core+bubble*0.45,0.,1.);}\n'+
+' float pulse=1.+uPulseAmount*pulseMul*.5*sin(uTime*uPulseSpeed*6.2831+plateId*40.+heatZone*9.);\n'+
+' float edge=smoothstep(uEdgeRadius*.45,uEdgeRadius,length(p.xz));\n'+
+' float temp=pow(core,1.4)*(.45+.75*heatZone)*pulse;\n'+
+' temp*=1.-uEdgeCool*edge;temp=clamp(temp,0.,1.);\n'+
+' vec3 lavaCol=mix(uCool,uMid,smoothstep(0.,.45,temp));\n'+
+' lavaCol=mix(lavaCol,uHot,smoothstep(.45,.95,temp));\n'+
+' lavaCol=hueShift(lavaCol,uShift);\n'+
+' vec3 emissive=lavaCol*uHeat*heatMul*(.35+temp);\n'+
+' float detail=fbm(pw*6.);float grain=vnoise(pw*26.);\n'+
+' vec2 texUV=pw*uTexScale;\n'+
+' vec3 albedo=texture(uAlbedo,texUV).rgb;vec3 orm=texture(uORM,texUV).rgb;\n'+
+' vec3 tint=mix(uCrust,uCrust2,clamp(plateId*.8+detail*.35,0.,1.));\n'+
+' vec3 crustCol=mix(tint*.10*(.72+.55*detail+.18*grain),albedo*tint*1.7,uDetail);\n'+
+' crustCol*=.45+.55*smoothstep(0.,.22,crackDist);\n'+
+' float e2=.06;float hx=fbm((pw+vec2(e2,0))*6.)-detail;float hy=fbm((pw+vec2(0,e2))*6.)-detail;\n'+
+' vec3 n=normalize(vec3(-grad.x,1.,-grad.y));\n'+
+' vec3 bumped=normalize(n-vec3(hx,0.,hy)*uBump*2.2*(1.-lavaMask));\n'+
+' vec3 tn=texture(uNormal,texUV).rgb*2.-1.;\n'+
+' vec3 mapN=normalize(vec3(tn.x*uNormalStrength,tn.z,-tn.y*uNormalStrength));\n'+
+' bumped=normalize(mix(bumped,mapN,uDetail*(1.-lavaMask)));\n'+
+' if(bubble>0.)bumped=normalize(bumped+vec3(bubbleDir.x,0.,bubbleDir.y)*bubble*0.7);\n'+
+' vec3 lightDir=normalize(vec3(-.45,.75,.35));\n'+
+' float ndl=max(dot(bumped,lightDir),0.);\n'+
+' float ao=mix(1.,orm.r,uDetail);\n'+
+' vec3 crustLit=crustCol*ao*(vec3(.16,.15,.18)+vec3(.85,.78,.7)*ndl);\n'+
+' float glow=exp(-crackDist*5.5)*uGlow*(.35+.65*heatZone)*pulse;\n'+
+' crustLit+=hueShift(uMid,uShift)*glow*.45*(1.-uEdgeCool*edge);\n'+
+' vec3 viewDir=normalize(ro-p);vec3 halfDir=normalize(lightDir+viewDir);\n'+
+' float roughness=mix(mix(.9,orm.g,uDetail),.15,lavaMask);\n'+
+' float spec=pow(max(dot(bumped,halfDir),0.),mix(90.,8.,roughness))*uSpec*(1.-roughness)*mix(.3,1.,lavaMask);\n'+
+' col=mix(crustLit,emissive,lavaMask)+spec*vec3(.9,.85,.8);\n'+
+' float fogF=1.-exp(-t*.028);col=mix(col,vec3(.07,.035,.02),fogF);\n'+
+'}else{\n'+
+' float hgt2=clamp(rd.y*2.2,0.,1.);\n'+
+' col=mix(vec3(.16,.06,.025),vec3(.015,.015,.03),pow(hgt2,.6));\n'+
+' float ridge=.035+.05*fbm(vec2(atan(rd.x,rd.z)*3.5,0.));\n'+
+' if(rd.y<ridge)col=vec3(.03,.02,.018);\n'+
+' vec2 sp=vec2(atan(rd.x,rd.z)*40.,rd.y*90.-uTime*.7);\n'+
+' vec2 cell=floor(sp);float sh=hash21(cell);\n'+
+' if(sh>.93){vec2 f=fract(sp)-.5;float d=length(f);col+=hueShift(uMid,uShift)*smoothstep(.16,.0,d)*.5*(0.5+0.5*sin(uTime*3.+sh*40.));}\n'+
+'}\n'+
+'col=vec3(1.)-exp(-col*1.25);\n'+
+'fragColor=vec4(pow(col,vec3(.92)),1.);\n'+
+'}';
+function sh(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(s));}return s;}
+var prog=gl.createProgram();
+gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));
+gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));
+gl.linkProgram(prog);gl.useProgram(prog);
+var buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+function U(n){return gl.getUniformLocation(prog,n);}
+function loadTex(unit,url,srgb){
+ var tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([90,70,55,255]));
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ var img=new Image();
+ img.onload=function(){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,srgb?gl.SRGB8_ALPHA8:gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+  gl.generateMipmap(gl.TEXTURE_2D);};
+ img.src=url;return tex;
+}
+loadTex(0,'assets/LavaBasalt_Albedo.png',true);
+loadTex(1,'assets/LavaBasalt_Normal.png',false);
+loadTex(2,'assets/LavaBasalt_ORM.png',false);
+gl.uniform1i(U('uAlbedo'),0);gl.uniform1i(U('uNormal'),1);gl.uniform1i(U('uORM'),2);
+function hexRGB(hx){return [parseInt(hx.slice(1,3),16)/255,parseInt(hx.slice(3,5),16)/255,parseInt(hx.slice(5,7),16)/255];}
+var dragging=false,lx=0,ly=0;
+canvas.addEventListener('pointerdown',function(e){dragging=true;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',function(e){if(!dragging)return;
+ yaw-=(e.clientX-lx)*0.005;pitch=Math.min(1.25,Math.max(0.12,pitch+(e.clientY-ly)*0.004));lx=e.clientX;ly=e.clientY;});
+canvas.addEventListener('pointerup',function(){dragging=false;});
+canvas.addEventListener('wheel',function(e){e.preventDefault();
+ radius=Math.min(20,Math.max(4,radius+e.deltaY*0.01));},{passive:false});
+var t0=performance.now();
+function frame(now){
+ requestAnimationFrame(frame);
+ if(document.hidden)return;
+ var dpr=Math.min(window.devicePixelRatio||1,1.5);
+ var w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);}
+ gl.uniform2f(U('uRes'),w,h);
+ gl.uniform1f(U('uTime'),(now-t0)/1000);
+ gl.uniform1f(U('uYaw'),yaw);gl.uniform1f(U('uPitch'),pitch);gl.uniform1f(U('uRadius'),radius);
+ gl.uniform3fv(U('uHot'),hexRGB(state.hot));gl.uniform3fv(U('uMid'),hexRGB(state.mid));
+ gl.uniform3fv(U('uCool'),hexRGB(state.cool));gl.uniform3fv(U('uCrust'),hexRGB(state.crust));
+ gl.uniform3fv(U('uCrust2'),hexRGB(state.crust2));
+ gl.uniform1f(U('uFlowSpeed'),state.flowSpeed);gl.uniform1f(U('uFlowAngle'),state.flowAngle);
+ gl.uniform1f(U('uScale'),state.patternScale);gl.uniform1f(U('uWarp'),state.warp);
+ gl.uniform1f(U('uCoverage'),state.coverage);gl.uniform1f(U('uCrack'),state.crackWidth);
+ gl.uniform1f(U('uHeat'),state.heat);gl.uniform1f(U('uPulseSpeed'),state.pulseSpeed);
+ gl.uniform1f(U('uPulseAmount'),state.pulseAmount);gl.uniform1f(U('uDetail'),state.detail);
+ gl.uniform1f(U('uEdgeCool'),state.edgeCooling);gl.uniform1f(U('uEdgeRadius'),state.edgeRadius);
+ gl.uniform1f(U('uGlow'),state.glow);gl.uniform1f(U('uBump'),state.bump);
+ gl.uniform1f(U('uSpec'),state.specular);gl.uniform1f(U('uDispOn'),state.dispOn);
+ gl.uniform1f(U('uDispAmount'),state.dispAmount);gl.uniform1f(U('uDispSpeed'),state.dispSpeed);
+ gl.uniform1f(U('uShift'),state.colourShift);
+ gl.uniform1f(U('uTexScale'),state.texScale);
+ gl.uniform1f(U('uNormalStrength'),state.normalStrength);
+ gl.uniform1f(U('uMode'),state.mode);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+}
+requestAnimationFrame(frame);
+}
+
+/* ---------- step tick boxes with saved progress ---------- */
+(function(){
+ var KEY='lava-altspace-shader-ticks-v1';var saved={};
+ try{saved=JSON.parse(window.localStorage.getItem(KEY)||'{}');}catch(e){saved={};}
+ function persist(){try{window.localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}}
+ document.querySelectorAll('ol.step-checklist').forEach(function(list){
+  var group=list.getAttribute('data-group');
+  var items=Array.prototype.slice.call(list.children);
+  var bar=document.querySelector('[data-progress="'+group+'"]');
+  var count=document.createElement('span');count.className='count';
+  var track=document.createElement('div');track.className='track';
+  var fill=document.createElement('div');fill.className='fill';track.appendChild(fill);
+  var reset=document.createElement('button');reset.type='button';reset.className='step-reset';reset.textContent='Reset ticks';
+  var note=document.createElement('span');note.className='saved';note.textContent='Tap the small box beside a step when you have done it. Ticks are saved on this device.';
+  if(bar){bar.appendChild(count);bar.appendChild(track);bar.appendChild(reset);bar.appendChild(note);}
+  var boxes=[];
+  function update(){
+   var done=boxes.filter(function(b){return b.checked;}).length;
+   count.textContent=done+' / '+boxes.length+' done';
+   fill.style.width=(boxes.length?done/boxes.length*100:0)+'%';
+  }
+  items.forEach(function(li,i){
+   var body=li.innerHTML;li.innerHTML='';li.classList.add('step-item');
+   var num=document.createElement('span');num.className='step-num';num.textContent=(i+1)+'.';
+   var tick=document.createElement('label');tick.className='step-tick';
+   var box=document.createElement('input');box.type='checkbox';
+   box.setAttribute('aria-label','Mark step '+(i+1)+' done');
+   box.checked=!!saved[group+':'+i];
+   if(box.checked)li.classList.add('done');
+   box.addEventListener('change',function(){
+    saved[group+':'+i]=box.checked;li.classList.toggle('done',box.checked);persist();update();
+   });
+   tick.appendChild(box);
+   var span=document.createElement('span');span.className='step-body';span.innerHTML=body;
+   li.appendChild(num);li.appendChild(tick);li.appendChild(span);
+   boxes.push(box);
+  });
+  reset.addEventListener('click',function(){
+   boxes.forEach(function(b,i){b.checked=false;saved[group+':'+i]=false;
+    b.closest('li').classList.remove('done');});
+   persist();update();
+  });
+  update();
+ });
+})();
+</script>
+<script>
+(function(){function openFor(hash){if(!hash)return;var el=document.querySelector(hash);if(!el)return;var d=el.closest?el.closest('details'):null;while(d){d.open=true;d=d.parentElement?d.parentElement.closest('details'):null;}}
+document.querySelectorAll('a[href^="#"]').forEach(function(a){a.addEventListener('click',function(){openFor(a.getAttribute('href'));});});
+window.addEventListener('hashchange',function(){openFor(window.location.hash);});openFor(window.location.hash);})();
+</script>
+</body>
+</html>

@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Moorland Peat — AltspaceVR Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0a0b;--panel:#131314;--panel2:#17181a;--line:#2c2c2f;--line-strong:#3d3d41;
+--ink:#f2f2f0;--ink-dim:#a9a9a6;--ink-faint:#747471;--accent:#a8b45c;--accent-bright:#d3de9a;--heather:#b07cc0;--amber:#e8b34b;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--accent-bright);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em}
+.back-nav a:active{border-color:var(--accent);color:var(--accent)}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--accent);font-weight:400}.sub .h{color:var(--heather)}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#101114;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none;background:#8fa3ad}
+@media(min-width:760px){canvas{height:58vh}}
+#hint{position:absolute;left:10px;bottom:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;letter-spacing:.1em;color:#e8e6e1;background:rgba(16,17,20,.62);padding:5px 8px;pointer-events:none}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #26272a;padding:2px 0}
+#controls summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--accent);min-height:40px;display:flex;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+input[type=range]{width:110px;accent-color:var(--accent);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+select{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:6px 8px;font:inherit;font-size:12px;width:110px}
+@media(min-width:760px){.row{grid-template-columns:300px 220px 50px}input[type=range]{width:220px}input[type=color]{width:220px}select{width:220px}}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#1c2408;font-weight:700;font-size:15px;text-decoration:none;padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.dl-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dl-row a{flex:1 1 160px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;border-radius:2px;text-align:center}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+a{color:var(--accent-bright)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:44%}
+table.spec td{color:var(--ink-dim)}
+dl{margin:0 0 12px}dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d8d5cf;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+.tex-strip{display:grid;grid-template-columns:1fr;gap:10px;margin:12px 0}
+@media(min-width:640px){.tex-strip{grid-template-columns:repeat(3,1fr)}}
+.tex-strip figure{margin:0}
+.tex-strip img{width:100%;height:auto;display:block;border:1px solid var(--line-strong)}
+.tex-strip figcaption{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);padding-top:6px;line-height:1.5}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(168,180,92,.09)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+
+.eyebrow{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.warn{margin:10px 0 0;padding:10px 12px;background:#2c2210;border:1px solid #6b5518;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+.burger{max-width:880px;margin:0 auto;padding:8px 16px 0}
+.burger summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;background:var(--panel2);border:1px solid var(--line-strong);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.1em}
+.burger summary::-webkit-details-marker{display:none}
+.burger nav{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);margin-top:6px}
+.burger nav a{color:var(--ink);text-decoration:none;padding:11px 14px;font-size:13.5px;border-bottom:1px solid var(--line);min-height:40px}
+.hash{overflow-wrap:anywhere;word-break:break-all}
+.diagram{width:100%;height:auto;display:block;border:1px solid var(--line-strong);background:#101114;margin:12px 0}
+.preset-grid{display:grid;grid-template-columns:1fr;gap:10px;margin:12px 0}
+@media(min-width:640px){.preset-grid{grid-template-columns:1fr 1fr}}
+.preset-card{background:var(--panel);border:1px solid var(--line-strong);padding:14px}
+.preset-card h4{margin:0 0 8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-bright)}
+.preset-card p{font-size:13px;margin:0 0 6px}
+.tick-note{font-size:12.5px;color:var(--ink-faint);margin:0 0 8px}
+.costbox{border-top:3px solid var(--amber)}
+@media(max-width:759px){header{padding:10px 16px 10px}.lede{font-size:13.5px}}
+/* hint in flow below preview, dropdown boxes, control flags */
+#hint{position:static;max-width:880px;margin:0 auto;padding:8px 16px 2px;background:none;color:var(--ink-faint);font-size:11px}
+.preset-desc{max-width:880px;margin:0 auto;padding:6px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.preset-desc b{color:var(--ink);font-weight:600}
+.row .flag{grid-column:1/-1;font-size:12px;color:var(--amber);line-height:1.5;padding:0 0 4px}
+.drop{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 12px}
+.drop>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:flex-start;padding:14px 16px;min-height:44px}
+.drop>summary::-webkit-details-marker{display:none}
+.drop>summary .arrow{flex:0 0 auto;color:var(--accent);font-size:15px;line-height:1.4;transition:transform .15s}
+.drop[open]>summary .arrow{transform:rotate(90deg)}
+.drop>summary .dt{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);display:block}
+.drop>summary .di{display:block;font-size:13.5px;color:var(--ink-dim);line-height:1.55;margin-top:4px;text-transform:none;letter-spacing:0;font-family:inherit}
+.drop-body{padding:2px 16px 16px;border-top:1px solid var(--line)}
+.drop-body>h3:first-child{margin-top:10px}
+.start-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px;margin-bottom:14px}
+.start-card h2{border-top:0;padding-top:0}
+.dl-name{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;overflow-wrap:anywhere}
+.dl-size{font-size:12px;color:var(--ink-dim)}
+.download-btn .dl-size{color:#3a4416}
+.dl-row a{flex-direction:column;gap:2px}
+@media(prefers-reduced-motion:reduce){.drop>summary .arrow{transition:none}}
+.start-banner{max-width:880px;margin:0 auto;padding:4px 16px 14px}
+.start-banner a{display:block;background:var(--accent);color:#1c2408;text-decoration:none;padding:14px 16px;border-radius:2px;min-height:52px}
+.start-banner .sb-t{display:block;font-weight:700;font-size:16px}
+.start-banner .sb-d{display:block;font-size:13.5px;line-height:1.55;margin-top:3px}
+</style>
+</head>
+<body>
+<nav class="back-nav"><a href="../../quest-shaders/index.html" aria-label="Back to main page">&#8592; Quest Shaders</a></nav>
+<details class="burger"><summary>&#9776; Sections</summary><nav aria-label="Sections">
+<a href="#start">Start here &mdash; download &amp; quick apply</a><a href="#full-routes">Full routes A / B / C</a><a href="#preset-values">Preset values for Unity</a><a href="#baking">Bake-down / triplanar vs UV vs hybrid</a><a href="#upload">Upload check (full)</a><a href="#trouble">Troubleshooting / first test</a><a href="#how">How it works &amp; textures</a><a href="#props">All 32 properties</a><a href="#performance">Performance &mdash; cost, gated options &amp; optimisation</a><a href="#cost">Quest cost &amp; budgets</a><a href="#limits">Limits &amp; VRChat differences</a><a href="#verify">Verification &amp; credits</a>
+</nav></details>
+<header>
+<div class="eyebrow">AltspaceVR shader series &middot; 19</div>
+<h1>Moorland Peat</h1>
+<div class="sub">AltspaceVR &middot; Unity 6000.3.21f1 &middot; URP 17.4.0 &middot; Creator SDK 4.0.46 &middot; standalone Quest assumed</div>
+<p class="warn"><strong>AltspaceVR only</strong> &mdash; SideQuest Creator SDK 4.0.46, Unity 6000.3.21f1, URP 17.4.0, standalone Quest assumed. <strong>Downloads are NOT interchangeable with the VRChat Built-in version</strong> (Unity 2022.3.22f1 / Built-in RP / VRChat Worlds SDK 3.10.6) &mdash; that file will not work here; only the 2K texture set is the same. <strong>Unverified:</strong> Unity compile, Altspace upload, Quest frame time, both-eyes stereo and the in-headset look have not been tested.</p>
+<p class="lede">Tufty moor grass in olive, straw and russet over <strong>dark wet peat</strong>, sphagnum moss, <strong>heather bloom</strong>, wet sheen and puddle glints, slope peat and a far fade &mdash; one drag-and-drop material, tileable 2K set projected <strong>triplanar from world space</strong>, no usable UVs or tangents needed. <strong>Drag the preview</strong> to look across the moor.</p>
+</header>
+<div class="start-banner"><a href="#start"><span class="sb-t">Start here &mdash; download &amp; quick apply &#8595;</span><span class="sb-d">Jump straight to the 5 download files, the do-once prerequisites and the 8-step quick apply route. Preview and controls below do not change the download.</span></a></div>
+<div id="wrap"><canvas id="gl"></canvas></div>
+<div id="hint">DRAG TO LOOK ACROSS THE MOOR &mdash; WET PEAT SITS BETWEEN THE TUFTS</div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live moor preview can&rsquo;t run here. The texture set is shown in the &ldquo;How it works &amp; textures&rdquo; dropdown below, and the download and instructions below still work in Unity.</p>
+<div class="section-label">Presets &mdash; preview only</div>
+<p class="preset-desc">These buttons change the <strong>WebGL preview above only &mdash; they do not change the download</strong>. To use a preset in Unity, type its values into the material (exact values in the &ldquo;Preset values for Unity&rdquo; dropdown below). <strong>No preset is active on load</strong> (load = shader defaults), and each preset is <strong>partial</strong>: it sets only its 12&ndash;13 listed preview values (11&ndash;12 material values plus the viewer sun elevation) and does not reset anything else, so apply it from load defaults to reproduce it exactly.</p>
+<div class="presets" id="presets"></div>
+<p class="preset-desc"><b>Dry summer moor</b> &mdash; straw-heavy, low wetness, a little heather. <b>Wet winter peat</b> &mdash; dark and saturated, puddle glints up, grass thinned, low sun. <b>Heather bloom</b> &mdash; August purple patches under a warm sun. <b>Burnt moor</b> &mdash; grass low so bare peat shows, no heather, tufts separate. <b>Boggy sphagnum</b> &mdash; wetness and puddles high, greener, continuous boggy mat.</p>
+<div class="section-label">Controls &mdash; preview only</div>
+<p class="preset-desc">Sliders, colours and presets change the <strong>WebGL preview only, not the download</strong> &mdash; in Unity you set the same-named properties on the material. The preview is a <strong>WebGL approximation, not a Unity/Quest render</strong>. Shown: 23 sliders + 5 colours + Triplanar select = 29 of the 32 Unity properties; 27 of those change the preview. <strong>Flagged at the control itself</strong> where preview and Unity differ: Triplanar and UV scale do nothing in the preview (it is always triplanar), the 2 sun sliders at the bottom are viewer-only (Unity: rotate your directional light), and the 3 texture slots are Inspector-only (the preview loads the same JPGs). Every other slider&rsquo;s range and default matches the downloadable shader exactly &mdash; checked against the shader code. <strong>Gated controls are flagged at the control:</strong> Tuft merge, Clump height, Close-up detail, Slope peat, Heather bloom, Colour variation, Wetness, Puddle glints, Reflection probe strength, Sun specular and Ambient strength each skip their guarded work at 0 (thresholds in the Performance dropdown). There are <strong>no gated opt-in Performance toggles</strong> in this shader &mdash; the existing sliders are the gates, as uniform branches, not keywords.</p>
+<div id="controls"></div>
+<p class="viewer-note"><b>Preview is a WebGL approximation, not a Unity URP / Quest render</b> &mdash; same look and controls as the VRChat version; the Altspace change is the URP pipeline underneath, and probe sheen magnitude may need retuning in Unity. It samples the actual downloadable 2K JPGs over procedural preview terrain and sky (neither is in the download). Drag to orbit, mouse wheel to zoom (no pinch zoom); it redraws on input only, no animation loop.</p>
+<div style="max-width:880px;margin:0 auto;padding:12px 16px 0"><details class="drop" id="preview-vs-unity"><summary><span class="arrow">&#9656;</span><span><span class="dt">Preview vs Unity &mdash; every difference</span><span class="di">Open this if the preview and your Unity scene do not match, or before judging colours, sheen or brightness from the preview. Lists exactly what the preview hard-codes differently from the downloadable shader.</span></span></summary><div class="drop-body"><ul><li><b>Preview is a WebGL approximation, not a Unity URP / Quest render.</b> Same look and controls as the VRChat version &mdash; Altspace change is the URP pipeline underneath; probe sheen magnitude may need retuning in Unity.</li><li>It samples the <b>actual downloadable 2K JPGs</b> (albedo sRGB, normal/ORM linear, trilinear + mips, Repeat wrap, aniso up to 16&times; where supported) triplanar over a procedural rolling-moor heightfield (280&nbsp;m across) with a procedural sky dome; drag to orbit, wheel to zoom (no pinch handler), redraw on input/resize only &mdash; static scene, no animation loop.</li><li><b>No preset button is active on load</b>: load state = shader defaults for every slider.</li><li>Preset buttons are <b>partial</b>: each applies only its 12&ndash;13 listed values and does <b>not</b> reset anything else (including the viewer sun elevation it sets, colours it does not list, or leftovers from a previous preset) &mdash; to reproduce a preset exactly, start from load defaults then apply it.</li><li>Preset sun elevations are viewer-only (Unity: directional-light rotation).</li><li><b>2 shown-but-inert controls:</b> Triplanar select + UV scale (preview always triplanar; both take effect in Unity Route B).</li><li><b>3 Inspector-only properties:</b> the texture slots (preview loads the same JPGs).</li><li><b>2 viewer-only sliders:</b> Sun azimuth &minus;35 / Sun elevation 32 (Unity: directional light).</li><li>Colour pickers are hex whose bytes equal the shader numbers (Grass tint #ffffff, Peat #291a0f &asymp; (0.161, 0.102, 0.059) vs shader (0.16, 0.10, 0.06), Overall #ffffff, Heather #7d4a7a &asymp; (0.490, 0.290, 0.478) vs shader (0.49, 0.29, 0.48), Far #5c5c38 &asymp; (0.361, 0.361, 0.220) vs shader (0.36, 0.36, 0.22)) and the preview converts hex with a pow-2.2 sRGB&rarr;linear step &mdash; so preview peat/heather/far colours render darker/more saturated than untouched Unity defaults; typing the same hex into Unity&rsquo;s sRGB-aware picker reproduces the preview side.</li><li>Preview hard-codes: all three triplanar axes always sampled for the base set (Unity skips axes with weight &lt; 0.01 &mdash; same look, preview pays more taps); roughness clamped to minimum 0.03 (Unity saturates to 0); fixed sun colour (1, 0.93, 0.82) &times; 1.6 and fixed ambient gradient (Unity: GetMainLight colour + SampleSH scene/probe ambient &mdash; brightness will differ, retune Sun/Ambient strength in Unity); fixed reflection colour (0.45, 0.52, 0.58) &times; 0.6 with no probe (Unity: baked reflection probe via GlossyEnvironmentReflection &mdash; sheen colour/magnitude will differ); fixed fog colour (0.62, 0.68, 0.72) over smoothstep(60, 240) &times; 0.85 (Unity: scene fog settings); output pow(col, 0.4545) (no Unity linear&rarr;sRGB/tonemapping/colour grading); normal sampled as raw RGB&times;2&minus;1 (Unity: Normal-map import + platform unpack, Z reconstructed); terrain heightfield + sky dome procedural (not in download; Unity ground mesh/scene are your own).</li></ul></div></details></div>
+
+<main>
+<section id="start">
+<p>Work through <strong>Start here</strong> in order: download the 5 files, do the prerequisites once, then the quick apply route. Everything else on this page is extra detail in closed dropdowns below &mdash; open one only when you need it. Target, plainly: <strong>AltspaceVR only, SideQuest Creator SDK 4.0.46, Unity 6000.3.21f1 exactly, URP 17.4.0, standalone Quest assumed</strong> (the Android/Quest build is the limiting build; desktop performance is not proof of Quest performance). Unity compile, Altspace upload, Quest frame time, both-eyes stereo and the in-headset look are <strong>unverified</strong>. Every instruction step has a small tick box beside it; ticks, progress and reset are saved on this device (63 tick boxes in total across the page, including the optional bake-down route).</p>
+<p>Creator SDK 4.0.46 is dated 13 Dec 2026 &mdash; verify it in Window &gt; Package Manager &gt; SideQuest Creator SDK; if it stalls at 4.0.17, your Unity patch version is wrong. Use the Universal 3D template, with Android Build Support (SDK/NDK/OpenJDK) + Windows Build Support (IL2CPP) &mdash; Builder builds both. Each full route in the dropdowns numbers its own steps from 1.</p>
+<div class="start-card" id="download">
+<h2><span class="n">01</span> Start here &mdash; download, then quick apply</h2>
+<p><strong>Download all 5 individual files &mdash; there is no zip.</strong> The shader on its own does nothing: the material is the shader plus all three textures. No mesh and no generator are included; bring your own ground mesh. Shader name in Unity: <code>Altspace/MoorlandPeat</code> &middot; 32 Inspector properties &middot; 1 Unity unit = 1&nbsp;m, one texture tile covers Tile size metres (default 20&nbsp;m). <strong>Not interchangeable with the VRChat Built-in download.</strong></p>
+<a class="download-btn" href="assets/MoorlandPeatAltspaceURP.shader" download="MoorlandPeatAltspaceURP.shader"><span><span class="dl-name">MoorlandPeatAltspaceURP.shader</span><br><span class="dl-size">the URP shader &middot; 32,074 bytes</span></span></a>
+<div class="dl-row">
+<a href="assets/MoorlandPeat_Albedo_2K.jpg" download="MoorlandPeat_Albedo_2K.jpg"><span class="dl-name">MoorlandPeat_Albedo_2K.jpg</span><span class="dl-size">colour texture, 2048&times;2048 &middot; 944,658 bytes</span></a>
+<a href="assets/MoorlandPeat_Normal_2K.jpg" download="MoorlandPeat_Normal_2K.jpg"><span class="dl-name">MoorlandPeat_Normal_2K.jpg</span><span class="dl-size">normal texture, 2048&times;2048 &middot; 992,992 bytes</span></a>
+<a href="assets/MoorlandPeat_ORM_2K.jpg" download="MoorlandPeat_ORM_2K.jpg"><span class="dl-name">MoorlandPeat_ORM_2K.jpg</span><span class="dl-size">packed occlusion/roughness/tuft-mask, 2048&times;2048 &middot; 722,464 bytes</span></a>
+<a href="assets/README.md" download="README.md"><span class="dl-name">README.md</span><span class="dl-size">full written instructions &middot; 58,928 bytes</span></a>
+</div>
+<p class="download-meta">Textures are tileable 2048&times;2048, byte-identical copies of the VRChat download&rsquo;s set. Exact import settings are prerequisites 7&ndash;9 below &mdash; do not skip them, wrong sRGB on any one washes out or darkens the moor.</p>
+<details class="drop" id="hashes"><summary><span class="arrow">&#9656;</span><span><span class="dt">File hashes (SHA-256)</span><span class="di">Open only to check a downloaded file is byte-identical to the one on this page.</span></span></summary><div class="drop-body"><p class="download-meta">
+<code>MoorlandPeatAltspaceURP.shader</code> &middot; 32,074 bytes &middot; SHA-256 <code class="hash">b4dfd68fe02c2f65b113ea577e0221ffdda841e321cf33180a12f331c91e2b1a</code><br>
+<code>MoorlandPeat_Albedo_2K.jpg</code> &middot; 944,658 bytes &middot; SHA-256 <code class="hash">989506c727c98224eb47271d9e9d241b0833f45f1bb134d033db4891663f9ead</code><br>
+<code>MoorlandPeat_Normal_2K.jpg</code> &middot; 992,992 bytes &middot; SHA-256 <code class="hash">9039070d8f80b523c02d39599312851cc766296010690b9d2bf1889301027ff0</code><br>
+<code>MoorlandPeat_ORM_2K.jpg</code> &middot; 722,464 bytes &middot; SHA-256 <code class="hash">531869f28c79658bcefc3d005e2dd8b91a9c18b8564c9c4aa6e0236284b75a7a</code><br>
+<code>README.md</code> &middot; 58,928 bytes &middot; SHA-256 <code class="hash">0c2078616407b0cd6b1b48c173c72e12f59d2990743c5a1107320d1e9717a383</code></p></div></details>
+</div>
+<h3>Before you start &mdash; common prerequisites (do once)</h3>
+<ol class="step-checklist" data-group="prereq">
+<li>Download <code>MoorlandPeatAltspaceURP.shader</code>, all three <code>MoorlandPeat_*_2K.jpg</code> textures and this README. No mesh, no generator, no package to install.</li>
+<li>Unity Hub: install/open exactly Unity 6000.3.21f1 with Android Build Support (SDK/NDK/OpenJDK) and Windows Build Support (IL2CPP).</li>
+<li>Create/open a Universal 3D (URP) project. Do not use a Built-in RP project.</li>
+<li>Install the Creator SDK: download <code>Install-com.sidequest.creator-sdk-latest.unitypackage</code>, then double-click it with the project open, or use Assets &gt; Import Package &gt; Custom Package... and import everything. Updates: Window &gt; Package Manager &gt; SideQuest Creator SDK &gt; Update.</li>
+<li>Run Setup: the Setup panel opens itself; if not, Creator SDK &gt; Setup. Press Fix All. Checklist includes Universal Render Pipeline (Forward on Quest; Forward suggested or Forward+ on Windows), Graphics APIs and Linear color space &mdash; leave every item green/ticked before continuing. Keep <strong>Strip Unused Variants</strong> ticked (Project Settings &gt; Graphics &gt; URP &gt; Additional Shader Stripping Settings) and keep <strong>Probe Blending</strong> and <strong>Box Projection</strong> enabled in the URP assets including the Android asset (the wet sheen reads the baked reflection probe through them). On the Android renderer, Soft Shadows / Screen Space Ambient Occlusion / Decal features should be off (Quest app has hard shadows only, no SSAO/decals) to cut variants &mdash; Setup/Builder guidance, do not hand-tune beyond it.</li>
+<li>In the Project window make a folder <code>Assets/AltspaceShaders/MoorlandPeat/</code> and drag the shader and all three JPGs into it. Wait for the import spinner to stop. Check Console (Window &gt; General &gt; Console): no shader errors. If pink/errors, stop and record the exact Console line before changing anything.</li>
+<li>Click <code>MoorlandPeat_Albedo_2K</code>: Texture Type <strong>Default</strong>, <strong>sRGB ticked</strong>, Wrap <strong>Repeat</strong>, Filter <strong>Trilinear</strong>, <strong>Generate Mip Maps ticked</strong>, Aniso Level <strong>4–8</strong>, Android tab Max Size <strong>2048</strong> compressed (or 1024 &mdash; decide once for all three, step 9). Click <strong>Apply</strong>.</li>
+<li>Click <code>MoorlandPeat_Normal_2K</code>: Texture Type <strong>Normal map</strong>, Wrap <strong>Repeat</strong>, Filter <strong>Trilinear</strong>, <strong>Generate Mip Maps ticked</strong>, Aniso Level <strong>4–8</strong>, Android Max Size as step 7. Click <strong>Apply</strong>. (Normal map type turns sRGB off for you &mdash; that is correct.)</li>
+<li>Click <code>MoorlandPeat_ORM_2K</code>: Texture Type <strong>Default</strong>, <strong>sRGB unticked</strong>, Wrap <strong>Repeat</strong>, Filter <strong>Trilinear</strong>, <strong>Generate Mip Maps ticked</strong>, Aniso Level <strong>4–8</strong>, Android Max Size as step 7. Click <strong>Apply</strong>. Size decision, plainly: 2048 on all three is the full 2K set (roughly 4–7.5 MB ASTC on Quest, estimate); 1024 on all three is roughly a quarter of that (1–1.9 MB) with softer close-ups. Use 2K where the moor is the point of the world, 1K where it is background. Never mix sizes across the set.</li>
+<li>Make the material: right-click in <code>Assets/AltspaceShaders/MoorlandPeat/</code> &gt; Create &gt; Material, name it <code>MoorlandPeat</code>. Select it, set Shader (top of Inspector) to <strong>Altspace/MoorlandPeat</strong>, then drag the three textures into their slots &mdash; <strong>Albedo</strong>, <strong>Normal</strong>, <strong>ORM packed</strong>. All three slots must be filled. You should see the Inspector headers Texture set 2K tileable / Projection / Grass peat moss / Heather bloom / Colour variation / Wetness / PBR response / Distance fade, matching the property table below. Leave properties at defaults for now, or type in a preset from Preset values (colours as hex). Scene prerequisites before judging the look: Linear colour space (step 5), real metre scale (player eye height ~1.6 m), one main Directional Light as the sun, and a spawn point (GameObject &gt; BS &gt; Player &gt; Spawn Point) so play-test/upload checks start in the world. Pick the route: <strong>Route A</strong> triplanar ground mesh (default), <strong>Route B</strong> UV mode, then <strong>Route C</strong> light/probe/tuning for every route. Keep ground on the Default layer (layers 25+ belong to the app).</li>
+</ol>
+<h3>Quick apply &mdash; triplanar ground (the default route)</h3>
+<p>Prerequisites above done, material made and all three texture slots filled? Then this is the whole job. Full detail for every step is in the &ldquo;Full routes A / B / C&rdquo; dropdown below.</p>
+<ol class="step-checklist" data-group="quick">
+<li>Bring a <strong>static ground mesh</strong> into the scene at real metre scale (exported terrain, banks, peat hags, paths). Do <strong>not</strong> put this material in a Unity Terrain component&rsquo;s material slot &mdash; that is unverified; export the terrain to a mesh first. Keep the ground on the Default layer.</li>
+<li><strong>Drag the <code>MoorlandPeat</code> material onto the ground mesh</strong> (or into its Mesh Renderer &gt; Materials slot). You should see tufty grass over dark peat straight away. White/flat grey = a texture slot is empty (prerequisite 10). Pink = wrong pipeline or wrong file (see Troubleshooting dropdown).</li>
+<li>Select the material and confirm <strong>Triplanar is ticked</strong> (it is on by default). Plainly: <strong>triplanar</strong> projects the pattern from world space in metres, so static ground needs no usable UVs &mdash; but the pattern is anchored to the world and would swim across anything that moves. <strong>UV mode</strong> (untick Triplanar) sticks the pattern to the surface instead: use it for clean authored UVs or moving objects, and set UV scale so UV units read as metres. Full choice explained in the &ldquo;Baking / triplanar vs UV&rdquo; dropdown.</li>
+<li>Set <strong>Tile size</strong>: default 20 metres per repeat (range 15&ndash;60; hummock clumps roughly 2&nbsp;m across). Larger = bigger clumps and less obvious repeat. Judge standing at eye height in the Game view, not from above.</li>
+<li><strong>Pick a preset</strong> (or leave the shader defaults): open the &ldquo;Preset values for Unity&rdquo; dropdown and type that preset&rsquo;s values into the material, starting from shader defaults &mdash; presets are partial and do not reset unlisted controls. A preset&rsquo;s sun elevation is not a material value: rotate your directional light to roughly that elevation.</li>
+<li>Light it: <strong>one directional light</strong> as the sun (point/spot lamps never light this shader), plus a <strong>baked Reflection Probe</strong> over the moor for the wet sheen (Type = Baked, then Generate Lighting &mdash; realtime probes do not update on Quest), and scene ambient/fog set to sit with your sky and Far moor colour. Detail: Route C in the Full routes dropdown.</li>
+<li><strong>Tune</strong> at eye height in Play mode, in this order: Grass amount (coverage), Tuft merge (separate tufts vs one mat), Clump height, Close-up detail, Wetness + Puddle glints, Heather bloom, then Far fade distance / Far moor colour so the horizon melts into fog. Tiling showing? Lower Far fade distance, match Far colour to fog, raise Colour variation, increase Tile size, or change Seed.</li>
+<li><strong>Upload route:</strong> Creator SDK &gt; Builder &gt; World tab, sign in, drop the .unity scene on the drop area, pick or create the world, then Build &amp; upload and read the checklist/Logs. Then check in Altspace on PC and standalone Quest, both eyes, moor filling the view &mdash; Unity compile, upload and Quest frame time are unverified until you do. Full upload check and first-test list are in the dropdowns below.</li>
+</ol>
+</section>
+<section id="extra"><h2><span class="n">02</span> Extra detail &mdash; open only what you need</h2>
+<details class="drop" id="full-routes"><summary><span class="arrow">&#9656;</span><span><span class="dt">Full routes A / B / C</span><span class="di">Open for the full step-by-step: Route A triplanar ground (renderer/collider settings), Route B UV mode (moving objects, clean UVs), Route C light, baked probe and tuning order. The quick route above is the short version of A + C.</span></span></summary><div class="drop-body"><h3>Route A &mdash; Triplanar on terrain mesh / environment (default, numbering restarts)</h3>
+<ol class="step-checklist" data-group="routeA">
+<li>Bring a static ground <strong>mesh</strong> (exported terrain, banks, peat hags, paths) into the scene at real metre scale. Do not put this material in a Unity Terrain component&#x27;s material slot expecting splat layers &mdash; that is unverified; export the terrain to a mesh. UVs do not matter in this route and no tangents are needed; normals are required, so keep smooth normals on rolling ground.</li>
+<li>Drag the <code>MoorlandPeat</code> material onto the mesh (or into its Mesh Renderer &gt; Materials slot). You should see tufty grass over dark peat immediately. White/flat grey = a texture slot is empty (prerequisite 10). Pink = wrong pipeline/file (first-test checklist).</li>
+<li>Select the material. Under <strong>Projection</strong>, confirm <strong>Triplanar</strong> is ticked &mdash; it is on by default. The pattern is projected in world metres and anchored to the world: static geometry only, it would swim on anything that moves.</li>
+<li>Set <strong>Tile size</strong> to taste: 15–60 metres per repeat, default 20 (hummock clumps roughly 2 m across). Larger = bigger clumps, calmer pattern, less obvious repeat. Close-up sharpness at these scales comes from <strong>Close-up detail</strong> (Route C), not from shrinking the tile. Judge standing at eye height in the Game view, not from above in the Scene view.</li>
+<li>Renderer settings: <strong>Cast Shadows On</strong> if the ground should shadow lower ground/props (it can cast; a flat ground plane usually gains nothing &mdash; Off saves the shadow draw), <strong>Receive Shadows</strong> makes no difference (shader reads no shadow map &mdash; leave Off so nobody expects baked/realtime shadow detail on the moor), <strong>Light Probes Blend Probes</strong> only if you bake light probes for per-area ambient (one ambient per renderer &mdash; split the ground mesh per area if rooms/valleys need different ambient; otherwise scene ambient is fine), <strong>Reflection Probes Blend Probes</strong> so the baked probe sheen blends (Route C). Motion vectors Off; Batching Static is fine for static ground but one big ground mesh is already one draw &mdash; do not split it without a reason. Colliders: Mesh Collider on large static ground, <strong>not Convex</strong> (Builder checklist warns on convex large floors/walls).</li>
+</ol>
+<h3>Route B &mdash; UV mode (clean UVs, or a moving object, numbering restarts)</h3>
+<ol class="step-checklist" data-group="routeB">
+<li>Drag the <code>MoorlandPeat</code> material onto the mesh as in Route A step 2. Use this route for authored-UV banks/props or anything that moves &mdash; the pattern sticks to the surface.</li>
+<li>On the material, under <strong>Projection</strong>, <strong>untick Triplanar</strong>. (Duplicate the material first if the static moor keeps its triplanar copy &mdash; hybrid use, see Baking section.)</li>
+<li>Set <strong>UV scale</strong> so UV units read as metres: a 40 m plane with UV 0–1 wants UV scale 40. Tile size still sets metres per repeat. Check the mesh import calculates <strong>tangents</strong> &mdash; UV mode needs them for the normal detail.</li>
+<li>If the pattern stretches or smears, the UVs are the problem &mdash; tick Triplanar back on and use Route A. If normal detail looks inverted/wrong on a negatively scaled mesh, that is the kept original bitangent formula (see Deviations); fix the mesh scale or use triplanar.</li>
+</ol>
+<h3>Route C &mdash; Light, probe and tuning (every route, numbering restarts)</h3>
+<ol class="step-checklist" data-group="routeC">
+<li>Make sure the scene has <strong>one directional light</strong> as the sun (GameObject &gt; Light &gt; Directional Light if there is none), rotated to your preset&#x27;s sun elevation if you are following one (Dry 48°, Wet winter 14°, Heather 36°, Burnt 28°, Boggy 24° &mdash; viewer-only numbers in the preview, light rotation in Unity). Extra point/spot lights do not light this shader; do not add lamps expecting the moor to respond.</li>
+<li>Add a <strong>Reflection Probe</strong> over the moor (GameObject &gt; Light &gt; Reflection Probe), size its box to cover the ground, set <strong>Type = Baked</strong>, then bake lighting (Window &gt; Rendering &gt; Lighting &gt; Generate Lighting). The wet peat sheen and puddle glints come from this probe; without one the shader falls back to the scene default reflection and looks flatter. Realtime probes do not update on Quest &mdash; Baked is not optional there.</li>
+<li>Set scene ambient/environment to sit with your sky (Window &gt; Rendering &gt; Lighting &gt; Environment) and scene fog to a colour close to your <strong>Far moor colour</strong>, so ground, far fade and fog agree at the horizon. Remember the shader samples no lightmap: baked shadow detail will not appear on the moor, so judge the baked scene by ambient/probe balance, not by expecting the ground to pick up baked occlusion.</li>
+<li>Pick a starting look from Preset values (start from shader defaults, then apply the row) or tune in this order: <strong>Grass amount</strong> (coverage), <strong>Tuft merge</strong> (0 separate tufts, 1 fully merged), <strong>Clump height</strong> (how raised the green patches look), <strong>Close-up detail</strong> (strand crispness near the camera &mdash; raise toward 1 if close-ups look blurry at your tile size), <strong>Wetness + Puddle glints</strong> (how boggy), <strong>Heather bloom</strong>, then <strong>Far fade distance / Far moor colour</strong> so the horizon melts into your sky/fog colour.</li>
+<li>Walk the moor at eye height in Play mode: close-up tuft scale, peat channels between tufts, steep-face slope peat, horizon tiling, wet sheen toward the sun. Fix tiling by lowering Far fade distance, matching Far moor colour to fog, raising Colour variation, or increasing Tile size &mdash; a <strong>Seed</strong> change re-rolls the variation/heather patches.</li>
+<li>Frame-cost check before upload: with the moor filling the view, the expensive knobs are screen coverage × texture taps. First cuts if needed, in order: <strong>Tuft merge 0</strong> and/or <strong>Close-up detail 0</strong> on background ground (each gates its taps off entirely), raise <strong>Triplanar sharpness</strong> (fewer blended axes on diagonal faces), Max Size 1024 textures (memory, not frame time). Judge finally in the Quest headset (upload check step 6), not desktop Play.</li>
+</ol>
+</div></details>
+<details class="drop" id="preset-values"><summary><span class="arrow">&#9656;</span><span><span class="dt">Preset values for Unity</span><span class="di">Open when you want a named look in Unity: exact Inspector values to type in for all 5 presets. The preview buttons at the top do not change the download.</span></span></summary><div class="drop-body"><p>Exact Inspector values. Presets are <strong>partial</strong>: start from shader defaults, then apply the row &mdash; unlisted controls stay at defaults (preview buttons do not reset them either). Colours as hex. <strong>Sun elevation is viewer-only</strong>: rotate your directional light to roughly that elevation. For every preset unless the row says otherwise (none do): Triplanar on, Tile size 20, Sharpness 6, Slope peat 0.7, Colour variation 0.45, Variation scale 0.07, Seed 7, Normal strength 1, Roughness scale 1, Reflection strength 0.7, Specular 0.6, Sun intensity 1, Far fade distance 90, Heather colour #7d4a7a. &ldquo;Default&rdquo; below = shader default (Peat #291a0f preview hex / (0.16, 0.10, 0.06) shader; Heather scale 0.16; Wet darkening 0.55; Ambient 1).</p>
+<div class="preset-grid">
+<div class="preset-card"><h4>Dry summer moor</h4><p>Grass 1.05 &middot; Merge 0.45 &middot; Clump 0.5 &middot; Detail 0.65</p><p>Grass tint #f2e2b8 &middot; Peat default &middot; Overall #ffffff</p><p>Heather 0.2 &middot; Heather scale default &middot; Wet 0.12 &middot; Wet darken default &middot; Puddle 0.05</p><p>Ambient 1.05 &middot; Far #6b6a42 &middot; Sun elevation 48&deg; (light)</p><p>Straw-heavy, low wetness, a little heather &mdash; the bright hangout-world starting point.</p></div>
+<div class="preset-card"><h4>Wet winter peat</h4><p>Grass 0.8 &middot; Merge 0.55 &middot; Clump 0.35 &middot; Detail 0.6</p><p>Grass tint #c9c4a8 &middot; Peat default &middot; Overall #b8bcc2</p><p>Heather 0.03 &middot; Heather scale default &middot; Wet 0.9 &middot; Wet darken 0.7 &middot; Puddle 0.65</p><p>Ambient 0.8 &middot; Far #45443a &middot; Sun elevation 14&deg; (light)</p><p>Dark, saturated, puddle glints up, grass thinned, cold under a low sun.</p></div>
+<div class="preset-card"><h4>Heather bloom</h4><p>Grass 1 &middot; Merge 0.45 &middot; Clump 0.55 &middot; Detail 0.65</p><p>Grass tint #e8dcc0 &middot; Peat default &middot; Overall #fff2e2</p><p>Heather 0.95 &middot; Heather scale 0.11 &middot; Wet 0.3 &middot; Wet darken default &middot; Puddle 0.12</p><p>Ambient default &middot; Far #5e5248 &middot; Sun elevation 36&deg; (light)</p><p>August purple patches, keep the sun warm.</p></div>
+<div class="preset-card"><h4>Burnt moor</h4><p>Grass 0.28 &middot; Merge 0.2 &middot; Clump 0.25 &middot; Detail 0.55</p><p>Grass tint #9a8f80 &middot; Peat #17100b &middot; Overall #8a8078</p><p>Heather 0 &middot; Heather scale default &middot; Wet 0.25 &middot; Wet darken default &middot; Puddle 0.08</p><p>Ambient default &middot; Far #3a352e &middot; Sun elevation 28&deg; (light)</p><p>Grass low so bare peat shows, tint darkened, no heather, tufts separate.</p></div>
+<div class="preset-card"><h4>Boggy sphagnum</h4><p>Grass 0.9 &middot; Merge 0.65 &middot; Clump 0.45 &middot; Detail 0.65</p><p>Grass tint #cfe0a8 &middot; Peat default &middot; Overall #eef2e2</p><p>Heather 0.12 &middot; Heather scale default &middot; Wet 1 &middot; Wet darken 0.6 &middot; Puddle 0.85</p><p>Ambient default &middot; Far #4c5638 &middot; Sun elevation 24&deg; (light)</p><p>Wetness and puddles high, greener tint, continuous boggy mat.</p></div>
+</div>
+</div></details>
+<details class="drop" id="baking"><summary><span class="arrow">&#9656;</span><span><span class="dt">Bake-down / triplanar vs UV vs hybrid</span><span class="di">Open to decide how to map the moor: the live material is already textured (triplanar or UV), and this dropdown also gives the optional bake-down route to a plain URP Lit material &mdash; what is baked, what live behaviour is lost, and a tick-box route. No bake script or bake tool is included.</span></span></summary><div class="drop-body">
+<p><strong>Already textured, either way.</strong> The live material is not procedural per pixel: tufts, strands, moss and peat detail are baked into the tileable 2K texture set (albedo / normal / ORM), and the shader projects that set <strong>triplanar</strong> from world space (default, static ground, no usable UVs needed) or through mesh <strong>UVs</strong> (UV mode, clean authored UVs or moving objects, tangents needed). The live part is the large-scale overlays and mask logic a fixed bake cannot retune: grass amount, tuft merge, clump height, close-up detail, slope peat, colour variation, heather, wetness, puddles, seed and far fade. <strong>Hybrid</strong> is both live copies in one world &mdash; triplanar on the static moor, UV copy on moving props/paths/authored-UV banks &mdash; reading as the same moor if Tile size / UV scale agree.</p>
+<p><strong>Bake-down alternative (optional).</strong> Baking down means rendering one chosen look into unique, non-tiling textures for one specific mesh and UV layout, then using a plain <strong>URP Lit</strong> material instead of this shader. It suits a fixed background moor where texture memory is cheaper than the live fragment work in that scene; it is not needed for the normal route and no frame-time gain is claimed for it. <strong>No bake script or bake tool is included with this download</strong> &mdash; baking is a manual/external step. A DCC texture baker cannot run this custom URP shader by itself, so either use a Unity material-to-texture baking tool of your choice (not supplied and not verified in an Altspace Creator SDK project here) or recreate the blend in your baker from the supplied texture set and masks.</p>
+<p><strong>What would be baked:</strong> the blended <strong>albedo</strong> (grass/peat/heather/variation/wet darkening at the chosen preset, tile size and seed), a tangent-space <strong>normal</strong> approximating the triplanar whiteout blend plus merge/clump/detail normal shaping, and <strong>AO + roughness</strong> derived from the ORM channels and the wetness/puddle/slope/clump adjustments, repacked for Lit (below). <strong>What is lost:</strong> live triplanar projection (the bake is tied to that mesh and UV layout; reshaping, moving or retiling means rebaking), every slider and preset, seed re-rolls of variation/heather, wetness/puddle changes, the distance-based far fade and 6&ndash;18&nbsp;m detail layer as live effects, and this shader&rsquo;s exact sun/probe response &mdash; Lit lights differently (it also gains additional lights, shadow receiving and lightmap support this shader does not have). Slope peat, heather patches and variation are frozen where they were baked. Scene lighting does not bake into these maps either way: this shader samples no lightmap, so Unity lightmap bakes do not land on the live moor; its baked inputs are scene ambient / light probes (SH, one per renderer) and the baked reflection probe.</p>
+<p><strong>Resolution and memory, plainly:</strong> a unique bake spreads its pixels over the whole ground. 2048 over a 40&nbsp;m moor is about 51 pixels per metre, against about 102 pixels per metre for the live 2048 set repeating every 20&nbsp;m &mdash; close-up strand detail softens unless the ground is split into sections, each with its own bake. Android textures must stay &le;2048 compressed, so one 4096 bake is not the answer on Quest. Three 2048 baked maps cost roughly the same ASTC memory as the live set (about 4&ndash;7.5&nbsp;MB with mipmaps, estimate); keeping both live and baked versions in one world pays for both. At 1024 the bake is roughly a quarter of that (about 1&ndash;1.9&nbsp;MB) and softer again.</p>
+<h3>Bake-down route &mdash; optional, numbering restarts</h3>
+<ol class="step-checklist" data-group="bake">
+<li><strong>Duplicate first.</strong> Copy the ground mesh and the <code>MoorlandPeat</code> material and bake the copy; keep the live triplanar/UV version untouched as the fallback. Record the exact look being frozen: preset or every changed value, Tile size, UV scale if in UV mode, and Seed.</li>
+<li><strong>Decide scope and resolution.</strong> Measure the ground in metres and work out pixels per metre at 2048 (or 1024). If close-ups would go soft, split the ground into sections with a bake each, or stay on the live material &mdash; do not exceed 2048 on Android.</li>
+<li><strong>Prepare UVs.</strong> Give the bake copy unique, non-overlapping UVs (UV0) with padding between islands so mip levels do not bleed across seams; keep smooth normals and calculated tangents for the normal map. If the Lit version will also use lightmaps, it needs its own lightmap UVs as well.</li>
+<li><strong>Bake the three maps externally.</strong> Bake blended albedo, tangent-space normal, and AO + roughness at the recorded settings. Exclude scene lighting, sun specular, reflection-probe sheen and far fade from the maps &mdash; those are view/distance effects, not surface colour. No tool for this is included (see above).</li>
+<li><strong>Repack for URP Lit.</strong> Lit does not read this shader&rsquo;s ORM packing: albedo goes to Base Map, the normal to Normal Map, roughness inverted to smoothness (1 &minus; roughness) in the alpha channel of the Metallic Map with metallic 0 in red, and AO to the Occlusion Map. The ORM blue tuft mask has no Lit slot &mdash; keep it only if another material or tool needs it.</li>
+<li><strong>Import the baked maps.</strong> Albedo: Default type, sRGB on. Normal: Texture Type Normal map. Metallic/smoothness and occlusion: Default type, sRGB off. Unique (non-tiling) bakes use Wrap <strong>Clamp</strong>, not Repeat; Filter Trilinear, Generate Mip Maps on, Aniso Level 4&ndash;8, Android Max Size 2048 or 1024 compressed (ASTC), then Apply on each.</li>
+<li><strong>Make the Lit material.</strong> Create a material with Shader <strong>Universal Render Pipeline/Lit</strong>, assign Base Map, Normal Map, Metallic Map and Occlusion Map, set Metallic 0 and Smoothness to read the metallic map alpha, and apply it to the duplicated ground. Expect a different light response from the live shader &mdash; retune sun, ambient and probe balance for Lit rather than copying values across.</li>
+<li><strong>Compare before keeping it.</strong> Check the baked copy against the live version at eye height and grazing angle, close up and at the horizon, in Altspace on PC and standalone Quest, both eyes. If strand detail, heather/variation placement or wet sheen reads worse at the distance it will actually be seen from, keep the live material &mdash; the bake is an alternative, not an upgrade by default.</li>
+</ol>
+</div></details>
+<details class="drop" id="upload"><summary><span class="arrow">&#9656;</span><span><span class="dt">Upload check (full)</span><span class="di">Open when you are ready to build and upload with the Creator SDK Builder: sign-in, scene drop, checklist warnings to expect, and the in-headset check afterwards.</span></span></summary><div class="drop-body"><h3>Route &mdash; upload check (numbering restarts)</h3>
+<ol class="step-checklist" data-group="upload">
+<li>Play-test in editor: moor reads at eye height, tufts/ peat/heather as tuned, wet sheen toward the sun, horizon melts into fog, no pink, no Console errors. (Flat Play cannot reveal one-eye stereo faults or Quest fill cost &mdash; headset check is step 6.)</li>
+<li>Open Creator SDK &gt; Builder (or Open Builder in Setup). Tabs: World / Inventory / Snippet bundles / Avatars &mdash; stay on World.</li>
+<li>Sign in: Sign in opens altvr.app/link &mdash; enter the code shown.</li>
+<li>Drop the .unity scene onto the drop area. Pick the world in the World dropdown, or Create one. Builder-created worlds are Private by default. Add a spawn point if the scene has none (GameObject &gt; BS &gt; Player &gt; Spawn Point) or players land at origin.</li>
+<li>Tick Upload after building if you want one press, then Build &amp; upload (other buttons: Build / Upload web files / Upload all / Analyze bundle). Read checklist and Logs pane; press Re-check after fixing anything. Watch: Materials (empty texture slots, broken shaders, Built-in pipeline shaders pink), VR shaders (hand-written pass eye / read screen textures per eye), Shader stripping (Strip Unused Variants), Reflection probes (realtime flagged; Probe Blending/Box Projection), Scene size (~1M tris / 1024MB textures), Android textures &lt;= 2048 compressed (this set is exactly 2048 &mdash; at the limit, not over it; 1024 fallback if scene size warns), Terrains check if you kept a Terrain component anywhere. First build is slow (platform imports + shader compilation for Vulkan/GLES3 and D3D11/D3D12/Vulkan); later builds use the shader cache.</li>
+<li>After confirmation, visit via WORLDS &gt; MY WORLDS or Enter world. Check in Altspace on PC and standalone Quest, both eyes: close-up tuft scale and strand detail, tuft merge read, slope peat on steep faces, puddle glints, horizon tiling/fog match, 30+ seconds, frame time with the moor filling the view looking along the ground at grazing angle. After a re-upload, wait/rejoin past the ~5-minute scene cache before judging a fix.</li>
+<li>If upload validation rejects custom shaders/materials, stop and record the exact message from checklist/Logs &mdash; do not substitute the VRChat Built-in shader.</li>
+</ol>
+</div></details>
+<details class="drop" id="trouble"><summary><span class="arrow">&#9656;</span><span><span class="dt">Troubleshooting / first test checklist</span><span class="di">Open when something looks wrong &mdash; pink, white, washed out, shimmering, tiling, no sheen, frame-rate drop &mdash; or as your first-test list after uploading.</span></span></summary><div class="drop-body"><h3>First test checklist / likely errors</h3>
+<ol class="step-checklist" data-group="first">
+<li>Pink: wrong pipeline (Built-in project / VRChat file) or shader compile error; copy the exact Console line. Check the shader is inside Assets and the material Shader is Altspace/MoorlandPeat.</li>
+<li>Ground white or flat grey: a texture slot is empty. Fill all three &mdash; Albedo, Normal, ORM (prerequisite 10).</li>
+<li>Colours washed out or too dark: import sRGB wrong &mdash; Albedo sRGB ticked, ORM sRGB unticked, Normal type Normal map (prerequisites 7–9), click Apply on each.</li>
+<li>Moor shimmers/crawls at distance: mip maps off or Filter not Trilinear on a texture; raise Aniso Level 4–8. Check all three, not one.</li>
+<li>Tufts separate blobs / too merged and washed out: Tuft merge &mdash; raise toward 1 to blend, lower toward 0 for separate tufts; if bridges look too smooth, let Grass amount carry coverage instead.</li>
+<li>Clumps flat/painted on: raise Clump height (and Normal strength if needed); shading only &mdash; silhouette stays flat, pair with real grass blades near paths. Too harsh/crunchy: lower Clump height or Normal strength.</li>
+<li>Close up blurry: raise Close-up detail toward 1; check mip maps on, Trilinear, Aniso 4–8; Max Size 1024 softens close-ups whatever you do. Do not shrink Tile size to fix blur.</li>
+<li>Repeat tiling visible: lower Far fade distance, match Far moor colour to fog, raise Colour variation, increase Tile size, change Seed. Judge at eye height, not from above.</li>
+<li>Pattern swims when object moves: triplanar is world-anchored &mdash; untick Triplanar, UV mode (Route B), for anything that moves.</li>
+<li>Wet sheen/puddle glints missing: no baked reflection probe covering the ground, probe not Baked, or lighting not baked (Route C step 2); raise Reflection probe strength / Puddle glints. Realtime probe = frozen/absent on Quest.</li>
+<li>Moor ignores lamps / no shadows fall on it / baked shadows absent: by design (main directional + SH ambient + probe only, no shadow receive, no lightmap sample). Fake lamp pools with material copies; do not chase lightmap settings for this material.</li>
+<li>Steep faces grassy when they should be peat (or peat on flat ground): Slope peat amount, and check mesh normals &mdash; slope is read from the world normal; broken/flat normals on rolling ground break the read.</li>
+<li>Frame rate drop: Tuft merge 0 / Close-up detail 0 on background ground first, then Triplanar sharpness up, then coverage. Judge with moor filling the Quest view at grazing angle, both eyes.</li>
+<li>Builder Materials/VR shaders/Android textures fail: empty slots, Built-in shaders, stereo macros are in the .shader file (all three passes), textures exactly 2048 compressed pass the ≤2048 rule &mdash; record the exact checklist/Logs message.</li>
+<li>Upload size fail: keep asset.world under 300 MB (docs conflict 1 GiB vs 300 MB). One eye only: stereo macros are in the .shader file; record Builder VR-shaders message; check in headset, not Play mode. Pink on one platform only: missing graphics-API variants &mdash; Setup Graphics APIs fix, rebuild. Old version after re-upload: ~5-minute scene cache; wait and rejoin before judging.</li>
+</ol>
+</div></details>
+<details class="drop" id="how"><summary><span class="arrow">&#9656;</span><span><span class="dt">How it works &amp; textures</span><span class="di">Open to understand the material before tuning it: the three things that must be right, what each texture channel does, the cross-section diagram, the texture set itself, and the documented AltspaceVR custom-shader rules.</span></span></summary><div class="drop-body"><div class="callout"><span class="tag">Read this first</span>
+<p><strong>1. All three textures, exact import settings.</strong> The material is the texture set plus the shader, not the shader alone. Albedo sRGB on; Normal as Texture Type Normal map; ORM sRGB off (R = occlusion, G = roughness, B = tuft mask &mdash; metallic is 0, peat is not metal, so blue carries the mask). All three: Wrap Repeat, Filter Trilinear, mip maps on, Aniso 4&ndash;8. Wrong sRGB on any one washes out or darkens the moor; mip maps off makes it shimmer badly at distance.</p>
+<p><strong>2. Static ground mesh, triplanar by default.</strong> World-anchored in metres, straight onto terrain meshes, banks and peat hags with no UVs &mdash; and it would swim across a moving object (UV mode, Route B, for those). Use a ground <strong>mesh</strong>: putting this custom shader in a Unity Terrain component&rsquo;s material slot is unverified &mdash; export your terrain to a mesh first. Judge tile size standing at eye height, not from above.</p>
+<p><strong>3. One directional light + ambient + baked reflection probe only.</strong> Point/spot lamps never light this shader, and it receives no shadows (it casts them). Wet sheen comes from a baked Reflection Probe; without one it falls back to the scene default reflection and looks flatter. Ambient is scene SH (or one baked-probe ambient per renderer) &mdash; no lightmap sampling, so baked light/shadow detail does not land on the ground itself.</p></div>
+<p>Per pixel, the texture set is sampled on each triplanar axis carrying weight (flat ground: the Y axis only; steep hag faces blend in a side axis and shed their grass to bare peat via Slope peat), or once through the mesh UVs in UV mode. Tuft clumps are irregular and domain-warped so the repeat does not read as a grid; large-scale colour-variation and heather noise patches (world XZ, seed-rolled) break the repeat up further, and the far fade melts detail into Far moor colour so tiling never shows across a big terrain. <strong>Tuft merge</strong> (default 0.45) mixes a mip-biased blurred sample in only around tuft edges and gaps, expands the tuft mask into those bridges and softens tuft-rim normals &mdash; centres keep sharp detail; 0 = separate tufts over dark peat channels, 1 = one continuous moor; <strong>gated</strong>: at 0 (threshold &le;0.001) its blurred taps and merge maths are skipped by a uniform branch, leaving separate tufts. <strong>Clump height</strong> (default 0.5) exaggerates clump slopes in the normal, deepens occlusion in the gaps and lifts clump tops &mdash; shading only, silhouettes do not move, no extra taps. <strong>Close-up detail</strong> (default 0.65) re-samples the grassy strand normal at a fixed 2&nbsp;m repeat whatever the tile size, faded out between 6&nbsp;m and 18&nbsp;m &mdash; close-ups stay crisp even at a 60&nbsp;m tile; <strong>gated</strong>: at 0 (&le;0.001) the detail tap is skipped; while on it adds +1 tap per weighted axis inside the fade range. Strand noise is baked into the texture set itself (periodic, tileable, no seam) and costs nothing at runtime. Grass amount scales the tuft mask; Wetness darkens/smooths peat first, grass last; Puddle glints add near-mirror glints in the lowest, darkest hollows (AO-driven). Lighting: main directional + SH ambient + baked reflection probe, scene fog applied. The expensive blocks are <strong>gated</strong> on their amounts by uniform branches (not shader keywords): merge/detail/variation/heather/clump/wetness/puddles at &le;0.001 and slope peat / ambient / specular / reflection at exactly 0 skip their guarded taps or maths. That is a code-level skip, not a measured frame-time gain. No GrabPass, no Scene Color, no Scene Depth / depth texture read, no opaque texture, no tessellation, no runtime scripts &mdash; one opaque forward pass plus ShadowCaster and DepthOnly.</p>
+<svg class="diagram" viewBox="0 0 880 330" role="img" aria-label="Diagram: moor cross-section with tuft clumps over peat channels, merge bridges, clump-height lift, detail layer near camera fading 6 to 18 metres, puddle glint in a hollow, slope peat on a steep hag face and far fade to horizon colour; triplanar axis blend on flat versus steep faces; ORM channel split red occlusion, green roughness, blue tuft mask">
+<rect width="880" height="330" fill="#101114"/>
+<text x="18" y="26" fill="#e8b34b" font-family="monospace" font-size="13" letter-spacing="2">MOOR CROSS-SECTION</text>
+<path d="M18 210 Q90 150 150 205 Q200 245 260 200 Q330 150 400 205 L470 205 L540 120 L610 205 L862 205" fill="none" stroke="#a8b45c" stroke-width="3"/>
+<path d="M18 210 Q90 150 150 205 Q200 245 260 200 Q330 150 400 205 L470 205 L540 120 L610 205 L862 205 L862 260 L18 260 Z" fill="#291a0f" opacity="0.85"/>
+<g stroke="#a8b45c" stroke-width="2"><path d="M70 185 l-8-28 M82 178 l0-32 M94 185 l9-27"/><path d="M300 182 l-8-28 M312 175 l0-32 M324 182 l9-27"/></g>
+<path d="M150 205 Q205 238 260 200" fill="none" stroke="#57c8c0" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="150" y="282" fill="#d8d5cf" font-family="monospace" font-size="11">TUFT CLUMPS / PEAT CHANNELS</text>
+<text x="150" y="298" fill="#57c8c0" font-family="monospace" font-size="11">MERGE BRIDGE + CLUMP-HEIGHT LIFT</text>
+<ellipse cx="435" cy="207" rx="34" ry="6" fill="#57c8c0" opacity="0.75"/>
+<text x="392" y="282" fill="#57c8c0" font-family="monospace" font-size="11">PUDDLE GLINT</text>
+<text x="392" y="298" fill="#d8d5cf" font-family="monospace" font-size="11">IN HOLLOW (AO)</text>
+<path d="M470 205 L540 120 L610 205" fill="none" stroke="#e8b34b" stroke-width="3"/>
+<text x="500" y="104" fill="#e8b34b" font-family="monospace" font-size="11">SLOPE PEAT ON HAG FACE</text>
+<path d="M40 120 L190 120" stroke="#e8b34b" stroke-dasharray="4 4"/><text x="40" y="108" fill="#e8b34b" font-family="monospace" font-size="11">DETAIL LAYER 6-18 m FADE</text>
+<path d="M660 205 L862 205" stroke="#5c5c38" stroke-width="8"/>
+<text x="660" y="282" fill="#d8d5cf" font-family="monospace" font-size="11">FAR FADE TO HORIZON COLOUR</text>
+<text x="18" y="322" fill="#a9a9a6" font-family="monospace" font-size="11">TRIPLANAR: FLAT = Y AXIS ONLY · STEEP = SIDE AXIS BLENDS IN · ORM: R OCCLUSION / G ROUGHNESS / B TUFT MASK</text>
+</svg>
+<div class="tex-strip">
+<figure><img src="assets/MoorlandPeat_Albedo_2K.jpg" alt="Tileable 2K albedo: olive, straw and russet grass tufts over dark peat with moss patches" width="2048" height="2048" loading="lazy"><figcaption>ALBEDO 2K &mdash; sRGB ON. Tufts, peat, sphagnum, heather speckle, grassy strand detail on the raised clumps.</figcaption></figure>
+<figure><img src="assets/MoorlandPeat_Normal_2K.jpg" alt="Tileable 2K normal map derived from tuft and peat height" width="2048" height="2048" loading="lazy"><figcaption>NORMAL 2K &mdash; linear, Texture Type = Normal map. Directional grassy strand noise, strongest on the raised clumps.</figcaption></figure>
+<figure><img src="assets/MoorlandPeat_ORM_2K.jpg" alt="Packed ORM map: red is ambient occlusion, green is roughness, blue is the grass tuft mask" width="2048" height="2048" loading="lazy"><figcaption>ORM 2K &mdash; linear, sRGB OFF. R = occlusion, G = roughness, B = tuft mask (metallic is 0; peat is not metal, so blue carries the mask).</figcaption></figure>
+</div>
+<p><strong>Custom shaders in AltspaceVR (documented):</strong> documented for worlds, single-pass instanced / multiview. This shader carries all five stereo macros (UNITY_VERTEX_INPUT_INSTANCE_ID, UNITY_VERTEX_OUTPUT_STEREO, UNITY_SETUP_INSTANCE_ID, UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO, UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX) in the .shader file itself, in all three passes. Quest opaque/depth textures are OFF and it reads neither; no Stencil block, no passthrough bit 128. The Safe-level 15-shader <code>BS/Mobile/...</code> restriction applies to other players&rsquo; avatars/inventory, not world scene materials &mdash; but if you later put it on an inventory object or avatar, Safe copies would need a BS/Mobile replacement. Forward rendering on Quest. No C# included or needed; animated wetness/weather events via world JavaScript / Visual Scripting are separate unverified work, not included.</p>
+</div></details>
+<details class="drop" id="props"><summary><span class="arrow">&#9656;</span><span><span class="dt">All 32 properties</span><span class="di">Open for the reference table: every Inspector property with its range and default, which ones the preview shows, and which are Inspector-only.</span></span></summary><div class="drop-body"><p>Colour defaults below are shown as the preview hex; the shader stores Peat (0.16, 0.10, 0.06), Heather (0.49, 0.29, 0.48) and Far (0.36, 0.36, 0.22), so the hex is the nearest byte value, not exact &mdash; see the &ldquo;Preview vs Unity&rdquo; dropdown. Identical names/labels/ranges/defaults to the VRChat version (whole Properties block line-identical, 32 properties + 8 headers). Preview mapping: 23 sliders + 5 colour pickers + Triplanar select in 7 groups = <strong>29 of 32 shown, 27 affecting the preview</strong>; Triplanar/UV-scale inert in preview, 3 Inspector-only texture slots, 2 viewer-only sun sliders, hex/pow-2.2 colour note and partial presets as stated at the controls above. No drastic Altspace change: same maths, textures and look &mdash; pipeline underneath only.</p>
+<table class="spec"><tbody id="spec-table">
+<tr><th><code>_AlbedoTex</code></th><td>Albedo (sRGB) &mdash; texture slot, Inspector-only; default white; slot must be filled, sRGB on.</td></tr>
+<tr><th><code>_NormalTex</code></th><td>Normal (linear, Normal map type) &mdash; texture slot, Inspector-only; default bump.</td></tr>
+<tr><th><code>_ORMTex</code></th><td>ORM packed R=AO G=Rough B=Tuft (linear) &mdash; texture slot, Inspector-only; default gray; sRGB off.</td></tr>
+</tbody></table>
+</div></details>
+<details class="drop" id="performance"><summary><span class="arrow">&#9656;</span><span><span class="dt">Performance &mdash; cost, gated options &amp; optimisation</span><span class="di">Open for what actually costs frame time in this shader, which existing sliders gate the expensive work (there are no added Performance toggles), and what the output-identical optimisation changed. No frame-time gain is claimed &mdash; nothing here was measured on a headset.</span></span></summary><div class="drop-body">
+<p><strong>Cost findings from the shader code &mdash; not measured on a headset.</strong> Target: AltspaceVR only, SideQuest Creator SDK 4.0.46, Unity 6000.3.21f1, URP 17.4.0, standalone Quest assumed. <strong>No frame-time gain is claimed</strong> for the optimisation described below, for the gated settings, or for bake-down: each would need an on-device comparison of the same scene, moor filling the view, measuring frame time in both eyes. If an earlier build of this shader is available for comparison, the optimisation is intended to be output-identical at the same settings &mdash; a look change at identical values would be a defect, not a tuning difference.</p>
+<h3>What costs, in order</h3>
+<ol>
+<li><strong>Texture taps &times; screen coverage, both eyes</strong> &mdash; the real cost. 3 taps per triplanar axis with weight &gt; 0.01 (albedo / normal / ORM), +2 mip-bias blurred taps per axis while Tuft merge &gt; 0.001 (default 0.45), +1 detail-normal tap per axis inside the 6&ndash;18&nbsp;m fade while Close-up detail &gt; 0.001 (default 0.65), +1 reflection-probe cubemap tap while Reflection probe strength is not 0. Flat ground near the camera at defaults: <strong>7 taps including probe</strong>; two-axis diagonal 13; three-axis corner 19. Beyond 18&nbsp;m the detail tap drops out (6 / 11 / 16). UV mode pays the flat-ground counts. Aniso 4&ndash;8 multiplies effective tap cost at grazing angles. Raising Triplanar sharpness shrinks blend zones, so fewer pixels pay for extra axes.</li>
+<li><strong>Procedural noise ALU.</strong> Colour variation and heather each run a 2-octave value-noise fbm (8 hash evaluations) per pixel while their amount &gt; 0.001; both on at defaults = 16 hashes. Different scales/offsets, so neither can reuse the other. Clump height, wetness, puddles, slope peat, grass mask and far fade are ALU only, no taps.</li>
+<li><strong>Branches.</strong> The per-axis weight &gt; 0.01 tests are per-pixel (divergent on diagonal faces, exactly where the extra taps are); feature gates are material-uniform branches, so coherent. No gate is a shader keyword: nothing is compiled out per material, and no keyword is saved on the material.</li>
+<li><strong>Passes / overdraw.</strong> Tags Queue Geometry, RenderType Opaque, RenderPipeline UniversalPipeline, LOD 200; Cull Back, ZWrite On, no Blend state (opaque). One UniversalForward draw per renderer, plus ShadowCaster if Cast Shadows On (ZWrite On, ZTest LEqual, ColorMask 0, Cull Back), DepthOnly only where the Windows depth texture is drawn (ZWrite On, ColorMask R, Cull Back; not Quest). Fog is scene fog via multi_compile_fog, ComputeFogFactor and MixFog. No DepthNormals pass, no Scene Color / Scene Depth read, no GrabPass, no Stencil block &mdash; nothing depends on screen textures that are off on Quest. Overdraw is ground coverage in both eyes; a full mirror doubles it. Stereo macros are present in every pass.</li>
+<li><strong>Precision.</strong> Fragment maths is float with half4 output in this URP port (the VRChat Built-in original used half in places). <strong>No half precision was added and no blanket conversion made</strong> &mdash; precision changes are scoped per shader, because blind half conversion is a known banding risk on sky/ground gradients.</li>
+</ol>
+<h3>Gated options &mdash; what is skipped, what changes, how each is saved</h3>
+<p><strong>There are no gated opt-in Performance toggles in this shader.</strong> The optimisation added no new toggles, and none should be looked for in the Inspector: every expensive feature already gates off at its own existing slider, so duplicate toggles would only add properties. The only Inspector toggle is <strong>Triplanar</strong> (default <strong>on</strong>, not opt-in): it is a <code>[Toggle]</code> float saved on the material and read as a uniform branch (<code>_Triplanar &gt; 0.5</code>), with no shader_feature keyword and no compiled variant per setting. In the preview its select is inert (preview is always triplanar) and saves nothing.</p>
+<p>All gates below are <strong>uniform branches</strong>: the value is saved on the Unity material, the guarded code is skipped at runtime when the threshold is met, and no keyword or variant is saved. In the WebGL preview the same sliders set uniforms only &mdash; nothing is saved, presets are partial and do not reset gates they do not list, and the preview is not a Quest/Altspace render. Turning a gate off always changes the look named; none of these is a free quality switch, and the saving is unmeasured.</p>
+<ul>
+<li><strong>Tuft merge</strong> (default 0.45, gated at &le;0.001): skips 2 blurred taps per weighted axis plus merge maths. Look at 0: separate tufts over dark peat channels, no bridges.</li>
+<li><strong>Close-up detail</strong> (default 0.65, gated at &le;0.001, and beyond the 18&nbsp;m fade): skips 1 detail-normal tap per weighted axis. Look at 0: close-ups soften, especially at large Tile size.</li>
+<li><strong>Colour variation</strong> (default 0.45, gated at &le;0.001): skips its 8-hash fbm. Look at 0: no large warm/cool patches; tiling reads sooner.</li>
+<li><strong>Heather bloom</strong> (default 0.25, gated at &le;0.001): skips its 8-hash fbm. Look at 0: no heather patches. (Burnt moor preset sets this to 0.)</li>
+<li><strong>Clump height</strong> (default 0.5, gated at &le;0.001): skips clump normal/occlusion ALU, no taps either way. Look at 0: tufts read flatter.</li>
+<li><strong>Wetness</strong> (default 0.45, gated at &le;0.001): skips wet darkening/smoothing and also disables puddle glints. Look at 0: dry moor, no puddles at any Puddle value.</li>
+<li><strong>Puddle glints</strong> (default 0.25, gated at &le;0.001 or Wetness &le;0.001): skips puddle ALU. Look at 0: no near-mirror hollows.</li>
+<li><strong>Slope peat</strong> (default 0.7, gated at exactly 0): skips the slope-peat blend. Look at 0: steep faces stay grassy. Small non-zero values still run the block.</li>
+<li><strong>Reflection probe strength</strong> (default 0.7, gated at exactly 0): skips the probe cubemap tap and fresnel term. Look at 0: no probe sheen; wet peat reads flatter.</li>
+<li><strong>Sun specular</strong> (default 0.6, gated at exactly 0): skips the specular term. Look at 0: no sun glint, including puddle glint highlight.</li>
+<li><strong>Ambient (SH) strength</strong> (default 1, gated at exactly 0): skips the SampleSH ambient term. Look at 0: ambient contribution removed; only sun/specular/probe remain.</li>
+<li>Distance/axis gates need no setting: triplanar axes with weight &le;0.01 are not sampled, the detail layer fades out by 18&nbsp;m, and the far-fade block is skipped while its mix is exactly 0 near the camera.</li>
+</ul>
+<h3>What the optimisation changed</h3>
+<p>Output-identical reuse / exact-zero early-outs only: camera vector computed once and reused for distance + view direction; tuft-bridge mask and slope-peat blend factor computed once instead of twice; far-fade block skipped while its mix is exactly 0; triplanar normal-strength blend skipped at strength &ge; 1 (normal already normalised); slope-peat, ambient (SampleSH), sun specular and reflection-probe blocks skipped at exactly 0 strength (the probe skip also saves its cubemap tap); fresnel pow(x, 5) written as multiplies. <strong>No new Performance toggles were added</strong> (see gated options above), no property, range, default or preset changed, and the texture downloads are unchanged. First cuts if frame cost bites, in order: Tuft merge 0 and/or Close-up detail 0 on background ground, Heather / Colour variation 0 where the look allows, UV mode or higher Triplanar sharpness for axis count, texture Max Size 1024 for memory (not frame time).</p>
+<p><strong>Still unverified:</strong> Unity 6000.3.21f1 compile, Altspace Builder upload, Quest frame time, both-eyes stereo and the in-headset look. Judge any change with the moor filling the view at grazing angle, both eyes, on standalone Quest &mdash; desktop performance is not proof of Quest performance.</p>
+</div></details>
+<details class="drop" id="cost"><summary><span class="arrow">&#9656;</span><span><span class="dt">Quest cost &amp; budgets</span><span class="di">Open before worrying about performance: texture-tap cost at defaults, texture memory at 2K vs 1K, the first knobs to turn down, and the standalone Quest scene budgets. Estimates, not measured frame times.</span></span></summary><div class="drop-body"><div class="callout costbox"><span class="tag">Cost, plainly &mdash; estimates, not measured frame times</span>
+<p>Opaque, <strong>one forward draw</strong> per renderer (+ ShadowCaster draw if Cast Shadows On; DepthOnly only where the Windows depth texture is drawn). Cost is ground screen coverage &times; texture taps in both eyes: flat ground near camera <strong>6 taps at defaults</strong> (3 base + 2 merge-blur + 1 detail), 3 with merge + detail off; diagonal faces pay per extra axis &mdash; two axes 12 taps, three axes 18 taps at defaults, before the probe sample. Colour-variation and heather noise each cost one 2-octave fbm (8 hash evals) per pixel when on, 16 together at defaults &mdash; invocation counts, not measured frame times.</p>
+<p><strong>Texture memory:</strong> three 2048&times;2048 textures, about <strong>64&nbsp;MiB</strong> uncompressed with mipmaps &mdash; the editor figure, not what the headset pays. On Quest (ASTC) roughly <strong>4&ndash;7.5&nbsp;MB</strong> for all three depending on block size (8&times;8 to 6&times;6), mipmaps included &mdash; an estimate; no mandated ASTC block size is documented for AltspaceVR. <strong>1K fallback:</strong> Max Size 1024 on all three, roughly <strong>1&ndash;1.9&nbsp;MB</strong>, softer close-ups. First knobs if frame cost bites: <strong>Tuft merge 0</strong> and/or <strong>Close-up detail 0</strong> on background ground (each gates its taps off), raise <strong>Triplanar sharpness</strong> (fewer blended axes), then coverage. Trilinear + mipmaps required, aniso 4&ndash;8 recommended &mdash; aniso is not free on Quest; judge in headset, moor filling the view at grazing angle, both eyes.</p></div>
+<h3>Standalone Quest budgets</h3><ul>
+<li>Scene-size checklist warns above ~<strong>1,000,000 triangles</strong> or &gt;<strong>1,024&nbsp;MB textures</strong> for the whole world &mdash; ceilings, not targets. The 2K set (~4&ndash;7.5&nbsp;MB ASTC estimate) is small against the texture budget; fragment coverage is the real cost and no checklist measures it.</li>
+<li>Android textures <strong>&le;2048 compressed</strong> (this set exactly 2048 &mdash; at the limit, not over it; 1024 fallback). Uncompressed &ge;1024 warns. Lightmaps count as textures.</li>
+<li>Keep <strong>Strip Unused Variants</strong> ticked and <strong>Probe Blending + Box Projection</strong> enabled in the URP assets including the Android asset &mdash; the wet sheen reads the baked reflection probe through them; light probes only as per-renderer SH ambient.</li>
+<li>Quest: Forward rendering, max <strong>4 extra lights per object</strong>, only the main directional casts shadows (hard, 1 cascade, 1024). This moor spends none of the extra-light budget, casts shadows, receives none. Realtime reflection probes do not update on Quest &mdash; probe Type Baked.</li>
+<li>Upload limits: docs conflict on <code>asset.world</code> &mdash; <strong>1&nbsp;GiB</strong> vs <strong>300&nbsp;MB</strong>; <strong>plan to 300&nbsp;MB</strong>. index/script 10&nbsp;MB, other web files 50&nbsp;MB each. Shader + textures + README are ~2.7&nbsp;MB as downloaded.</li>
+<li>No official draw-call limit found in the inspected docs &mdash; unverifiable, not invented here. One ground mesh + one material = one forward draw (+ shadow draw if Cast Shadows On).</li>
+</ul>
+</div></details>
+<details class="drop" id="limits"><summary><span class="arrow">&#9656;</span><span><span class="dt">Limits &amp; VRChat differences</span><span class="di">Open to see what this shader cannot do (no lamps, no shadow receiving, no lightmap, no grass blades) and exactly what changed from the VRChat version &mdash; pipeline only, no feature removed.</span></span></summary><div class="drop-body"><p><strong>No drastic change:</strong> no feature was removed or replaced (the VRChat original had no Light Volumes, no GrabPass/Scene Color/Scene Depth dependence, no screen textures); same maths, constants, 32 properties and byte-identical texture set &mdash; pipeline/includes changed under the hood only. This page must not imply a removed feature or an Altspace-only visual difference.</p>
+<ul>
+<li><strong>Pipeline:</strong> URP Core.hlsl + Lighting.hlsl (GetMainLight + SampleSH + GlossyEnvironmentReflection), URP transform helpers, CBUFFER UnityPerMaterial (29 non-texture properties in Properties order), half4 output (was fixed4), float maths (was half in places), maths/constants unchanged. Tags gain RenderPipeline=UniversalPipeline; Queue Geometry / RenderType Opaque / LOD 200 kept; Cull Back / ZWrite On explicit; UniversalForward (was ForwardBase); FallBack &ldquo;Diffuse&rdquo; &rarr; FallBack Off with explicit ShadowCaster + DepthOnly passes; no DepthNormals pass (Windows SSAO/decals get no moor normals; Quest has neither); scene fog via MixFog.</li>
+<li><strong>Lighting equivalents:</strong> sun &rarr; GetMainLight (guarded zero-sun), ShadeSH9 &rarr; SampleSH, unity_SpecCube0/DecodeHDR &rarr; GlossyEnvironmentReflection (perceptual roughness = rough, blending/box-projection/atlas variants) &mdash; probe magnitude may differ slightly, retune Reflection probe strength; not drastic. No shadow receiving in either version; casts in both; no lightmap sample in either.</li>
+<li><strong>Sampling:</strong> tex2D &rarr; SAMPLE_TEXTURE2D, tex2Dbias &rarr; SAMPLE_TEXTURE2D_BIAS, UnpackNormal &rarr; UnpackNormalmapRGorAG (platform packing, Z reconstructed); reversed puddle smoothstep rewritten identically; original bitangent formula kept (negative-scale UV-mode mirroring as VRChat).</li>
+<li><strong>Instructions:</strong> Altspace Setup/Builder/budgets replace VRChat guidance; ground-mesh route plain (Unity Terrain slot unverified); no Udon; events rerouted to JS/Visual Scripting as unverified separate pieces. Route/preset/import values unchanged.</li>
+<li><strong>Limits:</strong> no real grass blades (tufts are texture/normal/mask &mdash; pair with a grass-blade system for silhouette grass); static-only triplanar (moving objects need UV mode); one directional light, lamps never light it; no shadow receiving, no lightmap; one SH ambient per renderer (split the ground mesh per area if valleys/rooms need different ambient); Cull Back &mdash; undersides/open-geometry interiors do not draw; clump height is shading only, silhouettes stay flat at grazing angles; vertex colours ignored.</li>
+<li><strong>Separate pieces, not included:</strong> real grass blades/heather plants; baked shadow/lightmap detail on the ground; lamp pools (fake with material copies); animated wetness/weather events; Unity Terrain splat painting; mirror handling (a full mirror doubles ground coverage &mdash; mirror off/toggle or exclude the ground layer).</li>
+</ul>
+</div></details>
+<details class="drop" id="verify"><summary><span class="arrow">&#9656;</span><span><span class="dt">Verification &amp; credits</span><span class="di">Open to see what was checked against the shader code and what was not: Unity compile, Altspace upload, Quest frame time, both-eyes stereo and the in-headset look are unverified.</span></span></summary><div class="drop-body"><ul>
+<li>Checked against the downloadable shader code: all 32 properties (names, labels, ranges, defaults, 8 Inspector headers, 29 non-texture properties in the CBUFFER), preview mapping (23 sliders + 5 colours + Triplanar select = 29 of 32 shown, 27 affecting the always-triplanar preview, 3 Inspector-only texture slots, 2 viewer-only sun sliders, no preset active on load, partial presets), tap counts (7 / 13 / 19 near, 6 / 11 / 16 far, including probe), 16 noise hashes at defaults, one UniversalForward pass plus ShadowCaster and DepthOnly, stereo macros in all three passes, and no Scene Color / Scene Depth / GrabPass / Stencil use.</li>
+<li>Gated options checked in code: no gated opt-in Performance toggles exist and none were added; the existing uniform-branch gates and thresholds are listed in the Performance dropdown and flagged at the preview controls. No gate is a shader keyword. Bake-down route checked for consistency with the live triplanar/UV material: no bake script or tool is included, and the route states that plainly.</li>
+<li>Preview differences are listed in the Preview vs Unity dropdown and flagged at the controls (Triplanar / UV scale inert in preview, colour hex nearest-byte + preview darkening, Normal strength clamped at 1 in triplanar, puddles gated by Wetness, fixed preview reflection, viewer-only sun). The preview is a WebGL approximation, not a Unity URP, Altspace or Quest render.</li>
+<li><strong>Not verified:</strong> Unity 6000.3.21f1 shader compile, Altspace Builder upload validation, in-Altspace look (including probe sheen magnitude, normal unpack on Android/Windows, Unity Terrain material-slot use), Quest frame time, both-eyes stereo in headset, and any frame-time effect of the gated settings, optimisation or bake-down.</li>
+</ul><p class="verify">Technique: triplanar texture projection with whiteout normal blend, mip-bias blurred-sample tuft merging, mask-driven clump-height shading, fixed-repeat distance-faded detail normal, AO-driven puddle glints, slope-peat masking, large-scale noise colour variation/heather, far-colour fade &mdash; implemented for this shader series. Texture set generated tileable (periodic strand noise); reference scans (peat pile, black soil/peat turf heap, Dartmoor moorland outcrop photogrammetry on Sketchfab, CC Attribution) were used as visual reference, not lifted &mdash; no licence issue, no visible repeat seam. No third-party code copied. Preview terrain/sky are procedural preview geometry &mdash; in Unity the material goes on your own ground mesh in your own scene.</p></div></details>
+</section>
+</main>
+
+<script>
+"use strict";
+/* ---------- controls: 1:1 with Unity Inspector properties ---------- */
+var GROUPS=[
+ ["Texture & projection",[
+  ["_TileSize","Tile size (metres per repeat)","range",15,60,1,20],
+  ["_Triplanar","Triplanar (static env, no UVs)","select",[[1,"On"],[0,"Off (UV mode)"]],1],
+  ["_TriplanarSharpness","Triplanar blend sharpness","range",1,16,0.5,6],
+  ["_UvScale","UV scale (UV mode only, metres)","range",0.1,200,0.1,40]]],
+ ["Grass, peat & moss",[
+  ["_GrassAmount","Grass tuft amount","range",0,1.6,0.01,1],
+  ["_TuftMerge","Tuft merge (blend tufts together)","range",0,1,0.01,0.45],
+  ["_ClumpHeight","Clump height (raised tufts)","range",0,1,0.01,0.5],
+  ["_DetailAmount","Close-up detail (anti-blur)","range",0,1,0.01,0.65],
+  ["_GrassTint","Grass tint","color","#ffffff"],
+  ["_PeatColor","Bare peat colour","color","#291a0f"],
+  ["_SlopePeat","Peat on steep slopes","range",0,1,0.01,0.7],
+  ["_OverallTint","Overall tint","color","#ffffff"]]],
+ ["Heather bloom",[
+  ["_HeatherAmount","Heather bloom amount","range",0,1,0.01,0.25],
+  ["_HeatherColor","Heather colour","color","#7d4a7a"],
+  ["_HeatherScale","Heather patch scale (per metre)","range",0.02,2,0.01,0.16]]],
+ ["Colour variation",[
+  ["_ColourVariation","Large colour variation","range",0,1,0.01,0.45],
+  ["_VariationScale","Variation patch scale (per metre)","range",0.01,1,0.01,0.07],
+  ["_Seed","Pattern seed","range",0,50,1,7]]],
+ ["Wetness",[
+  ["_Wetness","Wetness","range",0,1,0.01,0.45],
+  ["_WetDarken","Wet darkening","range",0,1,0.01,0.55],
+  ["_PuddleAmount","Puddle glints in hollows","range",0,1,0.01,0.25]]],
+ ["PBR response",[
+  ["_NormalStrength","Normal strength","range",0,2.5,0.01,1],
+  ["_RoughnessScale","Roughness scale","range",0.2,1.6,0.01,1],
+  ["_ReflectionStrength","Reflection probe strength","range",0,2,0.01,0.7],
+  ["_Specular","Sun specular","range",0,2,0.01,0.6],
+  ["_SunIntensity","Sun intensity","range",0,2,0.01,1],
+  ["_AmbientStrength","Ambient (SH) strength","range",0,2,0.01,1]]],
+ ["Distance fade",[
+  ["_FarFadeDistance","Far fade distance (metres)","range",10,400,1,90],
+  ["_FarColor","Far moor colour","color","#5c5c38"]]],
+ ["Viewer only (not Unity)",[
+  ["_SunAzimuth","Sun azimuth","range",-180,180,1,-35],
+  ["_SunElevation","Sun elevation","range",4,80,1,32]]]
+];
+var state={},inputs={};
+GROUPS.forEach(function(g){g[1].forEach(function(c){state[c[0]]=(c[2]==="color"||c[2]==="select")?c[c.length-1]:c[6];});});
+var PRESETS={
+ "Dry summer moor":{_GrassAmount:1.05,_TuftMerge:0.45,_ClumpHeight:0.5,_DetailAmount:0.65,_GrassTint:"#f2e2b8",_Wetness:0.12,_PuddleAmount:0.05,_HeatherAmount:0.2,_OverallTint:"#ffffff",_FarColor:"#6b6a42",_SunElevation:48,_AmbientStrength:1.05},
+ "Wet winter peat":{_GrassAmount:0.8,_TuftMerge:0.55,_ClumpHeight:0.35,_DetailAmount:0.6,_GrassTint:"#c9c4a8",_Wetness:0.9,_WetDarken:0.7,_PuddleAmount:0.65,_HeatherAmount:0.03,_OverallTint:"#b8bcc2",_FarColor:"#45443a",_SunElevation:14,_AmbientStrength:0.8},
+ "Heather bloom":{_GrassAmount:1,_TuftMerge:0.45,_ClumpHeight:0.55,_DetailAmount:0.65,_GrassTint:"#e8dcc0",_Wetness:0.3,_PuddleAmount:0.12,_HeatherAmount:0.95,_HeatherScale:0.11,_OverallTint:"#fff2e2",_FarColor:"#5e5248",_SunElevation:36},
+ "Burnt moor":{_GrassAmount:0.28,_TuftMerge:0.2,_ClumpHeight:0.25,_DetailAmount:0.55,_GrassTint:"#9a8f80",_Wetness:0.25,_PuddleAmount:0.08,_HeatherAmount:0,_OverallTint:"#8a8078",_PeatColor:"#17100b",_FarColor:"#3a352e",_SunElevation:28},
+ "Boggy sphagnum":{_GrassAmount:0.9,_TuftMerge:0.65,_ClumpHeight:0.45,_DetailAmount:0.65,_GrassTint:"#cfe0a8",_Wetness:1,_WetDarken:0.6,_PuddleAmount:0.85,_HeatherAmount:0.12,_OverallTint:"#eef2e2",_FarColor:"#4c5638",_SunElevation:24}
+};
+function hex2lin(h){var n=parseInt(h.slice(1),16);return [Math.pow(((n>>16)&255)/255,2.2),Math.pow(((n>>8)&255)/255,2.2),Math.pow((n&255)/255,2.2)];}
+function fmt(v){return (Math.round(v*100)/100).toString();}
+/* flags where preview and the downloadable Unity shader differ, shown at the control */
+var FLAGS={
+ _Triplanar:"Unity only &mdash; no effect in this preview (preview is always triplanar). Default on, not an opt-in Performance toggle: in Unity it is a [Toggle] float saved on the material, read as a uniform branch with no shader keyword. Untick it in Unity for UV mode &mdash; Route B in the Full routes dropdown.",
+ _UvScale:"No effect in this preview; Unity UV mode only. The slider lands exactly on the Unity default 40.",
+ _TuftMerge:"Gated: at 0 (\u22640.001) Unity skips its 2 blurred taps per axis and merge maths; look = separate tufts. Uniform branch, not a keyword &mdash; value saved on the material; this preview slider saves nothing.",
+ _ClumpHeight:"Gated: at 0 (\u22640.001) Unity skips the clump shading maths (no taps either way); look = flatter tufts. Uniform branch, not a keyword.",
+ _DetailAmount:"Gated: at 0 (\u22640.001) Unity skips its detail-normal tap per axis (also faded out by 18 m); look = softer close-ups. Uniform branch, not a keyword.",
+ _PeatColor:"Hex is the nearest byte value to the shader default (0.16, 0.10, 0.06), and the preview&rsquo;s colour conversion makes peat/heather/far colours darker and more saturated than untouched Unity defaults &mdash; see Preview vs Unity dropdown.",
+ _SlopePeat:"Gated: at exactly 0 Unity skips the slope-peat blend; look = steep faces stay grassy. Uniform branch, not a keyword.",
+ _HeatherAmount:"Gated: at 0 (\u22640.001) Unity skips its 8-hash heather noise; look = no heather patches. Uniform branch, not a keyword.",
+ _ColourVariation:"Gated: at 0 (\u22640.001) Unity skips its 8-hash variation noise; look = no large warm/cool patches. Uniform branch, not a keyword.",
+ _Wetness:"Gated: at 0 (\u22640.001) Unity skips wet darkening/smoothing and disables puddle glints; look = dry moor. Uniform branch, not a keyword.",
+ _NormalStrength:"Above 1 there is no extra change in this preview or in Unity triplanar mode (both clamp at 1); values above 1 only strengthen UV mode in Unity.",
+ _ReflectionStrength:"Gated: at exactly 0 Unity skips the reflection-probe tap and sheen term; look = flatter wet peat. Preview uses a fixed reflection colour with no probe, so sheen colour and strength will differ in Unity &mdash; retune there. Uniform branch, not a keyword.",
+ _Specular:"Gated: at exactly 0 Unity skips the sun specular term; look = no sun/puddle glint highlight. Uniform branch, not a keyword.",
+ _AmbientStrength:"Gated: at exactly 0 Unity skips the SH ambient term; look = ambient contribution removed. Uniform branch, not a keyword.",
+ _PuddleAmount:"Gated: at 0 (\u22640.001), or whenever Wetness is 0, puddle glints are skipped in the preview and in Unity alike. Uniform branch, not a keyword.",
+ _SunAzimuth:"Viewer only &mdash; there is no such Unity property. In Unity, rotate your directional light instead.",
+ _SunElevation:"Viewer only &mdash; there is no such Unity property. Preset sun elevations mean: rotate your directional light to roughly that elevation."
+};
+var controlsEl=document.getElementById("controls"),specTable=document.getElementById("spec-table");
+GROUPS.forEach(function(g,gi){
+ var det=document.createElement("details"); if(gi<2)det.open=true;
+ var sum=document.createElement("summary"); sum.textContent=g[0]; det.appendChild(sum);
+ g[1].forEach(function(c){
+  var row=document.createElement("div"); row.className="row";
+  var lab=document.createElement("label"); lab.textContent=c[1]; lab.htmlFor="in"+c[0]; row.appendChild(lab);
+  var inp,val=document.createElement("span"); val.className="val";
+  if(c[2]==="range"){inp=document.createElement("input");inp.type="range";inp.min=c[3];inp.max=c[4];inp.step=c[5];inp.value=c[6];val.textContent=fmt(c[6]);
+   inp.addEventListener("input",function(){state[c[0]]=parseFloat(inp.value);val.textContent=fmt(state[c[0]]);clearPreset();});}
+  else if(c[2]==="color"){inp=document.createElement("input");inp.type="color";inp.value=c[3];val.textContent=c[3];
+   inp.addEventListener("input",function(){state[c[0]]=inp.value;val.textContent=inp.value;clearPreset();});}
+  else{inp=document.createElement("select");c[3].forEach(function(o){var op=document.createElement("option");op.value=o[0];op.textContent=o[1];inp.appendChild(op);});inp.value=c[4];val.textContent="";
+   inp.addEventListener("change",function(){state[c[0]]=parseFloat(inp.value);clearPreset();});}
+  inp.id="in"+c[0]; inputs[c[0]]={inp:inp,val:val,def:c};
+  row.appendChild(inp); row.appendChild(val);
+  if(FLAGS[c[0]]){var fl=document.createElement("div");fl.className="flag";fl.innerHTML="&#9888; "+FLAGS[c[0]];row.appendChild(fl);}
+  det.appendChild(row);
+  if(c[0].indexOf("_Sun")!==0||c[0]==="_SunIntensity"){
+   var tr=document.createElement("tr");
+   tr.innerHTML="<th><code>"+c[0]+"</code></th><td></td>";
+   var GATED={_TuftMerge:" Gated at \u22640.001 (uniform branch, not a keyword).",_ClumpHeight:" Gated at \u22640.001 (uniform branch, not a keyword).",_DetailAmount:" Gated at \u22640.001 (uniform branch, not a keyword).",_SlopePeat:" Gated at exactly 0 (uniform branch, not a keyword).",_HeatherAmount:" Gated at \u22640.001 (uniform branch, not a keyword).",_ColourVariation:" Gated at \u22640.001 (uniform branch, not a keyword).",_Wetness:" Gated at \u22640.001; also disables puddles (uniform branch, not a keyword).",_PuddleAmount:" Gated at \u22640.001 or Wetness \u22640.001 (uniform branch, not a keyword).",_ReflectionStrength:" Gated at exactly 0 (uniform branch, not a keyword).",_Specular:" Gated at exactly 0 (uniform branch, not a keyword).",_AmbientStrength:" Gated at exactly 0 (uniform branch, not a keyword).",_Triplanar:" Default on; [Toggle] float saved on material, uniform branch, no keyword. Preview select inert.",_UvScale:" Preview slider inert (preview always triplanar)."};
+   tr.cells[1].textContent=c[1]+(c[2]==="range"?" — range "+c[3]+" to "+c[4]+", default "+c[6]+".":c[2]==="color"?" — default "+c[3]+".":" — default On.")+(GATED[c[0]]||"");
+   specTable.appendChild(tr);}
+ });
+ controlsEl.appendChild(det);
+});
+var presetsEl=document.getElementById("presets"),presetBtns={};
+function clearPreset(){for(var k in presetBtns)presetBtns[k].classList.remove("on");}
+Object.keys(PRESETS).forEach(function(name){
+ var b=document.createElement("button");b.textContent=name;presetBtns[name]=b;
+ b.addEventListener("click",function(){
+  var p=PRESETS[name];
+  Object.keys(p).forEach(function(k){state[k]=p[k];var rec=inputs[k];if(rec){rec.inp.value=p[k];rec.val.textContent=(typeof p[k]==="number")?fmt(p[k]):p[k];}});
+  clearPreset();b.classList.add("on");
+ });
+ presetsEl.appendChild(b);
+});
+/* ---------- section menu: opening a link opens its dropdown ---------- */
+function openHashTarget(){var id=(location.hash||"").slice(1);if(!id)return;var el=document.getElementById(id);if(!el)return;var d=el.tagName==="DETAILS"?el:el.closest("details");if(d)d.open=true;}
+document.querySelectorAll('a[href^="#"]').forEach(function(a){a.addEventListener("click",function(){var el=document.getElementById(a.getAttribute("href").slice(1));if(el){var d=el.tagName==="DETAILS"?el:el.closest("details");if(d)d.open=true;}});});
+window.addEventListener("hashchange",openHashTarget);openHashTarget();
+/* ---------- step tick boxes: per-group, saved on this device ---------- */
+document.querySelectorAll("ol.step-checklist").forEach(function(ol){
+ var group=ol.getAttribute("data-group"),KEY="moorland-peat-altspace-ticks-"+group,items=Array.prototype.slice.call(ol.children),saved=[];
+ try{saved=JSON.parse(window.localStorage.getItem(KEY)||"[]");}catch(e){}
+ var prog=document.createElement("div");prog.className="step-progress";
+ prog.innerHTML='<span class="count"></span><span class="track"><span class="fill" style="display:block"></span></span><button type="button" class="step-reset">Reset ticks</button><span class="saved">Tap the small box beside a step when you have done it. Ticks are saved on this device.</span>';
+ ol.parentNode.insertBefore(prog,ol);
+ var count=prog.querySelector(".count"),fill=prog.querySelector(".fill"),boxes=[];
+ function refresh(){var done=boxes.filter(function(b){return b.checked;}).length;
+  count.textContent=done+" / "+boxes.length+" done";fill.style.width=(boxes.length?done/boxes.length*100:0)+"%";
+  try{window.localStorage.setItem(KEY,JSON.stringify(boxes.map(function(b){return b.checked?1:0;})));}catch(e){}}
+ items.forEach(function(li,idx){
+  li.className="step-item";
+  var num=document.createElement("span");num.className="step-num";num.textContent=(idx+1)+".";
+  var tick=document.createElement("label");tick.className="step-tick";
+  var box=document.createElement("input");box.type="checkbox";box.checked=!!saved[idx];
+  box.setAttribute("aria-label","Mark step "+(idx+1)+" done");
+  tick.appendChild(box);
+  var body=document.createElement("span");body.className="step-body";
+  while(li.firstChild)body.appendChild(li.firstChild);
+  li.appendChild(num);li.appendChild(tick);li.appendChild(body);
+  if(box.checked)li.classList.add("done");
+  box.addEventListener("change",function(){li.classList.toggle("done",box.checked);refresh();});
+  boxes.push(box);
+ });
+ prog.querySelector(".step-reset").addEventListener("click",function(){
+  boxes.forEach(function(b){b.checked=false;b.closest("li").classList.remove("done");});refresh();});
+ refresh();
+});
+/* ---------- WebGL2 preview: rolling moor, triplanar 2K set ---------- */
+(function(){
+ var canvas=document.getElementById("gl");
+ var gl=canvas.getContext("webgl2",{antialias:true});
+ if(!gl){document.getElementById("fallback").style.display="block";canvas.style.display="none";return;}
+ var VS="#version 300 es\nlayout(location=0) in vec3 p;layout(location=1) in vec3 n;\nuniform mat4 mvp;out vec3 wp;out vec3 wn;\nvoid main(){wp=p;wn=n;gl_Position=mvp*vec4(p,1.0);}";
+ var FS="#version 300 es\nprecision highp float;\nin vec3 wp;in vec3 wn;out vec4 outCol;\n"+
+ "uniform sampler2D tAlb,tNrm,tOrm;\n"+
+ "uniform float uTile,uSharp,uGrass,uMerge,uClumpHeight,uDetail,uSlope,uHeather,uHeatherScale,uVariation,uVariationScale,uSeed;\n"+
+ "uniform float uWet,uWetDarken,uPuddle,uNormal,uRoughScale,uReflect,uSpec,uSunI,uAmbient,uFarDist;\n"+
+ "uniform vec3 uGrassTint,uPeat,uOverall,uHeatherCol,uFarCol,uSunDir,uCamPos;\n"+
+ "float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\n"+
+ "float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);\n"+
+ " return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}\n"+
+ "float fbm(vec2 p){return vnoise(p)*0.65+vnoise(p*2.13+17.0)*0.35;}\n"+
+ "void axis(vec2 uv,out vec3 a,out vec3 o,out vec3 tn){a=texture(tAlb,uv).rgb;o=texture(tOrm,uv).rgb;tn=texture(tNrm,uv).rgb*2.0-1.0;}\n"+
+ "void axisBlurred(vec2 uv,float bias,out vec3 a,out vec3 o){a=texture(tAlb,uv,bias).rgb;o=texture(tOrm,uv,bias).rgb;}\n"+
+ "void main(){\n vec3 n0=normalize(wn);\n vec3 w=pow(abs(n0),vec3(uSharp));w/=(w.x+w.y+w.z);\n vec3 alb=vec3(0.0),orm=vec3(0.0),albB=vec3(0.0),ormB=vec3(0.0);vec3 a,o,ab,ob,tn;float mergeBias=3.0+3.5*uMerge;float camDist0=distance(wp,uCamPos);float detailFade=1.0-smoothstep(6.0,18.0,camDist0);bool useDetail=uDetail>0.001&&detailFade>0.001;vec3 dnx=vec3(0.0,0.0,1.0),dny=vec3(0.0,0.0,1.0),dnz=vec3(0.0,0.0,1.0);vec2 detailXY=vec2(0.0);\n axis(wp.zy/uTile,a,o,tn);alb+=a*w.x;orm+=o*w.x;vec3 nx=tn;if(uMerge>0.001&&w.x>0.01){axisBlurred(wp.zy/uTile,mergeBias,ab,ob);albB+=ab*w.x;ormB+=ob*w.x;}if(useDetail&&w.x>0.01){dnx=texture(tNrm,wp.zy/2.0).rgb*2.0-1.0;detailXY+=dnx.xy*w.x;}\n axis(wp.xz/uTile,a,o,tn);alb+=a*w.y;orm+=o*w.y;vec3 ny=tn;if(uMerge>0.001&&w.y>0.01){axisBlurred(wp.xz/uTile,mergeBias,ab,ob);albB+=ab*w.y;ormB+=ob*w.y;}if(useDetail&&w.y>0.01){dny=texture(tNrm,wp.xz/2.0).rgb*2.0-1.0;detailXY+=dny.xy*w.y;}\n axis(wp.xy/uTile,a,o,tn);alb+=a*w.z;orm+=o*w.z;vec3 nz=tn;if(uMerge>0.001&&w.z>0.01){axisBlurred(wp.xy/uTile,mergeBias,ab,ob);albB+=ab*w.z;ormB+=ob*w.z;}if(useDetail&&w.z>0.01){dnz=texture(tNrm,wp.xy/2.0).rgb*2.0-1.0;detailXY+=dnz.xy*w.z;}\n vec3 nX=vec3(nx.xy+n0.zy,abs(nx.z)*n0.x);\n vec3 nY=vec3(ny.xy+n0.xz,abs(ny.z)*n0.y);\n vec3 nZ=vec3(nz.xy+n0.xy,abs(nz.z)*n0.z);\n vec3 n=normalize(nX.zyx*w.x+nY.xzy*w.y+nZ.xyz*w.z);\n n=normalize(mix(n0,n,clamp(uNormal,0.0,1.0)));\n if(uMerge>0.001){float tuftSharp=orm.b;float tuftBlur=ormB.b;float mergeEdge=clamp(abs(tuftBlur-tuftSharp)*3.0,0.0,1.0);float mw=min(1.0,uMerge*1.5)*mergeEdge;alb=mix(alb,albB,mw);orm=mix(orm,ormB,mw*0.85);float bridge=smoothstep(0.15,0.6,tuftBlur)*(1.0-tuftSharp)*uMerge*0.55;alb=mix(alb,clamp(albB*1.15,0.0,1.0),bridge);orm.b=mix(orm.b,smoothstep(0.15,0.6,tuftBlur),uMerge*0.8);n=normalize(mix(n,n0,mergeEdge*uMerge*0.45));}\n if(uClumpHeight>0.001){float tuftH=orm.b;float clumpTop=smoothstep(0.55,1.0,tuftH);n=normalize(n0+(n-n0)*(1.0+uClumpHeight*1.3*tuftH));orm.r=pow(orm.r,1.0+uClumpHeight*0.9);alb*=1.0+uClumpHeight*(clumpTop*0.16-(1.0-tuftH)*0.18);orm.g=mix(orm.g,orm.g*0.85,uClumpHeight*clumpTop);}\n if(useDetail){vec3 dnX=vec3(dnx.xy+n0.zy,abs(dnx.z)*n0.x);vec3 dnY=vec3(dny.xy+n0.xz,abs(dny.z)*n0.y);vec3 dnZ=vec3(dnz.xy+n0.xy,abs(dnz.z)*n0.z);vec3 detailWorld=normalize(dnX.zyx*w.x+dnY.xzy*w.y+dnZ.xyz*w.z);float dw=uDetail*detailFade*(0.4+0.6*orm.b);n=normalize(n+(detailWorld-n0)*dw*0.75);alb*=1.0+detailXY.x*0.10*dw;}\n float ao=orm.r;float rough=clamp(orm.g*uRoughScale,0.03,1.0);float tuft=orm.b;\n float grassMask=clamp(tuft*uGrass,0.0,1.0);\n float keep=tuft>0.001?clamp(grassMask/max(tuft,0.001),0.0,1.0):1.0;\n alb=mix(uPeat,alb*uGrassTint,keep);\n float slope=1.0-clamp(n0.y,0.0,1.0);\n float slopeMix=smoothstep(0.25,0.75,slope)*uSlope;\n alb=mix(alb,uPeat*1.15,slopeMix);rough=mix(rough,0.62,slopeMix);\n if(uVariation>0.001){float v=fbm(wp.xz*uVariationScale+uSeed);\n  alb=mix(alb,alb*mix(vec3(0.86,0.98,0.88),vec3(1.12,1.0,0.82),v),uVariation);}\n if(uHeather>0.001){float h=fbm(wp.xz*uHeatherScale+uSeed*1.7);\n  alb=mix(alb,uHeatherCol,smoothstep(0.58,0.78,h)*tuft*uHeather*0.8);}\n float puddle=0.0;\n if(uWet>0.001){float wet=uWet*(1.0-tuft*0.65);alb*=1.0-wet*uWetDarken;rough=mix(rough,0.32,wet*0.8);}\n if(uPuddle>0.001&&uWet>0.001){puddle=(1.0-smoothstep(0.18,0.42,ao))*uPuddle*uWet;alb*=1.0-puddle*0.5;rough=mix(rough,0.07,puddle);}\n alb*=uOverall*ao;\n float dist=distance(wp,uCamPos);\n float farMix=smoothstep(uFarDist*0.45,uFarDist,dist);\n alb=mix(alb,uFarCol,farMix*0.85);rough=mix(rough,0.95,farMix);n=normalize(mix(n,n0,farMix));\n vec3 L=normalize(uSunDir);vec3 V=normalize(uCamPos-wp);\n float ndl=max(dot(n,L),0.0);\n vec3 sun=vec3(1.0,0.93,0.82)*uSunI*1.6;\n vec3 ambient=mix(vec3(0.16,0.15,0.12),vec3(0.42,0.48,0.55),n.y*0.5+0.5)*uAmbient;\n vec3 col=alb*(ambient+sun*ndl);\n vec3 H=normalize(L+V);\n float specPow=exp2((1.0-rough)*10.0+1.0);\n col+=sun*pow(max(dot(n,H),0.0),specPow)*(1.0-rough)*uSpec*(0.25+puddle);\n float fres=pow(1.0-max(dot(n,V),0.0),5.0);\n col+=vec3(0.45,0.52,0.58)*uReflect*(1.0-rough)*(0.04+0.96*fres)*ao*0.6;\n vec3 fogCol=vec3(0.62,0.68,0.72);\n col=mix(col,fogCol,smoothstep(60.0,240.0,dist)*0.85);\n outCol=vec4(pow(col,vec3(0.4545)),1.0);}";
+ var SKYFS="#version 300 es\nprecision highp float;\nin vec3 wp;in vec3 wn;out vec4 outCol;uniform vec3 uSunDir,uCamPos;\n"+
+ "void main(){vec3 d=normalize(wp-uCamPos);float t=clamp(d.y*1.6+0.12,0.0,1.0);\n"+
+ "vec3 col=mix(vec3(0.62,0.68,0.72),vec3(0.30,0.46,0.62),pow(t,0.7));\n"+
+ "float s=max(dot(d,normalize(uSunDir)),0.0);\n"+
+ "col+=vec3(1.0,0.9,0.75)*(pow(s,350.0)*2.2+pow(s,8.0)*0.18);\n"+
+ "outCol=vec4(pow(col,vec3(0.4545)),1.0);}";
+ function prog(fs){function sh(t,s){var o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);
+   if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o;}
+  var p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(p);return p;}
+ var ground=prog(FS),sky=prog(SKYFS);
+ /* terrain heightfield */
+ function hnoise(x,y){var s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s);}
+ function vnoise2(x,y){var ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
+  fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);
+  return hnoise(ix,iy)*(1-fx)*(1-fy)+hnoise(ix+1,iy)*fx*(1-fy)+hnoise(ix,iy+1)*(1-fx)*fy+hnoise(ix+1,iy+1)*fx*fy;}
+ function height(x,z){var d=Math.sqrt(x*x+z*z);
+  var h=vnoise2(x*0.012+9,z*0.012+3)*7+vnoise2(x*0.05,z*0.05)*1.6+vnoise2(x*0.22,z*0.22)*0.28;
+  return h*Math.min(1,d/26)+Math.max(0,d-95)*0.10;}
+ var SEG=150,SIZE=280,verts=[],idx=[];
+ for(var j=0;j<=SEG;j++)for(var i=0;i<=SEG;i++){
+  var x=(i/SEG-0.5)*SIZE,z=(j/SEG-0.5)*SIZE,y=height(x,z),e=1.4;
+  var hx=height(x+e,z)-height(x-e,z),hz=height(x,z+e)-height(x,z-e);
+  var nl=Math.sqrt(hx*hx+4*e*e+hz*hz);
+  verts.push(x,y,z,-hx/nl,2*e/nl,-hz/nl);}
+ for(var j2=0;j2<SEG;j2++)for(var i2=0;i2<SEG;i2++){
+  var a2=j2*(SEG+1)+i2,b2=a2+1,c2=a2+SEG+1,d2=c2+1;idx.push(a2,c2,b2,b2,c2,d2);}
+ var vao=gl.createVertexArray();gl.bindVertexArray(vao);
+ var vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);
+ gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
+ var ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
+ gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(idx),gl.STATIC_DRAW);
+ /* sky dome */
+ var skyVerts=[],skyIdx=[],SLAT=16,SLON=24;
+ for(var sj=0;sj<=SLAT;sj++)for(var si=0;si<=SLON;si++){
+  var th=sj/SLAT*Math.PI,ph=si/SLON*Math.PI*2,R=400;
+  skyVerts.push(R*Math.sin(th)*Math.cos(ph),R*Math.cos(th),R*Math.sin(th)*Math.sin(ph),0,1,0);}
+ for(var sj2=0;sj2<SLAT;sj2++)for(var si2=0;si2<SLON;si2++){
+  var sa=sj2*(SLON+1)+si2,sb=sa+1,sc=sa+SLON+1,sd=sc+1;skyIdx.push(sa,sb,sc,sb,sd,sc);}
+ var skyVao=gl.createVertexArray();gl.bindVertexArray(skyVao);
+ var svb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,svb);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(skyVerts),gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);
+ gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
+ var sib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,sib);
+ gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(skyIdx),gl.STATIC_DRAW);
+ /* textures: trilinear + mips, repeat */
+ var texReady=0;
+ function loadTex(url,srgb,unit){
+  var t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([90,90,60,255]));
+  var img=new Image();
+  img.onload=function(){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);
+   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+   gl.texImage2D(gl.TEXTURE_2D,0,srgb?gl.SRGB8_ALPHA8:gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+   gl.generateMipmap(gl.TEXTURE_2D);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+   var aniso=gl.getExtension("EXT_texture_filter_anisotropic");
+   if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(16,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+   texReady++;requestDraw();};
+  img.src=url;return t;}
+ loadTex("assets/MoorlandPeat_Albedo_2K.jpg",true,0);
+ loadTex("assets/MoorlandPeat_Normal_2K.jpg",false,1);
+ loadTex("assets/MoorlandPeat_ORM_2K.jpg",false,2);
+ /* camera + orbit */
+ var yaw=0.6,pitch=0.26,dist=14,drag=null;
+ canvas.addEventListener("pointerdown",function(e){drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener("pointermove",function(e){if(!drag)return;
+  yaw-=(e.clientX-drag.x)*0.005;pitch=Math.max(0.06,Math.min(1.1,pitch+(e.clientY-drag.y)*0.004));requestDraw();
+  drag={x:e.clientX,y:e.clientY};});
+ canvas.addEventListener("pointerup",function(){drag=null;});
+ canvas.addEventListener("wheel",function(e){e.preventDefault();dist=Math.max(6,Math.min(42,dist+e.deltaY*0.02));requestDraw();},{passive:false});
+ function mat4persp(fov,asp,n,f){var t=1/Math.tan(fov/2),m=new Float32Array(16);
+  m[0]=t/asp;m[5]=t;m[10]=(f+n)/(n-f);m[11]=-1;m[14]=2*f*n/(n-f);return m;}
+ function lookAt(eye,ctr){var z=[eye[0]-ctr[0],eye[1]-ctr[1],eye[2]-ctr[2]];
+  var zl=Math.hypot(z[0],z[1],z[2]);z=z.map(function(v){return v/zl;});
+  var x=[z[2],0,-z[0]];var xl=Math.hypot(x[0],x[2])||1;x=[x[0]/xl,0,x[2]/xl];
+  var y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
+  var m=new Float32Array(16);
+  m[0]=x[0];m[4]=x[1];m[8]=x[2];m[1]=y[0];m[5]=y[1];m[9]=y[2];m[2]=z[0];m[6]=z[1];m[10]=z[2];
+  m[12]=-(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]);
+  m[13]=-(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]);
+  m[14]=-(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]);m[15]=1;return m;}
+ function mul(a,b){var m=new Float32Array(16);
+  for(var c=0;c<4;c++)for(var r=0;r<4;r++){var s=0;for(var k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];m[c*4+r]=s;}return m;}
+ function U(p,n){return gl.getUniformLocation(p,n);}
+ var drawQueued=false;
+ function requestDraw(){if(drawQueued)return;drawQueued=true;requestAnimationFrame(function(){drawQueued=false;frame();});}
+ window.__moorDraw=requestDraw;
+ document.addEventListener("input",requestDraw);
+ document.addEventListener("click",requestDraw);
+ window.addEventListener("resize",requestDraw);
+ function frame(){
+  var dpr=Math.min(1.5,window.devicePixelRatio||1);
+  var w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);
+  var target=[0,1.2,0];
+  var eye=[target[0]+dist*Math.cos(pitch)*Math.sin(yaw),target[1]+dist*Math.sin(pitch),target[2]+dist*Math.cos(pitch)*Math.cos(yaw)];
+  var mvp=mul(mat4persp(1.05,w/h,0.1,900),lookAt(eye,target));
+  var az=state._SunAzimuth*Math.PI/180,el=state._SunElevation*Math.PI/180;
+  var sun=[Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az)];
+  gl.depthMask(false);gl.useProgram(sky);gl.bindVertexArray(skyVao);
+  gl.uniformMatrix4fv(U(sky,"mvp"),false,mvp);
+  gl.uniform3fv(U(sky,"uSunDir"),sun);gl.uniform3fv(U(sky,"uCamPos"),eye);
+  gl.drawElements(gl.TRIANGLES,skyIdx.length,gl.UNSIGNED_INT,0);
+  gl.depthMask(true);gl.useProgram(ground);gl.bindVertexArray(vao);
+  gl.uniformMatrix4fv(U(ground,"mvp"),false,mvp);
+  gl.uniform1i(U(ground,"tAlb"),0);gl.uniform1i(U(ground,"tNrm"),1);gl.uniform1i(U(ground,"tOrm"),2);
+  var F={uTile:"_TileSize",uSharp:"_TriplanarSharpness",uGrass:"_GrassAmount",uSlope:"_SlopePeat",
+   uMerge:"_TuftMerge",uClumpHeight:"_ClumpHeight",uDetail:"_DetailAmount",uHeather:"_HeatherAmount",uHeatherScale:"_HeatherScale",uVariation:"_ColourVariation",
+   uVariationScale:"_VariationScale",uSeed:"_Seed",uWet:"_Wetness",uWetDarken:"_WetDarken",
+   uPuddle:"_PuddleAmount",uNormal:"_NormalStrength",uRoughScale:"_RoughnessScale",
+   uReflect:"_ReflectionStrength",uSpec:"_Specular",uSunI:"_SunIntensity",uAmbient:"_AmbientStrength",
+   uFarDist:"_FarFadeDistance"};
+  for(var k in F)gl.uniform1f(U(ground,k),state[F[k]]);
+  gl.uniform3fv(U(ground,"uGrassTint"),hex2lin(state._GrassTint));
+  gl.uniform3fv(U(ground,"uPeat"),hex2lin(state._PeatColor));
+  gl.uniform3fv(U(ground,"uOverall"),hex2lin(state._OverallTint));
+  gl.uniform3fv(U(ground,"uHeatherCol"),hex2lin(state._HeatherColor));
+  gl.uniform3fv(U(ground,"uFarCol"),hex2lin(state._FarColor));
+  gl.uniform3fv(U(ground,"uSunDir"),sun);gl.uniform3fv(U(ground,"uCamPos"),eye);
+  gl.drawElements(gl.TRIANGLES,idx.length,gl.UNSIGNED_INT,0);
+ }
+ frame();requestDraw();
+})();
+</script>
+</body>
+</html>
