@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Crystal &amp; Gem — AltspaceVR Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0b0d;--panel:#121417;--panel2:#171a1e;--line:#2a2e34;--line-strong:#3c424b;--ink:#f0f2f4;--ink-dim:#a7adb6;--ink-faint:#727a84;--accent:#3ddc97;--accent-bright:#8ff5c8;--amber:#e8b34b;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,summary,input:not([type="checkbox"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 14px;background:var(--panel2);color:var(--accent-bright);border:1px solid var(--line-strong);border-radius:2px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em;text-decoration:none}
+.back-nav a:active,.back-nav a:focus-visible{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:2px}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:66ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#07090c;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none;background:#07090c}
+@media(min-width:760px){canvas{height:62vh}}
+.hint{position:static;display:block;text-align:center;border-top:1px solid var(--line);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;letter-spacing:.1em;color:#dff5ea;background:rgba(0,0,0,.5);padding:5px 8px;pointer-events:none}
+#fallback{display:none;margin:0;padding:12px 14px;background:#10201a;color:#d2f2e2;font-size:13.5px}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c3ccd6}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px;display:flex;align-items:center;gap:7px}
+.presets button .dot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(255,255,255,.35);flex:none}
+.presets button.on{border-color:var(--accent);color:var(--accent-bright)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);border-top:1px solid #23272d;padding:12px 0 2px;margin:10px 0 0}
+#controls .grid{display:grid;grid-template-columns:1fr;gap:2px 18px}
+@media(min-width:700px){#controls .grid{grid-template-columns:1fr 1fr}}
+.ctl{display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0;min-height:38px}
+.ctl label{flex:0 0 44%;color:#c6ccd4;line-height:1.35}
+.ctl input[type=range]{flex:1;min-width:0;accent-color:var(--accent);min-height:32px}
+.ctl input[type=color]{width:46px;height:34px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer;flex:none}
+.ctl .val{flex:0 0 40px;text-align:right;color:var(--ink-dim);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
+.bigslider{max-width:880px;margin:0 auto;padding:12px 16px 2px}
+.bigslider label{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-bright);margin-bottom:6px}
+.bigslider input[type=range]{width:100%;height:38px;accent-color:var(--accent)}
+.bigslider .rainbow{height:10px;margin-top:-4px;background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 56px}
+main h2{font-size:17px;letter-spacing:.06em;text-transform:uppercase;border-top:1px solid var(--line);padding-top:22px;margin:30px 0 10px}
+main h3{font-size:14.5px;margin:20px 0 6px;color:var(--accent-bright)}
+main p,main li{font-size:14px;color:#cfd4da}
+main p{max-width:70ch}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;background:var(--panel2);padding:1px 5px;border:1px solid #23272d;color:#e8edf2}
+.dl{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.dl a{background:#0e2a1e;color:var(--accent-bright);border:1px solid var(--accent);border-radius:2px;padding:12px 16px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;min-height:46px;display:inline-flex;align-items:center;text-decoration:none}
+.warn{border:1px solid #5a4a1e;background:#1d180c;padding:10px 14px;font-size:13.5px;color:#ecd9a8;margin:14px 0}
+.note{border:1px solid var(--line-strong);background:var(--panel);padding:10px 14px;font-size:13.5px;color:#cfd4da;margin:14px 0}
+ol.steps{list-style:none;counter-reset:step;padding:0;margin:10px 0}
+ol.steps li{counter-increment:step;display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #1b1e23;align-items:flex-start}
+ol.steps li::before{content:counter(step);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--accent);border:1px solid var(--line-strong);min-width:24px;height:24px;display:flex;align-items:center;justify-content:center;flex:none;margin-top:2px}
+ol.steps label.tick{flex:none;display:flex;align-items:center;justify-content:center;width:38px;height:38px;cursor:pointer;margin:-4px 0}
+ol.steps input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);cursor:pointer}
+ol.steps .steptext{min-width:0;overflow-wrap:anywhere}
+code{overflow-wrap:anywhere}
+ol.steps li.done .steptext{color:var(--ink-faint);text-decoration:line-through}
+.progress{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.08em}
+.progress button{background:var(--panel2);color:var(--ink-dim);border:1px solid var(--line-strong);border-radius:2px;padding:6px 10px;font-family:inherit;font-size:11px;cursor:pointer;min-height:36px;margin-left:8px}
+table{width:100%;border-collapse:collapse;margin:12px 0}
+th,td{text-align:left;font-size:13px;padding:8px 10px;border-bottom:1px solid #1e2228;vertical-align:top}
+th{color:#e8edf2;font-weight:600}
+td{color:#c3c9d1}
+@media(max-width:560px){th,td{padding:8px 6px;font-size:12.5px}}
+details{border:1px solid var(--line);background:var(--panel);margin:10px 0;padding:4px 14px}
+summary{cursor:pointer;font-size:14px;padding:10px 0;color:#e8edf2}
+footer{max-width:880px;margin:0 auto;padding:0 16px 40px;font-size:12px;color:var(--ink-faint);font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}
+
+.eyebrow{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.warn2{background:#241a08;border:1px solid var(--amber);color:#f3d9a4;padding:10px 12px;font-size:13.5px;line-height:1.55;margin:10px 0 0}
+.burger{max-width:880px;margin:0 auto;padding:10px 16px 0}
+.burger summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;background:var(--panel2);border:1px solid var(--line-strong);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.1em}
+.burger summary::-webkit-details-marker{display:none}
+.burger nav{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);margin-top:6px}
+.burger nav a{color:var(--ink);text-decoration:none;padding:11px 14px;font-size:13.5px;border-bottom:1px solid var(--line);min-height:40px}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink)}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin:0 0 12px;font-size:17px;letter-spacing:.06em;text-transform:uppercase}
+.download-btn{display:flex;align-items:center;justify-content:center;width:100%;background:#0e2a1e;color:var(--accent-bright);border:1px solid var(--accent);font-weight:700;font-size:15px;text-decoration:none;padding:14px 16px;min-height:52px;border-radius:2px;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace}
+.download-btn.secondary{background:var(--panel2);color:var(--ink);border-color:var(--line-strong);margin-top:10px}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.hash{word-break:break-all}
+.diagram{background:#101114;border:1px solid var(--line-strong);padding:14px;margin:0 0 14px}
+.diagram svg{width:100%;height:auto;display:block}
+.tick-note{font-size:13px;color:var(--ink-dim)}
+.preset-card{border:1px solid var(--line);background:var(--panel);padding:10px 12px;margin:0 0 8px}
+.preset-card h4{margin:0 0 4px;font-size:14px;color:var(--accent-bright)}
+.preset-card p{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.7;color:#c3c9d1;margin:0;overflow-wrap:anywhere}
+.callout{border:1px solid var(--line-strong);background:var(--panel);padding:12px 14px;margin:14px 0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+
+.quick{max-width:880px;margin:0 auto;padding:4px 16px 14px}
+.quick-box{background:var(--panel);border:1px solid var(--accent);padding:14px 16px}
+.quick-box h2{margin:0 0 6px;font-size:17px;letter-spacing:.06em;text-transform:uppercase}
+.quick-box h2 .n{color:var(--accent)}
+.quick-box p{font-size:14px;color:#cfd4da;margin:8px 0}
+.quick-box a{color:var(--accent-bright)}
+.note-line{max-width:880px;margin:0 auto;padding:6px 16px 0;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.note-line b{color:var(--ink)}
+details.fold{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 14px;padding:0}
+details.fold>summary{min-height:48px;display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:12px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:"\25B8";margin-left:auto;color:var(--accent-bright);font-size:16px;flex:0 0 auto}
+details.fold[open]>summary::after{content:"\25BE"}
+details.fold>summary:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+.fold-intro-out{font-size:14px;color:var(--ink-dim);line-height:1.6;margin:14px 0 6px}
+.viewer-fold{max-width:880px;margin:0 auto;padding:10px 16px 0}
+.viewer-fold .fold-intro-out{margin-top:0}
+.viewer-fold .viewer-note{padding:0}
+.fold-body{padding:2px 14px 8px;border-top:1px solid var(--line)}
+.fold-body h3:first-child{margin-top:10px}
+.download-btn{overflow-wrap:anywhere}
+th,td{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<nav class="back-nav" aria-label="Back to main page"><a href="../../quest-shaders/index.html">&larr; Quest Shaders &mdash; Back to main page</a></nav>
+<header>
+<div class="eyebrow">AltspaceVR shader series &middot; 18</div>
+<h1>Crystal &amp; Gem</h1>
+<div class="sub">AltspaceVR &middot; Unity 6000.3.21f1 &middot; URP 17.4.0 &middot; Creator SDK 4.0.46 &middot; standalone Quest assumed</div>
+<p class="warn2"><strong>AltspaceVR version.</strong> Not the VRChat version (Unity 2022.3.22f1 / Built-in RP / VRChat Worlds SDK 3.10.6) &mdash; that is a different download and that file will not work here. No Light Volumes in AltspaceVR &mdash; see the ambient tint fallback (Route E).</p>
+<p class="lede">One shader, <strong>sixteen crystals and gems</strong> &mdash; Emerald, Amethyst, Ruby, Sapphire, Diamond, Clear Quartz, Citrine, Opal, Obsidian, Rose Quartz, Aquamarine, Imperial Topaz, Peridot, Garnet, Fluorite, Frosted Ice Crystal. Faceted geometry required: facet sparkle, a parallax interior, micro-normal frost clinging to facet edges, chromatic dispersion and an inner glow. No GrabPass, no Scene Color, no Scene Depth, no opaque texture, no textures, no runtime scripts. Drag the preview to orbit. <strong>Preview is a WebGL approximation, not a Unity/Quest render, and every slider and preset button on this page changes the preview only &mdash; never the download.</strong></p>
+</header>
+<div class="quick" id="start"><div class="quick-box">
+<h2><span class="n">Start here</span> Quick apply &mdash; AltspaceVR crystal / gem</h2>
+<p>The shortest route to a crystal in your world. Tick each step as you do it &mdash; ticks are saved on this device. Full detail for every step is in <a href="#steps">section 03</a>; open only the dropdown box you need.</p>
+<p class="progress" data-for="quick"></p>
+<ol class="steps" data-progress="quick">
+<li><span class="steptext"><strong>Download</strong> (section 01 below the controls): <code>CrystalGemAltspaceURP.shader</code> &mdash; the shader itself &mdash; and <code>README.md</code> &mdash; the full written setup notes. AltspaceVR/URP files only; the VRChat Built-in download is a different file and will not work here. No textures, no mesh and no package come with it, and none is needed.</span></li>
+<li><span class="steptext"><strong>Project (once):</strong> Unity <strong>6000.3.21f1</strong>, Universal 3D (URP 17.4.0) project, SideQuest Creator SDK <strong>4.0.46</strong> installed, Creator SDK &gt; Setup &gt; Fix All done. Standalone Quest is the assumed target. Full prerequisites are listed open in section 03.</span></li>
+<li><span class="steptext"><strong>Import:</strong> drag <code>CrystalGemAltspaceURP.shader</code> into <code>Assets/AltspaceShaders/CrystalGem/</code> in the Project window. Open the Console: there must be no shader errors. If the material later shows pink, stop and read the exact Console line.</span></li>
+<li><span class="steptext"><strong>Create the material:</strong> right-click that folder &gt; Create &gt; Material, name it after your crystal (e.g. <code>Emerald</code>), select it and set Shader at the top of the Inspector to <strong>Altspace/Crystal Gem</strong>. The shipped defaults are the Emerald look.</span></li>
+<li><span class="steptext"><strong>Put it on faceted geometry:</strong> drag the material onto your crystal cluster or cut-gem mesh. The mesh must have flat faces &mdash; chunky hexagonal shards or a cut gem; a smooth high-poly mesh will look mushy. Bury shard bases 10&ndash;20&nbsp;cm into the rock, not resting on it. On the renderer set Cast Shadows Off, Receive Shadows Off, Reflection Probes Off, and Light Probes Off (Blend Probes only for the optional Route E room tint).</span></li>
+<li><span class="steptext"><strong>Pick a preset:</strong> Emerald needs nothing typed in. For any of the other 15 stones, open &ldquo;Preset values&rdquo; in section 03 and type that row into the material, with Colour Shift 0, Use Ambient Tint off and all Performance toggles off. The preset buttons on this page change the preview only &mdash; they do not change the download or your Unity material.</span></li>
+<li><span class="steptext"><strong>Tune in the Unity Inspector</strong> (Frost, Clarity, Emission and the rest &mdash; section 04 explains every control). Use this page&rsquo;s sliders to judge the look first, then type the values you settle on into Unity.</span></li>
+<li><span class="steptext"><strong>Upload:</strong> Creator SDK &gt; Builder, stay on the World tab, sign in, drop your scene in, Build &amp; upload, then check it in Altspace on standalone Quest with both eyes. Full upload steps are in the &ldquo;Upload check&rdquo; dropdown in section 03.</span></li>
+</ol>
+<p><strong>Light Volumes does not exist in AltspaceVR</strong> &mdash; it is VRChat-only and was removed from this version. Ambient light comes from the scene/probe SH ambient, with an optional per-crystal ambient multiplier (Use Ambient Tint / Ambient Tint Strength, Inspector-only, off by default); there is no spatial gradient across one crystal. Route E in section 03 explains the room-tint fallback. Unity compile, Altspace upload, in-Altspace look (both eyes) and Quest frame time are <strong>unverified</strong> &mdash; verify them in your own Unity project and on standalone Quest before relying on them (section 08).</p>
+</div></div>
+<div id="wrap">
+<canvas id="gl" aria-label="Live crystal and gem shader preview. Drag to orbit, pinch or scroll to zoom."></canvas>
+<p id="fallback">WebGL2 is not available in this browser, so the live preview cannot run. The download and instructions below still work &mdash; the Unity shader does not depend on this preview.</p>
+<div class="hint">PREVIEW &mdash; DRAG TO ORBIT &middot; PINCH / SCROLL TO ZOOM</div>
+</div>
+<details class="burger"><summary>&#9776; Sections</summary><nav aria-label="Sections">
+<a href="#start">Start here &mdash; Quick apply</a><a href="#download">01 Download</a><a href="#how">02 How it works</a><a href="#steps">03 Step-by-step setup</a><a href="#controls-sec">04 All 28 controls</a><a href="#cost">05 Quest cost</a><a href="#budgets">06 Quest budgets</a><a href="#limits">07 Limits &amp; deviations</a><a href="#verify">08 Verification &amp; credits</a>
+</nav></details>
+<div class="section-label">Preview form &mdash; viewer only</div>
+<p class="note-line">These four buttons swap the <b>preview geometry only</b>; in Unity the form is your own mesh and placement (Routes A&ndash;D in section 03). <b>Stalagmite Cluster</b> = shards growing up from the ground (shown on load) &middot; <b>Cut Gem</b> = one faceted gemstone on a pedestal &middot; <b>Stalactite Ceiling</b> = shards hanging from a cave roof &middot; <b>Crystal Cave</b> = shards embedded in cave walls.</p>
+<div class="presets" id="forms"></div>
+<div class="section-label">Crystal / gem presets &mdash; preview only</div>
+<p class="note-line">Tap a stone to see that look in the preview. <b>Preset buttons change the preview only</b> &mdash; to use a look in Unity, type its values from &ldquo;Preset values&rdquo; in section 03 into your material. <b>Emerald</b> = shipped defaults, active on load. The others are the same shader retuned per stone: <b>Amethyst</b> purple, lightly banded &middot; <b>Ruby / Sapphire</b> polished red / blue cut gems &middot; <b>Diamond</b> near-clear, strongest rainbow dispersion &middot; <b>Clear Quartz</b> frosty white point &middot; <b>Citrine</b> amber &middot; <b>Opal</b> milky with shifting play-of-colour &middot; <b>Obsidian</b> near-black volcanic glass &middot; <b>Rose Quartz</b> soft pink, frosty &middot; <b>Aquamarine</b> pale sea-blue &middot; <b>Imperial Topaz</b> orange &middot; <b>Peridot</b> lime green &middot; <b>Garnet</b> deep red &middot; <b>Fluorite</b> green/purple colour zones &middot; <b>Frosted Ice Crystal</b> heavy frost crust. Preset buttons do not reset Colour Shift &mdash; set it back to 0 by hand after sweeping hue (Colour Shift is 0 in every preset).</p>
+<div class="presets" id="presets"></div>
+<div class="bigslider">
+<label for="colourShift">Colour Shift (0&ndash;1) &mdash; sweep the whole crystal through the spectrum (preview only here; same property in Unity)</label>
+<input type="range" id="colourShift" min="0" max="1" step="0.001" value="0">
+<div class="rainbow"></div>
+</div>
+<p class="note-line">Colour Shift matches Unity exactly: property <code>_ColourShift</code>, range 0&ndash;1, default 0, and in both preview and Unity it rotates Base Colour and Deep Colour together through the hue wheel.</p>
+<div class="section-label">Preview controls &mdash; preview only</div>
+<p class="note-line">The big Colour Shift slider + 20 sliders + 2 colour pickers below are <b>23 of the 28 Unity properties, live in the preview</b>. <b>Checked against <code>CrystalGemAltspaceURP.shader</code>: every slider range and default matches Unity exactly &mdash; no range or default mismatch.</b> Two differences to know: the 2 colour pickers are 8-bit hex approximations used raw with no sRGB conversion, so preview tint renders brighter/less saturated than the same numbers typed into Unity (Base #12b76a &asymp; (0.071, 0.718, 0.416) vs shader (0.07, 0.72, 0.42); Deep #045c36 &asymp; (0.016, 0.361, 0.212) vs shader (0.016, 0.36, 0.21)); and <b>5 properties are Inspector-only</b> &mdash; <b>Use Ambient Tint</b> (toggle, off by default) and <b>Ambient Tint Strength</b> (0&ndash;2, default 1, only acts when the toggle is on), because the preview has no scene ambient or light probes to sample, plus the 3 default-off <b>Performance</b> toggles (section 05), because the preview always shows the full-quality default look. Section 04 explains what every control does.</p>
+<div id="controls"></div>
+<div class="viewer-fold"><p class="fold-intro-out">The preview mirrors the shader maths, but its light direction, ambient, fog, scenery and colour handling are hard-coded approximations. Open this before judging exact brightness, colour or glint position against Unity.</p><details class="fold"><summary>Preview vs Unity &mdash; differences in detail</summary><div class="fold-body"><p class="viewer-note"><b>Preview is a WebGL approximation, not a Unity URP / Quest render.</b> Load state = shipped shader defaults exactly (Emerald active, Stalagmite Cluster form). Preset buttons apply their 22 values (2 colours + 20 sliders) but do <b>not</b> reset Colour Shift, the form, or the Inspector-only ambient/Performance toggles &mdash; Colour Shift is 0 for every preset, so set it back to 0 by hand after sweeping hue. No preset sets the ambient toggle on. <b>Ambient tint is per placed crystal in Altspace &mdash; unlike VRChat Light Volumes it does not vary across one crystal; use baked Light Probes per room.</b> The preview never showed Light Volumes, so there is no spatial gradient to remove and none is invented here: the pair stays Inspector-only, relabelled Ambient tint. Colour pickers are 8-bit hex approximations used raw with no sRGB&rarr;linear conversion (Base #12b76a &asymp; (0.071, 0.718, 0.416) vs shader (0.07, 0.72, 0.42); Deep #045c36 &asymp; (0.016, 0.361, 0.212) vs shader (0.016, 0.36, 0.21)), so preview tint renders brighter/less saturated than the same numbers typed into Unity. Preview hard-codes: fixed light direction normalize(-0.45, 0.75, 0.4) and fixed ambient/env terms (Unity: GetMainLight + SampleSH scene/probe ambient &mdash; glint position and ambient magnitude will differ, retune in Unity); fog-to-backdrop mix toward (0.027, 0.035, 0.047) over smoothstep(7, 15) (the Unity shader applies no scene fog, as the original); output pow(col, 0.92) with no Unity tonemapping/colour grading; procedural rock/cave/pedestal scenery and form geometry (not in the download); per-object frost seed from preview placement (Unity: seed from object world origin). In Unity the material goes on your faceted mesh; none of the preview scenery values apply.</p>
+</div></details>
+</div>
+
+<div class="download-wrap" id="download"><div class="download-card">
+<h2>01 Download &mdash; AltspaceVR / URP files</h2>
+<a class="download-btn" href="assets/CrystalGemAltspaceURP.shader" download="CrystalGemAltspaceURP.shader">Download CrystalGemAltspaceURP.shader</a>
+<a class="download-btn secondary" href="assets/README.md" download="README.md">Download README.md &mdash; full setup notes</a>
+<p class="download-meta"><code>CrystalGemAltspaceURP.shader</code> is the shader you import into Unity; <code>README.md</code> is the written setup guide (the same routes as section 03).<br><code>CrystalGemAltspaceURP.shader</code> &middot; 34,816 bytes &middot; SHA-256 <code class="hash">97859de17f352aa4ea50ffe8b292c870d28930cf3e8784746df9e408bf735072</code><br>
+<code>README.md</code> &middot; 57,163 bytes &middot; SHA-256 <code class="hash">a78d52b33f09b2eb07404c4b41e38d7ca3c9562eb4c5a490d974d90fcfec0e99</code><br>
+Shader name in Unity: <code>Altspace/Crystal Gem</code> &middot; 28 properties (original 25 plus 3 default-off Performance toggles) &middot; <strong>no mesh, no generator, no textures, no Light Volumes package</strong> &mdash; do not hunt for one; none exists for AltspaceVR. No runtime scripts.</p>
+<div class="warn"><strong>Not yet verified in Unity, Altspace or on a Quest.</strong> Unity 6000.3.21f1 shader compile, Altspace Builder upload validation, in-Altspace look and Quest frame time have <strong>not</strong> been tested; verify them in your own Unity project, Altspace upload and standalone Quest headset (both eyes).</div>
+</div></div>
+
+<main>
+<h2 id="how">02 How it works</h2>
+<p>Faceted crystal and gemstone shading with no textures: the facets come from your mesh&rsquo;s flat faces, frost gathers on facet edges, and a faked three-layer interior gives veins, cloud and a glowing core. Two things decide whether it works: <strong>the geometry must be faceted</strong> (chunky shards or a cut gem, never smooth high-poly), and <strong>there are no Light Volumes in AltspaceVR</strong> &mdash; ambient is scene/probe SH with an optional per-crystal multiplier (Route E). Only the front surface shades, by design, so a rear shard is never visible through a front one.</p>
+<p class="fold-intro-out">Open for the full explanation: the three things that decide whether this works, the target workflow and versions, how each part of the shading is done, the documented custom-shader rules for AltspaceVR, and the setup diagram.</p><details class="fold"><summary>How it works &mdash; full detail, target workflow &amp; custom-shader rules</summary><div class="fold-body">
+<p>AltspaceVR shader #18, ported from the VRChat Crystal &amp; Gem shader (Quest Shader #18). In Unity this file appears in the shader menu as <code>Altspace/Crystal Gem</code> &mdash; that is the exact menu name in the downloaded code. Faceted crystal and gemstone shading with no textures: facet normals from screen-space derivatives, a procedural micro-normal for frosty/ snowy surface roughness (derivative bump mapping of a noise height field — no normal-map texture, no UVs, no tangents), frost clinging to facet edges/rims, and a faked interior of three parallax noise layers (veins, cloud, glowing core). Sixteen presets: Emerald, Amethyst, Ruby, Sapphire, Diamond, Clear Quartz, Citrine, Opal, Obsidian, Rose Quartz, Aquamarine, Imperial Topaz, Peridot, Garnet, Fluorite, Frosted Ice Crystal. Same original 25 properties, ranges, defaults and presets, plus 3 default-off Performance toggles (28 total), rewritten for URP includes and HLSL syntax. <strong>No GrabPass, no Scene Color, no Scene Depth / depth texture read, no opaque texture, no textures at all, no runtime scripts.</strong> Two draw calls per renderer (depth pre-pass + colour pass, below).</p>
+<p><strong>Read this first:</strong> three things decide whether this works. 1. <strong>The geometry must be faceted.</strong> Facets come from the mesh&#x27;s flat faces (derivative normals), not from a texture. Chunky hexagonal shards tapering to a point, or a cut-gem mesh with a flat table/girdle/pavilion, read correctly; a smooth high-poly mesh gives tiny facets and a mushy, noisy read. Merge each cluster into one mesh with one material. 2. <strong>There are NO Light Volumes in AltspaceVR.</strong> VRC Light Volumes (<code>red.sim.lightvolumes</code>) is a VRChat package; it does not exist here and this shader does not include it. The VRChat <strong>Use Light Volumes / Light Volume Strength</strong> controls are replaced by <strong>Use Ambient Tint / Ambient Tint Strength</strong> (Route E): ambient always comes from scene SH (<code>SampleSH(N)</code>) — exactly what the VRChat version used with Light Volumes <strong>off</strong> (the default) — so the default and preset look is unchanged. The fallback for room tint is baked Light Probes: renderer Light Probes <strong>Blend Probes</strong> + probe groups baked over each room gives each placed crystal its room&#x27;s baked ambient (per object, not per fragment like Light Volumes). Do not look for a package to install; there isn&#x27;t one, and on/off both compile. 3. <strong>Only the front surface shades — by design.</strong> A depth pre-pass lays down the front-most surface; the colour pass runs <code>ZTest Equal</code>, so rear shards and inner back faces can never draw over the front, whatever order triangles arrive in. The trade-off: a rear shard is <strong>not</strong> visible through a front one (the parallax interior fakes the depth instead), and other transparent objects that must show through the crystal need a render queue of <strong>2999 or less</strong> so they draw first.</p>
+<p><strong>Not verified:</strong> not compiled in Unity 6000.3.21f1, not Altspace Builder upload-validated, in-Altspace look and Quest frame time not measured (see Verification status). Verify compile, upload, both-eyes look and frame time in your own project/headset.</p><h3>Target workflow (checked 16 Dec 2026)</h3><ul><li>Relaunched AltspaceVR Creator SDK <strong>4.0.46</strong> (SideQuest package registry, published 13 Dec 2026; deep-research recheck 16 Dec 2026 against official altvr.app docs + SideQuestVR/CreatorSDK docs). GitHub main/docs may lag (4.0.44/4.0.45 wording) — installer/registry is authoritative for latest.</li><li>Unity <strong>6000.3.21f1</strong> exactly, URP <strong>17.4.0</strong>, Universal 3D template.</li><li><strong>Standalone Quest assumed.</strong> The Android/Quest build is the limiting build; optimise and judge performance there, not on desktop/Steam. Desktop performance is not proof of Quest performance. Forward rendering on Quest (Forward suggested or Forward+ on Windows).</li><li>Android Build Support (SDK/NDK/OpenJDK) + Windows Build Support (IL2CPP) modules — Builder builds both platforms.</li><li>Upload with Creator SDK &gt; Builder (Altspace Builder).</li><li>NOT the VRChat workflow (Unity 2022.3 Built-in RP) — that file will not work here, and the Builder checklist flags Built-in pipeline shaders as pink. The VRChat Light Volumes package also does not come across (see Read this first, point 2).</li><li>SDK version: latest installable <strong>4.0.46</strong> (13 Dec 2026). Verify in Window &gt; Package Manager &gt; SideQuest Creator SDK; use Update if older. If Package Manager stalls at 4.0.17, your Unity patch version is wrong.</li></ul><h3>How it works</h3><p>Pass 1 writes only depth (front-most surface). Pass 2 shades only pixels at exactly that depth. Per pixel: facet normal from screen-space derivatives of world position (one crisp normal per flat face, flipped to face the camera); optional frost + micro-normal — fbm frost patches and a multi-scale noise height field (fbm + ridged grain) turned into a perturbed normal by derivative bump mapping, concentrated by a noise-broken edge mask (grazing rim + facet-normal discontinuity between neighbouring pixels, weighted to top/tip and bottom/base edges over mid-height side edges, snowy bits on upward facets, per-object seed from the object&#x27;s world origin so duplicated clusters differ). Body colour deepens toward the thick centre (absorption); optional banding zones through local Y (rotate the mesh to re-aim bands); three parallax-offset noise layers behind the surface give veins, cloud and an emission core, sliding with view direction in object space so clusters rotate freely. Opal play-of-colour patches shift hue with view angle. Ambient is scene/probe SH; fresnel edge brightening carries chromatic dispersion (three channel powers share one log2/exp2, plus a rainbow hue sweep); a procedural environment gradient (not a probe) reflects on facets; facet glints from the main directional light (hard glint, broadened specular under frost, individual frost grains); wrapped diffuse so shadow facets are not dead black; frost scattering veil; inner emission with optional slow pulse (sine in the vertex stage). Alpha from Opacity + frost + grazing fresnel, pushed toward opaque as Clarity drops. Most feature blocks are gated on their uniform(s) at a &gt;0.001 threshold — frost/micro-normal, banding, parallax interior, opal, dispersion rainbow, environment, sparkle, emission — so a gated control at 0 skips that feature&rsquo;s noise/pow/trig work (uniform branch, coherent across a draw). Two couplings to know: Frost 0 alone does not skip the surface-height noise while Surface Normal Strength is above 0, and Dispersion 0 skips the rainbow/dispersion branch while plain fresnel still runs if Fresnel Strength is above 0. Hue-shifted colours, per-object frost seed, emission pulse and light direction are computed in the vertex stage; integer-exponent <code>pow()</code> calls are multiply chains; direction vectors are half precision. Pulse and frost seed run off each client&#x27;s own clock/object placement — players see the same crystal; pulse phase is per-client, normal for shader glow, do not build gameplay on it.</p><h3>Custom shaders in AltspaceVR (documented)</h3><p>Custom shaders in VR are explicitly documented for this SDK: single-pass instanced / multiview rendering. A hand-written .shader must carry UNITY_VERTEX_INPUT_INSTANCE_ID, UNITY_VERTEX_OUTPUT_STEREO, UNITY_SETUP_INSTANCE_ID, UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO and UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX — this shader has all five, in the .shader file itself, in <strong>both</strong> passes (the Builder VR-shaders check reads that file, and vertex output in an include file is not checked). Quest opaque/depth textures are OFF and Scene Color / Scene Depth are Windows-only; this shader reads neither (no GrabPass, no screen textures — the depth pre-pass writes the hardware depth buffer, it does not sample a depth texture), so that restriction does not bite — the price is no real refraction and no see-through to rear shards (see Cost / limits). It has <strong>no Stencil block and does not write passthrough stencil bit 128</strong>. The Safe-level 15-shader <code>BS/Mobile/...</code> restriction applies to other players&#x27; copies of custom avatars and inventory objects, <strong>not to world scene materials</strong> — no BS/Mobile replacement is needed for these world crystals. (If you later put it on an inventory object or avatar, Safe copies would need a BS/Mobile replacement and the crystal maths would be left behind.) Documented support is not the same as this file having passed upload validation — that is still untested (below). No C# is included or needed: the mesh, material and scene objects are what the Builder builds in. A slowly rotating floating gem needs only an Animator rotation, no script.</p><figure class="diagram" role="img" aria-label="Setup diagram: a faceted shard cluster with bases buried 10 to 20 centimetres below rock, front surface depth pre-pass hiding rear shards, parallax interior layers behind the front face, frost clinging to facet edges; a cut gem showing table, girdle and pavilion; and one ambient tint swatch per placed crystal contrasted with a crossed-out spatial Light Volumes gradient labelled VRChat-only.">
+<svg viewBox="0 0 840 300" xmlns="http://www.w3.org/2000/svg" font-family="ui-monospace,Menlo,Consolas,monospace">
+<rect width="840" height="300" fill="#101114"/>
+<g stroke="#57c8c0" fill="rgba(61,220,151,.10)" stroke-width="1.5">
+<polygon points="90,230 120,90 150,230"/><polygon points="140,230 185,55 225,230"/><polygon points="215,230 250,120 285,230"/>
+</g>
+<g stroke="#e8b34b" stroke-dasharray="5 4" fill="none"><line x1="40" y1="215" x2="330" y2="215"/><polygon points="160,230 185,110 210,230"/></g>
+<text x="40" y="255" fill="#c3ccd6" font-size="12">bases buried 10–20 cm in rock</text>
+<text x="40" y="275" fill="#727a84" font-size="11">front surface shades (depth pre-pass);</text>
+<text x="40" y="292" fill="#727a84" font-size="11">rear shard hidden · parallax interior · frost on rims</text>
+<g stroke="#57c8c0" fill="rgba(87,200,192,.10)" stroke-width="1.5">
+<polygon points="410,90 530,90 565,140 470,245 375,140"/>
+<line x1="375" y1="140" x2="565" y2="140"/>
+</g>
+<text x="440" y="80" fill="#c3ccd6" font-size="12">table</text>
+<text x="520" y="135" fill="#c3ccd6" font-size="12">girdle</text>
+<text x="440" y="270" fill="#c3ccd6" font-size="12">pavilion</text>
+<rect x="640" y="70" width="70" height="70" fill="#1d4d6b" stroke="#57c8c0"/>
+<rect x="725" y="70" width="70" height="70" fill="#6b4a1d" stroke="#e8b34b"/>
+<text x="635" y="160" fill="#c3ccd6" font-size="11">one ambient tint</text>
+<text x="635" y="177" fill="#c3ccd6" font-size="11">per placed crystal</text>
+<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#2456e6"/><stop offset="1" stop-color="#f5a623"/></linearGradient></defs>
+<rect x="640" y="200" width="155" height="34" fill="url(#g)" opacity=".55"/>
+<line x1="640" y1="200" x2="795" y2="234" stroke="#e0113c" stroke-width="3"/>
+<line x1="640" y1="234" x2="795" y2="200" stroke="#e0113c" stroke-width="3"/>
+<text x="635" y="258" fill="#727a84" font-size="11">spatial Light Volumes gradient:</text>
+<text x="635" y="275" fill="#727a84" font-size="11">VRChat-only — not in AltspaceVR</text>
+</svg></figure>
+
+</div></details>
+<h2 id="steps">03 Step-by-step &mdash; AltspaceVR setup</h2>
+<p>Do the common prerequisites once (open below), then pick <strong>one</strong> placement route, A&ndash;D, from the dropdown boxes &mdash; each route restarts at Step 1. Route E (ambient tint fallback) is optional. Tick each step off as you go; ticks are saved on this device.</p>
+<h3>Setup — common prerequisites (once)</h3><p class="progress" data-for="prereq"></p><p class="tick-note">Tap the small box beside a step when you have done it. Ticks are saved on this device.</p><ol class="steps" data-progress="prereq"><li><span class="steptext">Download <code>CrystalGemAltspaceURP.shader</code> and this README. No textures, no mesh, no generator, no package to install — in particular do <strong>not</strong> look for VRC Light Volumes; it is VRChat-only and not used here (Route E is the fallback).</span></li><li><span class="steptext">Unity Hub: install/open exactly Unity 6000.3.21f1 with Android Build Support (SDK/NDK/OpenJDK) and Windows Build Support (IL2CPP).</span></li><li><span class="steptext">Create/open a Universal 3D (URP) project. Do not use a Built-in RP project.</span></li><li><span class="steptext">Install the Creator SDK: download <code>Install-com.sidequest.creator-sdk-latest.unitypackage</code>, then double-click it with the project open, or use Assets &gt; Import Package &gt; Custom Package... and import everything. Updates: Window &gt; Package Manager &gt; SideQuest Creator SDK &gt; Update.</span></li><li><span class="steptext">Run Setup: the Setup panel opens itself; if not, Creator SDK &gt; Setup. Press Fix All. Checklist includes Universal Render Pipeline (Forward on Quest; Forward suggested or Forward+ on Windows), Graphics APIs and Linear color space — leave every item green/ticked before continuing. Keep <strong>Strip Unused Variants</strong> ticked (Project Settings &gt; Graphics &gt; URP &gt; Additional Shader Stripping Settings) and keep <strong>Probe Blending</strong> and <strong>Box Projection</strong> enabled in the URP assets including the Android asset (other materials may need them; this crystal reads light probes only via Route E Blend Probes, reflection probes never). On the Android renderer, Soft Shadows / Screen Space Ambient Occlusion / Decal features should be off (Quest app has hard shadows only, no SSAO/decals) to cut variants — Setup/Builder guidance, do not hand-tune beyond it.</span></li><li><span class="steptext">In the Project window make a folder <code>Assets/AltspaceShaders/CrystalGem/</code> and drag <code>CrystalGemAltspaceURP.shader</code> into it. Check Console (Window &gt; General &gt; Console): no shader errors. If pink/errors, stop and report the exact Console line.</span></li><li><span class="steptext">Make the crystal material: right-click in <code>Assets/AltspaceShaders/CrystalGem/</code> &gt; Create &gt; Material, name it after your crystal, e.g. <code>Emerald</code>. Select it, set Shader (top of Inspector) to <strong>Altspace/Crystal Gem</strong>. You should see the Inspector fill with Colour / Body / Surface / Interior / Glow / Ambient tint fallback / Performance controls matching this page. Leave properties at defaults (Emerald) for now, or type in a preset from the preset list (colours as hex). Duplicate the material whenever routes/rooms need different settings; never modify a shared material at runtime to animate one crystal — duplicate first.</span></li><li><span class="steptext">Pick the route: <strong>Route A</strong> stalagmite cluster, <strong>Route B</strong> cut gem, <strong>Route C</strong> stalactite ceiling, <strong>Route D</strong> wall / geode, <strong>Route E</strong> ambient tint fallback (optional, replaces VRChat Light Volumes). Remember: faceted geometry, bases buried in rock — never smooth high-poly, never resting on the surface.</span></li><li><span class="steptext">Renderer settings on every crystal: <strong>Cast Shadows Off</strong> (no ShadowCaster pass — crystal casts nothing, and a solid shadow from a translucent gem reads wrong), <strong>Receive Shadows Off</strong> (shader reads no shadow map), motion vectors Off, <strong>never Batching Static, never Occluder</strong> (Occludee Static only if you must). <strong>Light Probes</strong>: Off for scene-ambient only; <strong>Blend Probes</strong> only for Route E baked-probe room tint (probe at the renderer&#x27;s position — one ambient per placed crystal). <strong>Reflection Probes Off</strong> (environment reflection is procedural, not a probe). Keep on the Default layer (layers 25+ belong to the app). Colliders are your choice (walk-through crystal shards usually want none or a simple blocker, not a mesh collider per shard).</span></li><li><span class="steptext">Scene prerequisites: Linear colour space (Setup step 5), real metre scale (routes assume player eye height ~1.6 m), and one main Directional Light for facet glints (GameObject &gt; Light &gt; Directional Light if there is none) — the shader still reads in a dim cave via environment reflection + Emission, but with no light at all it will look flat. Common mistake: judging the crystal in an unlit scene and cranking Emission to compensate. Scene ambient/environment set to sit with your baked world if you plan Route E.</span></li></ol><p class="fold-intro-out">The main placement route: a cluster of crystal shards protruding from the ground, bases buried in rock. Tick-box steps inside; numbering restarts at Step 1. Routes B&ndash;D below are the other placements &mdash; pick one route, not all of them.</p><details class="fold"><summary>Route A &mdash; Stalagmite cluster from the ground</summary><div class="fold-body"><p class="progress" data-for="routeA"></p><ol class="steps" data-progress="routeA"><li><span class="steptext">You need shard geometry: hexagonal prisms tapering to a point. In Blender, a 6-sided cylinder with the top vertices merged to a point is one shard; duplicate, scale and tilt copies into a cluster, bases below a common ground line, then export one FBX (one merged mesh). No Blender handy? Unity GameObject &gt; 3D Object &gt; Cylinder with the top scaled down is a rough stand-in, but real shards look far better. Flat faces are essential — do not smooth-shade your way out of facets; the shader ignores mesh normals and derives facet normals from the faces themselves.</span></li><li><span class="steptext">Drag the cluster FBX into the scene. Position it so the shard bases sit 10–20 cm <strong>below</strong> the ground surface — protruding out of the rock, not resting on it. Tilt the whole cluster a few degrees off vertical; perfectly upright reads as manufactured.</span></li><li><span class="steptext">Drag your crystal material onto the cluster in the Hierarchy (or onto its Mesh Renderer&#x27;s Materials slot in the Inspector). You should see faceted translucent shards with visible interior veins. If it is solid flat colour, check the mesh actually has flat faces — a smooth high-poly mesh gives tiny facets and a mushy read. If pink, see first-test checklist.</span></li><li><span class="steptext">Scale check: a hero cluster 1–2 m tall reads well at player height. If you scale the cluster up a lot, raise Inclusion Scale (and Frost Scale) so the interior detail grows with it instead of turning to mush — pattern is object-local.</span></li><li><span class="steptext">Duplicate the cluster (Ctrl+D) around the scene, rotating and non-uniformly scaling each copy so no two look identical (frost pattern also re-seeds per placed object). Vary Frost per material copy: polished points near a path, frosty raw clusters in corners. For frost gathering on the shard edges, raise Frost Edge Cling toward 0.7–0.9 and Surface Normal Strength toward 1 — centres stay clearer so the interior still shows.</span></li><li><span class="steptext">Optional rock collar: sink a dark rough rock mesh around the base so shards emerge from stone. The crystal shader does not do the rock — use your normal rock material. Renderer settings per prereq 9 (Cast/Receive Shadows Off, probes Off unless Route E). Press Play and walk past at eye height: the parallax interior should slide as you move.</span></li></ol></div></details>
+<p class="fold-intro-out">Use this route for a single cut gemstone &mdash; diamond, ruby, emerald and the rest &mdash; on a pedestal, in a setting, or floating as a pickup. Tick-box steps inside; numbering restarts at Step 1.</p><details class="fold"><summary>Route B &mdash; Cut gem</summary><div class="fold-body"><p class="progress" data-for="routeB"></p><ol class="steps" data-progress="routeB"><li><span class="steptext">Use a faceted gem mesh — a brilliant cut (flat table on top, girdle ring, pointed pavilion below) or a simple octagonal cone pair. Flat faces are essential; the shader facets come from the geometry.</span></li><li><span class="steptext">Place the gem on a pedestal, in a setting, or floating as a pickup. A floating gem slowly rotating (a simple Animator rotation, no script needed) shows off dispersion and sparkle best.</span></li><li><span class="steptext">Drag the material on. For cut gems set Frost 0, Surface Normal Strength 0–0.05 (polished facet, no frost grain — and the cheapest settings on Quest), Clarity 0.85+, Sparkle 0.8+, and Dispersion by stone: diamond 1.0, ruby/sapphire 0.4, emerald 0.3. Or type in the Diamond/Ruby/Sapphire preset.</span></li><li><span class="steptext">If the gem looks like tinted glass, lower Opacity toward 0.55 and raise Absorption — colour should come from depth inside the stone, not from a coloured shell. If it looks washed out, do the reverse.</span></li><li><span class="steptext">Small gems (under 20 cm): lower Parallax Depth to ~0.15 so the interior does not swim, and raise Sparkle so it still catches the eye across a room. Renderer settings per prereq 9. Check glints against your main directional light direction — sparkle comes from that one light only.</span></li></ol></div></details>
+<p class="fold-intro-out">Use this route for crystals hanging from a ceiling, points down. Tick-box steps inside; numbering restarts at Step 1.</p><details class="fold"><summary>Route C &mdash; Stalactite ceiling crystals</summary><div class="fold-body"><p class="progress" data-for="routeC"></p><ol class="steps" data-progress="routeC"><li><span class="steptext">Take a Route A cluster, or a single shard, and rotate it 180° on X or Z so the points hang downward. Nothing in the shader assumes &quot;up&quot; except banding direction and the snowy upward-facet term (which will favour the now-upward faces), so hanging crystals just work.</span></li><li><span class="steptext">Push the bases up into the ceiling rock by 10–20 cm, points hanging into the room. Vary lengths; a ceiling of identical drops looks like a chandelier factory.</span></li><li><span class="steptext">Drag the material on. Ceiling crystals read best slightly frostier (Frost 0.3–0.6, Frost Edge Cling ~0.6 so frost gathers on the hanging edges) with a touch of Emission (0.15–0.35) so they glow faintly in a dark cave without a real light per crystal — real point lights per crystal will kill Quest frame rate, and this shader would not read them anyway.</span></li><li><span class="steptext">Mind head clearance: keep points above 2.2 m in walkable areas, or players will clip their view through a shard and see its hollow inside up close (Cull Back: from inside, faces vanish). Renderer settings per prereq 9.</span></li></ol></div></details>
+<p class="fold-intro-out">Use this route for crystals pointing out of a cave wall or ringed inside a geode, half-buried in rock. Tick-box steps inside; numbering restarts at Step 1.</p><details class="fold"><summary>Route D &mdash; Crystals in a cave wall / geode</summary><div class="fold-body"><p class="progress" data-for="routeD"></p><ol class="steps" data-progress="routeD"><li><span class="steptext">Tilt a cluster roughly 60–90° so shards point out of the wall toward the room, bases buried in the rock. Half-buried is the look — only the top third of each shard showing.</span></li><li><span class="steptext">For a geode, ring many small shards inside a hollowed rock sphere, points inward. Keep shard count sensible (see Cost / limits) — one merged mesh, one material, two draw calls.</span></li><li><span class="steptext">Drag the material on. Amethyst and Fluorite presets suit geodes; raise Banding for fluorite so the purple/green zones show through the points.</span></li><li><span class="steptext">Check from player eye height in the Game view, walking past: the parallax interior should slide as you move. If the inside looks painted on, raise Parallax Depth toward 0.6; if it swims or doubles, lower it toward 0.25. Renderer settings per prereq 9.</span></li></ol></div></details>
+<p class="fold-intro-out">Optional, off by default. Open this only if you want per-room ambient tint: baked Light Probes per placed crystal plus an optional ambient multiplier, replacing VRChat Light Volumes, which do not exist in AltspaceVR. Tick-box steps inside; numbering restarts at Step 1.</p><details class="fold"><summary>Route E &mdash; Ambient tint fallback (optional)</summary><div class="fold-body"><p>VRChat&#x27;s Route E installed <code>red.sim.lightvolumes</code> and sampled baked light volumes per fragment, so a blue-lit cave tinted the crystal blue and a warm torch room tinted it warm, varying across the crystal itself. <strong>None of that exists in AltspaceVR.</strong> The fallback here: scene SH ambient always (the VRChat Light-Volumes- off look), plus baked Light Probes for per-room tint, plus an optional ambient multiplier. No package, no install order.</p><p class="progress" data-for="routeE"></p><ol class="steps" data-progress="routeE"><li><span class="steptext">Start from a working crystal (Routes A–D) with the tint <strong>off</strong> and the colours looking right. The fallback multiplies/ replaces ambient — it does not replace tuning Base/Deep colour, Emission and Environment Intensity first.</span></li><li><span class="steptext">Decide the ambient source. <strong>Scene ambient</strong> (simplest): leave the crystal&#x27;s Light Probes <strong>Off</strong>; ambient comes from Window &gt; Rendering &gt; Lighting &gt; Environment ambient, the same for every crystal in the world. Set that ambient to your world&#x27;s overall light colour first.</span></li><li><span class="steptext"><strong>Baked-probe ambient</strong> (per-room tint): place Light Probe Groups covering each crystal area (blue cave, warm torch room), bake lighting, set each crystal&#x27;s Mesh Renderer &gt; Light Probes to <strong>Blend Probes</strong>. The probe is sampled at the renderer&#x27;s position — one ambient for the whole placed crystal, however big the cluster is. A cluster straddling two rooms gets one room&#x27;s tint; split it or accept it. This is per object, not per fragment like Light Volumes — that is the loss, stated plainly.</span></li><li><span class="steptext">Select the crystal material and tick <strong>Use Ambient Tint</strong> only if you want to scale the ambient: Ambient Tint Strength 1 = unchanged, 0 = no ambient (crystal lit by glints/ emission/environment only), 2 = double. No install order to get wrong: on/off both compile, there is no package whose absence makes it pink. (VRChat note: Light Volume Strength 0 meant &quot;untinted, ambient unchanged&quot;; here strength 0 with the toggle on means ambient removed — the maths differ, see Deviations.)</span></li><li><span class="steptext">Press Play. Compare toggle off/on and Blend Probes on/ off. A neutral white ambient correctly produces almost no change — that is the fallback working, not a bug. Retune Emission/Environment Intensity after; ambient magnitude in URP may differ from what you expect, and this is unverified in headset.</span></li><li><span class="steptext">No visible change? Check in order: toggle on (if scaling was intended), strength not 1, scene ambient not black/white- neutral, Light Probes setting matches step 2/3, probes actually baked and covering the crystal (step 3), material is the copy actually on the renderer.</span></li><li><span class="steptext">Cost: one SH evaluation per fragment (already paid with the toggle off) — free next to the noise work. What it will never do: vary across one crystal, react to lamps/point lights, or follow time-of-day unless your ambient/probes themselves update (realtime probes do not update on Quest). For lamp-lit crystal pockets, fake it: separate material copy with warmer Base Colour / higher Emission near the lamp.</span></li></ol>
+</div></details>
+<p class="fold-intro-out">Reference list, no tick boxes: the exact Inspector values behind the 16 preset buttons, to type into your material in Unity. Start from the shipped Emerald defaults, then apply the row; Colour Shift 0, Use Ambient Tint off and all Performance toggles off for every preset.</p><details class="fold"><summary>Preset values &mdash; type into the Unity material</summary><div class="fold-body">
+<p>Exact Inspector values, audited 16 Dec 2026 against the VRChat README/preview presets. Colour Shift is 0 for every preset (use it to sweep hue from any preset; preview preset buttons do not reset it — set it back to 0 by hand). Use Ambient Tint OFF, Ambient Tint Strength 1 and all Performance toggles OFF for every preset. Colours as hex (preview uses hex raw; Unity colour pickers are sRGB-aware — type the hex into the picker). Start from shipped defaults (Emerald), then apply the row; every column is listed, nothing is left to guess.</p>
+<div class="preset-card"><h4>Emerald</h4><p>Base #12b76a · Deep #045c36 · Clarity 0.8 · Absorption 1.0 · Opacity 0.82 · Banding 0 · Opal 0 · Frost 0.15 · FrostScale 3 · NormalStrength 0.55 · NormalScale 6 · EdgeCling 0.45 · Env 1 · FresnelStrength 1 · FresnelPower 2.6 · Parallax 0.45 · Inclusions 0.55 · InclusionScale 2.2 · Sparkle 0.9 · Dispersion 0.35 · Emission 0.18 · Pulse 0</p></div><div class="preset-card"><h4>Amethyst</h4><p>Base #9b5de5 · Deep #4a148c · Clarity 0.78 · Absorption 1.0 · Opacity 0.82 · Banding 0.25 · Opal 0 · Frost 0.3 · FrostScale 3 · NormalStrength 0.5 · NormalScale 6 · EdgeCling 0.55 · Env 1 · FresnelStrength 1 · FresnelPower 2.6 · Parallax 0.5 · Inclusions 0.5 · InclusionScale 2.2 · Sparkle 0.8 · Dispersion 0.4 · Emission 0.22 · Pulse 0</p></div><div class="preset-card"><h4>Ruby</h4><p>Base #e0113c · Deep #6d0018 · Clarity 0.85 · Absorption 1.15 · Opacity 0.8 · Banding 0 · Opal 0 · Frost 0.05 · FrostScale 3 · NormalStrength 0.05 · NormalScale 6 · EdgeCling 0.25 · Env 1.1 · FresnelStrength 1.1 · FresnelPower 2.8 · Parallax 0.4 · Inclusions 0.3 · InclusionScale 2.4 · Sparkle 1.0 · Dispersion 0.45 · Emission 0.2 · Pulse 0</p></div><div class="preset-card"><h4>Sapphire</h4><p>Base #2456e6 · Deep #0a1e6e · Clarity 0.85 · Absorption 1.1 · Opacity 0.8 · Banding 0 · Opal 0 · Frost 0.05 · FrostScale 3 · NormalStrength 0.05 · NormalScale 6 · EdgeCling 0.25 · Env 1.1 · FresnelStrength 1.1 · FresnelPower 2.8 · Parallax 0.4 · Inclusions 0.28 · InclusionScale 2.4 · Sparkle 1.0 · Dispersion 0.45 · Emission 0.18 · Pulse 0</p></div><div class="preset-card"><h4>Diamond</h4><p>Base #f4f8ff · Deep #9fb6cc · Clarity 0.95 · Absorption 0.35 · Opacity 0.55 · Banding 0 · Opal 0 · Frost 0 · FrostScale 3 · NormalStrength 0 · NormalScale 6 · EdgeCling 0.2 · Env 1.3 · FresnelStrength 1.3 · FresnelPower 3.0 · Parallax 0.35 · Inclusions 0.15 · InclusionScale 2.6 · Sparkle 1.2 · Dispersion 1.0 · Emission 0.1 · Pulse 0</p></div><div class="preset-card"><h4>Clear Quartz</h4><p>Base #eef4f2 · Deep #8fa5a0 · Clarity 0.88 · Absorption 0.45 · Opacity 0.62 · Banding 0 · Opal 0 · Frost 0.35 · FrostScale 3.5 · NormalStrength 0.8 · NormalScale 7 · EdgeCling 0.7 · Env 1 · FresnelStrength 1 · FresnelPower 2.6 · Parallax 0.55 · Inclusions 0.6 · InclusionScale 2.0 · Sparkle 0.7 · Dispersion 0.5 · Emission 0.12 · Pulse 0</p></div><div class="preset-card"><h4>Citrine</h4><p>Base #f5a623 · Deep #8a4d00 · Clarity 0.82 · Absorption 1.0 · Opacity 0.8 · Banding 0.15 · Opal 0 · Frost 0.2 · FrostScale 3 · NormalStrength 0.4 · NormalScale 6 · EdgeCling 0.4 · Env 1 · FresnelStrength 1 · FresnelPower 2.6 · Parallax 0.45 · Inclusions 0.45 · InclusionScale 2.2 · Sparkle 0.85 · Dispersion 0.4 · Emission 0.22 · Pulse 0</p></div><div class="preset-card"><h4>Opal</h4><p>Base #f2ede4 · Deep #b8c4c9 · Clarity 0.55 · Absorption 0.5 · Opacity 0.88 · Banding 0 · Opal 1.0 · Frost 0.45 · FrostScale 2.5 · NormalStrength 0.35 · NormalScale 5 · EdgeCling 0.4 · Env 1 · FresnelStrength 0.9 · FresnelPower 2.2 · Parallax 0.3 · Inclusions 0.35 · InclusionScale 1.8 · Sparkle 0.6 · Dispersion 0.3 · Emission 0.25 · Pulse 0</p></div><div class="preset-card"><h4>Obsidian</h4><p>Base #23262b · Deep #050607 · Clarity 0.06 · Absorption 1.4 · Opacity 1.0 · Banding 0 · Opal 0 · Frost 0.08 · FrostScale 3 · NormalStrength 0.05 · NormalScale 6 · EdgeCling 0.2 · Env 1.2 · FresnelStrength 1.2 · FresnelPower 3.2 · Parallax 0.15 · Inclusions 0.2 · InclusionScale 2.4 · Sparkle 1.0 · Dispersion 0 · Emission 0.02 · Pulse 0</p></div><div class="preset-card"><h4>Rose Quartz</h4><p>Base #f7b8c4 · Deep #c96f84 · Clarity 0.6 · Absorption 0.7 · Opacity 0.86 · Banding 0 · Opal 0 · Frost 0.5 · FrostScale 3 · NormalStrength 0.7 · NormalScale 6 · EdgeCling 0.6 · Env 0.9 · FresnelStrength 0.9 · FresnelPower 2.2 · Parallax 0.4 · Inclusions 0.55 · InclusionScale 2.0 · Sparkle 0.5 · Dispersion 0.25 · Emission 0.2 · Pulse 0</p></div><div class="preset-card"><h4>Aquamarine</h4><p>Base #5fd4d0 · Deep #14707e · Clarity 0.86 · Absorption 0.8 · Opacity 0.74 · Banding 0 · Opal 0 · Frost 0.1 · FrostScale 3 · NormalStrength 0.2 · NormalScale 6 · EdgeCling 0.35 · Env 1.05 · FresnelStrength 1.05 · FresnelPower 2.7 · Parallax 0.45 · Inclusions 0.3 · InclusionScale 2.3 · Sparkle 0.9 · Dispersion 0.45 · Emission 0.16 · Pulse 0</p></div><div class="preset-card"><h4>Imperial Topaz</h4><p>Base #ff8c3b · Deep #93390a · Clarity 0.84 · Absorption 1.05 · Opacity 0.8 · Banding 0 · Opal 0 · Frost 0.05 · FrostScale 3 · NormalStrength 0.05 · NormalScale 6 · EdgeCling 0.25 · Env 1.1 · FresnelStrength 1.1 · FresnelPower 2.8 · Parallax 0.4 · Inclusions 0.3 · InclusionScale 2.4 · Sparkle 1.0 · Dispersion 0.5 · Emission 0.2 · Pulse 0</p></div><div class="preset-card"><h4>Peridot</h4><p>Base #a8d61e · Deep #4d7300 · Clarity 0.84 · Absorption 0.95 · Opacity 0.78 · Banding 0 · Opal 0 · Frost 0.08 · FrostScale 3 · NormalStrength 0.15 · NormalScale 6 · EdgeCling 0.3 · Env 1.05 · FresnelStrength 1.05 · FresnelPower 2.7 · Parallax 0.42 · Inclusions 0.35 · InclusionScale 2.3 · Sparkle 0.95 · Dispersion 0.45 · Emission 0.18 · Pulse 0</p></div><div class="preset-card"><h4>Garnet</h4><p>Base #a41226 · Deep #42030d · Clarity 0.8 · Absorption 1.25 · Opacity 0.84 · Banding 0 · Opal 0 · Frost 0.08 · FrostScale 3 · NormalStrength 0.15 · NormalScale 6 · EdgeCling 0.3 · Env 1.05 · FresnelStrength 1.05 · FresnelPower 2.8 · Parallax 0.4 · Inclusions 0.35 · InclusionScale 2.3 · Sparkle 0.95 · Dispersion 0.4 · Emission 0.16 · Pulse 0</p></div><div class="preset-card"><h4>Fluorite</h4><p>Base #7fd8a4 · Deep #5b2ea6 · Clarity 0.8 · Absorption 0.9 · Opacity 0.8 · Banding 0.75 · Opal 0 · Frost 0.25 · FrostScale 3 · NormalStrength 0.45 · NormalScale 6 · EdgeCling 0.5 · Env 1 · FresnelStrength 1 · FresnelPower 2.6 · Parallax 0.5 · Inclusions 0.5 · InclusionScale 2.1 · Sparkle 0.75 · Dispersion 0.4 · Emission 0.24 · Pulse 0</p></div><div class="preset-card"><h4>Frosted Ice Crystal</h4><p>Base #cfeaff · Deep #5f93c4 · Clarity 0.7 · Absorption 0.55 · Opacity 0.78 · Banding 0 · Opal 0 · Frost 0.85 · FrostScale 4.5 · NormalStrength 1.4 · NormalScale 9 · EdgeCling 0.85 · Env 1 · FresnelStrength 1.1 · FresnelPower 2.4 · Parallax 0.5 · Inclusions 0.65 · InclusionScale 2.0 · Sparkle 0.65 · Dispersion 0.55 · Emission 0.2 · Pulse 0</p></div>
+</div></details>
+<p class="fold-intro-out">Optional bake-down for static background crystals: what can be baked (albedo / normal / emissive), what live view-dependent effects are lost, and a tick-box route to a plain Lit material. The live shader needs no baking and stays the hero-crystal route; open only if you want the baked alternative.</p><details class="fold"><summary>Bake-down (optional) / triplanar vs UV</summary>
+<div class="fold-body">
+<p><strong>Live crystal needs no baking</strong> &mdash; fresnel, dispersion, sparkle and the parallax interior are view-dependent and are the point of the shader. Bake-down is only for a static background crystal where that movement will not be missed and texture memory is cheaper than fragment noise work in your scene. <strong>No bake script or bake tool is included with this download</strong> &mdash; baking is a manual/external step in your own DCC/baker (for example Blender or another texture baker) using your mesh and a chosen fixed view/light setup; nothing on this page or in the README bakes anything for you.</p>
+<p><strong>What can be baked:</strong> an <strong>albedo/base-colour map</strong> (body colour, banding zones, frost whitening, vein/cloud pattern and opal patches as they appear from the bake setup, with opacity in the alpha channel if you still want transparency), a tangent-space <strong>normal map</strong> approximating the frost/micro-normal grain so a Lit material still responds to light direction, and an <strong>emissive map</strong> for the inner glow/core colour. <strong>What is lost:</strong> the parallax interior no longer slides behind the surface as you move, fresnel edge brightening and chromatic dispersion no longer track the view, facet sparkle/glints no longer move with the light, opal play-of-colour is frozen, absorption depth is painted rather than view-dependent, and Pulse does not animate. A baked crystal is a textured stone, not a live gem &mdash; judge it at the distance it will actually be seen from.</p>
+<p class="tick-note">Tick each step as you do it &mdash; ticks are saved on this device. Numbering restarts at Step 1.</p>
+<ol class="steps" data-progress="bake">
+<li><span class="steptext"><strong>Duplicate first.</strong> Copy the crystal mesh and material and bake the copy; keep the live-shader original untouched so you can compare side by side and fall back if the bake looks flat.</span></li>
+<li><span class="steptext"><strong>UV-unwrap the copy.</strong> The live shader ignores UVs, so the mesh may have none worth baking to: give the copy a non-overlapping UV0 layout with padding/margin between islands so mip bleeding does not smear frost across facets. Keep the faceted geometry itself unchanged.</span></li>
+<li><span class="steptext"><strong>Pick resolution by screen size, not habit.</strong> Small/background crystals: 512&times;512 is a sensible start; larger or nearer: 1024&times;1024; reserve 2048&times;2048 for a close, large baked piece and check it against the Android texture budget in section 06 (max 2048, compressed). Three maps at 2048 cost far more memory than this texture-free shader.</span></li>
+<li><span class="steptext"><strong>Bake the three maps externally.</strong> In your baker, capture albedo (with alpha if transparent), tangent-space normal (check the green-channel convention your baker writes &mdash; Unity tangent-space normals are OpenGL-style/Y+; flip green if the grain lights inverted) and emissive from the tuned live look at a representative view/light. Expect to hand-paint or composite: no included tool extracts these maps from the shader automatically.</span></li>
+<li><span class="steptext"><strong>Import with the right settings.</strong> Albedo and emissive: sRGB colour texture, mipmaps on. Normal map: texture type Normal map (linear/non-colour), mipmaps on. Android override: max size as baked (no larger than 2048), compressed format; do not leave Quest textures uncompressed.</span></li>
+<li><span class="steptext"><strong>Build the post-bake material.</strong> Create a URP <strong>Lit</strong> material (Simple Lit is the cheaper option if its lighting is enough): Base Map = baked albedo, Normal Map = baked normal, Emission = baked emissive map with emission colour set so the map shows, Metallic 0, Smoothness tuned for a polished-vs-frosty read. If the alpha channel is used, set Surface Type <strong>Transparent</strong> and accept normal transparent sorting &mdash; the live shader&rsquo;s two-pass front-surface behaviour is gone, so rear shards may show through or sort differently; if the baked crystal is effectively opaque, keep Surface Type <strong>Opaque</strong> for the cheaper, better-sorting route.</span></li>
+<li><span class="steptext"><strong>Renderer settings and compare.</strong> Put the baked material on the copy with Cast Shadows Off / Receive Shadows Off unless your baked look deliberately wants shadows, then compare live vs baked in the headset on standalone Quest, both eyes, at real viewing distance: check UV seams, mip shimmer on frost grain, alpha edges, and whether the frozen interior/fresnel/dispersion loss is acceptable there. Keep the live shader on hero crystals either way.</span></li>
+</ol>
+<p class="progress" data-for="bake"></p>
+<p><strong>Triplanar vs UV (live shader):</strong> neither &mdash; no texture is sampled and no UVs or tangents are read; noise fields are in object-local space and facet normals come from derivatives, so un-UV&rsquo;d shard geometry is fine live (flat faces are what matter), and pattern scale is in object-local units: non-uniformly scaling a cluster stretches frost/inclusion detail with it &mdash; adjust Frost Scale / Inclusion Scale per size. UVs only enter the picture for the optional bake-down above. <strong>Integrated route &mdash; not implemented:</strong> merging this crystal shading into a base rock/object shader (crystal veins in stone) would need an edited copy per base shader; separate crystal mesh + material embedded in rock (Route D) is the implemented route.</p>
+</div>
+</details>
+<p class="fold-intro-out">When the crystal looks right in the editor: play-test, then build and upload with the Creator SDK Builder and check in Altspace on PC and standalone Quest, both eyes. Tick-box steps inside; numbering restarts at Step 1.</p><details class="fold"><summary>Upload check &mdash; Builder to headset</summary><div class="fold-body"><p class="progress" data-for="upload"></p><ol class="steps" data-progress="upload"><li><span class="steptext">Play-test in editor: crystals faceted and translucent, interior slides as you move, frost on edges not uniform rim, no pink, no Console errors. Check a rear shard behind a front shard is hidden (by design) and any glass/water that must show through is queued 2999 or less. (Flat Play cannot reveal one-eye stereo faults or Quest overdraw cost — headset check is step 6.)</span></li><li><span class="steptext">Open Creator SDK &gt; Builder (or Open Builder in Setup). Tabs: World / Inventory / Snippet bundles / Avatars — stay on World.</span></li><li><span class="steptext">Sign in: Sign in opens altvr.app/link — enter the code shown.</span></li><li><span class="steptext">Drop the .unity scene onto the drop area. Pick the world in the World dropdown, or Create one. Builder-created worlds are Private by default. Add a spawn point if the scene has none (GameObject &gt; BS &gt; Player &gt; Spawn Point) or players land at origin.</span></li><li><span class="steptext">Tick Upload after building if you want one press, then Build &amp; upload (other buttons: Build / Upload web files / Upload all / Analyze bundle). Read checklist and Logs pane; press Re-check after fixing anything. Watch: Materials (empty slots, broken shaders, Built-in pipeline shaders pink), VR shaders (hand-written pass eye / read screen textures per eye), Shader stripping (Strip Unused Variants), Reflection probes (realtime flagged; Probe Blending/Box Projection), Scene size (~1M tris / 1024MB textures), Android textures &lt;= 2048 compressed. First build is slow (platform imports + shader compilation for Vulkan/GLES3 and D3D11/D3D12/Vulkan); later builds use the shader cache. Crystal geometry is chunky shards — scene size is not the crystal&#x27;s problem; screen coverage and renderer count are.</span></li><li><span class="steptext">After confirmation, visit via WORLDS &gt; MY WORLDS or Enter world. Check in Altspace on PC and standalone Quest, both eyes: each route used, front-surface-only behaviour with overlapping shards, frost edge cling, ambient fallback if used, 30+ seconds, frame time with a hero cluster filling the view. After a re-upload, wait/rejoin past the ~5-minute scene cache before judging a fix.</span></li><li><span class="steptext">If upload validation rejects custom shaders/materials, stop and report the exact message from checklist/Logs — do not substitute the VRChat Built-in shader, and do not try to add a Light Volumes package.</span></li></ol>
+</div></details>
+<p class="fold-intro-out">Something looks wrong? Find the symptom here first &mdash; each line is a tick-box check with the fix. Covers pink material, mushy facets, hidden rear shards, clipped glass, dark caves, plastic-looking frost, swimming interior, ambient tint doing nothing, frame-rate drops and Builder failures.</p><details class="fold"><summary>First test checklist / likely errors</summary><div class="fold-body"><p class="progress" data-for="firsttest"></p><ol class="steps" data-progress="firsttest"><li><span class="steptext">Pink: wrong pipeline (Built-in project / VRChat file) or shader compile error; copy the exact Console line. There is no package whose absence makes this pink — ambient tint on/off both compile (unlike VRChat Light Volumes).</span></li><li><span class="steptext">Solid flat colour / mushy facets: mesh is smooth high-poly or faces are tiny; use chunky flat-faced shards/gem (prereq 8, Route A step 1). Material not applied also reads solid — check the Materials slot.</span></li><li><span class="steptext">Rear shard invisible through front shard: by design (depth pre-pass + ZTest Equal). Rearrange the cluster or accept the parallax interior as the depth read; there is no setting for see-through rear shards on Quest.</span></li><li><span class="steptext">Glass/water behind crystal clipped by its silhouette: transparents at queue 3000+ depth-test against the crystal front surface. Queue what must show through at 2999 or less, or accept the occlusion (sorting, Cost / limits).</span></li><li><span class="steptext">Crystal invisible / hollow from inside: camera inside the shard (Cull Back) or renderer disabled/layer culled. Keep points out of head reach (Route C step 4); check Default layer (prereq 9).</span></li><li><span class="steptext">Too dark in cave: raise Emission (0.2–0.5) and Environment Intensity before adding lights (lamps do not light it). Check a main Directional Light exists and scene ambient is not black. A crystal with zero light and zero emission is a silhouette — correct behaviour, not a bug.</span></li><li><span class="steptext">Frost looks like white plastic: Frost too high for the stone, or Frost Edge Cling 0 spreading it evenly. Lower Frost, raise Edge Cling toward 0.6–0.9 so centres clear.</span></li><li><span class="steptext">Interior swims/doubles or looks painted on: Parallax Depth too high (small gems ~0.15) or too low (hero clusters toward 0.6). Inclusion Scale mismatched to object size reads as mush or noise — match scale to crystal size (Route A step 4).</span></li><li><span class="steptext">Ambient tint does nothing / wrong room tint: toggle/ strength/ambient/Light Probes setting (Route E step 6). Neutral ambient = correctly near-no-change. One tint per placed crystal is expected — do not look for Light Volumes.</span></li><li><span class="steptext">Crystal ignores lamps / room colour changes: by design (main directional + SH ambient only, no Light Volumes in Altspace); fake lamp pockets with warm material copies (Route E step 7).</span></li><li><span class="steptext">Frame rate drop: Frost/Surface Normal Strength 0 on background crystals first, then merge clusters/fewer renderers, then screen coverage. Judge with a hero cluster filling the Quest view, both eyes.</span></li><li><span class="steptext">No shadow from crystal / crystal not shadowed by rock: by design (no ShadowCaster pass, no shadow receive). Fake contact grounding with the rock collar / dark base material (Route A step 6).</span></li><li><span class="steptext">Builder Materials/VR shaders fail: stereo macros are in the .shader file (both passes); empty material slots and Built-in shaders are flagged. Record exact checklist/Logs message.</span></li><li><span class="steptext">Passthrough hole wrong / Safe warning: shader writes no stencil bit 128; Safe BS/Mobile applies to avatars/inventory, not this world material. Do not put it on an inventory gem expecting the custom shader for Safe players.</span></li><li><span class="steptext">Upload size fail: keep asset.world under 300 MB (docs conflict 1 GiB vs 300 MB); crystal itself is kilobytes. One eye only: stereo macros are in the .shader file; record Builder VR-shaders message; check in headset, not Play mode. Pink on one platform only: missing graphics-API variants — Setup Graphics APIs fix, rebuild. Old version after re-upload: ~5-minute scene cache; wait and rejoin before judging.</span></li></ol>
+
+</div></details>
+<h2 id="controls-sec">04 All 28 controls</h2>
+<p>23 of the 28 Unity properties are live in the preview above (big Colour Shift slider + 20 sliders + 2 colours); <strong>Use Ambient Tint</strong>, <strong>Ambient Tint Strength</strong> and the 3 default-off <strong>Performance</strong> toggles are Inspector-only. Every preview range and default was checked against <code>CrystalGemAltspaceURP.shader</code> and matches exactly; the only mismatch is the 2 colour pickers, which are hex approximations used raw, so preview tint is brighter/less saturated than in Unity. Defaults are the Emerald look.</p>
+<p class="fold-intro-out">Open for every control in Inspector order: its Unity property name, range, default and what it does, plus the full preview-mapping notes.</p><details class="fold"><summary>All 28 controls &mdash; ranges, defaults, what each does</summary><div class="fold-body">
+<p>Big Colour Shift slider + 20 sliders + 2 colours = <strong>23 of 28 properties live</strong> in the preview. <strong>5 Inspector-only properties</strong>: Use Ambient Tint / Ambient Tint Strength (renamed/repurposed from the VRChat Light Volumes pair, same ranges/defaults) plus the 3 default-off Performance toggles (section 05). <strong>4 viewer-only form buttons</strong> swap preview geometry/scenery, not material properties. First 23 properties are identical to the VRChat version; the ambient pair and the 3 Performance toggles are Inspector-only (below). Defaults are the Emerald look. Property list in Inspector order: _Color (0.07, 0.72, 0.42) &middot; _DeepColor (0.016, 0.36, 0.21) &middot; _ColourShift 0 (0&ndash;1) &middot; _Clarity 0.8 &middot; _Absorption 1.0 (0&ndash;2) &middot; _Opacity 0.82 &middot; _Banding 0 &middot; _OpalAmount 0 &middot; _Frost 0.15 &middot; _FrostScale 3 (0.5&ndash;8) &middot; _SurfaceNormalStrength 0.55 (0&ndash;2) &middot; _SurfaceNormalScale 6 (1&ndash;16) &middot; _FrostEdgeCling 0.45 &middot; _EnvIntensity 1 (0&ndash;2) &middot; _FresnelStrength 1 (0&ndash;2) &middot; _FresnelPower 2.6 (0.5&ndash;6) &middot; _ParallaxDepth 0.45 &middot; _InclusionAmount 0.55 &middot; _InclusionScale 2.2 (0.3&ndash;6) &middot; _Sparkle 0.9 (0&ndash;2) &middot; _Dispersion 0.35 &middot; _EmissionStrength 0.18 (0&ndash;2) &middot; _PulseAmount 0 &middot; _UseAmbientTint 0 off &middot; _AmbientTintStrength 1 (0&ndash;2) &middot; _UsePerfSingleInterior 0 off &middot; _UsePerfSimpleFrost 0 off &middot; _UsePerfFastSparkle 0 off.</p>
+<table id="ctlTable"><tbody></tbody></table>
+<p>28 properties (original 25 audited 16 Dec 2026, 3 Performance toggles added 17 Dec 2026) against CrystalGemQuest.shader: the first 23 Properties lines are identical (name/label/range/ default, and 5 of 6 <code>[Header]</code> lines identical); the last header and two properties are renamed/repurposed because Light Volumes do not exist in AltspaceVR (_UseLightVolumes → _UseAmbientTint, _LightVolumeStrength → _AmbientTintStrength, same ranges/defaults/ off-by-default): _Color (0.07, 0.72, 0.42) Base Colour · _DeepColor (0.016, 0.36, 0.21) Deep Colour · _ColourShift 0 (0–1 hue sweep, rotates Base and Deep together) · _Clarity 0.8 (0–1) · _Absorption 1.0 (0–2) · _Opacity 0.82 (0–1) · _Banding 0 (0–1) · _OpalAmount 0 (0–1) · _Frost 0.15 (0–1) · _FrostScale 3 (0.5–8) · _SurfaceNormalStrength 0.55 (0–2) · _SurfaceNormalScale 6 (1–16) · _FrostEdgeCling 0.45 (0–1) · _EnvIntensity 1 (0–2) · _FresnelStrength 1 (0–2) · _FresnelPower 2.6 (0.5–6) · _ParallaxDepth 0.45 (0–1) · _InclusionAmount 0.55 (0–1) · _InclusionScale 2.2 (0.3–6) · _Sparkle 0.9 (0–2) · _Dispersion 0.35 (0–1) · _EmissionStrength 0.18 (0–2) · _PulseAmount 0 (0–1) · _UseAmbientTint 0 (off; replaces VRChat Use Light Volumes) · _AmbientTintStrength 1 (0–2; replaces Light Volume Strength; toggle on = ambient multiplier, 1 unchanged / 0 none / 2 double) · _UsePerfSingleInterior 0 (off; Performance: one interior layer instead of three, flatter) · _UsePerfSimpleFrost 0 (off; Performance: single-fbm frost height, less grain detail) · _UsePerfFastSparkle 0 (off; Performance: no frost grain or hard glint). All three Performance toggles are off in every preset.</p>
+<p>Defaults are the <strong>Emerald</strong> look. Preview mapping: the web preview&#x27;s big Colour Shift slider + 20 sliders + 2 colour pickers in 5 groups (Colour 2 pickers, Body 5, Surface 8, Interior 5, Glow 2) map to Unity properties — <strong>23 of 28 live</strong>. <strong>5 Inspector-only properties</strong>: Use Ambient Tint (toggle) and Ambient Tint Strength, listed as Unity-only on the page exactly as the VRChat Light Volumes pair was (the preview has no scene ambient/ probes to sample). <strong>4 viewer-only form buttons</strong> (Stalagmite Cluster / Cut Gem / Stalactite Ceiling / Crystal Cave) swap preview geometry/scenery, not material properties — in Unity the form is your mesh and placement (Routes A–D). Preview load state = shipped shader defaults exactly (Emerald preset button marked active on load, Stalagmite Cluster form), with colour pickers as 8-bit hex approximations — Base #12b76a ≈ (0.071, 0.718, 0.416) vs shader (0.07, 0.72, 0.42), Deep #045c36 ≈ (0.016, 0.361, 0.212) vs shader (0.016, 0.36, 0.21), used raw with no sRGB→linear conversion, so preview tint renders brighter/less saturated than the same numbers typed into Unity; state that, do not silently &quot;fix&quot; either side. Preset buttons apply their 22 values (2 colours + 20 sliders) but do <strong>not</strong> reset Colour Shift, the form, or the Inspector-only ambient/Performance toggles — Colour Shift is 0 for every preset in the table below, so set it back to 0 by hand after sweeping hue, in preview and Unity alike. <strong>Drastic Altspace change, stated for the preview:</strong> the VRChat preview never showed Light Volumes (Unity-only pair), so there is no spatial tint gradient to remove; the Altspace preview keeps the pair Unity-only, relabelled Use Ambient Tint / Ambient Tint Strength, and must never imply a Light Volumes package exists for Altspace. With ambient tint off (load state) there is no visual change from the VRChat version: same maths/look (pipeline/ includes changed under the hood; see Deviations). Preview is a WebGL approximation, not a Unity URP / Quest render: fixed light direction, fog-to-backdrop and pow-0.92 output hard-codes, rock/ cave scenery; see the page spec for the full list.</p>
+
+</div></details>
+<h2 id="cost">05 Quest cost</h2>
+<div class="callout"><span class="tag">Cost &mdash; stated plainly</span>
+<p>Transparent Queue 3000, <strong>two draws per renderer</strong> (depth pre-pass + ZTest Equal colour), front-surface screen coverage &times; noise work in both eyes. Gated features: diamond ~48 / emerald ~96 / heaviest shipped preset ~112 / <strong>Banding+Opal both on ~128 noise-hash evaluations per pixel</strong> &mdash; invocation counts, not measured frame times. First knobs: Frost / Surface Normal Strength 0 on background crystals, merge clusters / fewer renderers, smaller coverage.</p></div>
+<p class="fold-intro-out">Optimisation pass 17 Dec 2026: findings from the shader code first, then what changed. Open for the cost drivers, the exact-zero/reuse changes applied at defaults (default look unchanged), and the three opt-in Performance toggles (default off, Inspector-only, quality-changing). No frame-time gain is claimed.</p><details class="fold"><summary>Performance &mdash; findings, exact optimisations &amp; opt-in toggles</summary><div class="fold-body">
+<p><strong>Earlier / baseline comparison.</strong> If you have an earlier copy of this shader, keep it beside this version and compare in the same scene, same crystal coverage and same standalone Quest headset (both eyes) before judging any difference. Counts below are code invocation counts, not measured frame times, and no frame-time gain is claimed; Unity compile, Altspace upload, in-Altspace look and Quest frame time remain unverified.</p>
+<h3>Findings &mdash; actual cost drivers</h3>
+<ul>
+<li><strong>Noise hashes dominate.</strong> No texture samples at all, so the shader is ALU/hash bound, not bandwidth bound. One <code>noise3</code> = 8 <code>hash31</code> evaluations, one <code>fbm</code> = 16. Default Emerald: frost fbm 16 + surface height 32 (fbm 16 + ridged noise 8 + grain noise 8) + three interior fbm layers 48 = <strong>~96 hash evaluations/pixel</strong>, plus 1 glint hash when Sparkle is on and frost has not killed the glint. Polished diamond ~48, heaviest shipped preset ~112, Banding <em>and</em> Opal both on ~128 (each adds one fbm).</li>
+<li><strong>Derivatives and normalises.</strong> Facet normal, facet-edge line and micro-normal perturbation all use screen-space derivatives, with several normalises (view, facet, perturbed normal, half-vector, reflection, object-space view).</li>
+<li><strong>Pow / trig.</strong> Rim <code>pow(2.2)</code> under edge cling, body <code>pow(1.4)</code>, variable-power specular <code>pow</code> (26&ndash;240, frost-broadened), dispersion shared <code>log2</code>/<code>exp2</code> plus hue-shift <code>sincos</code>/matrix, opal hue shift when on, banding sine when on. Frost-grain and hard-glint powers are multiply chains, not <code>pow</code>.</li>
+<li><strong>SH ambient.</strong> <code>SampleSH(N)</code> per pixel is the replacement for removed Light Volumes (AltspaceVR-only build; not interchangeable with the VRChat file). N is micro-perturbed, so ambient cannot be hoisted to the vertex stage without changing the look. The optional Ambient Tint multiply on it is trivial. No Scene Color, no Scene Depth, no opaque texture is read.</li>
+<li><strong>Passes, overdraw, stereo.</strong> Two UniversalForward draws per renderer (depth pre-pass + <code>ZTest Equal</code> colour, Cull Back) with stereo instancing macros in every pass &mdash; draws are not doubled per eye, fragment coverage is paid in both eyes, with alpha blending on the front surface. No ShadowCaster/DepthOnly/motion-vector pass exists, so URP shadow/depth renders skip this shader; no additional lights, shadow sampling, lightmap or fog is read. Depth pre-pass + <code>ZTest Equal</code> + no discard/depth write in the colour pass lets occluded fragments be depth-rejected before colour shading (hardware early-depth, driver dependent, unmeasured); the front surface still shades once per covered pixel per eye. Five interpolated varyings; vertex work trivial.</li>
+<li><strong>Branches.</strong> Uniform feature gates (Frost, Banding, Opal, Dispersion, Env, Sparkle, Emission) are coherent across a draw. Per-pixel frost grain/glint branches and the frost-veiled interior branch can diverge across a quad. Existing Unity 6/URP improvements (CBUFFER, local shader features, instancing/stereo macros, multiply-chain pows, shared dispersion log/exp) were already present and are preserved.</li>
+</ul>
+<h3>Applied at defaults &mdash; output-identical only</h3>
+<p>Exact-zero/early-out/reuse only, default look and behaviour unchanged, all existing properties/ranges/defaults/presets preserved: frost fbm skipped when Frost is exactly 0 and edge cling off; frost/upward maths skipped at Frost exactly 0; interior base coordinate hoisted out of the layer loop; vein/cloud vs core terms computed only when Inclusions / Emission respectively are above 0; grazing term computed once and reused by opal/fresnel/alpha; pulse sine skipped at Pulse exactly 0; <code>SampleSH</code> skipped when ambient tint is on with strength exactly 0. <strong>No half precision added, no precision converted</strong> &mdash; the existing half/float split is preserved. Existing toggles were not keyword-converted, so saved materials keep working.</p>
+<h3>Opt-in Performance toggles &mdash; default off, quality-changing</h3>
+<ul>
+<li><strong>Performance: Single Interior Layer</strong> (Inspector-only) &mdash; one parallax fbm layer instead of three, saves 32 hash evaluations/pixel by count; interior flatter, vein/cloud/core rescaled to roughly match mean/max brightness.</li>
+<li><strong>Performance: Simple Frost Height</strong> (Inspector-only) &mdash; single-fbm surface height, saves 16; less crystalline grain detail in frost/micro-normal.</li>
+<li><strong>Performance: Fast Sparkle</strong> (Inspector-only) &mdash; skips frost-grain and hard-glint chains plus glint hash, keeps main specular; less sparkle.</li>
+</ul>
+<p>All three on at Emerald settings: ~48 hash evaluations/pixel instead of ~96, by count only &mdash; not a frame-time claim. Use on background crystals first; hero crystals keep all toggles off. The preview does not show these toggles (it always shows the full-quality default look), same as the Inspector-only Use Ambient Tint / Ambient Tint Strength pair. Each toggle is a <code>shader_feature_local</code> keyword, so only combinations your materials use compile (four local toggles including ambient tint = up to 16 combinations before instancing variants; keep Strip Unused Variants on).</p><p><strong>Keyword toggles vs uniform gates — what is saved where.</strong> The 4 toggles (Use Ambient Tint + the 3 Performance toggles) are <code>shader_feature_local</code> keywords: each defaults <strong>off</strong>, is <strong>Inspector-only</strong> (this page&rsquo;s preview always shows the full-quality, ambient-untinted look and cannot show what a toggle changes), and ticking one saves that keyword choice on that material asset, selecting a compiled variant in which the skipped work is compiled out — Single Interior Layer skips 2 of the 3 interior fbm layers (flatter interior), Simple Frost Height skips the ridged + grain noise in the surface height (less grain detail), Fast Sparkle skips the frost-grain and hard-glint chains and the glint hash (less sparkle, main specular kept), Use Ambient Tint adds the ambient multiplier (strength 1 unchanged / 0 none / 2 double). Only combinations your materials actually use need to compile, so keep Strip Unused Variants on. The slider controls are different: they are uniform values saved on the material with no extra variant, and their feature blocks branch on the value at draw time (threshold &gt;0.001) — setting Frost <em>and</em> Surface Normal Strength to 0, or Banding / Opal / Sparkle / Emission to 0, skips that block&rsquo;s noise work without any keyword change. No existing property was converted between uniform and keyword in the optimisation pass, so materials saved with an earlier copy keep their values; if you compare against an earlier/baseline copy, check the 4 toggle states match before judging look or cost. Still the first knobs if frame time suffers: Frost / Surface Normal Strength 0 on background crystals (gates the whole frost/surface noise block), merge clusters, smaller coverage.</p>
+</div></details>
+<p class="fold-intro-out">Open for the full cost breakdown: the two passes per renderer, noise-work counts per preset, the order to turn knobs down in, and the plain limits (no real refraction, no see-through rear shards, lamps do not light it, no scene fog).</p><details class="fold"><summary>Quest cost &mdash; full detail &amp; limits</summary><div class="fold-body"><p>Queue Transparent (3000), two passes per renderer: depth-only pre-pass (vertex + depth, colour masked off) then colour at ZTest Equal over the front surface&#x27;s screen coverage, in both eyes. Overlapping shards behind the front surface are rejected before colour shading, so overdraw is largely designed out — the expensive case is a hero cluster filling the view with all-features-on settings (frost + micro-normal + banding + opal + dispersion + sparkle: ~128 noise-hash evaluations/pixel worst case — surface 48 + interior 48 + banding 16 + opal 16; heaviest shipped preset ~112, diamond ~48, emerald/frosted ~96). These are invocation counts, not measured frame times. Discipline, in order: Frost / Surface Normal Strength 0 on background crystals (gates the frost/micro-normal noise entirely); merge clusters, fewer renderers; smaller screen coverage; Banding/Opal/Dispersion 0 where the stone does not need them. Limits, plainly: no real refraction (parallax interior is a fake — up close it slides like a hologram, not bent light); rear shards never visible through front shards; transparents that must show through need queue &lt;=2999, transparents behind at queue 3000+ depth-test against the crystal front; Cull Back — from inside a shard you see through its walls (keep points out of head reach, Route C); lighting is main directional + SH ambient + procedural environment only — lamps/point/spot lights never affect it, no shadow receive, no Light Volumes spatial tint (VRChat-only, Route E is the fallback); pattern is object-local (non-uniform scale stretches detail); scene fog is not applied to the crystal (as the original — distant crystals will not fog with the room; tint Base Colour/Emission down for distance if needed). Forward rendering on Quest per SDK Setup. Test in the Quest headset, both eyes, hero cluster filling the view.</p>
+
+</div></details>
+<h2 id="budgets">06 Standalone Quest budgets</h2>
+<p>Build for standalone Quest first: Forward rendering, at most 4 extra lights per object, only the main directional light casts shadows. This shader reads that one light plus SH ambient, spends none of the extra-light budget, has no textures, and costs two draws per crystal renderer &mdash; merge clusters into one mesh and material. Plan uploads to the 300&nbsp;MB limit (the docs conflict; see inside).</p>
+<p class="fold-intro-out">Open for the full budget list with sources: lights and shadows, reflection/light probes, scene-size and texture ceilings, shader-variant stripping, the conflicting upload-size limits, and what could not be verified.</p><details class="fold"><summary>Standalone Quest budgets &mdash; full list</summary><div class="fold-body">
+<p>Source: SideQuestVR/CreatorSDK Docs/reference/performance.md, building-in-unity/builder.md, publishing.md, getting-started/installation.md, components/rendering.md. - Build for Quest first. Quest: Forward rendering, max 4 extra lights per object, only the main directional light casts shadows (hard, 1 cascade, 1024), Vulkan with GLES3 fallback. No SSAO/decals on Quest; hard shadows only. This shader reads the main directional light only (glints/wrapped diffuse, no shadow receive) plus SH ambient; it spends none of the extra-light budget and casts/receives no shadow. - Realtime reflection probes do not update on Quest (probe Type: Baked). Keep Probe Blending + Box Projection on in URP assets including Android, or probes will not blend/box-project in the app even though the app has both on. This crystal reads reflection probes never (procedural environment gradient), light probes only via Route E Blend Probes ambient. - Scene size checklist warns above ~1,000,000 triangles or &gt;1,024 MB textures for the whole world — Quest budget ceilings, not targets. Crystal geometry should be chunky (hundreds of tris per cluster, no textures); its cost is fragment coverage of front surfaces × noise work, which no checklist measures — judge in headset. - Android textures &gt;2048 warn; uncompressed &gt;=1024 warn. Set Android Max Size &lt;= 2048, compressed (no mandated ASTC block size documented; 1024×1024 is plenty for most Quest textures). This shader has no textures, so none of that budget is spent here. - Strip Unused Variants: Project Settings &gt; Graphics &gt; URP &gt; Additional Shader Stripping Settings. This shader declares instancing and four local toggle variants (ambient tint + 3 Performance toggles, up to 16 combinations before instancing); stripping keeps only combinations your materials use. - Upload limits: docs conflict on <code>asset.world</code> — <strong>1 GiB</strong> (Publishing) vs <strong>300 MB</strong> (Troubleshooting). <strong>Plan to 300 MB</strong> until SideQuest clarifies. index/script 10MB, other web files 50MB each. This shader + materials are kilobytes. - Materials checklist flags empty slots, broken shaders and Built-in pipeline shaders (pink); VR shaders checklist checks the stereo macros. Opaque/depth textures are off on Quest — this shader reads neither (depth pre-pass writes hardware depth; it samples no depth texture). - No official draw-call limit found in the inspected docs — unverifiable, not invented here. No custom-shader ban; custom shaders are documented. Each crystal renderer is <strong>two</strong> draws (depth + colour); merge clusters into one mesh/material, share one material per look, keep renderer count modest, never Batching Static.</p>
+
+</div></details>
+<h2 id="limits">07 Limits, separate pieces &amp; deviations</h2>
+<p>The headline deviation: <strong>Light Volumes is VRChat-only and removed</strong>; scene/probe SH ambient plus an optional per-crystal ambient multiplier replaces it, with no spatial gradient across one crystal. Everything else &mdash; maths, 23 of the original 25 properties plus 3 default-off Performance toggles, 16 presets, two-pass front-surface design &mdash; is unchanged from the VRChat version.</p>
+<p class="fold-intro-out">Open for what is not in this shader (spatial tinting, lamp glow, real refraction, pickup gems, animated events, mirrors), every deviation from the VRChat version in detail, and the exact files and passes.</p><details class="fold"><summary>Limits, separate pieces &amp; deviations &mdash; full detail</summary><div class="fold-body">
+<h3>Separate pieces (not in this shader)</h3>
+<p>A shader is only the surface. None of the following is included or promised; each is separate work, and C# scripts / Udon do not run in published Altspace worlds (world JavaScript or Visual Scripting are the documented routes — all unverified here, keep them out of the first test): - <strong>Spatial light tinting (true Light Volumes equivalent):</strong> does not exist in AltspaceVR as far as documented; baked Light Probes per placed crystal (Route E step 3) are the workaround, not an equivalent. - <strong>Lamp/point-light crystal glow:</strong> fake with a warmer material copy + Emission near the lamp (Route E step 7); no additional light is read by this shader. - <strong>Real refraction / see-through rear shards:</strong> needs Scene Color/depth sampling, which is off on Quest — not a settings change, a different (Windows-only) shader. Not included. - <strong>Pickup / inventory gem:</strong> putting this on an inventory object triggers the Safe-level BS/Mobile replacement for other players&#x27; copies (see Custom shaders); world-scene placement is the supported route here. - <strong>Animated growth / colour events:</strong> driving material properties from world JavaScript / Visual Scripting is unverified; never drive a shared material — duplicate first. Animator rotation/position needs no script and is fine. - <strong>Mirror handling:</strong> a full mirror doubles rendering and transparent coverage with it. Mirror off by default/toggle, or crystals on their own layer excluded from the mirror&#x27;s Reflect Layers — scene setup, not shader.</p>
+<h3>Deviations from the VRChat version</h3>
+<ul><li><strong>Light Volumes removed — the drastic change, fallback stated.</strong> VRChat _UseLightVolumes/_LightVolumeStrength sampled <code>LightVolumeSH_L0(worldPos)</code> per fragment (spatially varying ambient, needs red.sim.lightvolumes; toggle on without the package was a compile error by design). Altspace has no such package/system. Replaced by _UseAmbientTint/ _AmbientTintStrength: ambient is always scene/probe SH (<code>SampleSH(N)</code>, the VRChat Light-Volumes-off ambient), baked Light Probes (Blend Probes) give per-placed-crystal room tint, and the toggle/strength optionally multiply that ambient (1 unchanged / 0 none / 2 double). Lost: per-fragment spatial variation across one crystal, lamp-volume colour. Kept: off-by-default look identical to VRChat-off, presets unchanged, no package/install-order pink risk. Strength maths differ from VRChat (there, 0 = untinted ambient unchanged; here, toggle on + 0 = ambient removed). Preview reflects this: the pair stays Unity-only, relabelled ambient tint — the VRChat preview never showed a spatial Light Volumes gradient, so none is removed and none must be added (see Properties).</li><li>Pipeline: URP Core.hlsl + Lighting.hlsl (GetMainLight + SampleSH), TransformObjectToHClip / TransformObjectToWorld / TransformWorldToObjectDir / GetCameraPositionWS, CBUFFER UnityPerMaterial (28 properties in Properties order), half4 output (was fixed4), maths/constants otherwise unchanged — including derivative facet normals, frost edge-cling mask, micro-normal, parallax interior, gating thresholds, multiply- chain pows, shared log2/exp2 dispersion. Tags gain RenderPipeline=UniversalPipeline; IgnoreProjector dropped (Built-in projector concept, no URP equivalent); Queue Transparent / Blend / ZWrite / ZTest Equal / Cull Back / LOD 100 kept in both passes. Both passes LightMode UniversalForward (was ForwardBase). FallBack &quot;Transparent/Diffuse&quot; → FallBack Off; no ShadowCaster/DepthOnly added (transparent original had neither in-shader) — crystals cast no shadows even if ticked, Windows depth texture has no crystal (SSAO/decals miss it; Quest has neither). Scene fog: none applied, as original.</li><li>Instructions: Route E rewritten (ambient tint fallback, no VCC/package steps); no Udon; interaction/events rerouted to JS/Visual Scripting as unverified separate pieces; Altspace budgets replace VRChat guidance; steps updated for Unity 6000.3.21f1. Routes A–D values unchanged.</li><li>Everything else — maths/constants, 23 of the original 25 properties line-identical, plus 3 default-off Performance toggles, 16 presets, forms, two-pass front-surface design — unchanged. The ambient-tint fallback IS a drastic Altspace change versus a Light-Volumes-on VRChat world, and the page/preview must state it as above; versus the default Light-Volumes-off look there is no visual change to reflect.</li></ul>
+<h3>Files</h3>
+<ul><li><code>CrystalGemAltspaceURP.shader</code> — Shader <code>Altspace/Crystal Gem</code>, Queue Transparent, two UniversalForward passes (CrystalDepth: ColorMask 0, ZWrite On, ZTest LEqual, Cull Back; CrystalGem: Blend SrcAlpha OneMinusSrcAlpha, ZWrite Off, ZTest Equal, Cull Back), no ShadowCaster/DepthOnly (see Deviations).</li><li>This README. No textures are supplied or needed: the crystal is procedural (value noise in shader) and untextured. No mesh is supplied either — bring faceted shard/gem geometry (routes say what shape).</li></ul>
+
+</div></details>
+<h2 id="verify">08 Verification &amp; credits</h2>
+<p><strong>Not verified:</strong> Unity 6000.3.21f1 shader compile, Altspace Builder upload validation, in-Altspace look (both eyes) and Quest frame time have not been tested; verify them in your own Unity project, Altspace upload and standalone Quest headset. Property and preset parity with the VRChat original was audited on 16 Dec 2026.</p>
+<p class="fold-intro-out">Open for exactly what was checked, what remains untested, and the technique credits.</p><details class="fold"><summary>Verification &amp; credits &mdash; full detail</summary><div class="fold-body">
+<ul><li>Property/preset parity audited against CrystalGemQuest.shader, its README and the preview controls (big Colour Shift slider + 20 sliders + 2 colour pickers = 23 of 28 live, 5 Inspector-only (ambient pair + 3 Performance toggles), 4 viewer-only form buttons, Emerald active on load, preset buttons do not reset Colour Shift), 16 Dec 2026. First 23 Properties lines identical; last header + two properties renamed/repurposed for the ambient-tint fallback; 28 properties declared in the CBUFFER in order; shading maths constants checked against the original; Light Volumes include, keyword and sample call removed; the package name appears only in explanatory comments warning that it is VRChat-only, never as code this shader uses.</li><li>Instruction labels checked against Creator SDK docs listed above, 16 Dec 2026.</li><li>NOT verified: Unity 6000.3.21f1 shader compile, Altspace Builder upload validation, in-Altspace look (including ambient- tint/probe magnitude and two-pass depth behaviour), Quest frame time.</li></ul>
+<h3>Credits / technique</h3>
+<ul><li>Technique: screen-space derivative facet normals, derivative bump mapping (Mikkelsen-style height-gradient normal perturbation) of a procedural noise height field, noise-broken frost edge-cling mask, three-layer parallax fbm interior, absorption body colour, fresnel + chromatic dispersion, opal hue-sweep patches, depth pre-pass + ZTest Equal front-surface shading, hue-sweep colour shift, implemented for this shader series; no third-party code copied. VRChat original optionally sampled VRC Light Volumes ambient (red.sim.lightvolumes, VRChat-only); Altspace port replaces it with scene/probe SH ambient + optional ambient multiplier — see Deviations. Preview forms, rock and cave scenery are procedural preview geometry — in Unity the material goes on your own faceted mesh in your own scene.</li></ul>
+</div></details>
+</main>
+<footer>CRYSTAL &amp; GEM &middot; ALTSPACEVR SHADER #18 &middot; UNITY 6000.3.21f1 / URP 17.4.0 / CREATOR SDK 4.0.46 &middot; UNITY COMPILE, BUILDER UPLOAD, IN-ALTSPACE LOOK + QUEST FRAME TIME UNVERIFIED</footer>
+<script>
+"use strict";
+/* ---------- controls: 1:1 with Unity Inspector properties ---------- */
+var CONTROLS=[
+ {g:"Colour",id:"base",label:"Base Colour",type:"color",def:"#12b76a",unity:"_Color",help:"Main body colour of the crystal. The big Colour Shift slider rotates this and Deep Colour together."},
+ {g:"Colour",id:"deep",label:"Deep Colour",type:"color",def:"#045c36",unity:"_DeepColor",help:"Colour in the thickest parts and interior veins. Darker and richer than Base Colour for every real stone."},
+ {g:"Colour",id:"colourShift",label:"Colour Shift (0–1)",type:"range",min:0,max:1,step:0.001,def:0,unity:"_ColourShift",help:"Hue sweep rotating Base and Deep colours through the full wheel. 0 = colours as picked. The big slider on this page.",big:true},
+ {g:"Body",id:"clarity",label:"Clarity (0–1)",type:"range",min:0,max:1,step:0.01,def:0.8,unity:"_Clarity",help:"How see-through the body is. 1 = water-clear cut gem, 0.3 = milky raw crystal, 0.05 = obsidian/turquoise opaque."},
+ {g:"Body",id:"absorption",label:"Absorption (0–2)",type:"range",min:0,max:2,step:0.01,def:1.0,unity:"_Absorption",help:"How strongly colour deepens toward the thick centre. High = saturated jewel core; low = pale tinted glass."},
+ {g:"Body",id:"opacity",label:"Opacity (0–1)",type:"range",min:0,max:1,step:0.01,def:0.82,unity:"_Opacity",help:"Overall alpha. 0.75+ = solid jewel body; 0.5–0.65 for a glassy cut gem; 1 for obsidian."},
+ {g:"Body",id:"banding",label:"Banding (0–1)",type:"range",min:0,max:1,step:0.01,def:0,unity:"_Banding",help:"Colour zones through the body (fluorite, agate, amethyst zoning). 0 = uniform; 0.7 = strong purple/green bands."},
+ {g:"Body",id:"opal",label:"Opal Play-of-Colour (0–1)",type:"range",min:0,max:1,step:0.01,def:0,unity:"_OpalAmount",help:"Iridescent patches that shift hue with view angle. Only opal/labradorite want this above 0."},
+ {g:"Surface",id:"frost",label:"Frost (0–1)",type:"range",min:0,max:1,step:0.01,def:0.15,unity:"_Frost",help:"Frosted surface scattering, with micro-normal grain and edge cling below.  0 = polished cut gem; 0.3–0.6 = raw point; 0.7+ = frosty quartz / ice. Whitens, broadens glints, veils the interior."},
+ {g:"Surface",id:"frostScale",label:"Frost Scale (0.5–8)",type:"range",min:0.5,max:8,step:0.1,def:3,unity:"_FrostScale",help:"Size of frost patches. Low = broad cloudy zones; high = fine sugary frost."},
+ {g:"Surface",id:"normalStrength",label:"Surface Normal Strength (0–2)",type:"range",min:0,max:2,step:0.01,def:0.55,unity:"_SurfaceNormalStrength",help:"Procedural micro-normal roughness on the surface, over the parallax interior — frosty, snowy grain with no normal-map texture and no UVs needed. 0 = polished facet; 0.5 = raw crystal skin; 1.2+ = heavy frost crust. Scales up with Frost."},
+ {g:"Surface",id:"normalScale",label:"Surface Normal Scale (1–16)",type:"range",min:1,max:16,step:0.1,def:6,unity:"_SurfaceNormalScale",help:"Size of the micro-normal grain. Low = broad lumpy roughness; high = fine sugary frost crystals. Match to crystal size."},
+ {g:"Surface",id:"edgeCling",label:"Frost Edge Cling (0–1)",type:"range",min:0,max:1,step:0.01,def:0.45,unity:"_FrostEdgeCling",help:"How much the frost and micro-normal gather on facet edges and rims — weighted to top/tip and bottom/base edges, less on mid-height side edges — instead of spreading evenly. 0 = even frost; 0.5 = edges clearly frostier, centres thinner; 1 = frost clings to edges only. Noise-broken, so it patches and gaps like real frost — never a uniform rim band."},
+ {g:"Surface",id:"envIntensity",label:"Environment Intensity (0–2)",type:"range",min:0,max:2,step:0.01,def:1,unity:"_EnvIntensity",help:"Strength of the procedural environment reflection on facets. Raise in dark caves, lower in bright rooms."},
+ {g:"Surface",id:"fresnelStrength",label:"Fresnel Strength (0–2)",type:"range",min:0,max:2,step:0.01,def:1,unity:"_FresnelStrength",help:"Edge brightening at grazing angles. The main thing that makes facets read as glassy stone."},
+ {g:"Surface",id:"fresnelPower",label:"Fresnel Power (0.5–6)",type:"range",min:0.5,max:6,step:0.1,def:2.6,unity:"_FresnelPower",help:"How tightly edge brightening hugs the silhouette. Low = milky all over; high = thin bright rim."},
+ {g:"Interior",id:"parallax",label:"Parallax Depth (0–1)",type:"range",min:0,max:1,step:0.01,def:0.45,unity:"_ParallaxDepth",help:"How deep the interior layers sit behind the surface. 0 = painted on; 0.4–0.6 = see inside it; too high on small gems swims."},
+ {g:"Interior",id:"inclusion",label:"Inclusions (0–1)",type:"range",min:0,max:1,step:0.01,def:0.55,unity:"_InclusionAmount",help:"Inner fracture veins and cloudy inclusions. Emerald is famously included (0.7); diamond is clean (0.15)."},
+ {g:"Interior",id:"inclusionScale",label:"Inclusion Scale (0.3–6)",type:"range",min:0.3,max:6,step:0.1,def:2.2,unity:"_InclusionScale",help:"Size of interior detail. Match to crystal size: big clusters want higher values so detail does not turn to mush."},
+ {g:"Interior",id:"sparkle",label:"Sparkle (0–2)",type:"range",min:0,max:2,step:0.01,def:0.9,unity:"_Sparkle",help:"Sharp facet glints from the directional light. Cut gems 0.8–1.2; raw frosty crystal 0.3."},
+ {g:"Interior",id:"dispersion",label:"Dispersion (0–1)",type:"range",min:0,max:1,step:0.01,def:0.35,unity:"_Dispersion",help:"Rainbow splitting on grazing edges. Diamond 1.0, sapphire/ruby 0.4, emerald 0.3, obsidian 0."},
+ {g:"Glow",id:"emission",label:"Emission (0–2)",type:"range",min:0,max:2,step:0.01,def:0.18,unity:"_EmissionStrength",help:"Inner glow in the Base Colour. 0.15–0.35 = faint cave glow; 1+ = magic crystal. Free on Quest — use instead of point lights."},
+ {g:"Glow",id:"pulse",label:"Pulse (0–1)",type:"range",min:0,max:1,step:0.01,def:0,unity:"_PulseAmount",help:"Slow breathing of the emission. 0 = steady. Keep subtle (0.2–0.4) or it reads as a lava lamp."}
+];
+var UNITY_ONLY=[
+ {label:"Use Ambient Tint (toggle) — Inspector-only",help:"Unity only, default OFF, Inspector-only (preview cannot show it). Keyword toggle: ticking it saves the keyword choice on that material asset and selects the compiled variant with the ambient multiplier; unticked is the default variant. Route E. Ambient always comes from scene/probe SH (SampleSH) — the VRChat Light-Volumes-off ambient. No package to install; on/off both compile. VRC Light Volumes is VRChat-only and does not exist in AltspaceVR."},
+ {label:"Ambient Tint Strength (0–2) — Inspector-only",help:"Unity only, default 1, Inspector-only. This is a uniform value saved on the material (no extra shader variant); it only acts while Use Ambient Tint is ticked. Optional multiplier on that scene/probe ambient per placed crystal: 1 unchanged, 0 no ambient, 2 double. Per object, not per fragment — it does not vary across one crystal. Maths differ from VRChat Light Volume Strength (there 0 meant untinted/unchanged)."},
+ {label:"Performance: Single Interior Layer (toggle) — Inspector-only",help:"Unity only, default OFF, quality-changing. Keyword toggle saved on that material asset (unticked default compiles the full-quality path; ticked compiles the cheaper path in). One parallax interior noise layer instead of three (saves 32 noise-hash evaluations per pixel by count); interior flatter, vein/cloud/core rescaled to roughly match mean/max brightness. Preview always shows the full three-layer look. Use on background crystals first."},
+ {label:"Performance: Simple Frost Height (toggle) — Inspector-only",help:"Unity only, default OFF, quality-changing. Keyword toggle saved on that material asset (unticked default compiles the full-quality path; ticked compiles the cheaper path in). Surface height from a single fbm instead of fbm + ridged + grain noise (saves 16 noise-hash evaluations per pixel by count); less crystalline grain detail in frost and micro-normal. Preview always shows the full-detail look."},
+ {label:"Performance: Fast Sparkle (toggle) — Inspector-only",help:"Unity only, default OFF, quality-changing. Keyword toggle saved on that material asset (unticked default compiles the full-quality path; ticked compiles the cheaper path in). Skips the frost-grain and hard facet-glint chains and the glint hash, keeps the main specular highlight; less sparkle. Preview always shows the full sparkle look."}
+];
+/* preset order matches CONTROLS minus colourShift */
+var PRESETS=[
+ {n:"Emerald",v:["#12b76a","#045c36",0.8,1.0,0.82,0,0,0.15,3,0.55,6,0.45,1,1,2.6,0.45,0.55,2.2,0.9,0.35,0.18,0]},
+ {n:"Amethyst",v:["#9b5de5","#4a148c",0.78,1.0,0.82,0.25,0,0.3,3,0.5,6,0.55,1,1,2.6,0.5,0.5,2.2,0.8,0.4,0.22,0]},
+ {n:"Ruby",v:["#e0113c","#6d0018",0.85,1.15,0.8,0,0,0.05,3,0.05,6,0.25,1.1,1.1,2.8,0.4,0.3,2.4,1.0,0.45,0.2,0]},
+ {n:"Sapphire",v:["#2456e6","#0a1e6e",0.85,1.1,0.8,0,0,0.05,3,0.05,6,0.25,1.1,1.1,2.8,0.4,0.28,2.4,1.0,0.45,0.18,0]},
+ {n:"Diamond",v:["#f4f8ff","#9fb6cc",0.95,0.35,0.55,0,0,0,3,0,6,0.2,1.3,1.3,3.0,0.35,0.15,2.6,1.2,1.0,0.1,0]},
+ {n:"Clear Quartz",v:["#eef4f2","#8fa5a0",0.88,0.45,0.62,0,0,0.35,3.5,0.8,7,0.7,1,1,2.6,0.55,0.6,2.0,0.7,0.5,0.12,0]},
+ {n:"Citrine",v:["#f5a623","#8a4d00",0.82,1.0,0.8,0.15,0,0.2,3,0.4,6,0.4,1,1,2.6,0.45,0.45,2.2,0.85,0.4,0.22,0]},
+ {n:"Opal",v:["#f2ede4","#b8c4c9",0.55,0.5,0.88,0,1.0,0.45,2.5,0.35,5,0.4,1,0.9,2.2,0.3,0.35,1.8,0.6,0.3,0.25,0]},
+ {n:"Obsidian",v:["#23262b","#050607",0.06,1.4,1.0,0,0,0.08,3,0.05,6,0.2,1.2,1.2,3.2,0.15,0.2,2.4,1.0,0,0.02,0]},
+ {n:"Rose Quartz",v:["#f7b8c4","#c96f84",0.6,0.7,0.86,0,0,0.5,3,0.7,6,0.6,0.9,0.9,2.2,0.4,0.55,2.0,0.5,0.25,0.2,0]},
+ {n:"Aquamarine",v:["#5fd4d0","#14707e",0.86,0.8,0.74,0,0,0.1,3,0.2,6,0.35,1.05,1.05,2.7,0.45,0.3,2.3,0.9,0.45,0.16,0]},
+ {n:"Imperial Topaz",v:["#ff8c3b","#93390a",0.84,1.05,0.8,0,0,0.05,3,0.05,6,0.25,1.1,1.1,2.8,0.4,0.3,2.4,1.0,0.5,0.2,0]},
+ {n:"Peridot",v:["#a8d61e","#4d7300",0.84,0.95,0.78,0,0,0.08,3,0.15,6,0.3,1.05,1.05,2.7,0.42,0.35,2.3,0.95,0.45,0.18,0]},
+ {n:"Garnet",v:["#a41226","#42030d",0.8,1.25,0.84,0,0,0.08,3,0.15,6,0.3,1.05,1.05,2.8,0.4,0.35,2.3,0.95,0.4,0.16,0]},
+ {n:"Fluorite",v:["#7fd8a4","#5b2ea6",0.8,0.9,0.8,0.75,0,0.25,3,0.45,6,0.5,1,1,2.6,0.5,0.5,2.1,0.75,0.4,0.24,0]},
+ {n:"Frosted Ice Crystal",v:["#cfeaff","#5f93c4",0.7,0.55,0.78,0,0,0.85,4.5,1.4,9,0.85,1,1.1,2.4,0.5,0.65,2.0,0.65,0.55,0.2,0]}
+];
+var FORMS=[
+ {id:"cluster",n:"Stalagmite Cluster"},
+ {id:"gem",n:"Cut Gem"},
+ {id:"stalactite",n:"Stalactite Ceiling"},
+ {id:"cave",n:"Crystal Cave"}
+];
+var state={form:"cluster",preset:"Emerald"};
+CONTROLS.forEach(function(c){state[c.id]=c.def;});
+var inputs={};
+function hexRgb(h){return [parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];}
+/* build controls UI */
+(function(){
+ var host=document.getElementById("controls"),group=null,grid=null;
+ CONTROLS.forEach(function(c){
+  if(c.big)return;
+  if(c.g!==group){group=c.g;var h=document.createElement("h2");h.textContent=group;host.appendChild(h);grid=document.createElement("div");grid.className="grid";host.appendChild(grid);}
+  var row=document.createElement("div");row.className="ctl";
+  var lab=document.createElement("label");lab.textContent=c.label;lab.htmlFor="ctl-"+c.id;row.appendChild(lab);
+  var inp=document.createElement("input");inp.id="ctl-"+c.id;inp.type=c.type;
+  if(c.type==="range"){inp.min=c.min;inp.max=c.max;inp.step=c.step;}
+  inp.value=c.def;row.appendChild(inp);
+  var val=document.createElement("span");val.className="val";row.appendChild(val);
+  grid.appendChild(row);inputs[c.id]={inp:inp,val:val,ctl:c};
+  inp.addEventListener("input",function(){
+    state[c.id]=c.type==="color"?inp.value:parseFloat(inp.value);
+    val.textContent=c.type==="color"?"":Number(state[c.id]).toFixed(2);
+    clearPresetMark();
+  });
+  val.textContent=c.type==="color"?"":Number(c.def).toFixed(2);
+ });
+ var shift=document.getElementById("colourShift");
+ inputs.colourShift={inp:shift,val:null,ctl:null};
+ shift.addEventListener("input",function(){state.colourShift=parseFloat(shift.value);});
+ /* forms */
+ var fh=document.getElementById("forms");
+ FORMS.forEach(function(f){
+   var b=document.createElement("button");b.type="button";b.textContent=f.n;b.dataset.form=f.id;b.setAttribute("aria-label","Preview form: "+f.n+" (preview only)");
+   if(f.id===state.form)b.className="on";
+   b.addEventListener("click",function(){state.form=f.id;
+     fh.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x.dataset.form===f.id);});});
+   fh.appendChild(b);
+ });
+ /* presets */
+ var ph=document.getElementById("presets");
+ PRESETS.forEach(function(p){
+   var b=document.createElement("button");b.type="button";b.dataset.preset=p.n;b.setAttribute("aria-label","Preview preset: "+p.n+" (preview only)");
+   var d=document.createElement("span");d.className="dot";d.style.background=p.v[0];b.appendChild(d);
+   b.appendChild(document.createTextNode(p.n));
+   if(p.n===state.preset)b.className="on";
+   b.addEventListener("click",function(){applyPreset(p);});
+   ph.appendChild(b);
+ });
+ /* controls table */
+ var tb=document.querySelector("#ctlTable tbody");
+ CONTROLS.forEach(function(c){
+   var tr=document.createElement("tr");
+   tr.innerHTML="<th></th><td></td>";
+   tr.children[0].textContent=c.label+"  ("+c.unity+")";
+   tr.children[1].textContent=c.help;tb.appendChild(tr);
+ });
+ UNITY_ONLY.forEach(function(c){
+   var tr=document.createElement("tr");tr.innerHTML="<th></th><td></td>";
+   tr.children[0].textContent=c.label;tr.children[1].textContent=c.help;tb.appendChild(tr);
+ });
+})();
+function clearPresetMark(){document.querySelectorAll("#presets button").forEach(function(x){x.classList.remove("on");});state.preset="";}
+function applyPreset(p){
+ var ids=CONTROLS.filter(function(c){return !c.big;}).map(function(c){return c.id;});
+ ids.forEach(function(id,i){state[id]=p.v[i];
+   var rec=inputs[id];if(rec){rec.inp.value=p.v[i];if(rec.val)rec.val.textContent=typeof p.v[i]==="number"?p.v[i].toFixed(2):"";}});
+ state.preset=p.n;
+ document.querySelectorAll("#presets button").forEach(function(x){x.classList.toggle("on",x.dataset.preset===p.n);});
+}
+/* tick boxes + per-section progress (saved on this device) */
+(function(){
+ var KEY="crystal-gem-altspace-ticks-v1",saved={};
+ try{saved=JSON.parse(window.localStorage.getItem(KEY)||"{}");}catch(e){saved={};}
+ function persist(){try{window.localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}}
+ document.querySelectorAll("ol.steps").forEach(function(ol){
+   var key=ol.dataset.progress;
+   ol.querySelectorAll("li").forEach(function(li,i){
+     var lab=document.createElement("label");lab.className="tick";
+     var cb=document.createElement("input");cb.type="checkbox";
+     cb.setAttribute("aria-label","Mark step done");
+     if(saved[key+":"+i]){cb.checked=true;li.classList.add("done");}
+     lab.appendChild(cb);li.insertBefore(lab,li.firstChild);
+     cb.addEventListener("change",function(){li.classList.toggle("done",cb.checked);saved[key+":"+i]=cb.checked;persist();update();});
+   });
+   var p=document.querySelector('.progress[data-for="'+key+'"]');
+   var reset=document.createElement("button");reset.type="button";reset.textContent="Reset ticks";
+   reset.addEventListener("click",function(){
+     ol.querySelectorAll("input[type=checkbox]").forEach(function(cb,i){cb.checked=false;cb.closest("li").classList.remove("done");saved[key+":"+i]=false;});persist();update();});
+   function update(){
+     var all=ol.querySelectorAll("input[type=checkbox]"),done=0;
+     all.forEach(function(cb){if(cb.checked)done++;});
+     p.textContent=done+" / "+all.length+" steps ticked";p.appendChild(reset);
+   }
+   update();
+ });
+})();
+</script>
+<script>
+"use strict";
+/* ---------- WebGL2 preview: WebGL approximation of CrystalGemAltspaceURP.shader ---------- */
+(function(){
+var canvas=document.getElementById("gl");
+var gl=null;
+try{gl=canvas.getContext("webgl2",{antialias:true,alpha:false});}catch(e){}
+if(!gl){document.getElementById("fallback").style.display="block";canvas.style.display="none";return;}
+
+var VS=`#version 300 es
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aLocal; layout(location=2) in float aSeed;
+uniform mat4 uMVP; uniform mat4 uModel;
+out vec3 vWorld; out vec3 vLocal; out float vSeed;
+void main(){ vec4 w=uModel*vec4(aPos,1.0); vWorld=w.xyz; vLocal=aLocal; vSeed=aSeed;
+ gl_Position=uMVP*vec4(aPos,1.0); }`;
+
+var FS=`#version 300 es
+precision highp float;
+in vec3 vWorld; in vec3 vLocal; in float vSeed;
+out vec4 frag;
+uniform vec3 uCam; uniform float uTime; uniform mat3 uInvRot;
+uniform vec3 uBase; uniform vec3 uDeep;
+uniform float uClarity,uAbsorption,uOpacity,uBanding,uOpal;
+uniform float uFrost,uFrostScale,uNormalStrength,uNormalScale,uEdgeCling,uEnv,uFresS,uFresP;
+uniform float uParallax,uInclusion,uInclusionScale,uSparkle,uDispersion;
+uniform float uEmission,uPulse;
+float hash(vec3 p){ p=fract(p*0.3183099+vec3(0.1,0.17,0.13)); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float noise(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);
+ return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float fbm(vec3 p){ return noise(p)*0.65+noise(p*2.13)*0.35; }
+/* procedural micro-normal height: multi-scale noise + ridged crystalline grain,
+   randomised per shard by vSeed. No texture, no UVs, no tangent frame needed. */
+float surfHeight(vec3 p){
+ float n=fbm(p);
+ float r=1.0-abs(noise(p*2.71+13.1)*2.0-1.0);
+ float g=noise(p*5.3+27.7);
+ return n*0.55+r*r*0.3+g*0.15; }
+/* derivative bump mapping (Mikkelsen): perturbs the facet normal by the height
+   field's screen-space gradient, so roughness sits ON the surface while the
+   parallax interior stays underneath it. */
+vec3 perturbNormal(vec3 N,vec3 pos,float h,float strength){
+ vec3 dpx=dFdx(pos),dpy=dFdy(pos);
+ float dhx=dFdx(h),dhy=dFdy(h);
+ vec3 r1=cross(dpy,N),r2=cross(N,dpx);
+ float det=dot(dpx,r1);
+ vec3 grad=sign(det)*(dhx*r1+dhy*r2);
+ return normalize(abs(det)*N-strength*grad); }
+vec3 hueShift(vec3 c,float s){ if(s<0.001)return c;
+ float a=s*6.28318; float ca=cos(a),sa=sin(a);
+ mat3 m=mat3(0.299+0.701*ca+0.168*sa,0.587-0.587*ca+0.330*sa,0.114-0.114*ca-0.5*sa,
+             0.299-0.299*ca-0.328*sa,0.587+0.413*ca+0.035*sa,0.114-0.114*ca+0.292*sa,
+             0.299-0.3*ca+1.25*sa,0.587-0.588*ca-1.05*sa,0.114+0.886*ca-0.203*sa);
+ return clamp(m*c,0.0,1.5); }
+void main(){
+ vec3 V=normalize(uCam-vWorld);
+ vec3 facetN=normalize(cross(dFdx(vWorld),dFdy(vWorld)));
+ if(dot(facetN,V)<0.0)facetN=-facetN;
+ float ndvFacet=max(dot(facetN,V),0.0);
+ vec3 L=normalize(vec3(-0.45,0.75,0.4));
+ /* frost + micro-normal, clinging to edges. Gated on the uniforms, mirroring
+    the Unity shader: a polished preset (Frost 0, Surface Normal Strength 0)
+    pays no frost/surface noise. Edge mask = grazing rim (fresnel) + true
+    facet-edge detection (facet normal discontinuity between neighbouring
+    pixels), both broken up by noise so the frost patches, thins and gaps
+    irregularly instead of a uniform rim band. */
+ float frost=0.0,height=0.5,effNormal=0.0;
+ vec3 N=facetN;
+ if(uFrost>0.001||uNormalStrength>0.001){
+  float frostN=fbm(vLocal*uFrostScale+vSeed*7.0);
+  height=surfHeight(vLocal*uNormalScale+vSeed*19.7);
+  float breakup=smoothstep(0.18,0.88,frostN*0.55+height*0.65);
+  float distribution=1.0,normalDist=1.0;
+  if(uEdgeCling>0.001){
+   float rim=pow(1.0-ndvFacet,2.2);
+   float edgeLine=clamp((length(dFdx(facetN))+length(dFdy(facetN)))*1.4,0.0,1.0);
+   /* top/bottom focus: tip/crown and base-facing edges (slanted facets,
+      |facetN.y| high) gather more frost; mid-height vertical side edges
+      (|facetN.y| ~ 0) less. Orientation-based, so it needs no mesh
+      height/origin knowledge and works the same on stalagmites,
+      stalactites and cut gems. */
+   float tbWeight=mix(0.35,1.35,smoothstep(0.05,0.75,abs(facetN.y)));
+   float edgeMask=clamp(max(rim*1.25,edgeLine)*(0.3+0.95*breakup)*tbWeight,0.0,1.0);
+   distribution=mix(1.0,mix(0.22,2.3,edgeMask),uEdgeCling);
+   normalDist=mix(1.0,mix(0.25,2.0,edgeMask),uEdgeCling);
+  }
+  frost=clamp(uFrost*(0.55+0.9*frostN)*(0.75+0.5*height)*distribution,0.0,1.0);
+  /* snowy bits settle on upward facets, noise-broken */
+  float upward=smoothstep(0.3,0.85,facetN.y);
+  frost=clamp(frost+uFrost*upward*breakup*0.35*(1.0-uEdgeCling*0.5),0.0,1.0);
+  /* micro-normal strength: tied to Frost, concentrated by the same edge mask */
+  effNormal=uNormalStrength*(0.2+0.8*clamp(uFrost*1.6,0.0,1.0))*normalDist;
+  if(effNormal>0.001)N=perturbNormal(facetN,vWorld,height,effNormal*0.18);
+ }
+ float ndv=max(dot(N,V),0.0);
+ /* banding through body, gated: Banding 0 pays no banding noise */
+ vec3 base=uBase;
+ if(uBanding>0.001){
+  float band=0.5+0.5*sin(vLocal.y*7.0+fbm(vLocal*1.6)*4.0);
+  base=mix(uBase,uDeep,band*uBanding);
+ }
+ /* parallax interior: 3 layers sliding behind surface, gated like the Unity
+    shader (skipped when nothing would show it) */
+ float veins=0.0,cloud=0.0,core=0.0;
+ float interiorVis=uClarity*(1.0-frost*0.75);
+ if(interiorVis>0.001&&(uInclusion>0.001||uEmission>0.001)){
+  vec3 vLocalDir=normalize(uInvRot*V);
+  vec2 par=vLocalDir.xz/max(abs(vLocalDir.y)+0.35,0.35);
+  for(int i=0;i<3;i++){
+   float d=float(i+1)/3.0;
+   vec3 q=vLocal*uInclusionScale;
+   q.xz-=par*uParallax*d*0.55; q.y-=vLocalDir.y*uParallax*d*0.2;
+   q+=vSeed*11.0+float(i)*3.7;
+   float n=fbm(q);
+   float vein=1.0-abs(n*2.0-1.0); float vein2=vein*vein;
+   veins+=vein2*vein2*vein2*(1.0-d*0.45);
+   cloud+=n*(1.0-d*0.4);
+   core+=n*n*n*d;
+  }
+  veins=clamp(veins,0.0,1.4); cloud/=2.2; core/=1.8;
+ }
+ /* body colour: absorption deepens toward thick centre */
+ float thick=pow(ndv,1.4)*uAbsorption;
+ vec3 col=mix(base,uDeep,clamp(thick*0.75,0.0,1.0));
+ col=mix(col,uDeep*0.55,cloud*uInclusion*0.55*interiorVis);
+ col+=base*veins*uInclusion*0.85*interiorVis;
+ col+=vec3(1.0)*(veins*veins*veins)*uInclusion*0.35*interiorVis;
+ /* opal play of colour */
+ if(uOpal>0.001){
+   float patchN=fbm(vLocal*2.4+vSeed*5.0);
+   vec3 oc=hueShift(vec3(0.9,0.45,0.2),fract(patchN*1.7+ndv*0.6));
+   col=mix(col,oc,uOpal*smoothstep(0.35,0.75,patchN)*(0.35+0.65*(1.0-ndv)));
+ }
+ /* fresnel + dispersion, gated like the Unity shader: Dispersion 0 skips
+    the rainbow hue-shift trig; with dispersion the three channel pows
+    share one log2/exp2 */
+ float fr=0.0;
+ if(uFresS>0.001){
+  float graze=1.0-ndv;
+  if(uDispersion>0.001){
+   float lg=log2(max(graze,0.0001))*uFresP;
+   vec3 frCol=exp2(lg*vec3(1.0-uDispersion*0.45,1.0,1.0+uDispersion*0.45))*uFresS;
+   fr=frCol.g;
+   vec3 rainbow=hueShift(vec3(1.0,0.25,0.1),fract(graze*1.4+0.55));
+   col+=mix(frCol*vec3(0.85,0.95,1.0),rainbow*fr,uDispersion*0.65)*(0.35+0.65*uClarity);
+  }else{
+   fr=pow(graze,uFresP)*uFresS;
+   col+=fr*vec3(0.85,0.95,1.0)*(0.35+0.65*uClarity);
+  }
+ }
+ /* environment reflection, gated on its uniform */
+ if(uEnv>0.001){
+  vec3 R=reflect(-V,N);
+  vec3 env=mix(vec3(0.05,0.07,0.09),vec3(0.55,0.68,0.8),smoothstep(-0.4,0.9,R.y));
+  float rl=max(dot(R,L),0.0);
+  float rl2=rl*rl,rl4=rl2*rl2,rl8=rl4*rl4,rl16=rl8*rl8;
+  env+=vec3(1.0,0.92,0.8)*(rl16*rl8)*0.8;
+  col+=env*uEnv*(0.12+fr*0.75)*(1.0-frost*0.55);
+ }
+ /* facet glint: frost broadens it. Whole block gated on Sparkle */
+ if(uSparkle>0.001){
+  vec3 H=normalize(L+V);
+  float ndh=max(dot(N,H),0.0);
+  float specPow=mix(240.0,26.0,clamp(frost+effNormal*0.22,0.0,1.0));
+  float spec=pow(ndh,specPow);
+  col+=vec3(1.0,0.98,0.94)*spec*uSparkle*(1.4-frost*0.7);
+  if(frost>0.001){
+   /* frost grains catching the light individually, ndh^90 by multiply chain */
+   float g2=ndh*ndh,g4=g2*g2,g8=g4*g4,g16=g8*g8,g32=g16*g16,g64=g32*g32;
+   float grain=g64*g16*g8*g2*smoothstep(0.62,0.9,height);
+   col+=vec3(1.0)*grain*frost*uSparkle*0.45;
+  }
+  if(frost<0.999){
+   float fdh=max(dot(facetN,H),0.0);
+   float f2=fdh*fdh,f4=f2*f2,f8=f4*f4,f16=f8*f8,f32=f16*f16,f64=f32*f32;
+   float f128=f64*f64,f256=f128*f128,f512=f256*f256;
+   float glint=f512*f64*f16*f8*step(0.55,hash(floor(facetN*14.0)+vSeed));
+   col+=vec3(1.0)*glint*uSparkle*2.2*(1.0-frost);
+  }
+ }
+ /* diffuse wrap so shadow facets are not dead black */
+ float wrap=0.35+0.65*max(dot(N,L)*0.5+0.5,0.0);
+ col*=mix(1.0,wrap,0.55);
+ /* frost scattering veil */
+ col=mix(col,vec3(0.92,0.96,1.0)*(0.35+0.65*wrap),frost*0.55);
+ col=mix(col,base*1.15,frost*0.18);
+ /* emission from the core, gated on its uniform */
+ if(uEmission>0.001){
+  float pulse=1.0+uPulse*0.45*sin(uTime*1.6+vSeed*6.28);
+  col+=base*uEmission*pulse*(0.35+core*1.1)*interiorVis;
+  col+=base*uEmission*0.25;
+ }
+ /* fog to backdrop */
+ float dist=length(uCam-vWorld);
+ col=mix(col,vec3(0.027,0.035,0.047),smoothstep(7.0,15.0,dist));
+ float alpha=clamp(uOpacity+frost*0.25+(1.0-ndv)*0.18*uFresS,0.0,1.0);
+ alpha=mix(alpha,1.0,(1.0-uClarity)*0.55);
+ frag=vec4(pow(col,vec3(0.92)),alpha);
+}`;
+
+var ROCK_FS=`#version 300 es
+precision highp float;
+in vec3 vWorld; in vec3 vLocal; in float vSeed; out vec4 frag;
+uniform vec3 uCam;
+float hash(vec3 p){ p=fract(p*0.3183099+vec3(0.1,0.17,0.13)); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float noise(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);
+ return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
+void main(){
+ vec3 V=normalize(uCam-vWorld);
+ vec3 N=normalize(cross(dFdx(vWorld),dFdy(vWorld))); if(dot(N,V)<0.0)N=-N;
+ vec3 L=normalize(vec3(-0.45,0.75,0.4));
+ float n=noise(vLocal*2.6)*0.6+noise(vLocal*7.0)*0.4;
+ vec3 col=mix(vec3(0.055,0.06,0.07),vec3(0.16,0.17,0.19),n);
+ col*=0.3+0.7*max(dot(N,L),0.0);
+ float r=length(vLocal.xz);
+ col=mix(col,vec3(0.027,0.035,0.047),smoothstep(3.2,6.2,r));
+ frag=vec4(col,1.0);
+}`;
+
+function compile(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s;}
+function program(fs){var p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,VS));
+ gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);return p;}
+var DEPTH_FS=`#version 300 es
+precision highp float;
+out vec4 frag;
+void main(){ frag=vec4(0.0); }`;
+var progCrystal,progRock,progDepth,buffers={};
+function initGL(){progCrystal=program(FS);progRock=program(ROCK_FS);progDepth=program(DEPTH_FS);buffers={};}
+initGL();
+canvas.addEventListener("webglcontextlost",function(e){e.preventDefault();cancelAnimationFrame(raf);});
+canvas.addEventListener("webglcontextrestored",function(){initGL();raf=requestAnimationFrame(frame);});
+
+/* ----- geometry ----- */
+function rng(seed){var s=seed;return function(){s=(s*16807)%2147483647;return (s-1)/2147483646;};}
+function rot(p,rx,rz){var y=p[1]*Math.cos(rx)-p[2]*Math.sin(rx),z=p[1]*Math.sin(rx)+p[2]*Math.cos(rx);
+ var x=p[0]*Math.cos(rz)-y*Math.sin(rz);y=p[0]*Math.sin(rz)+y*Math.cos(rz);return [x,y,z];}
+function pushTri(arr,a,b,c,seed){[a,b,c].forEach(function(p){arr.push(p.w[0],p.w[1],p.w[2],p.l[0],p.l[1],p.l[2],seed);});}
+function shard(arr,cx,cy,cz,h,r,rx,rz,seed,flip){
+ var rand=rng(seed*997+13),sides=6,rings=[];
+ var prof=[[0,1],[0.55,0.88],[0.78,0.72]];
+ prof.forEach(function(pr,ri){var ring=[];
+  for(var i=0;i<sides;i++){var a=i/sides*Math.PI*2+seed;
+   var rr=r*pr[1]*(0.85+rand()*0.3);
+   ring.push([Math.cos(a)*rr,pr[0]*h,Math.sin(a)*rr]);}
+  rings.push(ring);});
+ var apex=[(rand()-0.5)*r*0.3,h,(rand()-0.5)*r*0.3];
+ function P(p){var q=flip?[p[0],-p[1],p[2]]:p;var w=rot(q,rx,rz);
+   return {w:[w[0]+cx,w[1]+cy,w[2]+cz],l:[p[0]*2.2,p[1]*1.15,p[2]*2.2]};}
+ /* outward (CCW) winding so back-face culling keeps the outer surface;
+    flip mirrors Y, which reverses winding, so flipped shards keep the raw order */
+ function tri(a,b,c){if(flip)pushTri(arr,a,b,c,seed);else pushTri(arr,a,c,b,seed);}
+ for(var ri=0;ri<rings.length-1;ri++)for(var i=0;i<sides;i++){
+   var j=(i+1)%sides;
+   tri(P(rings[ri][i]),P(rings[ri][j]),P(rings[ri+1][j]));
+   tri(P(rings[ri][i]),P(rings[ri+1][j]),P(rings[ri+1][i]));}
+ var top=rings[rings.length-1];
+ for(var i2=0;i2<sides;i2++){var j2=(i2+1)%sides;tri(P(top[i2]),P(top[j2]),P(apex));}
+}
+function cluster(arr,cx,cy,cz,scale,seedBase,flip){
+ var rand=rng(seedBase);
+ shard(arr,cx,cy,cz,2.3*scale,0.42*scale,0.06,0.1,seedBase+1,flip);
+ var n=11;
+ for(var i=0;i<n;i++){var a=i/n*Math.PI*2+rand()*0.5,d=(0.35+rand()*0.75)*scale;
+  var h=(0.7+rand()*1.35)*scale;
+  shard(arr,cx+Math.cos(a)*d,cy-(flip?-0.05:0.08)*scale,cz+Math.sin(a)*d,h,(0.16+rand()*0.2)*scale,
+    Math.sin(a)*(0.18+rand()*0.35),-Math.cos(a)*(0.18+rand()*0.35),seedBase+2+i,flip);}
+ for(var k=0;k<9;k++){var a2=rand()*Math.PI*2,d2=(0.9+rand()*0.9)*scale;
+  shard(arr,cx+Math.cos(a2)*d2,cy,cz+Math.sin(a2)*d2,(0.3+rand()*0.5)*scale,0.11*scale,
+    (rand()-0.5)*0.7,(rand()-0.5)*0.7,seedBase+30+k,flip);}
+}
+function gem(arr){
+ var sides=8,table=[],girdle=[],mid=[];
+ for(var i=0;i<sides;i++){var a=i/sides*Math.PI*2+Math.PI/8;
+  table.push([Math.cos(a)*0.62,1.02,Math.sin(a)*0.62]);
+  girdle.push([Math.cos(a)*1.05,0.58,Math.sin(a)*1.05]);
+  mid.push([Math.cos(a+Math.PI/sides)*0.66,0.02,Math.sin(a+Math.PI/sides)*0.66]);}
+ var culet=[0,-0.95,0],topC=[0,1.02,0];
+ function P(p){return {w:[p[0]*1.35,p[1]*1.35+0.55,p[2]*1.35],l:[p[0]*1.6,p[1]*1.4,p[2]*1.6]};}
+ for(var i2=0;i2<sides;i2++){var j=(i2+1)%sides;
+  pushTri(arr,P(topC),P(table[j]),P(table[i2]),3);
+  pushTri(arr,P(table[i2]),P(table[j]),P(girdle[j]),3);
+  pushTri(arr,P(table[i2]),P(girdle[j]),P(girdle[i2]),3);
+  pushTri(arr,P(girdle[i2]),P(girdle[j]),P(mid[i2]),3);
+  pushTri(arr,P(girdle[j]),P(mid[j]),P(mid[i2]),3);
+  pushTri(arr,P(mid[i2]),P(mid[j]),P(culet),3);}
+ /* small accent shards at base */
+ shard(arr,-1.5,0,0.7,0.85,0.2,0.15,0.35,41,false);
+ shard(arr,1.55,0,0.5,0.65,0.16,-0.1,-0.4,42,false);
+ shard(arr,1.25,0,-0.85,0.5,0.13,0.3,-0.2,43,false);
+ shard(arr,-1.3,0,-0.8,0.55,0.14,-0.25,0.3,44,false);
+}
+function disc(arr,y,r,seed,flip){
+ var seg=42,rand=rng(seed),rings=[[0,0],[0.45,0.02],[0.75,0.05],[1,0.1]];
+ var pts=rings.map(function(rg){var ring=[];
+  for(var i=0;i<seg;i++){var a=i/seg*Math.PI*2;
+   var rr=rg[0]*r*(rg[0]===0?0:0.92+rand()*0.14);
+   var yy=y+(flip?1:-1)*rg[1]*(0.4+rand())+(rg[0]>0?(rand()-0.5)*0.07:0);
+   ring.push({w:[Math.cos(a)*rr,yy,Math.sin(a)*rr],l:[Math.cos(a)*rr,yy,Math.sin(a)*rr]});}
+  return ring;});
+ for(var ri=0;ri<rings.length-1;ri++)for(var i=0;i<seg;i++){var j=(i+1)%seg;
+  if(ri===0){pushTri(arr,pts[0][0],pts[1][j],pts[1][i],seed);}
+  else{pushTri(arr,pts[ri][i],pts[ri][j],pts[ri+1][j],seed);
+       pushTri(arr,pts[ri][i],pts[ri+1][j],pts[ri+1][i],seed);}}
+}
+function buildForm(form){
+ var crystal=[],rock=[];
+ if(form==="cluster"){cluster(crystal,0,-0.12,0,1.05,101,false);disc(rock,0,6.2,7,false);}
+ else if(form==="gem"){gem(crystal);disc(rock,0,6.2,7,false);}
+ else if(form==="stalactite"){
+   cluster(crystal,0,3.35,0,1.0,201,true);
+   shard(crystal,-1.9,3.35,-0.6,1.5,0.3,0.12,0.2,215,true);
+   shard(crystal,2.0,3.35,0.4,1.25,0.26,-0.15,-0.18,216,true);
+   cluster(crystal,0.4,-0.12,0.3,0.55,301,false);
+   disc(rock,3.42,6.2,9,true);disc(rock,0,6.2,7,false);}
+ else{ /* cave */
+   cluster(crystal,-1.5,-0.12,0.2,0.95,401,false);
+   cluster(crystal,1.7,-0.12,-0.5,0.7,501,false);
+   cluster(crystal,0.2,3.35,-0.3,0.8,601,true);
+   shard(crystal,-2.4,1.5,-1.2,1.3,0.28,0.5,1.15,701,false);
+   shard(crystal,2.5,1.7,-1.0,1.15,0.25,-0.4,-1.2,702,false);
+   disc(rock,3.42,6.2,9,true);disc(rock,0,6.2,7,false);}
+ return {crystal:crystal,rock:rock};
+}
+function bufferFor(form){
+ if(buffers[form])return buffers[form];
+ var data=buildForm(form),out={};
+ ["crystal","rock"].forEach(function(k){
+   var vao=gl.createVertexArray();gl.bindVertexArray(vao);
+   var buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data[k]),gl.STATIC_DRAW);
+   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);
+   gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,28,12);
+   gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,1,gl.FLOAT,false,28,24);
+   out[k]={vao:vao,count:data[k].length/7};});
+ buffers[form]=out;return out;
+}
+/* ----- matrices / camera ----- */
+var yaw=0.6,pitch=0.32,dist=6.4,autoSpin=true,lastTouch=0;
+function mat4Mul(a,b){var o=new Float32Array(16);
+ for(var c=0;c<4;c++)for(var r=0;r<4;r++){var s=0;for(var k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
+function perspective(fov,asp,n,f){var t=1/Math.tan(fov/2),o=new Float32Array(16);
+ o[0]=t/asp;o[5]=t;o[10]=(f+n)/(n-f);o[11]=-1;o[14]=2*f*n/(n-f);return o;}
+function lookAt(eye,ctr){var z=norm(sub(eye,ctr)),x=norm(cross([0,1,0],z)),y=cross(z,x);
+ var o=new Float32Array(16);o[0]=x[0];o[4]=x[1];o[8]=x[2];o[1]=y[0];o[5]=y[1];o[9]=y[2];
+ o[2]=z[0];o[6]=z[1];o[10]=z[2];o[15]=1;
+ o[12]=-(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]);
+ o[13]=-(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]);
+ o[14]=-(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]);return o;}
+function sub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function norm(a){var l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];}
+function rotY(a){var c=Math.cos(a),s=Math.sin(a),o=new Float32Array(16);
+ o[0]=c;o[8]=s;o[5]=1;o[2]=-s;o[10]=c;o[15]=1;return o;}
+function hueShiftRgb(rgb,s){if(s<0.001)return rgb;
+ var a=s*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);
+ var m=[0.299+0.701*ca+0.168*sa,0.587-0.587*ca+0.330*sa,0.114-0.114*ca-0.5*sa,
+        0.299-0.299*ca-0.328*sa,0.587+0.413*ca+0.035*sa,0.114-0.114*ca+0.292*sa,
+        0.299-0.3*ca+1.25*sa,0.587-0.588*ca-1.05*sa,0.114+0.886*ca-0.203*sa];
+ return [m[0]*rgb[0]+m[1]*rgb[1]+m[2]*rgb[2],
+         m[3]*rgb[0]+m[4]*rgb[1]+m[5]*rgb[2],
+         m[6]*rgb[0]+m[7]*rgb[1]+m[8]*rgb[2]];}
+/* pointer orbit + pinch */
+var pointers={},pinchD=0;
+canvas.addEventListener("pointerdown",function(e){pointers[e.pointerId]=[e.clientX,e.clientY];
+ canvas.setPointerCapture(e.pointerId);autoSpin=false;lastTouch=performance.now();});
+canvas.addEventListener("pointermove",function(e){
+ if(!pointers[e.pointerId])return;
+ var prev=pointers[e.pointerId];pointers[e.pointerId]=[e.clientX,e.clientY];
+ var ids=Object.keys(pointers);
+ if(ids.length===2){
+   var a=pointers[ids[0]],b=pointers[ids[1]],d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+   if(pinchD)dist=Math.min(11,Math.max(3.4,dist*pinchD/d));
+   pinchD=d;
+ }else{
+   yaw-=(e.clientX-prev[0])*0.008;
+   pitch=Math.min(1.25,Math.max(-0.15,pitch+(e.clientY-prev[1])*0.006));
+ }
+ lastTouch=performance.now();});
+function endPointer(e){delete pointers[e.pointerId];pinchD=0;lastTouch=performance.now();}
+canvas.addEventListener("pointerup",endPointer);
+canvas.addEventListener("pointercancel",endPointer);
+canvas.addEventListener("wheel",function(e){e.preventDefault();
+ dist=Math.min(11,Math.max(3.4,dist*(1+Math.sign(e.deltaY)*0.08)));autoSpin=false;lastTouch=performance.now();},{passive:false});
+
+var visible=true;
+if("IntersectionObserver" in window){
+ new IntersectionObserver(function(en){visible=en[0].isIntersecting;},{threshold:0.02}).observe(canvas);}
+var raf=0,start=performance.now();
+function resize(){
+ var dpr=Math.min(window.devicePixelRatio||1,1.5);
+ var w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+ gl.viewport(0,0,w,h);
+}
+function setU(prog,name,val){var loc=gl.getUniformLocation(prog,name);if(loc===null)return;
+ if(Array.isArray(val)){if(val.length===3)gl.uniform3f(loc,val[0],val[1],val[2]);}
+ else gl.uniform1f(loc,val);}
+function frame(now){
+ raf=requestAnimationFrame(frame);
+ if(!visible||document.hidden)return;
+ resize();
+ var t=(now-start)/1000;
+ if(autoSpin||now-lastTouch>6000)yaw+=0.0016;
+ var target=[0,1.05,0];
+ if(state.form==="stalactite"||state.form==="cave")target=[0,1.55,0];
+ var eye=[target[0]+Math.sin(yaw)*Math.cos(pitch)*dist,
+          target[1]+Math.sin(pitch)*dist,
+          target[2]+Math.cos(yaw)*Math.cos(pitch)*dist];
+ var asp=canvas.width/Math.max(canvas.height,1);
+ var mvp=mat4Mul(perspective(0.78,asp,0.1,40),lookAt(eye,target));
+ var model=new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+ gl.clearColor(0.027,0.035,0.047,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.enable(gl.DEPTH_TEST);
+ var bufs=bufferFor(state.form);
+ /* rock opaque */
+ gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.useProgram(progRock);
+ gl.uniformMatrix4fv(gl.getUniformLocation(progRock,"uMVP"),false,mvp);
+ gl.uniformMatrix4fv(gl.getUniformLocation(progRock,"uModel"),false,model);
+ setU(progRock,"uCam",eye);
+ gl.bindVertexArray(bufs.rock.vao);gl.drawArrays(gl.TRIANGLES,0,bufs.rock.count);
+ /* crystal: depth pre-pass, then colour at ZTest Equal — mirrors the Unity shader.
+    Only the front-most surface shades, so rear shards and inner back faces can
+    never draw over the front of the crystal, whatever order triangles arrive in. */
+ gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.frontFace(gl.CCW);
+ gl.bindVertexArray(bufs.crystal.vao);
+ gl.disable(gl.BLEND);gl.colorMask(false,false,false,false);
+ gl.depthMask(true);gl.depthFunc(gl.LEQUAL);gl.useProgram(progDepth);
+ gl.uniformMatrix4fv(gl.getUniformLocation(progDepth,"uMVP"),false,mvp);
+ gl.uniformMatrix4fv(gl.getUniformLocation(progDepth,"uModel"),false,model);
+ gl.drawArrays(gl.TRIANGLES,0,bufs.crystal.count);
+ gl.colorMask(true,true,true,true);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+ gl.depthMask(false);gl.depthFunc(gl.EQUAL);
+ gl.useProgram(progCrystal);
+ gl.uniformMatrix4fv(gl.getUniformLocation(progCrystal,"uMVP"),false,mvp);
+ gl.uniformMatrix4fv(gl.getUniformLocation(progCrystal,"uModel"),false,model);
+ var invRot=new Float32Array([1,0,0, 0,1,0, 0,0,1]);
+ gl.uniformMatrix3fv(gl.getUniformLocation(progCrystal,"uInvRot"),false,invRot);
+ setU(progCrystal,"uCam",eye);setU(progCrystal,"uTime",t);
+ setU(progCrystal,"uBase",hueShiftRgb(hexRgb(state.base),state.colourShift));
+ setU(progCrystal,"uDeep",hueShiftRgb(hexRgb(state.deep),state.colourShift));
+ setU(progCrystal,"uClarity",state.clarity);setU(progCrystal,"uAbsorption",state.absorption);
+ setU(progCrystal,"uOpacity",state.opacity);setU(progCrystal,"uBanding",state.banding);
+ setU(progCrystal,"uOpal",state.opal);setU(progCrystal,"uFrost",state.frost);
+ setU(progCrystal,"uFrostScale",state.frostScale);
+ setU(progCrystal,"uNormalStrength",state.normalStrength);setU(progCrystal,"uNormalScale",state.normalScale);
+ setU(progCrystal,"uEdgeCling",state.edgeCling);setU(progCrystal,"uEnv",state.envIntensity);
+ setU(progCrystal,"uFresS",state.fresnelStrength);setU(progCrystal,"uFresP",state.fresnelPower);
+ setU(progCrystal,"uParallax",state.parallax);setU(progCrystal,"uInclusion",state.inclusion);
+ setU(progCrystal,"uInclusionScale",state.inclusionScale);setU(progCrystal,"uSparkle",state.sparkle);
+ setU(progCrystal,"uDispersion",state.dispersion);setU(progCrystal,"uEmission",state.emission);
+ setU(progCrystal,"uPulse",state.pulse);
+ gl.drawArrays(gl.TRIANGLES,0,bufs.crystal.count);
+ gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.CULL_FACE);
+}
+raf=requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

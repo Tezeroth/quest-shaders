@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Brick — AltspaceVR Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0a0b;--panel:#131314;--panel2:#17181a;--line:#2c2c2f;--line-strong:#3d3d41;
+--ink:#f2f2f0;--ink-dim:#a9a9a6;--ink-faint:#747471;--accent:#ff6a2a;--accent-bright:#ffa06e;--amber:#e8b34b;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:10px 14px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--ink);text-decoration:none;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em;-webkit-tap-highlight-color:transparent}
+.back-nav a:active{border-color:var(--accent);color:var(--accent)}
+.back-nav a .back-sub{color:var(--ink-dim);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px;line-height:1.7}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:linear-gradient(#8fb0c4,#c3d2d8 55%,#9aa39b);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none;background:#9db4c0}
+@media(min-width:760px){canvas{height:58vh}}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #26272a;padding:2px 0}
+#controls summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--accent);min-height:40px;display:flex;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+input[type=range]{width:110px;accent-color:var(--accent);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+select{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:6px 8px;font:inherit;font-size:12px;width:110px}
+@media(min-width:760px){.row{grid-template-columns:300px 220px 50px}input[type=range]{width:220px}input[type=color]{width:220px}select{width:220px}}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#240f02;font-weight:700;font-size:15px;text-decoration:none;padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.dl-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dl-row a{flex:1 1 160px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;border-radius:2px;text-align:center}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+a{color:var(--accent-bright)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:34%}
+table.spec td{color:var(--ink-dim)}
+table.spec td:first-of-type{width:33%}
+@media(max-width:640px){table.spec th,table.spec td{display:block;width:auto;border-bottom:0;padding:4px 0}table.spec tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}}
+dl{margin:0 0 12px}dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d8d5cf;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(255,106,42,.09)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+
+.toprow{max-width:880px;margin:0 auto;padding:12px 16px 0;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.toprow .back-nav{margin:0;padding:0}
+.burger{position:relative}
+.burger summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em}
+.burger summary::-webkit-details-marker{display:none}
+.burger nav{position:absolute;right:0;left:auto;max-width:calc(100vw - 32px);top:calc(100% + 6px);z-index:20;display:flex;flex-direction:column;min-width:260px;background:var(--panel);border:1px solid var(--line-strong)}
+.burger nav a{color:var(--ink);text-decoration:none;padding:11px 14px;font-size:13.5px;border-bottom:1px solid var(--line);min-height:40px;display:flex;align-items:center}
+.eyebrow{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.warn{margin:10px 0 0;padding:9px 12px;background:#2c2210;border:1px solid #6b5518;color:#ecd9a0;font-size:13px;line-height:1.5}
+.hash{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;color:var(--ink-faint);word-break:break-all;line-height:1.6}
+.diagram{width:100%;height:auto;display:block;border:1px solid var(--line-strong);background:#101114;margin:12px 0}
+.tblwrap{overflow-x:auto}
+@media(max-width:640px){table.spec th,table.spec td{padding:7px 6px;font-size:12.5px}}
+#hint{position:static;display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;letter-spacing:.1em;color:var(--ink-dim);background:var(--panel);padding:8px 16px;text-align:center;border-bottom:1px solid var(--line)}
+.control-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.control-note b{color:var(--ink);font-weight:600}
+.control-note .flag{color:var(--amber);font-weight:700}
+#controls summary::before{content:"\25B8";margin-right:8px;color:var(--ink-dim);transition:transform .15s}
+#controls details[open]>summary::before{transform:rotate(90deg)}
+.start-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.start-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.start-card h2{margin-top:0;border-top:0;padding-top:0;font-size:16px;color:var(--ink)}
+.start-card h3{margin-top:22px}
+.target-box{background:var(--panel2);border:1px solid var(--line-strong);padding:12px 14px;margin:0 0 14px;font-size:13.5px;line-height:1.65;color:#d8d5cf}
+.target-box p{margin:0 0 8px;font-size:13.5px}.target-box p:last-child{margin-bottom:0}
+.download-btn{flex-direction:column;gap:2px}
+.download-btn .dl-sub{font-weight:400;font-size:12.5px}
+.dl-row a{flex-direction:column;gap:2px}
+.dl-row a .dl-sub{color:var(--ink-dim);font-size:11px;line-height:1.45}
+.choice-list{margin:0 0 6px}
+.drop{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 10px}
+.drop>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:flex-start;padding:13px 14px;min-height:44px;-webkit-tap-highlight-color:transparent}
+.drop>summary::-webkit-details-marker{display:none}
+.drop-arrow{flex:0 0 auto;color:var(--accent);font-size:15px;line-height:1.5;transition:transform .15s}
+.drop[open]>summary .drop-arrow{transform:rotate(90deg)}
+.drop-head{display:block;min-width:0}
+.drop-title{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);line-height:1.5}
+.drop-intro{display:block;font-size:13px;color:var(--ink-dim);line-height:1.55;margin-top:3px}
+.drop-body{padding:2px 14px 14px;border-top:1px solid var(--line)}
+.drop-body h3:first-child{margin-top:12px}
+.drop-body .step-progress{margin-top:12px}
+.hash-drop{margin-top:12px}
+
+</style>
+</head>
+<body>
+<div class="toprow">
+<nav class="back-nav"><a href="../../quest-shaders/index.html">&larr; Quest Shaders</a></nav>
+<details class="burger"><summary>&#9776; Sections</summary><nav aria-label="Sections"><a href="#start">01 Start here &mdash; quick apply</a><a href="#routes">02 Other routes &amp; upload</a><a href="#bonds">03 Bonds, sets &amp; how it works</a><a href="#preset-values">04 Preset values</a><a href="#props">05 All 38 properties</a><a href="#cost">06 Quest cost</a><a href="#budgets">07 Quest budgets</a><a href="#limits">08 Limits &amp; VRChat differences</a><a href="#verify">09 Verification &amp; references</a></nav></details></div>
+<header>
+<div class="eyebrow">AltspaceVR shader series &middot; 21</div>
+<h1>Brick</h1>
+<div class="sub">AltspaceVR &middot; Unity 6000.3.21f1 &middot; URP 17.4.0 &middot; Creator SDK 4.0.46 &middot; standalone Quest assumed</div>
+<p class="warn"><strong>AltspaceVR only.</strong> SideQuest Creator SDK 4.0.46, Unity 6000.3.21f1, URP 17.4.0, standalone Quest assumed. <strong>The downloads on this page are NOT interchangeable with the VRChat Built-in version</strong> (Unity 2022.3.22f1 / Built-in RP / VRChat Worlds SDK 3.10.6) &mdash; that is a different file and it will not work here. Same 17 brick sets, five bonds and controls; no textures in either version.</p>
+<p class="lede">One drag-and-drop procedural brick material &mdash; <strong>seventeen brick sets, five bonds, zero texture memory</strong> &mdash; projected triplanar in true metres, so it goes straight onto walls with no usable UVs. <strong>Drag the preview</strong> to orbit.</p>
+</header>
+<div id="wrap"><canvas id="gl"></canvas></div>
+<div id="hint">DRAG TO ORBIT &mdash; PINCH OR SCROLL TO ZOOM</div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live preview can&rsquo;t run here. You can still download the shader below and use it in Unity 6000.3.21f1 &mdash; see the setup steps.</p>
+<div class="section-label">Preset brick sets &mdash; 17 variations (preview only; Red active on load)</div>
+<div class="presets" id="presets"></div>
+<div class="section-label">Controls &mdash; 31 shader sliders + 4 colours + Bond &amp; Triplanar selects (37 of 38 Unity properties) + 2 viewer-only sun sliders. Tap a group name to open or close it.</div>
+<p class="control-note"><b>Preset buttons and sliders change this WebGL preview only &mdash; they do not change the downloads.</b> To use a look in Unity, pick the same set from the <b>Preset PBR Set</b> popup at the top of the material Inspector (that popup is Inspector-only and needs the Editor script; the buttons above mirror it), then set the same slider values there. <span class="flag">One difference to know:</span> a preview preset button resets <b>everything</b> first &mdash; bond, projection rotation, variation seed, triplanar / blend sharpness / UV scale, POM and the viewer sun &mdash; then applies the set. The Unity <b>Preset PBR Set</b> popup resets only the 28 appearance values and <b>leaves bond, rotation, seed, projection and POM exactly as you set them</b>. The preset values themselves are identical in both. Choosing <b>Custom</b> in Unity applies nothing, and tweaking a value afterwards does not switch the popup to Custom by itself. <b>Sun azimuth/elevation are viewer-only</b> &mdash; in Unity the sun is your directional light. The preview has <b>no shadow casting or receiving and no lamp response</b>; Unity receives and casts the main-light shadow and Forward lamps light it.</p>
+<div id="controls"></div>
+<p class="viewer-note"><b>Preview is a WebGL approximation, not a Unity URP / Quest render.</b> It runs the same procedural brick maths over a rectangular block with an arch on top, a sphere and a column beside it (deliberately no ground plane &mdash; every surface is brickwork); it is a static scene redrawn on input/resize only, not a continuous animation. <b>Red is active on load</b>, which is exactly the shipped defaults. Ambient/probe sheen magnitude may need retuning in Unity, and baked lightmaps do not land on this material (SH ambient per renderer). Colour pickers are hex (Base #7e3520, Variation #9c4c30, Mortar #9e9480, Paint #e8e4da at defaults &mdash; 8-bit rounding of the shader float defaults); typing the same hex into Unity&rsquo;s sRGB-aware picker reproduces the preview side. No shown control is inert: Bond and Triplanar both work here (UV mode uses metre-scaled UVs, like a clean unwrap). Herringbone uses standard 2:1 units at 45&deg;; Projection Rotation turns any bond.</p>
+<div style="max-width:880px;margin:0 auto;padding:10px 16px 0"><details class="drop" id="preview-vs-unity"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Preview vs Unity &mdash; full divergence list</span><span class="drop-intro">Open this if the preview and your Unity scene do not match. It lists every known lighting and shading difference between this WebGL preview and the URP shader, with the exact values each side uses.</span></span></summary><div class="drop-body"><p>Divergences to know about: the preview has <b>no shadow casting/receiving and no lamp response</b> (Unity: receives + casts the main-light shadow, hard, one cascade on Quest; additional Forward lamps light it); fixed sun colour (1.25, 1.12, 0.95) and fixed hemisphere ambient (0.16,0.15,0.13)&rarr;(0.42,0.50,0.58) (Unity: main-light colour + SampleSH scene/probe ambient &mdash; brightness will differ); fixed specular/Fresnel terms with glaze factor and footprint fade (Unity: dielectric F0 0.04 specular + baked reflection probe &mdash; sheen colour/magnitude will differ); mortar occlusion applied to the whole preview colour (Unity: indirect only); an extra relief anti-alias fade <code>clamp(1.4 &minus; footprint&times;55, 0.25, 1)</code> and UV-mode aa = raw <code>length(fwidth(pomUV))</code> (Unity: aa = <code>saturate(1 &minus; length(fwidth)&times;160)&times;0.88+0.12</code>, no relief fade); fixed fog colour (0.55, 0.63, 0.68), factor <code>clamp((dist&minus;18)/40)&times;0.55</code> (Unity: scene fog settings); output <code>col/(col+0.55)&times;1.35</code> then pow 0.4545 (no Unity linear&rarr;sRGB/tonemapping/colour grading); preview weathering patch/streak fields run at higher spatial frequency than the shader (patch &times;0.95/&times;1.38/&times;1.21 and streaks &times;12/&times;0.95 in the preview, against &times;0.55/&times;0.8/&times;0.7 and &times;7/&times;0.55 in Unity, all times Weathering Patch Scale where that property applies), so preview patches read smaller/denser at the same slider value; preview bevel width also widens with pixel footprint (<code>max(0.0015+EdgeRound&times;0.012, fwidth&times;0.6)</code>, Unity: fixed bevel), its fine-detail fade differs (<code>aa=clamp(1&minus;fw&times;160,0,1)</code>, mottling <code>clamp(1.6&minus;fw&times;70,0.15,1)</code>), mortar speckle and pitting fade with that aa, and moss/salt colours are preview-tuned constants. The preview also supersamples and resolves down when settled (1&times; while interacting), which softens joints differently from a Quest render. The test geometry is procedural and not in the download; in Unity the material goes on your architecture and none of the preview scenery values apply. Herringbone uses standard 2:1 units at 45&deg;; Projection Rotation turns any bond.</p></div></details>
+</div>
+<div class="start-wrap"><div class="start-card" id="start">
+<h2><span class="n">01</span> Start here &mdash; quick apply (the default route)</h2>
+<p><strong>Do this first.</strong> Download the three files, put them in your Unity project, make one material with shader <strong>Altspace/Brick</strong>, and drag it onto a wall. That is the whole default route &mdash; everything after this card is optional detail in closed dropdowns, opened only when you need it. Tick each step as you go: ticks save on this device, separately for each part, with a Reset ticks button per part (64 tick boxes in total across this page). Numbering restarts on each separate route.</p>
+<div class="target-box">
+<p><strong>Target, plainly:</strong> AltspaceVR only &mdash; SideQuest Creator SDK <strong>4.0.46</strong>, Unity <strong>6000.3.21f1</strong>, URP <strong>17.4.0</strong>, standalone Quest assumed. <strong>Not interchangeable</strong> with the VRChat Built-in version.</p>
+<p><strong>Editor script:</strong> <code>BrickAltspaceShaderGUI.cs</code> is editor-only. It goes in <code>Assets/AltspaceShaders/Brick/Editor/</code> (a folder named <code>Editor</code> inside <code>Assets</code>). It does not run or upload in the published world; only the material values it writes upload. It adds one control only &mdash; the <b>Preset PBR Set</b> popup at the top of the material Inspector. There is no bake menu, bake button or texture output in the downloads.</p>
+<p><strong>Not verified yet:</strong> Unity compile, Altspace upload and Quest frame time have not been run &mdash; see Verification (section 09).</p>
+</div>
+<h3>Download &mdash; three individual files, no zip</h3>
+<a class="download-btn" href="assets/BrickAltspaceURP.shader" download="BrickAltspaceURP.shader">Download BrickAltspaceURP.shader<span class="dl-sub">The shader itself &middot; 41,951 bytes &middot; shader name in Unity: Altspace/Brick &middot; no texture slots</span></a>
+<div class="dl-row">
+<a href="assets/BrickAltspaceShaderGUI.cs" download="BrickAltspaceShaderGUI.cs">Download BrickAltspaceShaderGUI.cs<span class="dl-sub">Editor-only Preset PBR Set popup script (no bake tool) &middot; 12,150 bytes &middot; goes in the Editor folder</span></a>
+<a href="assets/README.md" download="README.md">Download README.md<span class="dl-sub">Full written guide with every preset value &middot; 46,562 bytes</span></a>
+</div>
+<p class="download-meta">There is <strong>no zip to unzip, no textures, no mesh and no generator</strong> &mdash; the brickwork is fully procedural and costs <strong>zero texture memory</strong>. Save the shader into <code>Assets/AltspaceShaders/Brick/</code> and the .cs into <code>Assets/AltspaceShaders/Brick/Editor/</code> (exact steps in Prerequisites below). No GrabPass, Scene Color, Scene Depth, opaque texture, tessellation or runtime scripts.</p>
+<details class="drop hash-drop" id="file-hashes"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">File sizes &amp; SHA-256 hashes</span><span class="drop-intro">Open only if you want to check your downloaded files are byte-for-byte the ones listed here.</span></span></summary><div class="drop-body"><p class="hash">BrickAltspaceURP.shader &middot; 41951 bytes &middot; SHA-256 e34633fb1bfe171b98891bf27067d8a7b6c5ae407c7990ed33d7608f5bab8315<br>Editor/BrickAltspaceShaderGUI.cs &middot; 12150 bytes &middot; SHA-256 f62b25d229d724d0d337074616d16a43e81f6068d89b645cca37ac0d64d72aa6<br>README.md &middot; 46562 bytes &middot; SHA-256 0c74fd7d9c01b9ee9c83f79a77e97ff220db87f6ddc78fb05c5074bb60027e7b</p></div></details>
+<h3>Which projection? Plain version, before the steps</h3>
+<ul class="choice-list">
+<li><strong>Triplanar (default &mdash; start here).</strong> Brickwork is projected from world space in true metres, so it goes straight onto walls, columns and sculpted masses with no usable UVs. The object must stay still: a moving mesh swims through the pattern.</li>
+<li><strong>UV mode (Route B).</strong> Brickwork follows the mesh&rsquo;s own UV unwrap and sticks to the surface, so moving and hero pieces work. Costs unwrap time per mesh; cheapest shading.</li>
+<li><strong>Hybrid (Route C).</strong> A whole world split both ways: static architecture triplanar, moving/hero objects UV, same values so they match.</li>
+<li><strong>Bake-down vs procedural.</strong> This shader is procedural: all 17 sets cost zero texture memory, bond/size/colour/weathering stay live, and the cost is fragment maths per pixel. There is no bake tool in these downloads: bake-down means recreating an equivalent brick material in Blender or another external baker and baking that to textures (the Unity shader itself cannot be baked by Blender), then using a plain URP Lit material. That trades texture memory (roughly 4&ndash;10 MB for a 2K map set, depending on map count and ASTC block size) for cheaper shading and photographic detail, and freezes the look. See the bake-down dropdown in section 02. Neither is claimed faster without profiling your scene in headset.</li>
+</ul>
+<h3>Setup — common prerequisites (once)</h3>
+<ol class="step-checklist" data-group="common"><li>Download <code>BrickAltspaceURP.shader</code>, <code>BrickAltspaceShaderGUI.cs</code> and <code>README.md</code>. No textures, no mesh, no generator, no package to install.</li><li>Unity Hub: install/open exactly Unity 6000.3.21f1 with Android Build Support (SDK/NDK/OpenJDK) and Windows Build Support (IL2CPP).</li><li>Create/open a Universal 3D (URP) project. Do not use a Built-in RP project.</li><li>Install the Creator SDK: download <code>Install-com.sidequest.creator-sdk-latest.unitypackage</code>, then double-click it with the project open, or use Assets &gt; Import Package &gt; Custom Package... and import everything. Updates: Window &gt; Package Manager &gt; SideQuest Creator SDK &gt; Update.</li><li>Run Setup: the Setup panel opens itself; if not, Creator SDK &gt; Setup. Press Fix All. Checklist includes Universal Render Pipeline (Forward on Quest; Forward suggested or Forward+ on Windows — pick Forward on Windows too if you want lamp response on brick), Graphics APIs, Linear color space, .NET Standard 2.1 and Active Input Handling Both (restart Unity if it changed) — leave every item green/ticked before continuing. Keep <strong>Strip Unused Variants</strong> ticked (Project Settings &gt; Graphics &gt; URP &gt; Additional Shader Stripping Settings) and keep <strong>Probe Blending</strong> and <strong>Box Projection</strong> enabled in the URP assets including the Android asset (glazed sheen reads the baked reflection probe through them). On the Android renderer, Soft Shadows / Screen Space Ambient Occlusion / Decal features should be off (Quest app has hard shadows only, no SSAO/decals) to cut variants — Setup/Builder guidance, do not hand-tune beyond it.</li><li>In the Project window make a folder <code>Assets/AltspaceShaders/Brick/</code> and drag the shader into it. Make <code>Assets/AltspaceShaders/Brick/Editor/</code> and drag <code>BrickAltspaceShaderGUI.cs</code> into that Editor folder. Wait for the import spinner to stop. Check Console (Window &gt; General &gt; Console): no shader or script errors. If pink/errors, stop and report the exact Console line.</li><li>Make the material: right-click in <code>Assets/AltspaceShaders/Brick/</code> &gt; Create &gt; Material, name it <code>Brick_Red</code>. Select it, set Shader (top of Inspector) to <strong>Altspace/Brick</strong>. Red stretcher-bond brickwork should appear immediately — there are no texture slots to fill.</li><li>Pick a starting look from the <strong>Preset PBR Set</strong> popup at the top of the material Inspector — Custom plus seventeen sets, applied instantly; tweak any value afterwards and it stays tweaked (the popup does not switch to Custom by itself, and choosing Custom applies nothing). Applying a set resets the 28 appearance values to defaults first, then applies the set; bond, rotation, seed, projection (Triplanar / Blend Sharpness / UV Scale) and POM are left alone. If the popup is missing, the Editor folder is not inside Assets (step 6): the shader still works, but the <strong>Preset</strong> enum that then shows in the Inspector is inert &mdash; changing it applies nothing, because only the Editor script reads it. Type values from Preset values instead.</li><li>Scene prerequisites before judging the look: Linear colour space (step 5), real metre scale (player eye height ~1.6 m), one main Directional Light as the sun, and a spawn point (GameObject &gt; BS &gt; Player &gt; Spawn Point) so play-test/upload checks start in the world. Keep brick architecture within ~200 m of the origin and on the Default layer (layers 25+ belong to the app).</li><li>Pick the route: <strong>Route A</strong> drag onto static architecture (default, start here), <strong>Route B</strong> UV mode for moving/hero pieces, <strong>Route C</strong> hybrid for a whole world (plus the separate optional external bake-down dropdown, only if a finished hero surface needs textures), then <strong>Route D</strong> light/probe/POM tuning for every route.</li></ol>
+
+<h3>Quick apply &mdash; drag onto a wall (Route A, default)</h3>
+
+<ol class="step-checklist" data-group="route-a"><li>Drag the material onto your wall, building, block, column or object. <strong>Triplanar is on by default</strong>: brick size is true metres from world space (215 mm brick = 215 mm everywhere), courses wrap corners, curves and the top face, and no UVs or tangents are needed.</li><li>Keep the object <strong>static</strong> — the pattern is world-anchored, so a moving mesh swims through it. Moving pieces go on Route B.</li><li>If courses don&#x27;t sit where you want them, nudge the mesh up/down or fit a whole number of courses to the wall height (course height = Brick Height + Mortar Width, 75 mm by default).</li><li>Pick bond and preset on the material. Herringbone scales with Brick Height (2:1 units); Projection Rotation turns any bond. Duplicate the material per building and change <strong>Variation Seed</strong> on each copy so tints/weathering differ.</li><li>Leave <strong>Triplanar Blend Sharpness</strong> at 6 unless corners look smeared (raise it — also cheaper) or hard-edged (lower it).</li><li>Renderer settings: <strong>Cast Shadows On</strong> where the mass should shadow other surfaces (Off saves the shadow draw on flat ground slabs), <strong>Receive Shadows On</strong> (Off loses sun shadows on the brick), <strong>Light Probes Blend Probes</strong> only if you bake light probes for per-area ambient (one ambient per renderer — split big meshes per area if rooms need different ambient; otherwise scene ambient is fine), <strong>Reflection Probes Blend Probes</strong> so baked probe sheen blends (Route D). Colliders: Mesh Collider on large static architecture, <strong>not Convex</strong> (Builder checklist warns on convex large floors/walls). Short alternative, outside wall only: apply to an outward-facing plane or material slot — a single-sided plane is invisible from behind, fine for a facade nobody goes behind; otherwise use a sealed object.</li></ol>
+
+<p><strong>Short alternatives, only if the default does not fit:</strong> outside wall only &mdash; a single outward-facing plane or material slot works for a facade nobody goes behind (invisible from behind; otherwise use a sealed object). Moving piece &mdash; <a href="#route-b">Route B, UV mode</a>. Whole world &mdash; <a href="#route-c">Route C, hybrid</a>. Lighting, probe and mortar-depth tuning for any route &mdash; <a href="#route-d">Route D</a>.</p>
+</div></div>
+<main>
+<section id="routes"><h2><span class="n">02</span> Other routes &amp; upload</h2>
+<p>Only open the route you need. Each one restarts its step numbering at 1 and has its own tick boxes.</p>
+<details class="drop" id="route-b"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Route B &mdash; UV mode (moving / hero pieces)</span><span class="drop-intro">Open this when the brick object moves, or is a hero piece with a clean UV unwrap. Steps: unwrap, untick Triplanar, set UV Scale, check seams.</span></span></summary><div class="drop-body"><h3>Route B — UV mode (moving / hero, numbering restarts)</h3>
+<ol class="step-checklist" data-group="route-b"><li>Unwrap the mesh (Blender or Unity) cleanly with even texel density; V must run up walls or courses lie sideways. Tangents are not required.</li><li>Duplicate the material for this mesh. Under <strong>Projection</strong>, <strong>untick Triplanar</strong>. The pattern now follows the UVs and sticks to the surface, so moving objects are fine.</li><li>Set <strong>UV Scale</strong> to pattern metres per UV unit: a 4 m wall across UV 0–1 wants UV Scale 4. Brick Length/Height stay in metres inside that pattern space.</li><li>Check seams where islands meet and at glancing angles; fix the unwrap, not the material. Stretched UVs stretch bricks.</li><li>Weathering/soot/streaks still use world position for patch fields, so a moving UV piece keeps world-anchored grime while its bond sticks — usually unnoticeable at patch scale; set weathering amounts to 0 on fast-moving props if it reads wrong.</li><li>UV mode evaluates the pattern once — cheapest route. Prefer it for large flat walls filling the view if frame time is tight and the unwrap is already clean.</li></ol>
+</div></details>
+<details class="drop" id="route-c"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Route C &mdash; Hybrid (whole world)</span><span class="drop-intro">Open this when building a whole world: static architecture triplanar, objects UV, For the optional external bake-down of one finished hero building, open the next dropdown after this one &mdash; there is no bake tool in the downloads.</span></span></summary><div class="drop-body"><h3>Route C — Hybrid (whole world, numbering restarts)</h3>
+<ol class="step-checklist" data-group="route-c"><li>Split brickwork into two piles: <strong>architecture</strong> (static, large) and <strong>objects</strong> (moving, props, hero).</li><li>Architecture on Route A: one shared triplanar material per preset/seed. No unwrapping, no seams, zero texture memory for the whole world.</li><li>Objects on Route B: UV mode, same property values so they match the architecture.</li><li>Optional bake-down for a finished hero building is a separate external route (next dropdown, numbering restarts at 1). It is not a button in Unity or in these downloads, and Blender cannot bake this Unity shader directly.</li><li>One honest limit: this shader does <strong>not sample Unity lightmaps/APV</strong>. Baked lighting reaches it only as SH ambient per renderer (light probes) plus the reflection probe. If a room needs baked shadow detail on the brick itself, use the external bake-down route below for that surface, or light it with realtime/additional lights.</li><li>Profile in headset before shipping: stand where the most brickwork fills both eyes, at a grazing angle along a wall (POM active), heaviest weathering on. First knobs in Cost / limits, in order.</li></ol>
+</div></details>
+<details class="drop" id="bake-down"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Optional bake-down &mdash; external, no bake tool in the downloads</span><span class="drop-intro">Open only for a finished hero surface that needs baked textures or baked AO. The Editor script is preset-only: there is no Unity menu, button or output map in these downloads, and Blender cannot bake this Unity shader directly &mdash; the brick material has to be recreated in the external baker. Steps restart at 1 and have their own tick boxes. This route has not been run or verified.</span></span></summary><div class="drop-body"><h3>Optional bake-down (external baker, numbering restarts)</h3>
+<ol class="step-checklist" data-group="bake-down"><li><strong>Check what you actually have first.</strong> <code>BrickAltspaceShaderGUI.cs</code> adds exactly one control, the <strong>Preset PBR Set</strong> popup at the top of the material Inspector. It has no bake menu, no bake button, no resolution setting and no texture output, and neither does the shader. Keep the procedural material and its values as the reference and fallback; baking is a one-way copy of a look, not a conversion of this shader.</li><li><strong>Recreate the look in Blender (or another baker).</strong> Build an equivalent brick material there &mdash; bond, brick/mortar size and colours, roughness, paint and weathering matched by eye to the procedural material. The live bond, preset, Variation Seed, weathering amounts, Weathering Patch Scale, triplanar projection and POM settings do not transfer automatically, so the baked result will differ in detail from the procedural wall beside it.</li><li><strong>Choose the UV layout before baking.</strong> For one finished building, use a clean non-overlapping unwrap with padding/dilation around islands so mip levels do not bleed across seams; that bake is unique to that mesh and does not tile onto other buildings. For a repeatable tile instead, the bond and weathering must wrap exactly at the tile edges or the repeat and seams will show. Stretched UVs stretch the baked bricks, and normal-map seams can show at island borders.</li><li><strong>Bake and export the maps.</strong> Albedo, tangent-space normal and roughness/occlusion data at 1024 or 2048 px (Android textures in Altspace should be &le;2048 px and compressed). Unity URP Lit does not take a single ORM map: repack for its slots &mdash; Base Map (albedo, sRGB), Normal Map (linear), Metallic Map (metallic in R, smoothness in A &mdash; invert roughness to smoothness; metallic is 0 for brick) and Occlusion Map (occlusion in G, linear). A Height Map can drive URP Lit parallax, but that is not this shader&#x27;s POM march: there are no POM Steps, Depth or Fade controls on the baked material and the grazing-angle look differs.</li><li><strong>Import and build the post-bake material.</strong> Set Base Map to sRGB and the data maps to linear (normal map type for the normal map), enable mipmaps, use Repeat wrap only for a tiling set and Clamp for a unique building bake, and let Android compression (ASTC) apply. Create a plain <strong>URP Lit</strong> material, assign the maps, set smoothness/occlusion strength to match, and put it on the hero mesh only &mdash; keep the procedural material everywhere else.</li><li><strong>Check seams, repeat and scale in the scene.</strong> Look at island borders, corners and grazing angles, and at the join against procedural brickwork. A unique bake cannot be re-seeded or resized per building; a tiling bake repeats visibly if the tile is small. Fix UVs, padding or the external material and rebake &mdash; there is no live slider to adjust afterwards.</li><li><strong>What is lost, and the memory cost.</strong> After baking, bond, brick size, preset switching, seed, paint wear, weathering amounts and patch scale, world-anchored soot/streaks/damp, triplanar projection and POM are frozen into the maps; any change means rebaking. A 2K set is roughly 4&ndash;10 MB with mips depending on map count and ASTC block size (estimate, not measured), paid per unique baked building, against zero texture memory for the procedural sets. Neither route is claimed faster without profiling the scene in headset, and this bake route itself is unverified.</li></ol>
+</div></details>
+<details class="drop" id="route-d"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Route D &mdash; Light, probe &amp; POM tuning (every route)</span><span class="drop-intro">Open this after the material is on, to set the sun, bake the reflection probe, and tune mortar depth (relief first, then POM) and weathering.</span></span></summary><div class="drop-body"><h3>Route D — Light, probe and POM tuning (every route, numbering restarts)</h3>
+<ol class="step-checklist" data-group="route-d"><li>One <strong>Directional Light</strong> as the sun, shadows on. This material receives its shadow (hard, one cascade, 1024 map on Quest) and casts. No shadow on brick = Receive Shadows off, light shadows off, or Windows screen-space shadows fallback (stated in upload check).</li><li>Add a <strong>Reflection Probe</strong> over the brick, Type <strong>Baked</strong>, bake it (Window &gt; Rendering &gt; Lighting). Realtime probes do not update on Quest and Builder flags them. Glazed and damp sheen reads this probe; flat grey sheen = no probe or probe not baked.</li><li>Set scene ambient/environment to sit with your sky; interiors may want light probes for per-area ambient (one SH ambient per renderer). Point/spot lamps light the brick in Forward — Quest allows at most 4 extra lights per object and only the main directional casts shadows, so lamps add light but no lamp shadows.</li><li>Mortar depth first with relief: <strong>Mortar Recess</strong> + <strong>Edge Rounding</strong> + <strong>Relief Strength</strong> cost almost nothing. Then POM: start at defaults <strong>POM Steps 8, Depth 0.012, Fade 25 m</strong>; look along a wall at a grazing angle — brick edges should occlude joints. Steps 12 only if frame time allows; 16–24 is PC/hero territory. Tight frame time: steps down, then 0 (off), raise Relief a little.</li><li>Weathering dials: Moss/Soot/Efflorescence/Streaks/Damp/Dry are separate uniform-gated layers (no keyword toggles): at amount 0 (in code, at or below 0.001) that layer&#x27;s noise is skipped; Moss, Damp and Dry ship at 0, Soot/Efflorescence/Streaks ship on. <strong>Weathering Patch Scale</strong> is a frequency: a larger value makes patches smaller and denser, a smaller value makes them larger (Weathered / Mossy uses 0.7 for larger patches). Paint Amount gates the paint layer (ships at 0; Paint Wear alone does nothing until Paint Amount is above 0). Glaze likewise ships at 0. All of these are ordinary saved material values, set the same way in the Inspector and in the preview sliders.</li><li>Walk it at eye height in Play mode, close up and from across the space: course size against a doorway, joint depth at grazing angles, no shimmer at distance (anti-alias fade is built in; shimmer usually means brickwork far from origin or extreme Relief).</li><li>Duplicate materials per building/preset rather than editing one shared material for every wall; change Seed per duplicate. Each material is a separate draw per renderer — share where the look is identical.</li></ol>
+</div></details>
+<details class="drop" id="upload"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Upload check &mdash; Builder to standalone Quest</span><span class="drop-intro">Open this when you are ready to build and upload: Builder checks, bundle size, then first look and frame check in headset.</span></span></summary><div class="drop-body"><h3>Route — upload check (numbering restarts)</h3>
+<ol class="step-checklist" data-group="upload"><li>Creator SDK &gt; Builder. Sign in if uploading (Sign in opens altvr.app/link). Drop your scene in, pick/create the world (Private by default), press <strong>Re-check</strong>. Clear <strong>Materials</strong> (empty slots, Built-in/pink shaders), <strong>VR shaders</strong> (eye pass-through), <strong>Reflection probes</strong> (realtime flagged; Probe Blending/Box Projection), <strong>Scene size</strong> and <strong>Android textures</strong> items before building.</li><li>Read the scene stats against the budgets below (~1M triangles / 1024 MB textures warnings). This material is one forward draw per brick renderer (+ shadow draw if Cast Shadows On) and zero texture memory; fragment coverage, not draw count or memory, is its cost.</li><li><strong>Analyze bundle</strong> (Android) for download size. Keep <code>asset.world</code> under <strong>300 MB</strong> until the 1 GiB vs 300 MB docs conflict resolves (see budgets).</li><li><strong>Build &amp; upload</strong> signed in (Build alone does not upload unless Upload after building is ticked; Upload all can send a stale existing <code>asset.world</code> — build first). Wait out the ~5-minute scene cache before judging a re-upload.</li><li>Join the world on standalone Quest. First look: brickwork in <strong>both eyes</strong> (one eye only = stereo macro problem, report it), not pink, course size right at eye height, joints deep at grazing angles, sun shadow landing on walls, glazed sheen present (probe baked).</li><li>Frame check at the worst view: most brickwork filling both eyes, grazing angle along a wall, heaviest weathering on. If it judders, first knobs in Cost / limits, in order, then re-upload.</li><li>Check the Windows/desktop build too if you publish for it: same material; Forward there keeps lamp response (Forward+ additional lights are not looped by this shader); screen-space shadows (if your Windows renderer enables them) fall back to unshadowed brick — stated, not a bug to chase in the material.</li></ol>
+</div></details>
+</section>
+<section id="bonds"><h2><span class="n">03</span> Bonds, sets &amp; how it works</h2>
+<p>Reference detail. None of this is needed to apply the material &mdash; open a box when you want the background.</p>
+<details class="drop" id="what-it-is"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">What this material is &mdash; read-first points</span><span class="drop-intro">Open for the full description: the 17 sets, five bonds, the three things that decide whether it works, and what is not verified.</span></span></summary><div class="drop-body">
+<p>AltspaceVR port #21 of Quest/Brick (Quest Shader #21). One drag-and-drop procedural brickwork smart material: seventeen brick PBR sets (Red, Staffordshire Blue, London Stock, Engineering, Reclaimed, White Painted, Black, Handmade, Tumbled, Glazed, Weathered / Mossy, Soot, Accrington Nori, Ruabon Red, Cheshire Handmade, Red Rubber, Gault Buff), five bonds (Stretcher, Flemish, English, Stack, Herringbone), per-brick variation, mortar recess with normal relief plus gated parallax occlusion mapping (POM), paint, and weathering (moss, soot, efflorescence, rain streaks, damp, dry patches). Projected triplanar from world space by default, so walls, columns, steps and sculpted masses need no usable UVs and no tangents — only normals. <strong>Fully procedural: no textures at all, zero texture memory.</strong> Same 38 properties, ranges, defaults and 17 presets as the VRChat version, rewritten for URP includes and HLSL syntax. <strong>No GrabPass, no Scene Color, no Scene Depth / depth texture read, no opaque texture, no tessellation, no runtime scripts</strong> — one opaque forward pass plus ShadowCaster and DepthOnly. 1 Unity unit = 1 m; default brick is UK standard 215 × 65 mm with a 10 mm joint (course height 75 mm).</p>
+<p><strong>Read this first:</strong> three things decide whether this works.</p>
+<ol><li><strong>Static architecture, triplanar by default.</strong> The pattern is world-anchored in true metres, so it goes straight onto big static masses with no UVs — and would swim across a moving object. Moving objects and clean-unwrap hero pieces need UV mode (Route B). A whole world usually wants the hybrid (Route C). Judge brick size standing at eye height, not from above. Keep brickwork within ~200 m of the world origin (world-space hashing loses precision far out).</li><li><strong>Keep the Editor folder.</strong> <code>Editor/BrickAltspaceShaderGUI.cs</code> adds the <strong>Preset PBR Set</strong> popup (Custom + seventeen sets) to the material Inspector &mdash; that popup is its only control; there is no bake tool. It is editor-only: C# does not run in published Altspace worlds, but the values it writes live in the material and upload with it. Without it the shader still works, but the <strong>Preset</strong> enum shown in the Inspector is inert (only the Editor script reads it) &mdash; type preset values from Preset values below. It must sit in a folder named <code>Editor</code> inside <code>Assets</code>.</li><li><strong>Lighting is main directional + additional lights + ambient + reflection probe.</strong> It <strong>receives the main directional light&#x27;s shadow</strong> and casts shadows. Point/spot lamps light it in Forward (Quest: at most 4 extra lights per object, only the main directional casts shadows). Glazed/wet sheen comes from a baked Reflection Probe over the brick; without one it falls back to the scene default reflection and looks flat. Ambient is scene SH (or one baked-probe ambient per renderer) — there is <strong>no lightmap sampling</strong> in this shader (a stated deviation from the Built-in surface original), so baked light/shadow detail does not land on the brick itself. Plan scene lighting around that (Route D).</li></ol>
+<p><strong>Not verified:</strong> not compiled in Unity 6000.3.21f1, not Altspace Builder upload-validated, in-Altspace look and Quest frame time not measured (see Verification status).</p>
+
+</div></details>
+<details class="drop" id="bonds-sets"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Bonds, the 17 sets &amp; the memory trade-off</span><span class="drop-intro">Open to compare the five bonds and seventeen brick sets, see the course/bond diagram, and read why procedural sets cost zero texture memory.</span></span></summary><div class="drop-body"><h3>Bonds &amp; variations</h3>
+<p>Five bonds, all generated in the shader from brick length, height and mortar width in metres (UK standard brick 215 &times; 65&nbsp;mm with a 10&nbsp;mm joint is the default):</p>
+<ul>
+<li><strong>Stretcher</strong> &mdash; the standard modern bond, half-brick offset each course.</li>
+<li><strong>Flemish</strong> &mdash; stretcher and header alternating in every course, headers centred over the stretchers below. Header face width is (Brick Length &minus; Mortar Width) / 2 &mdash; 102.5 mm at defaults &mdash; as in real brickwork.</li>
+<li><strong>English</strong> &mdash; alternating courses of stretchers and headers, the strong Victorian/industrial bond.</li>
+<li><strong>Stack</strong> &mdash; aligned grid, contemporary and brutalist.</li>
+<li><strong>Herringbone</strong> &mdash; true interlocking 2:1 units at 45&deg;, for panels, hearths, paths and feature walls. Its unit length follows height + mortar, so change Brick Height to scale it.</li>
+</ul>
+<p>The seventeen presets are starting points, not fixed looks: every layer mixes freely. Per-brick variation tints each brick between the base and variation colours with its own value and hue jitter; within-brick mottling, grain and pitting break up the face; handmade wobble warps the joints; edge rounding softens the arris (tumbled and reclaimed bricks live there); paint covers brick and mortar together and wears back at edges and patches; moss prefers the mortar joints and up-facing surfaces; water damage darkens and saturates low, damp patches and drops roughness so they sheen wet; dry patches pale and dust the surface back up; efflorescence salts the mortar; soot and rain streaks are world-anchored so they run down walls and over corners without seams. The <strong>anti-repeat</strong> macro layer and the variation seed mean two buildings with the same preset never read as copies &mdash; change the seed per building.</p>
+<h3>Selectable PBR sets &amp; the memory trade-off</h3>
+<p>The seventeen variations are <strong>selectable PBR sets</strong>: pick one from the preset buttons above, or from the <strong>Preset PBR Set popup at the top of the material Inspector in Unity</strong> (the Editor script download applies the set&rsquo;s values; tweak any property afterwards and it stays tweaked). Because the sets are procedural parameter sets rather than texture sets, <strong>all seventeen together cost no texture memory</strong> and each material instance is a few hundred bytes of parameters. The trade-off against baked texture PBR sets:</p>
+<div class="tblwrap"><table class="spec">
+<tr><th></th><td><strong>Procedural sets (this shader)</strong></td><td><strong>Texture PBR sets (albedo/normal/ORM)</strong></td></tr>
+<tr><th>Memory per set</th><td>0 MB texture memory. 17 sets selectable, still 0 MB.</td><td>2K set in ASTC &asymp; 4&ndash;10 MB with mips depending on map count/block size; 17 unique sets &asymp; 68&ndash;170 MB before anything else in the world.</td></tr>
+<tr><th>Cost instead</th><td>Fragment maths per pixel (gated POM; UV mode cheapest).</td><td>Texture bandwidth + memory; cheaper shading.</td></tr>
+<tr><th>Flexibility</th><td>Bond, size, mortar, colour, weathering all live; seed per building.</td><td>Fixed look per set; bond/size baked in.</td></tr>
+<tr><th>Detail ceiling</th><td>Procedural grain/mottling; no photographic micro-detail.</td><td>Photographic detail, baked AO and wear.</td></tr>
+</table></div>
+<p>Neither route is claimed to beat the other in frame time without profiling your scene in headset &mdash; procedural spends maths, baked spends memory and bandwidth (Quest cost, section 06). If a hero wall needs photographic detail or baked AO on the brick itself, bake that one surface (Route C) and keep the procedural sets everywhere else. Lighting scope in Altspace: main directional shadow-receiving and casting, additional Forward lamps, SH ambient and a baked reflection probe &mdash; <strong>no lightmap sample</strong>, so baked light/shadow detail does not land on this material.</p>
+<div class="callout"><span class="tag">Mortar depth</span>
+<p>Mortar recess is shaded three ways at once: the joint colour darkens with occlusion, the <strong>normal relief</strong> catches raking light on the bevelled brick edges, and <strong>parallax occlusion mapping (POM)</strong> marches the joint heightfield so bricks genuinely occlude the mortar behind them at grazing angles. POM is gated for Quest &mdash; steps, depth and fade distance are all controls, and 0 steps turns the march off entirely. Quest cost (section 06) gives the cost guidance.</p></div>
+
+<svg class="diagram" viewBox="0 0 840 440" role="img" aria-label="Diagram: brick course elevation with a 215 by 65 millimetre brick, 10 millimetre mortar joint and 75 millimetre course height, header width, mortar recess and POM depth at a grazing angle; the five bond patterns stretcher, Flemish, English, stack and herringbone; triplanar axis blending on flat versus corner and curved faces; and a strip of the seventeen preset brick colours.">
+<rect width="840" height="440" fill="#101114"/>
+<g font-family="monospace" font-size="12" fill="#c9c4ba">
+<text x="30" y="22">COURSE ELEVATION - UK STANDARD BRICK</text>
+<text x="520" y="22">MORTAR RECESS / POM AT GRAZING ANGLE</text>
+</g>
+<g stroke="#101114">
+<rect x="30" y="40" width="172" height="52" fill="#7e3520"/><rect x="210" y="40" width="172" height="52" fill="#8a3d24"/>
+<rect x="116" y="100" width="172" height="52" fill="#84391f"/><rect x="296" y="100" width="86" height="52" fill="#9c4c30"/>
+<rect x="30" y="100" width="78" height="52" fill="#9c4c30"/>
+</g>
+<g stroke="#e8b34b" fill="none"><path d="M30 34v-6M202 34v-6M30 31h172"/><path d="M392 40h14M392 92h14M403 40v52"/><path d="M392 100h14M392 152h14M403 100v52"/></g>
+<g font-family="monospace" font-size="11" fill="#e8b34b">
+<text x="70" y="24">215 mm</text><text x="410" y="70">65 mm</text><text x="410" y="130">75 mm course</text>
+<text x="300" y="170" fill="#a9a9a6">header width = (length - mortar) / 2</text>
+<text x="30" y="170" fill="#a9a9a6">10 mm joint</text>
+</g>
+<g>
+<rect x="520" y="60" width="120" height="70" fill="#7e3520" stroke="#101114"/>
+<rect x="648" y="74" width="52" height="56" fill="#9e9480" stroke="#101114"/>
+<rect x="708" y="60" width="102" height="70" fill="#84391f" stroke="#101114"/>
+<path d="M520 44 L700 74" stroke="#57c8c0" stroke-dasharray="5 4"/>
+<path d="M648 140v14M700 140v14M648 150h52" stroke="#57c8c0" fill="none"/>
+<g font-family="monospace" font-size="11" fill="#57c8c0">
+<text x="520" y="40">eye ray</text><text x="620" y="168">recess + POM depth 12 mm default</text>
+<text x="520" y="188" fill="#a9a9a6">occlusion + normal relief + gated POM march</text>
+</g></g>
+<g font-family="monospace" font-size="12" fill="#c9c4ba"><text x="30" y="208">FIVE BONDS</text><text x="660" y="208">TRIPLANAR</text></g>
+<rect x="30" y="220" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="79" y="220" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="128" y="220" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="177" y="220" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="6" y="236" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="55" y="236" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="104" y="236" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="153" y="236" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="30" y="252" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="79" y="252" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="128" y="252" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="177" y="252" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="6" y="268" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="55" y="268" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="104" y="268" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="153" y="268" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="195" y="220" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="244" y="220" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="268" y="220" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="317" y="220" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="341" y="220" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="390" y="220" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="177" y="236" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="226" y="236" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="250" y="236" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="299" y="236" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="323" y="236" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="372" y="236" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="195" y="252" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="244" y="252" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="268" y="252" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="317" y="252" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="341" y="252" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="390" y="252" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="177" y="268" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="226" y="268" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="250" y="268" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="299" y="268" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="323" y="268" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="372" y="268" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="336" y="220" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="385" y="220" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="434" y="220" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="483" y="220" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="360" y="236" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="384" y="236" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="408" y="236" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="432" y="236" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="456" y="236" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="480" y="236" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="504" y="236" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="336" y="252" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="385" y="252" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="434" y="252" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="483" y="252" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="360" y="268" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="384" y="268" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="408" y="268" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="432" y="268" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="456" y="268" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="480" y="268" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="504" y="268" width="21" height="13" fill="#9c4c30" stroke="#101114"/><rect x="525" y="220" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="574" y="220" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="623" y="220" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="525" y="236" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="574" y="236" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="623" y="236" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="525" y="252" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="574" y="252" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="623" y="252" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="525" y="268" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="574" y="268" width="46" height="13" fill="#7e3520" stroke="#101114"/><rect x="623" y="268" width="46" height="13" fill="#7e3520" stroke="#101114"/>
+<g font-family="monospace" font-size="11" fill="#a9a9a6">
+<text x="30" y="298">Stretcher</text><text x="195" y="298">Flemish</text><text x="360" y="298">English</text><text x="525" y="298">Stack</text>
+<text x="690" y="232">flat wall: 1 axis</text><text x="690" y="250">corner/curve:</text><text x="690" y="266">2-3 axes blend</text>
+</g>
+<path d="M700 300h60M700 300v-24M700 300l34 20" stroke="#e8b34b" fill="none"/>
+<g font-family="monospace" font-size="11" fill="#e8b34b"><text x="764" y="296">X</text><text x="692" y="272">Y</text><text x="740" y="326">Z</text></g>
+<clipPath id="hb"><rect x="30" y="312" width="150" height="61"/></clipPath><g clip-path="url(#hb)"><rect x="15" y="296" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 32 302)"/><rect x="30" y="304" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 47 310)"/><rect x="45" y="296" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 62 302)"/><rect x="60" y="304" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 77 310)"/><rect x="75" y="296" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 92 302)"/><rect x="90" y="304" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 107 310)"/><rect x="105" y="296" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 122 302)"/><rect x="120" y="304" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 137 310)"/><rect x="135" y="296" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 152 302)"/><rect x="150" y="304" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 167 310)"/><rect x="165" y="296" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 182 302)"/><rect x="180" y="304" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 197 310)"/><rect x="195" y="296" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 212 302)"/><rect x="210" y="304" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 227 310)"/><rect x="0" y="312" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 17 318)"/><rect x="15" y="320" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 32 326)"/><rect x="30" y="312" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 47 318)"/><rect x="45" y="320" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 62 326)"/><rect x="60" y="312" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 77 318)"/><rect x="75" y="320" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 92 326)"/><rect x="90" y="312" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 107 318)"/><rect x="105" y="320" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 122 326)"/><rect x="120" y="312" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 137 318)"/><rect x="135" y="320" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 152 326)"/><rect x="150" y="312" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 167 318)"/><rect x="165" y="320" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 182 326)"/><rect x="180" y="312" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 197 318)"/><rect x="195" y="320" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 212 326)"/><rect x="15" y="328" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 32 334)"/><rect x="30" y="336" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 47 342)"/><rect x="45" y="328" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 62 334)"/><rect x="60" y="336" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 77 342)"/><rect x="75" y="328" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 92 334)"/><rect x="90" y="336" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 107 342)"/><rect x="105" y="328" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 122 334)"/><rect x="120" y="336" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 137 342)"/><rect x="135" y="328" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 152 334)"/><rect x="150" y="336" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 167 342)"/><rect x="165" y="328" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 182 334)"/><rect x="180" y="336" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 197 342)"/><rect x="195" y="328" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 212 334)"/><rect x="210" y="336" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 227 342)"/><rect x="0" y="344" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 17 350)"/><rect x="15" y="352" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 32 358)"/><rect x="30" y="344" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 47 350)"/><rect x="45" y="352" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 62 358)"/><rect x="60" y="344" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 77 350)"/><rect x="75" y="352" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 92 358)"/><rect x="90" y="344" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 107 350)"/><rect x="105" y="352" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 122 358)"/><rect x="120" y="344" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 137 350)"/><rect x="135" y="352" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 152 358)"/><rect x="150" y="344" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 167 350)"/><rect x="165" y="352" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 182 358)"/><rect x="180" y="344" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 197 350)"/><rect x="195" y="352" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 212 358)"/><rect x="15" y="360" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 32 366)"/><rect x="30" y="368" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 47 374)"/><rect x="45" y="360" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 62 366)"/><rect x="60" y="368" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 77 374)"/><rect x="75" y="360" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 92 366)"/><rect x="90" y="368" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 107 374)"/><rect x="105" y="360" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 122 366)"/><rect x="120" y="368" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 137 374)"/><rect x="135" y="360" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 152 366)"/><rect x="150" y="368" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 167 374)"/><rect x="165" y="360" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 182 366)"/><rect x="180" y="368" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 197 374)"/><rect x="195" y="360" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 212 366)"/><rect x="210" y="368" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 227 374)"/><rect x="0" y="376" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 17 382)"/><rect x="15" y="384" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 32 390)"/><rect x="30" y="376" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 47 382)"/><rect x="45" y="384" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 62 390)"/><rect x="60" y="376" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 77 382)"/><rect x="75" y="384" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 92 390)"/><rect x="90" y="376" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 107 382)"/><rect x="105" y="384" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 122 390)"/><rect x="120" y="376" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 137 382)"/><rect x="135" y="384" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 152 390)"/><rect x="150" y="376" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 167 382)"/><rect x="165" y="384" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 182 390)"/><rect x="180" y="376" width="34" height="12" fill="#7e3520" stroke="#101114" transform="rotate(45 197 382)"/><rect x="195" y="384" width="34" height="12" fill="#9c4c30" stroke="#101114" transform="rotate(-45 212 390)"/></g>
+<g font-family="monospace" font-size="11" fill="#a9a9a6"><text x="30" y="388">Herringbone 2:1 at 45 deg</text>
+<text x="220" y="330">17 PRESET SETS - zero texture memory, all procedural</text></g>
+<rect x="30" y="392" width="40" height="22" fill="#7e3520" stroke="#3d3d41"/><rect x="76" y="392" width="40" height="22" fill="#2e3440" stroke="#3d3d41"/><rect x="122" y="392" width="40" height="22" fill="#b08d57" stroke="#3d3d41"/><rect x="168" y="392" width="40" height="22" fill="#6e2f22" stroke="#3d3d41"/><rect x="214" y="392" width="40" height="22" fill="#7c3a28" stroke="#3d3d41"/><rect x="260" y="392" width="40" height="22" fill="#e8e4da" stroke="#3d3d41"/><rect x="306" y="392" width="40" height="22" fill="#232323" stroke="#3d3d41"/><rect x="352" y="392" width="40" height="22" fill="#9a4a30" stroke="#3d3d41"/><rect x="398" y="392" width="40" height="22" fill="#8f4630" stroke="#3d3d41"/><rect x="444" y="392" width="40" height="22" fill="#1f5f5b" stroke="#3d3d41"/><rect x="490" y="392" width="40" height="22" fill="#7a3c2a" stroke="#3d3d41"/><rect x="536" y="392" width="40" height="22" fill="#5a3428" stroke="#3d3d41"/><rect x="582" y="392" width="40" height="22" fill="#7e2f1e" stroke="#3d3d41"/><rect x="628" y="392" width="40" height="22" fill="#9c4630" stroke="#3d3d41"/><rect x="674" y="392" width="40" height="22" fill="#96452e" stroke="#3d3d41"/><rect x="720" y="392" width="40" height="22" fill="#a04a34" stroke="#3d3d41"/><rect x="766" y="392" width="40" height="22" fill="#c9b18a" stroke="#3d3d41"/>
+</svg>
+</div></details>
+<details class="drop" id="how-generated"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">How the brickwork is generated</span><span class="drop-intro">Open for the maths in words: closed-form bond layout, per-brick hashing, mortar relief and gated POM, paint and weathering layers.</span></span></summary><div class="drop-body"><h3>How it works</h3>
+<p>Bond layout is closed-form maths in the projection plane: stretcher/stack rows, Flemish stretcher+header, English alternating courses, herringbone 2:1 units at 45° (length = 2×(height+mortar)−mortar; scale herringbone with Brick Height — Brick Length is ignored there by design). Header face width = (length − mortar)/2, as real brickwork. Each brick hashes its identity for per-brick tint/value/hue jitter; mottling, grain and pitting break up the face; handmade wobble warps the joints; edge rounding softens the arris. Mortar gets sandy speckle, a recessed heightfield, derivative-bump normal relief, and gated POM that marches the joint heightfield on the dominant plane so bricks occlude joints at grazing angles. Paint covers brick and mortar and wears at edges/patches. Moss prefers joints and up-facing surfaces; efflorescence salts the mortar; soot and rain streaks are world-anchored; damp darkens/saturates/wets low patches (roughness drops, so they sheen); dry patches pale and dust back up. Anti-repeat macro variation plus Variation Seed mean two buildings with the same preset never read as copies. Every optional layer is uniform-gated, not keyword-gated: at amount 0 (in code at or below 0.001 for most layers; Glaze and Per-Brick Variation use an exact &gt; 0 test) its noise is skipped, and the value is an ordinary saved material property &mdash; changing it adds no shader variant and needs no recompile. Glaze, Paint Amount, Moss, Damp and Dry ship at 0 (opt-in); Wobble, Mottling, Grain, Pitting, Soot, Efflorescence, Streaks, Anti-Repeat and POM (8 steps) ship on and can be gated off the same way. No Voronoi pattern anywhere.</p>
+</div></details>
+<details class="drop" id="altspace-rules"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Altspace custom-shader rules, target workflow &amp; files</span><span class="drop-intro">Open for the documented Altspace rules this port follows, the exact SDK/Unity/URP workflow checked 16 Dec 2026, and what each downloaded file is.</span></span></summary><div class="drop-body"><h3>Custom shaders in AltspaceVR (documented)</h3>
+<p>Custom URP / Shader Graph shaders work in worlds subject to the stereo and screen-texture rules above. Built-in RP shaders (including the VRChat <code>Quest/Brick</code> file) render <strong>pink</strong> in URP and are flagged by the Builder Materials check — do not drop the VRChat file into an Altspace project. C# scripts do not run in published worlds; the Editor preset script is the exception that proves it — it only writes material values in the editor. Keep <strong>Strip Unused Variants</strong> ticked and <strong>Probe Blending</strong> / <strong>Box Projection</strong> on in URP assets including Android, or baked probes will not blend/box-project even though the app has both on. Your project&#x27;s URP assets decide which shader variants the world carries.</p>
+<h3>Target workflow (checked 16 Dec 2026)</h3>
+<ul><li>Relaunched AltspaceVR Creator SDK <strong>4.0.46</strong> (SideQuest package registry, published 13 Dec 2026; deep-research recheck 16 Dec 2026 against official altvr.app docs + SideQuestVR/CreatorSDK docs). GitHub main/docs may lag (4.0.44/4.0.45 wording) — installer/registry is authoritative for latest.</li><li>Unity <strong>6000.3.21f1</strong> exactly, URP <strong>17.4.0</strong>, Universal 3D template. Android + Windows Build Support (spaces build for both). Linear colour space, .NET Standard 2.1, Active Input Handling Both (restart Unity after changing it).</li><li>Forward rendering on Quest; Forward (suggested) or Forward+ on Windows. This shader&#x27;s additional-light loop runs in Forward; in Windows Forward+ lamps will not light the brick (main directional, ambient and probe still do) — use Forward on Windows if lamp response matters.</li><li>Custom URP shaders are supported in worlds. Hand-written shaders must pass the eye index or they render in one eye only — the stereo macros are in this <code>.shader</code> file, in every pass, where the Builder VR-shaders check can read them. Flat-screen Play mode does not reveal a one-eye problem; check in headset.</li><li>Quest opaque/depth screen textures are <strong>OFF</strong>: Scene Color / Scene Depth effects do not work there. This shader never reads them. It does not write passthrough stencil bit 128.</li><li>The 15-shader <code>BS/Mobile/...</code> Safe restriction applies to other players&#x27; avatars/inventory, <strong>not</strong> world scene materials — it does not block this shader in a world.</li><li>Builder sign-in: Creator SDK &gt; Builder, <strong>Sign in</strong> opens altvr.app/link with a code; building works signed out, uploads need sign-in. Build output is <code>Assets/WebRoot/asset.world</code>. Builder-created worlds are <strong>Private</strong> by default.</li></ul>
+<h3>Files</h3>
+<ul><li><code>BrickAltspaceURP.shader</code> — Shader <code>Altspace/Brick</code>. No texture slots.</li><li><code>Editor/BrickAltspaceShaderGUI.cs</code> &mdash; Preset PBR Set popup only; no bake menu, button or texture output. Keep in an <code>Editor</code> folder inside Assets. Renamed from the VRChat <code>BrickShaderGUI</code> so both can sit in one project; preset names/values/logic identical.</li><li><code>README.md</code> — the downloadable written guide.</li><li>No textures, no mesh, no generator, no zip required.</li></ul>
+</div></details>
+</section>
+<section id="preset-values"><h2><span class="n">04</span> Preset values</h2>
+<details class="drop" id="preset-values-drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Preset values &mdash; type in by hand if the Editor popup is missing</span><span class="drop-intro">Open only if the Preset PBR Set popup is missing in Unity (without the Editor script the Preset enum in the Inspector is inert). Lists the Red defaults and every value each of the 17 sets changes; anything not listed stays at the default.</span></span></summary><div class="drop-body"><h3>Preset values (type into the material if the Editor popup is missing)</h3>
+<p>Defaults (Red): Bond Stretcher, Length 0.215, Height 0.065, Mortar Width 0.01, Rotation 0, Seed 7, Base #7E3520, Variation</p>
+<p>#9C4C30, Per-Brick 0.55, Mottling 0.45, Mortar #9E9480, Recess 0.65, Mortar Roughness 0.95, Roughness 0.82, Glaze 0, Relief 1, Edge Rounding 0.35, Grain 0.5, Pitting 0.15, Wobble 0.1, Paint</p>
+<p>#E8E4DA Amount 0 Wear 0.5, Moss 0, Soot 0.08, Efflorescence 0.05, Streaks 0.15, Damp 0, Dry 0, Patch Scale 1, Triplanar on, Blend Sharpness 6, UV Scale 1, Anti-Repeat 0.6, POM Depth 0.012, POM Steps 8, POM Fade 25. Values not listed per preset = defaults. Applying a preset with the Preset PBR Set popup resets the 28 appearance values to defaults first, then applies its list; bond, rotation, seed, projection (Triplanar / Blend Sharpness / UV Scale) and POM are untouched. Choosing Custom applies nothing, and later tweaks do not switch the popup to Custom by themselves. Weathering Patch Scale is a frequency: larger = smaller, denser patches; smaller = larger patches.</p>
+<ul><li><strong>Red</strong> — defaults.</li><li><strong>Staffordshire Blue</strong> — Base #2E3440, Variation #454E5E, Per-Brick 0.35, Mottling 0.25, Mortar #8D8574, Recess 0.5, Roughness 0.55, Glaze 0.25, Grain 0.25, Pitting 0.05, Wobble 0.03, Edge Rounding 0.2.</li><li><strong>London Stock</strong> — Base #B08D57, Variation #C4A26B, Per-Brick 0.5, Mottling 0.6, Mortar #A99E88, Soot 0.35, Streaks 0.4, Efflorescence 0.1, Roughness 0.9, Grain 0.6, Pitting 0.2, Wobble 0.2.</li><li><strong>Engineering</strong> — Base #6E2F22, Variation #7D3A28, Per-Brick 0.25, Mottling 0.2, Mortar #7E7668, Recess 0.4, Roughness 0.45, Glaze 0.15, Grain 0.2, Pitting 0.02, Wobble 0.02, Edge Rounding 0.15, Soot 0.05.</li><li><strong>Reclaimed</strong> — Base #7C3A28, Variation #9C5A3A, Per-Brick 0.9, Mottling 0.7, Mortar #B3A68C, Recess 0.8, Roughness 0.95, Grain 0.8, Pitting 0.5, Wobble 0.45, Moss 0.15, Soot 0.15, Streaks 0.25, Edge Rounding 0.6, Damp 0.3, Dry 0.3.</li><li><strong>White Painted</strong> — Paint #E8E4DA, Paint Amount 0.92, Paint Wear 0.45, Roughness 0.8, Grain 0.4.</li><li><strong>Black</strong> — Base #232323, Variation #33302C, Per-Brick 0.4, Mottling 0.35, Mortar #4A4741, Roughness 0.7, Glaze 0.1, Soot 0.2, Grain 0.4.</li><li><strong>Handmade</strong> — Base #9A4A30, Variation #B46A42, Per-Brick 0.75, Mottling 0.65, Wobble 0.85, Grain 0.75, Pitting 0.35, Edge Rounding 0.55, Recess 0.75, Mortar #B0A28A, Roughness 0.92, Length 0.22, Height 0.07, Mortar Width 0.012.</li><li><strong>Tumbled</strong> — Base #8F4630, Variation #A86A48, Per-Brick 0.65, Mottling 0.55, Wobble 0.5, Edge Rounding 0.95, Grain 0.6, Pitting 0.3, Recess 0.7, Mortar #A89A80, Roughness 0.9.</li><li><strong>Glazed</strong> — Base #1F5F5B, Variation #2A7A72, Per-Brick 0.3, Mottling 0.15, Roughness 0.18, Glaze 1, Grain 0.1, Pitting 0.02, Wobble 0.02, Recess 0.45, Mortar #CFC8B8, Edge Rounding 0.2, Soot 0.02, Streaks 0.05.</li><li><strong>Weathered / Mossy</strong> — Base #7A3C2A, Variation #8F5A3C, Per-Brick 0.65, Mottling 0.6, Moss 0.8, Streaks 0.55, Efflorescence 0.35, Soot 0.25, Patch Scale 0.7, Recess 0.8, Grain 0.8, Pitting 0.4, Mortar #8F8672, Roughness 0.95, Damp 0.55, Dry 0.15.</li><li><strong>Soot</strong> — Base #5A3428, Variation #6E4232, Per-Brick 0.5, Mottling 0.5, Soot 0.85, Streaks 0.7, Efflorescence 0.05, Mortar #6B6257, Roughness 0.95, Grain 0.65, Pitting 0.25, Damp 0.25.</li><li><strong>Accrington Nori</strong> — Base #7E2F1E, Variation #93402A, Per-Brick 0.3, Mottling 0.2, Mortar #8A8072, Recess 0.45, Roughness 0.42, Glaze 0.2, Grain 0.18, Pitting 0.02, Wobble 0.02, Edge Rounding 0.12, Soot 0.04.</li><li><strong>Ruabon Red</strong> — Base #9C4630, Variation #B05A3C, Per-Brick 0.4, Mottling 0.35, Mortar #A79A84, Roughness 0.72, Grain 0.35, Pitting 0.06, Wobble 0.05, Edge Rounding 0.2.</li><li><strong>Cheshire Handmade</strong> — Base #96452E, Variation #B06A44, Per-Brick 0.8, Mottling 0.65, Mortar #B3A68C, Recess 0.75, Roughness 0.92, Grain 0.7, Pitting 0.3, Wobble 0.6, Edge Rounding 0.5, Length 0.23, Height 0.07, Mortar Width 0.012, Dry 0.2.</li><li><strong>Red Rubber</strong> — Base #A04A34, Variation #AC5A40, Per-Brick 0.35, Mottling 0.3, Mortar #C2B49A, Mortar Width 0.004, Recess 0.3, Roughness 0.78, Grain 0.55, Pitting 0.08, Wobble 0.25, Edge Rounding 0.3.</li><li><strong>Gault Buff</strong> — Base #C9B18A, Variation #D8C49C, Per-Brick 0.45, Mottling 0.5, Mortar #B8AB90, Roughness 0.88, Grain 0.55, Pitting 0.15, Wobble 0.15, Soot 0.12, Streaks 0.2, Dry 0.25.</li></ul>
+</div></details>
+</section>
+<section id="props"><h2><span class="n">05</span> All 38 properties</h2>
+<details class="drop" id="all-properties"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">All 38 Inspector properties &mdash; label, range, default</span><span class="drop-intro">Open to look up any property by name: its Inspector label, allowed range and shipped default, exactly as declared in the shader. _Preset is the one Inspector-only property.</span></span></summary><div class="drop-body"><h3>Inspector properties</h3>
+<p>38 properties, Properties block line-identical to the VRChat original (script-checked 16 Dec 2026), including the <code>[Enum(...)]</code> preset/bond attributes and <code>[Toggle]</code> triplanar.</p>
+<div class="tblwrap"><table class="spec"><tr><th>Property</th><th>Label</th><th>Range</th><th>Default</th></tr><tr><th>_Preset</th><td>Preset (applies set, then tweak freely)</td><td>Custom + 17 sets</td><td>1 (Red)</td></tr><tr><th>_Bond</th><td>Bond</td><td>Stretcher/Flemish/English/Stack/Herringbone</td><td>0 Stretcher</td></tr><tr><th>_BrickLength</th><td>Brick Length (m)</td><td>0.1–0.4</td><td>0.215</td></tr><tr><th>_BrickHeight</th><td>Brick Height (m)</td><td>0.03–0.15</td><td>0.065</td></tr><tr><th>_MortarWidth</th><td>Mortar Width (m)</td><td>0–0.03</td><td>0.01</td></tr><tr><th>_Rotation</th><td>Projection Rotation (deg)</td><td>-90–90</td><td>0</td></tr><tr><th>_Seed</th><td>Variation Seed</td><td>0–100</td><td>7</td></tr><tr><th>_BaseColor</th><td>Base Colour</td><td>colour</td><td>(0.49, 0.21, 0.13) #7E3520</td></tr><tr><th>_VarColor</th><td>Variation Colour</td><td>colour</td><td>(0.55, 0.25, 0.14) #9C4C30</td></tr><tr><th>_PerBrickVariation</th><td>Per-Brick Variation</td><td>0–1</td><td>0.55</td></tr><tr><th>_Mottling</th><td>Within-Brick Mottling</td><td>0–1</td><td>0.45</td></tr><tr><th>_MortarColor</th><td>Mortar Colour</td><td>colour</td><td>(0.62, 0.58, 0.50) #9E9480</td></tr><tr><th>_MortarRecess</th><td>Mortar Recess</td><td>0–1</td><td>0.65</td></tr><tr><th>_MortarRoughness</th><td>Mortar Roughness</td><td>0–1</td><td>0.95</td></tr><tr><th>_Roughness</th><td>Brick Roughness</td><td>0–1</td><td>0.82</td></tr><tr><th>_Glaze</th><td>Glaze / Sheen</td><td>0–1</td><td>0</td></tr><tr><th>_Relief</th><td>Relief Strength (normal)</td><td>0–2</td><td>1</td></tr><tr><th>_EdgeRound</th><td>Edge Rounding</td><td>0–1</td><td>0.35</td></tr><tr><th>_Grain</th><td>Surface Grain</td><td>0–1</td><td>0.5</td></tr><tr><th>_Pitting</th><td>Pitting / Blowholes</td><td>0–1</td><td>0.15</td></tr><tr><th>_Wobble</th><td>Handmade Wobble</td><td>0–1</td><td>0.1</td></tr><tr><th>_PaintColor</th><td>Paint Colour</td><td>colour</td><td>(0.85, 0.84, 0.80) #E8E4DA</td></tr><tr><th>_PaintAmount</th><td>Paint Amount</td><td>0–1</td><td>0</td></tr><tr><th>_PaintWear</th><td>Paint Wear</td><td>0–1</td><td>0.5</td></tr><tr><th>_Moss</th><td>Moss</td><td>0–1</td><td>0</td></tr><tr><th>_Soot</th><td>Soot / Grime</td><td>0–1</td><td>0.08</td></tr><tr><th>_Efflorescence</th><td>Efflorescence (salt)</td><td>0–1</td><td>0.05</td></tr><tr><th>_Streaks</th><td>Rain Streaks</td><td>0–1</td><td>0.15</td></tr><tr><th>_Damp</th><td>Water Damage / Damp</td><td>0–1</td><td>0</td></tr><tr><th>_Dry</th><td>Dry Patches</td><td>0–1</td><td>0</td></tr><tr><th>_PatchScale</th><td>Weathering Patch Scale</td><td>0.2–3</td><td>1</td></tr><tr><th>_Triplanar</th><td>Triplanar (off = UV)</td><td>toggle</td><td>1 on</td></tr><tr><th>_BlendSharpness</th><td>Triplanar Blend Sharpness</td><td>1–16</td><td>6</td></tr><tr><th>_UVScale</th><td>UV Scale (UV mode, pattern metres per UV unit)</td><td>0.1–20</td><td>1</td></tr><tr><th>_AntiRepeat</th><td>Anti-Repeat Macro Variation</td><td>0–1</td><td>0.6</td></tr><tr><th>_POMDepth</th><td>POM Depth (m)</td><td>0–0.04</td><td>0.012</td></tr><tr><th>_POMSteps</th><td>POM Steps (0 = off, Quest-safe gate)</td><td>0–24</td><td>8</td></tr><tr><th>_POMFadeDistance</th><td>POM Fade Distance (m)</td><td>2–60</td><td>25</td></tr></table></div>
+</div></details>
+</section>
+<section id="cost"><h2><span class="n">06</span> Quest cost</h2>
+<details class="drop" id="performance"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Performance &mdash; optimisation pass 17 Dec 2026, findings first</span><span class="drop-intro">Open for what actually costs frame time in this shader, what was changed (output-identical reuse and exact-zero skips only), what was deliberately not changed, and the cheaper opt-in knobs that already exist. No frame-time gain is claimed.</span></span></summary><div class="drop-body">
+<h3>Findings first &mdash; where the cost is</h3>
+<p><strong>Earlier file, for comparison:</strong> an earlier <code>BrickAltspaceURP.shader</code> was 37582 bytes, SHA-256 <code>fd3309e745f86dc332930b2c097993b0e3d60ef559175bd6560c26d352cc98f7</code>. The current download (section 01) contains output-identical reuse and exact-zero skips only. If an earlier copy is available locally, keeping it allows a before/after headset comparison; a first headset test on the current file alone is not a before/after pair, and no baseline headset test has been run yet. <strong>No frame-time gain is claimed</strong> &mdash; counts below are hash/layout invocation counts from the code, not measured milliseconds.</p>
+<ul>
+<li><strong>Coverage is the multiplier.</strong> Opaque, Queue Geometry, ZWrite On, Cull Back: one UniversalForward draw per renderer, plus a ShadowCaster draw where Cast Shadows is On, plus DepthOnly for the Windows camera depth texture (unused on Quest; this shader never reads Scene Color or Scene Depth). Every covered pixel in <strong>both eyes</strong> pays the fragment stack, so brick filling both eyes at a grazing angle is the worst case; mirrors/cameras redraw it again. There is no transparent overdraw from this material itself, but overlapping brick meshes still shade every layer the depth test lets through.</li>
+<li><strong>Procedural sets/bonds are cheap; the noise stack is not.</strong> Bond layout is closed-form arithmetic (herringbone included, no dynamic indexing), and all 17 sets are parameter sets &mdash; zero texture memory, zero texture taps. The spend is value-noise/fbm hashing: vnoise = 4 hash, fbm = 12 hash. At defaults, per blended triplanar axis before this pass: ~79 hash (wobble 8, per-brick 3, mottling fbm 12, grain 4, mortar speckle 8, grain-height fbm 12, pitting 4, two weathering patch fbm 24, streaks 4).</li>
+<li><strong>Triplanar multiplies the axis stack; UV does not.</strong> Axes under 0.4% blend weight are skipped, so a flat wall usually pays one axis; corners/curves/diagonals pay two or three (~158 / ~237 hash before this pass). UV mode pays one axis always &mdash; cheapest per pixel, at unwrap cost. Hybrid splits the difference by object. Raising Blend Sharpness shrinks blend zones (fewer two-axis pixels) and hardens corners.</li>
+<li><strong>POM is a second layout stack, once, gated.</strong> The march runs on the dominant plane only, and is skipped when POM Steps is 0, when depth has faded to ~0 past POM Fade Distance, or head-on where the maximum offset is under 0.5&nbsp;mm. At default 8 steps it evaluated the bond layout up to ~10 times (~80 hash with wobble on) before the colour stack. Each layout evaluation re-runs the wobble noise &mdash; that, not the stepping arithmetic, is the POM cost.</li>
+<li><strong>Mortar/bevel/weathering:</strong> bevel profile and recess are a few arithmetic ops; mortar speckle (2 vnoise), mottling/grain-height fbm and pitting are the per-axis noise. Weathering patch fields, streaks, damp and dry masks are functions of world position only &mdash; identical for every triplanar axis, yet were recomputed per axis. That was the main waste found. Paint (fbm+vnoise, 16 hash/axis) and moss (4/axis) are genuinely per-axis and stay so.</li>
+<li><strong>Normal/PBR/lighting:</strong> derivative-bump perturb is cheap (screen-space derivatives, no tangent frame, no normal texture). Lighting is main directional with one shadow-map sample + additional Forward lights (Quest max 4 per object, each a diffuse+specular evaluation with an early-out when the light is behind the surface) + SH ambient + one baked reflection-probe sample. Variants are the URP standard set (main-light shadows/cascade, additional lights, probe blending/box projection/atlas) &mdash; keep Strip Unused Variants ticked so the world only carries the ones it uses.</li>
+<li><strong>Branches:</strong> every optional layer is uniform-gated, not keyword-gated (amount 0, in code at or below 0.001 for most layers, skips its noise; same branch for every fragment, value saved in the material, no variant added). The triplanar axis skips and POM head-on skip are per-fragment branches with no derivatives inside them (aa is computed unconditionally beforehand), so they are well-defined; a quad straddling a blend zone may still execute both sides.</li>
+<li><strong>Editor GUI is not runtime cost, and there is no bake tool.</strong> <code>BrickAltspaceShaderGUI.cs</code> is editor-only and preset-only (the <strong>Preset PBR Set</strong> popup) &mdash; it writes material values in the Inspector and does not upload or run in the world. Bake-down is an external route (section 02) trading texture memory for cheaper shading; nothing baked, and no bake menu or button, is in these downloads.</li>
+</ul>
+<h3>What was changed &mdash; output-identical only</h3>
+<ul>
+<li><strong>Shared weathering fields:</strong> the two patch fbm, rain-streak noise, damp mask, dry mask and soot factor are computed once per fragment and shared by all triplanar axes (formulas and gates unchanged). Per-axis cost at defaults drops from ~79 to ~51 hash, plus 28 hash once: flat wall ~79 (same as before, before the next item), two axes ~130, three axes ~181.</li>
+<li><strong>Exact-zero mortar/brick skips:</strong> mortar speckle is skipped where the mortar mask is exactly 0 (brick face, ~71 hash on a flat wall there) and the brick colour stack where it is exactly 1 (joint centre); grain-height noise likewise where its (1 &minus; mortar) factor is exactly 0. <code>lerp(a, b, 0) == a</code> and <code>lerp(a, b, 1) == b</code>, so output is identical.</li>
+<li><strong>POM height reuse:</strong> the interpolation step reuses the previous march position&rsquo;s already-computed layout height instead of evaluating the layout again (~9 layout evaluations worst case at 8 steps, ~72 hash with wobble on).</li>
+<li><strong>Small exact-zero/reuse items:</strong> per-brick hashes only where a consumer layer is on; glaze multiply, relief normal perturb, specular and reflection-probe sample skipped only where their term is exactly 0 (Glaze 0, Relief 0, roughness exactly 1); rotation cos/sin skipped at exactly 0&deg;; one <code>fwidth(wp)</code> instead of three per-axis calls (componentwise identical values).</li>
+<li><strong>Deliberately not done:</strong> no half precision added and no blanket precision conversion &mdash; existing precision is preserved exactly (the only <code>half</code> uses are the ones already shipped). No existing toggle was keyword-converted and no new property or toggle was added, so saved materials keep working and no new variant is introduced. No property, range, default, preset, bond or route changed &mdash; still 38 properties, <code>_Preset</code> still Inspector-only, stereo macros still in every pass, still no Scene Color/Depth dependence. Default look and behaviour are unchanged by construction; the web preview was not altered except its minimum height (below).</li>
+</ul>
+<h3>Gated options &mdash; exact behaviour</h3>
+<ul>
+<li><strong>No new gated toggles exist.</strong> The optimisation added no properties and no toggles; the 38-property set is unchanged. Every gate below is an existing saved material value tested by a uniform branch in the shader &mdash; not a shader keyword, so changing a value adds no variant, needs no recompile, and is stored in the material like any other slider. The same values are set in the Unity Inspector and mirrored by the preview sliders (the one exception is <code>_Preset</code>, which the shader itself ignores and only the Editor popup reads).</li>
+<li><strong>Opt-in layers that ship off (default 0):</strong> Glaze / Sheen, Paint Amount, Moss, Water Damage / Damp and Dry Patches. At 0 their noise/terms are skipped (in code: Paint/Moss/Damp/Dry at or below 0.001, Glaze by an exact &gt; 0 test); raising any of them changes the look &mdash; sheen, painted surface, moss in joints/up-facing areas, dark wet low patches, pale dusty patches &mdash; and adds its noise cost. Paint Wear and Paint Colour alone do nothing until Paint Amount is above 0.</li>
+<li><strong>Gated layers that ship on:</strong> Handmade Wobble 0.1, Within-Brick Mottling 0.45, Surface Grain 0.5, Pitting 0.15, Per-Brick Variation 0.55, Soot 0.08, Efflorescence 0.05, Rain Streaks 0.15, Anti-Repeat 0.6 and POM Steps 8. Setting any amount to 0 gates that layer off the same way; POM Steps 0 (in code, at or below 0.5) skips the march entirely, as do faded POM depth and a near head-on view. Relief Strength 0 is an exact identity for the normal perturb.</li>
+<li><strong>Not opt-ins:</strong> triplanar axis skipping (axes under 0.4% blend weight), mortar/brick exact-mask skips and the shared weathering fields are automatic code paths with no Inspector control and no look change.</li>
+</ul>
+<h3>Cheaper opt-ins that already exist (all default as shipped)</h3>
+<p>No new Performance toggles were added &mdash; a new property would change the 38-property set and the preset/GUI contract for no gain over the gated knobs already here (listed above). Quality-changing savings stay opt-in, in this order: <strong>POM Steps down, then 0</strong> (raise Relief Strength to compensate &mdash; relief is nearly free); <strong>Blend Sharpness up</strong> (fewer blended axes, harder corners); <strong>weathering/paint amounts to 0</strong> on background brick (each gates its noise off entirely; Wobble 0 also removes 8 hash from every layout evaluation including POM); <strong>UV mode</strong> for large flat walls with a clean unwrap; <strong>Cast Shadows Off</strong> on flat ground slabs that shadow nothing; smaller brick screen coverage. Bake-down vs procedural and triplanar vs UV vs hybrid are weighed in the next dropdown &mdash; neither route is claimed faster without profiling your scene in headset.</p>
+<p><strong>Unverified:</strong> Unity 6000.3.21f1 compile, Editor GUI compile, Altspace Builder upload, Quest frame time, both-eyes stereo and the external bake-down route have not been run.</p>
+</div></details>
+<details class="drop" id="projection-cost"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Triplanar vs UV vs hybrid &mdash; and bake-down vs procedural</span><span class="drop-intro">Open to choose a projection route with costs side by side, and to weigh baking a wall to textures against staying procedural.</span></span></summary><div class="drop-body"><h3>Baking / triplanar vs UV vs hybrid — which, and why</h3>
+<p>Plainly, the three projection routes and the bake choice:</p>
+<div class="tblwrap"><table class="spec"><tr><th></th><th>Triplanar (default, Route A)</th><th>UV (Route B)</th><th>Hybrid (Route C)</th></tr><tr><th>Best for</th><td>Static architecture, sculpted/curved masses, no usable unwrap</td><td>Moving objects, props, hero pieces with planned unwrap</td><td>A whole world</td></tr><tr><th>Setup cost</th><td>None: drag material on, true-metre bricks</td><td>Unwrap time per mesh, UV Scale per mesh</td><td>Both, split by object type</td></tr><tr><th>Shading cost</th><td>Pattern per contributing axis (flat wall usually 1, corners/curves 2–3; axes under 0.4% skipped)</td><td>Pattern once — cheapest per pixel</td><td>Architecture triplanar cost, objects UV cost</td></tr><tr><th>Gains</th><td>Courses flow over corners/curves/between meshes, no seams; weathering world-anchored; seed per building</td><td>Pattern sticks when object moves; seams where islands meet</td><td>Each surface on its cheapest correct route</td></tr><tr><th>Watch out</th><td>World-anchored: moving meshes swim; 45° blend zones soften (raise Blend Sharpness)</td><td>Stretched UVs stretch bricks; V must run up walls</td><td>Two materials to keep matched (same values)</td></tr></table></div>
+<p><strong>Bake-down vs procedural:</strong> this shader is procedural — all 17 sets cost zero texture memory (each material is a few hundred bytes of parameters), bond/size/mortar/colour/weathering stay live, and the cost is fragment maths (see Cost / limits). There is no bake tool in the downloads: baking means recreating an equivalent brick material in Blender or another external baker (Blender cannot bake this Unity shader directly), baking that to maps for a plain URP Lit material, and accepting that bond, size, preset, seed, weathering, triplanar projection and POM are frozen or lost (section 02 bake-down dropdown). A 2K baked set in ASTC with mips is roughly 4–10 MB depending on map count and block size (estimate); 17 unique sets would be roughly 68–170 MB. Neither route is claimed to beat the other in frame time without profiling the scene in headset — procedural spends maths, baked spends memory and bandwidth. The gated POM and layer gates exist so the procedural route can be dialled down before baking is needed. Note this shader does not sample lightmaps, so an external bake is also the route if baked AO/contact shadow on the brick itself is essential.</p>
+</div></details>
+<details class="drop" id="pom-cost"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">POM &amp; Quest cost &mdash; what it spends, first knobs if it judders</span><span class="drop-intro">Open if frame time is tight: per-pixel hash counts, how POM is gated, and the exact order of knobs to turn down first.</span></span></summary><div class="drop-body"><h3>Cost / limits (stated plainly)</h3>
+<p>Opaque, one forward draw per renderer (+ shadow draw if Cast Shadows On), <strong>zero texture taps</strong>, brick screen coverage × fragment maths in both eyes. Per blended triplanar axis at defaults: <strong>~51 hash evaluations/pixel</strong> (wobble 8, per-brick 3, mottling fbm 12, grain 4, grain-height fbm 12, pitting 4, mortar speckle 8 only where mortar shows) <strong>+ 28 hash once per fragment</strong> (two weathering patch fbm 24, streaks 4, shared across axes since the 17 Dec 2026 optimisation pass; vnoise = 4 hash, fbm = 12 hash). Flat wall usually pays one axis (~79 hash before the mortar-face skip, ~71 on the face; axes under 0.4% weight skipped); diagonal/curved faces pay two axes <strong>~130</strong> or three <strong>~181</strong> hash before that skip. UV mode pays one axis. POM march is once on the dominant plane and gated (steps 0 / faded depth / head-on offset under 0.5 mm skips it); at default 8 steps worst case <strong>~9 layout evaluations ≈ 72 hash</strong> (wobble on) before the colour stack, at grazing angles within fade distance. All-on weathering/paint adds roughly <strong>+20 hash/axis</strong> (moss 4, paint fbm+vnoise 16; dry fbm 12 is once per fragment). Plus one reflection-probe sample (skipped only at roughness exactly 1), one shadow-map sample, and per additional light a diffuse+specular evaluation (Quest max 4). Invocation counts, not measured frame times. First knobs if Quest frame time suffers, in order: <strong>POM Steps down then 0</strong> (raise Relief to compensate), <strong>Blend Sharpness up</strong> (fewer blended axes), weathering/paint amounts to <strong>0</strong> on background brick (each gates its noise off), UV mode for large flat walls, smaller brick coverage. Limits: static-only triplanar (moving = UV mode), no lightmap/APV sample, one SH ambient per renderer, Cull Back undersides, derivative-bump + POM relief (silhouettes do not move), no displacement/tessellation, ~200 m from origin.</p>
+</div></details>
+</section>
+<section id="budgets"><h2><span class="n">07</span> Quest budgets</h2>
+<details class="drop" id="quest-budgets"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Standalone Quest budgets (official docs, checked 16 Dec 2026)</span><span class="drop-intro">Open before uploading: triangle and texture-memory warnings, light limits, shadow setup and file-size limits for the whole space.</span></span></summary><div class="drop-body"><h3>Standalone Quest budgets (official docs, checked 16 Dec 2026)</h3>
+<ul><li>Scene warnings (not hard caps): <strong>~1,000,000 triangles</strong> and <strong>~1,024 MB texture memory</strong> for the whole space. This shader adds <strong>0 MB</strong> texture memory for all 17 sets; uniquely baked external sets are what add up. No checklist measures fragment coverage — that is this shader&#x27;s real cost.</li><li>Android textures <strong>≤2048 px, compressed</strong> (uncompressed ≥1024 px warned). Nothing to import here; the rule bites only on your own baked sets.</li><li><strong>Strip Unused Variants</strong> ticked; <strong>Probe Blending</strong> and <strong>Box Projection</strong> on in URP assets including Android (glazed sheen reads the baked reflection probe; light probes only as per-renderer SH ambient).</li><li>Quest rendering: Forward, <strong>at most 4 extra lights per object</strong> beyond the main directional (this shader loops them in Forward), <strong>only the main directional casts shadows</strong>, hard shadows, one cascade, 1024 px shadow map. Realtime reflection probes do not update on Quest.</li><li>File sizes: <code>asset.world</code> <strong>300 MB plan</strong> (Publishing docs say 1 GiB, Troubleshooting says 300 MB — unresolved conflict, plan to the lower figure), <code>index.html</code>/script <strong>10 MB</strong> each, other web files <strong>50 MB</strong> each.</li><li><strong>No official draw-call limit found</strong> in the docs searched. Each material is a separate draw; one shared brick material per preset/seed is the cheap shape.</li></ul>
+</div></details>
+</section>
+<section id="limits"><h2><span class="n">08</span> Limits &amp; VRChat differences</h2>
+<details class="drop" id="separate-pieces"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Separate pieces &mdash; not in this shader</span><span class="drop-intro">Open to check what this shader deliberately does not do: animated weather, lightmaps/APV/decals/SSAO, and mirror/camera cost.</span></span></summary><div class="drop-body"><h3>Separate pieces (not in this shader)</h3>
+<ul><li>Weather events (rain darkening brick over time), animated damp, or day/night tint changes are separate Altspace JS / Visual Scripting work, not included and unverified here. This shader has no runtime scripts; C# does not run in published worlds (Editor preset script excepted, editor-only).</li><li>Baked lightmaps, APV, decals and SSAO do not land on this material (no lightmap sample, no DepthNormals pass). Use the external bake-down route (section 02) for a hero surface if you need them.</li><li>Mirrors, scene cameras and browsers redraw the world; brick cost multiplies there. Few, small, disable when nobody near.</li></ul>
+</div></details>
+<details class="drop" id="vrchat-differences"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Differences from the VRChat version (stated plainly)</span><span class="drop-intro">Open if you know the VRChat version: what changed for URP/Altspace, what is identical, and the one lighting-scope change (no lightmap sample).</span></span></summary><div class="drop-body"><h3>Deviations from VRChat version (stated plainly)</h3>
+<ul><li><strong>No drastic change:</strong> no feature removed or replaced; preview look/controls carry over unchanged. One lighting-scope change below (lightmaps) is stated, not hidden.</li><li>Pipeline: Built-in surface shader (<code>#pragma surface surf Standard</code>, target 3.0) → hand-written URP HLSL (target 3.5, Core.hlsl + Lighting.hlsl), CBUFFER UnityPerMaterial (all 38 properties in Properties order, <code>_Preset</code> included though only the Editor GUI reads it), half4 output, maths/constants unchanged (bond layout, shadeProj stack, POM march copied; one reversed smoothstep in the damp term rewritten identically as <code>1 - smoothstep(0.15, 2.4, wp.y)</code>; perturbed world normal used directly instead of via the original&#x27;s tangent-frame round-trip — same vector). Tags gain Queue Geometry + RenderPipeline=UniversalPipeline; RenderType Opaque / LOD 300 kept; Cull Back / ZWrite On explicit (were defaults); UniversalForward pass; FallBack &quot;Diffuse&quot; → FallBack Off with explicit ShadowCaster + DepthOnly passes; no DepthNormals pass (Windows SSAO/decals get no brick normals; Quest has neither); scene fog via MixFog. CustomEditor renamed <code>BrickShaderGUI</code> → <code>BrickAltspaceShaderGUI</code> (file renamed to match) so both versions coexist; GUI logic/values identical.</li><li>Lighting equivalents: Standard PBS (metallic 0, smoothness = 1 − roughness, mortar occlusion) → explicit dielectric diffuse+specular (F0 0.04) for main directional with shadow (GetMainLight(shadowCoord), _MAIN_LIGHT_SHADOWS/_CASCADE, no _SCREEN variant — Windows screen-space shadows fall back to unshadowed) + additional Forward lights (GetAdditionalLight loop, _ADDITIONAL_LIGHTS; no additional-light shadows, Quest main-directional-only; Windows Forward+ additional lights not looped) + SampleSH ambient + GlossyEnvironmentReflection probe (perceptual roughness = computed roughness, occlusion on indirect). Shadow receiving and casting preserved. <strong>Lightmap/APV sampling is not carried over</strong> — the Built-in surface original received baked lightmaps; this port reads SH ambient per renderer only. Probe/ambient magnitude may differ slightly from VRChat — retune scene ambient/probe, not a drastic change.</li><li>Instructions: Altspace Setup/Builder/budgets replace VRChat guidance; no Udon; events rerouted to JS/Visual Scripting as unverified separate pieces; steps updated for Unity 6000.3.21f1. Route/preset values unchanged.</li><li>Everything else — maths/constants, all 38 properties line-identical, 17 presets, five bonds, gating thresholds, triplanar/UV modes, POM gates — unchanged.</li></ul>
+</div></details>
+</section>
+<section id="verify"><h2><span class="n">09</span> Verification &amp; references</h2>
+<details class="drop" id="verification-status"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Verification status (honest) &mdash; what is and is not checked</span><span class="drop-intro">Open to see exactly what was checked on 16 Dec 2026 and what remains unverified: Unity compile, Altspace upload, in-world look and Quest frame time.</span></span></summary><div class="drop-body"><h3>Verification status (honest)</h3>
+<p>Properties, preset values and control counts checked against the shader, preview, README and Editor GUI. Optimisation: output-identical reuse/exact-zero skips only (Performance dropdown, section 06), Properties block and CBUFFER unchanged, no half precision added, no new properties or toggles, no frame-time gain claimed; no baseline headset test has been run, and the earlier-file size/hash is recorded in that dropdown for anyone holding an earlier copy. Gated options and the absence of a bake tool are stated in sections 02 and 06. <strong>NOT verified:</strong> Unity 6000.3.21f1 shader compile, Editor GUI compile, Altspace Builder upload validation, in-Altspace look (incl. probe sheen magnitude, shadow landing, lamp response), Quest frame time, both-eyes stereo, and the external bake-down route.</p>
+</div></details>
+<details class="drop" id="first-test"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">First test checklist &mdash; tick through it in Unity and headset</span><span class="drop-intro">Open for a first test: 15 tick-box checks from Console import to Windows build, each with what a failure means.</span></span></summary><div class="drop-body"><h3>First test checklist / likely errors</h3>
+<ol class="step-checklist" data-group="first-test"><li>Console clean on import; material preview shows red stretcher brickwork, not pink/flat colour. Pink = Built-in file, wrong pipeline, or shader error — report the first Console line.</li><li><strong>Preset PBR Set</strong> popup present at top of material Inspector and switching sets changes the look; bond/rotation/seed/projection/POM untouched by preset switches, and tweaking afterwards does not switch the popup to Custom by itself. Popup missing (only an inert Preset enum showing) = Editor folder not inside Assets (prerequisites step 6).</li><li>Brickwork in both eyes on Quest; pattern does not swim when you move your head. One eye only = stereo problem.</li><li>Course size at eye height: 215 × 65 mm bricks, 75 mm courses against a doorway. Too big/small everywhere = mesh not metre scale; courses misaligned at wall top = fit whole courses or nudge mesh (Route A step 3).</li><li>All five bonds read correctly; herringbone 2:1 units at 45° and scales with Brick Height. Herringbone ignoring Brick Length is by design.</li><li>Mortar depth: joints recessed in raking light; at a grazing angle bricks occlude joints (POM). Flat joints = Recess/Relief/POM Depth up; swimming at grazing = POM Depth down first, then steps.</li><li>Sun shadow lands on the brick and moves with the directional light; brick casts onto ground/props. No shadow = Receive/Cast Shadows off, light shadows off, or Windows screen-space shadows fallback.</li><li>Lamp test: point/spot lights the brick in Forward (Quest max 4 extra/object, no lamp shadows). Dark under lamps on Windows = Forward+ (switch to Forward) or lamps beyond per-object limit.</li><li>Glazed preset sheens toward sun/probe; damp patches sheen wet. Flat = no baked reflection probe or probe Type not Baked. Rebake (Route D step 2).</li><li>Corners/curves blend without hard seams or smearing; adjust Blend Sharpness (up = harder/cheaper, down = softer/pricier). Moving object test: UV mode sticks, triplanar swims — expected.</li><li>Weathering: moss in joints/up-facing, streaks run down walls, salt in mortar, paint wears at edges. Layers at 0 fully off. Seed change per building visibly re-rolls tints.</li><li>Far walls: no shimmer, POM faded out, anti-repeat hides tiling. Shimmer = brickwork far from origin or Relief extreme; tiling read = Anti-Repeat up, Seed per building.</li><li>Worst-view frame check in headset (upload check step 6): grazing wall, heaviest weathering, both eyes. Judder = POM steps down/0, sharpness up, layers off on background — in that order.</li><li>Builder checklist clean: Materials, VR shaders, Reflection probes, Scene size, Android textures. Report any item that will not clear, with its exact wording.</li><li>Windows build checked if published: not pink, sheen, lamp response in Forward and shadows as expected there (screen-space shadow fallback noted in upload check step 7).</li></ol>
+</div></details>
+<details class="drop" id="references"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">References</span><span class="drop-intro">Open for sources: Altspace SDK/Unity/URP versions and docs checked, and the techniques used. No third-party code copied.</span></span></summary><div class="drop-body"><h3>References</h3>
+<ul><li>AltspaceVR Creator SDK 4.0.46 / Unity 6000.3.21f1 / URP 17.4.0, official docs checked 16 Dec 2026: altvr.app Creator docs + SideQuestVR/CreatorSDK GitHub Docs (installation/builder/publishing/rendering/performance). Additional-light loop pattern: Unity URP manual, &quot;Render additional lights in a shader in URP&quot; (multi_compile _ADDITIONAL_LIGHTS, GetAdditionalLightsCount / GetAdditionalLight) — Forward path used here; Forward+ LIGHT_LOOP pattern deliberately not used (Quest is Forward, Windows Forward suggested).</li><li>Technique: closed-form bond layout, triplanar world-space projection with axis skipping, derivative-bump relief, gated POM heightfield march, uniform-gated weathering layers, procedural preset PBR sets at zero texture memory. No third-party code copied.</li></ul>
+<p class="verify" id="verify-note">Downloads serve the exact files listed in section 01 (byte counts and SHA-256 there). Preview is a WebGL approximation, not a Unity URP / Quest render. <strong>Not verified: Unity 6000.3.21f1 shader compile, Editor GUI compile, Altspace Builder upload, in-Altspace look, and Quest frame time.</strong> Check the Console on import and profile in headset before shipping a world with it.</p>
+</div></details>
+</section>
+</main>
+<script>
+"use strict";
+/* ================= state, controls, presets ================= */
+var DEFAULTS={bond:0,length:0.215,height:0.065,mortarW:0.01,rotation:0,seed:7,
+base:"#7e3520",varc:"#9c4c30",perBrick:0.55,mottle:0.45,
+mortarCol:"#9e9480",recess:0.65,mortarRough:0.95,
+rough:0.82,glaze:0,relief:1,edgeRound:0.35,grain:0.5,pitting:0.15,wobble:0.1,
+paintCol:"#e8e4da",paintAmt:0,paintWear:0.5,
+moss:0,soot:0.08,salt:0.05,streaks:0.15,damp:0,dry:0,patchScale:1,
+triplanar:1,sharp:6,uvScale:1,anti:0.6,
+pomDepth:0.012,pomSteps:8,pomFade:25,sunAz:35,sunEl:42};
+var state={};
+function resetState(){for(var k in DEFAULTS)state[k]=DEFAULTS[k];}
+resetState();
+
+var GROUPS=[
+["Bond & size",[
+ ["bond","Bond","bond"],["length","Brick length (m)","range",0.1,0.4,0.005],
+ ["height","Brick height (m)","range",0.03,0.15,0.0025],["mortarW","Mortar width (m)","range",0,0.03,0.001],
+ ["rotation","Projection rotation (deg)","range",-90,90,1],["seed","Variation seed","range",0,100,1]]],
+["Brick colour",[
+ ["base","Base colour","color"],["varc","Variation colour","color"],
+ ["perBrick","Per-brick variation","range",0,1,0.01],["mottle","Within-brick mottling","range",0,1,0.01]]],
+["Mortar",[
+ ["mortarCol","Mortar colour","color"],["recess","Mortar recess","range",0,1,0.01],
+ ["mortarRough","Mortar roughness","range",0,1,0.01]]],
+["Surface",[
+ ["rough","Brick roughness","range",0,1,0.01],["glaze","Glaze / sheen","range",0,1,0.01],
+ ["relief","Relief strength (normal)","range",0,2,0.01],["edgeRound","Edge rounding","range",0,1,0.01],
+ ["grain","Surface grain","range",0,1,0.01],["pitting","Pitting / blowholes","range",0,1,0.01],
+ ["wobble","Handmade wobble","range",0,1,0.01]]],
+["Paint",[
+ ["paintCol","Paint colour","color"],["paintAmt","Paint amount","range",0,1,0.01],
+ ["paintWear","Paint wear","range",0,1,0.01]]],
+["Weathering",[
+ ["moss","Moss","range",0,1,0.01],["soot","Soot / grime","range",0,1,0.01],
+ ["salt","Efflorescence (salt)","range",0,1,0.01],["streaks","Rain streaks","range",0,1,0.01],
+ ["damp","Water damage / damp","range",0,1,0.01],["dry","Dry patches","range",0,1,0.01],
+ ["patchScale","Weathering patch scale","range",0.2,3,0.05]]],
+["Projection",[
+ ["triplanar","Triplanar (off = UV)","toggle"],["sharp","Blend sharpness","range",1,16,0.5],
+ ["uvScale","UV scale (UV mode)","range",0.1,20,0.1],["anti","Anti-repeat macro variation","range",0,1,0.01]]],
+["Mortar depth — POM (Quest gate)",[
+ ["pomDepth","POM depth (m)","range",0,0.04,0.001],["pomSteps","POM steps (0 = off)","range",0,24,1],
+ ["pomFade","POM fade distance (m)","range",2,60,1]]],
+["Viewer sun (preview only)",[
+ ["sunAz","Sun azimuth","range",-180,180,1],["sunEl","Sun elevation","range",2,85,1]]]
+];
+
+var PRESETS=[
+["Red",{}],
+["Staffordshire Blue",{base:"#2e3440",varc:"#454e5e",perBrick:0.35,mottle:0.25,mortarCol:"#8d8574",recess:0.5,rough:0.55,glaze:0.25,grain:0.25,pitting:0.05,wobble:0.03,edgeRound:0.2}],
+["London Stock",{base:"#b08d57",varc:"#c4a26b",perBrick:0.5,mottle:0.6,mortarCol:"#a99e88",soot:0.35,streaks:0.4,salt:0.1,rough:0.9,grain:0.6,pitting:0.2,wobble:0.2}],
+["Engineering",{base:"#6e2f22",varc:"#7d3a28",perBrick:0.25,mottle:0.2,mortarCol:"#7e7668",recess:0.4,rough:0.45,glaze:0.15,grain:0.2,pitting:0.02,wobble:0.02,edgeRound:0.15,soot:0.05}],
+["Reclaimed",{base:"#7c3a28",varc:"#9c5a3a",perBrick:0.9,mottle:0.7,mortarCol:"#b3a68c",recess:0.8,rough:0.95,grain:0.8,pitting:0.5,wobble:0.45,moss:0.15,soot:0.15,streaks:0.25,edgeRound:0.6,damp:0.3,dry:0.3}],
+["White Painted",{paintCol:"#e8e4da",paintAmt:0.92,paintWear:0.45,rough:0.8,grain:0.4}],
+["Black",{base:"#232323",varc:"#33302c",perBrick:0.4,mottle:0.35,mortarCol:"#4a4741",rough:0.7,glaze:0.1,soot:0.2,grain:0.4}],
+["Handmade",{base:"#9a4a30",varc:"#b46a42",perBrick:0.75,mottle:0.65,wobble:0.85,grain:0.75,pitting:0.35,edgeRound:0.55,recess:0.75,mortarCol:"#b0a28a",rough:0.92,length:0.22,height:0.07,mortarW:0.012}],
+["Tumbled",{base:"#8f4630",varc:"#a86a48",perBrick:0.65,mottle:0.55,wobble:0.5,edgeRound:0.95,grain:0.6,pitting:0.3,recess:0.7,mortarCol:"#a89a80",rough:0.9}],
+["Glazed",{base:"#1f5f5b",varc:"#2a7a72",perBrick:0.3,mottle:0.15,rough:0.18,glaze:1,grain:0.1,pitting:0.02,wobble:0.02,recess:0.45,mortarCol:"#cfc8b8",edgeRound:0.2,soot:0.02,streaks:0.05}],
+["Weathered / Mossy",{base:"#7a3c2a",varc:"#8f5a3c",perBrick:0.65,mottle:0.6,moss:0.8,streaks:0.55,salt:0.35,soot:0.25,patchScale:0.7,recess:0.8,grain:0.8,pitting:0.4,mortarCol:"#8f8672",rough:0.95,damp:0.55,dry:0.15}],
+["Soot",{base:"#5a3428",varc:"#6e4232",perBrick:0.5,mottle:0.5,soot:0.85,streaks:0.7,salt:0.05,mortarCol:"#6b6257",rough:0.95,grain:0.65,pitting:0.25,damp:0.25}],
+["Accrington Nori",{base:"#7e2f1e",varc:"#93402a",perBrick:0.3,mottle:0.2,mortarCol:"#8a8072",recess:0.45,rough:0.42,glaze:0.2,grain:0.18,pitting:0.02,wobble:0.02,edgeRound:0.12,soot:0.04}],
+["Ruabon Red",{base:"#9c4630",varc:"#b05a3c",perBrick:0.4,mottle:0.35,mortarCol:"#a79a84",rough:0.72,grain:0.35,pitting:0.06,wobble:0.05,edgeRound:0.2}],
+["Cheshire Handmade",{base:"#96452e",varc:"#b06a44",perBrick:0.8,mottle:0.65,mortarCol:"#b3a68c",recess:0.75,rough:0.92,grain:0.7,pitting:0.3,wobble:0.6,edgeRound:0.5,length:0.23,height:0.07,mortarW:0.012,dry:0.2}],
+["Red Rubber",{base:"#a04a34",varc:"#ac5a40",perBrick:0.35,mottle:0.3,mortarCol:"#c2b49a",mortarW:0.004,recess:0.3,rough:0.78,grain:0.55,pitting:0.08,wobble:0.25,edgeRound:0.3}],
+["Gault Buff",{base:"#c9b18a",varc:"#d8c49c",perBrick:0.45,mottle:0.5,mortarCol:"#b8ab90",rough:0.88,grain:0.55,pitting:0.15,wobble:0.15,soot:0.12,streaks:0.2,dry:0.25}]
+];
+
+var inputs={},controlsEl=document.getElementById("controls");
+GROUPS.forEach(function(g,gi){
+  var det=document.createElement("details"); if(gi<2)det.open=true;
+  var sum=document.createElement("summary"); sum.textContent=g[0]; det.appendChild(sum);
+  g[1].forEach(function(def){
+    var key=def[0],row=document.createElement("div"); row.className="row";
+    var lab=document.createElement("label"); lab.textContent=def[1]; lab.htmlFor="in-"+key;
+    var inp,val=document.createElement("span"); val.className="val";
+    if(def[2]==="color"){inp=document.createElement("input");inp.type="color";}
+    else if(def[2]==="bond"){inp=document.createElement("select");
+      ["Stretcher","Flemish","English","Stack","Herringbone"].forEach(function(n,i){
+        var o=document.createElement("option");o.value=i;o.textContent=n;inp.appendChild(o);});}
+    else if(def[2]==="toggle"){inp=document.createElement("select");
+      [["1","On"],["0","Off (UV)"]].forEach(function(p){var o=document.createElement("option");o.value=p[0];o.textContent=p[1];inp.appendChild(o);});}
+    else{inp=document.createElement("input");inp.type="range";inp.min=def[3];inp.max=def[4];inp.step=def[5];}
+    inp.id="in-"+key;
+    inp.addEventListener("input",function(){
+      if(def[2]==="color")state[key]=inp.value;
+      else state[key]=parseFloat(inp.value);
+      val.textContent=fmt(state[key]); markCustom();
+    });
+    row.appendChild(lab);row.appendChild(inp);row.appendChild(val);det.appendChild(row);
+    inputs[key]={inp:inp,val:val,def:def};
+  });
+  controlsEl.appendChild(det);
+});
+function fmt(v){if(typeof v!=="number")return "";return (Math.abs(v)>=100)?v.toFixed(0):(Math.abs(v)>=10)?v.toFixed(1):(Math.abs(v)>=1)?v.toFixed(2):v.toFixed(3);}
+function syncUI(){
+  for(var k in inputs){var o=inputs[k];
+    if(o.def[2]==="color"){o.inp.value=state[k];o.val.textContent="";}
+    else{o.inp.value=state[k];o.val.textContent=fmt(state[k]);}
+  }
+}
+var presetBtns=[],presetsEl=document.getElementById("presets");
+PRESETS.forEach(function(p,i){
+  var b=document.createElement("button");b.type="button";b.textContent=p[0];
+  b.addEventListener("click",function(){applyPreset(i);});
+  presetsEl.appendChild(b);presetBtns.push(b);
+});
+function applyPreset(i){
+  resetState();var vals=PRESETS[i][1];
+  for(var k in vals)state[k]=vals[k];
+  presetBtns.forEach(function(b,j){b.classList.toggle("on",j===i);});
+  syncUI();
+}
+function markCustom(){presetBtns.forEach(function(b){b.classList.remove("on");});}
+applyPreset(0);
+document.addEventListener("input",function(){if(typeof dirty!=="undefined")dirty=true;});
+document.addEventListener("click",function(){if(typeof dirty!=="undefined")dirty=true;});
+
+/* ================= step tick boxes: per-group, saved on this device ================= */
+document.querySelectorAll("ol.step-checklist").forEach(function(ol){
+  var group=ol.getAttribute("data-group"),KEY="brick-altspace-shader-ticks-"+group,
+      items=Array.prototype.slice.call(ol.children),saved=[];
+  try{saved=JSON.parse(localStorage.getItem(KEY)||"[]");}catch(e){saved=[];}
+  var prog=document.createElement("div");prog.className="step-progress";
+  prog.innerHTML='<span class="count"></span><span class="track"><span class="fill" style="display:block"></span></span><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks save on this device, separately for each part.</span>';
+  ol.parentNode.insertBefore(prog,ol);
+  var boxes=[];
+  function update(){
+    var done=boxes.filter(function(b){return b.checked;}).length;
+    prog.querySelector(".count").textContent=done+" / "+boxes.length+" done";
+    prog.querySelector(".fill").style.width=(boxes.length?done/boxes.length*100:0)+"%";
+    try{localStorage.setItem(KEY,JSON.stringify(boxes.map(function(b){return b.checked?1:0;})));}catch(e){}
+  }
+  items.forEach(function(li,idx){
+    var body=document.createElement("span");body.className="step-body";
+    while(li.firstChild)body.appendChild(li.firstChild);
+    var num=document.createElement("span");num.className="step-num";num.textContent=(idx+1)+".";
+    var tick=document.createElement("label");tick.className="step-tick";
+    tick.setAttribute("aria-label","Mark step "+(idx+1)+" done");
+    var box=document.createElement("input");box.type="checkbox";box.checked=!!saved[idx];
+    li.classList.toggle("done",box.checked);
+    box.addEventListener("change",function(){li.classList.toggle("done",box.checked);update();});
+    tick.appendChild(box);boxes.push(box);
+    li.classList.add("step-item");
+    li.appendChild(num);li.appendChild(tick);li.appendChild(body);
+  });
+  prog.querySelector(".step-reset").addEventListener("click",function(){
+    boxes.forEach(function(b){b.checked=false;});
+    items.forEach(function(li){li.classList.remove("done");});
+    update();
+  });
+  update();
+});
+
+/* ================= WebGL2 preview ================= */
+var canvas=document.getElementById("gl");
+var gl=canvas.getContext("webgl2",{antialias:false,alpha:true});
+if(!gl){document.getElementById("fallback").style.display="block";canvas.style.display="none";}
+else{
+
+/* ---- geometry: block + arch, sphere and column only ---- */
+var POS=[],NRM=[],UVM=[];
+// Small display group in true world metres (brick stays a true 215mm), framed
+// close so each brick and mortar joint covers far more screen pixels and the
+// preview stops shimmering/aliasing.
+var MODEL_SCALE=1;
+function pushTri(a,b,c,na,nb,nc){
+  [a,b,c].forEach(function(p0,i){
+    var p=[p0[0]*MODEL_SCALE,p0[1]*MODEL_SCALE,p0[2]*MODEL_SCALE];
+    POS.push(p[0],p[1],p[2]);
+    var n=[na,nb,nc][i]; NRM.push(n[0],n[1],n[2]);
+    var an=[Math.abs(n[0]),Math.abs(n[1]),Math.abs(n[2])];
+    if(an[0]>=an[1]&&an[0]>=an[2])UVM.push(p[2],p[1]);
+    else if(an[1]>=an[2])UVM.push(p[0],p[2]);
+    else UVM.push(p[0],p[1]);
+  });
+}
+function pushQuad(a,b,c,d,na,nb,nc,nd){pushTri(a,b,c,na,nb,nc);pushTri(a,c,d,na,nc,nd);}
+/* rounded (bevelled) box: subdivided cube faces projected onto rounded box */
+function roundedBox(cx,cy,cz,sx,sy,sz,r){
+  var hx=sx/2,hy=sy/2,hz=sz/2,SEG=10;
+  var faces=[
+    {n:[0,0,1],u:[1,0,0],v:[0,1,0],hu:hx,hv:hy,hn:hz},
+    {n:[0,0,-1],u:[-1,0,0],v:[0,1,0],hu:hx,hv:hy,hn:hz},
+    {n:[1,0,0],u:[0,0,-1],v:[0,1,0],hu:hz,hv:hy,hn:hx},
+    {n:[-1,0,0],u:[0,0,1],v:[0,1,0],hu:hz,hv:hy,hn:hx},
+    {n:[0,1,0],u:[1,0,0],v:[0,0,-1],hu:hx,hv:hz,hn:hy},
+    {n:[0,-1,0],u:[1,0,0],v:[0,0,1],hu:hx,hv:hz,hn:hy}];
+  function pt(f,fu,fv){
+    var p=[cx+f.n[0]*f.hn+f.u[0]*fu*f.hu+f.v[0]*fv*f.hv,
+           cy+f.n[1]*f.hn+f.u[1]*fu*f.hu+f.v[1]*fv*f.hv,
+           cz+f.n[2]*f.hn+f.u[2]*fu*f.hu+f.v[2]*fv*f.hv];
+    var q=[Math.max(cx-hx+r,Math.min(cx+hx-r,p[0])),
+           Math.max(cy-hy+r,Math.min(cy+hy-r,p[1])),
+           Math.max(cz-hz+r,Math.min(cz+hz-r,p[2]))];
+    var d=[p[0]-q[0],p[1]-q[1],p[2]-q[2]],len=Math.hypot(d[0],d[1],d[2])||1;
+    return {p:[q[0]+d[0]/len*r,q[1]+d[1]/len*r,q[2]+d[2]/len*r],n:[d[0]/len,d[1]/len,d[2]/len]};
+  }
+  faces.forEach(function(f){
+    for(var i=0;i<SEG;i++)for(var j=0;j<SEG;j++){
+      var u0=-1+2*i/SEG,u1=-1+2*(i+1)/SEG,v0=-1+2*j/SEG,v1=-1+2*(j+1)/SEG;
+      var a=pt(f,u0,v0),b=pt(f,u1,v0),c=pt(f,u1,v1),d=pt(f,u0,v1);
+      pushQuad(a.p,b.p,c.p,d.p,a.n,b.n,c.n,d.n);
+    }
+  });
+}
+function cylinder(cx,cy,cz,r,h,seg){
+  for(var i=0;i<seg;i++){
+    var a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2;
+    var n0=[Math.cos(a0),0,Math.sin(a0)],n1=[Math.cos(a1),0,Math.sin(a1)];
+    var p00=[cx+n0[0]*r,cy-h/2,cz+n0[2]*r],p10=[cx+n1[0]*r,cy-h/2,cz+n1[2]*r];
+    var p01=[cx+n0[0]*r,cy+h/2,cz+n0[2]*r],p11=[cx+n1[0]*r,cy+h/2,cz+n1[2]*r];
+    pushQuad(p00,p10,p11,p01,n0,n1,n1,n0);
+    pushTri([cx,cy+h/2,cz],p01,p11,[0,1,0],[0,1,0],[0,1,0]);
+    pushTri([cx,cy-h/2,cz],p10,p00,[0,-1,0],[0,-1,0],[0,-1,0]);
+  }
+}
+/* curved wall: annular sector, capped at both ends, top and bottom */
+function curvedWall(cx,cy,cz,rOut,thick,h,a0,a1,seg){
+  var rIn=rOut-thick;
+  function P(r,a,y){return [cx+Math.cos(a)*r,y,cz+Math.sin(a)*r];}
+  for(var i=0;i<seg;i++){
+    var t0=a0+(a1-a0)*i/seg,t1=a0+(a1-a0)*(i+1)/seg;
+    var n0=[Math.cos(t0),0,Math.sin(t0)],n1=[Math.cos(t1),0,Math.sin(t1)];
+    var yb=cy-h/2,yt=cy+h/2;
+    pushQuad(P(rOut,t0,yb),P(rOut,t1,yb),P(rOut,t1,yt),P(rOut,t0,yt),n0,n1,n1,n0);
+    pushQuad(P(rIn,t1,yb),P(rIn,t0,yb),P(rIn,t0,yt),P(rIn,t1,yt),
+      [-n1[0],0,-n1[2]],[-n0[0],0,-n0[2]],[-n0[0],0,-n0[2]],[-n1[0],0,-n1[2]]);
+    pushQuad(P(rIn,t0,yt),P(rOut,t0,yt),P(rOut,t1,yt),P(rIn,t1,yt),[0,1,0],[0,1,0],[0,1,0],[0,1,0]);
+    pushQuad(P(rIn,t1,yb),P(rOut,t1,yb),P(rOut,t0,yb),P(rIn,t0,yb),[0,-1,0],[0,-1,0],[0,-1,0],[0,-1,0]);
+  }
+  var yb=cy-h/2,yt=cy+h/2;
+  var nA=[-Math.sin(a0),0,Math.cos(a0)],nB=[Math.sin(a1),0,-Math.cos(a1)];
+  /* end caps: radial quads closing the sector at both ends */
+  pushQuad(P(rIn,a0,yb),P(rOut,a0,yb),P(rOut,a0,yt),P(rIn,a0,yt),
+    [-nA[0],0,-nA[2]],[-nA[0],0,-nA[2]],[-nA[0],0,-nA[2]],[-nA[0],0,-nA[2]]);
+  pushQuad(P(rOut,a1,yb),P(rIn,a1,yb),P(rIn,a1,yt),P(rOut,a1,yt),
+    [-nB[0],0,-nB[2]],[-nB[0],0,-nB[2]],[-nB[0],0,-nB[2]],[-nB[0],0,-nB[2]]);
+}
+function sphere(cx,cy,cz,r,seg){
+  for(var i=0;i<seg;i++)for(var j=0;j<seg/2;j++){
+    function sp(ii,jj){
+      var th=ii/seg*Math.PI*2,ph=jj/(seg/2)*Math.PI;
+      var n=[Math.sin(ph)*Math.cos(th),Math.cos(ph),Math.sin(ph)*Math.sin(th)];
+      return {p:[cx+n[0]*r,cy+n[1]*r,cz+n[2]*r],n:n};
+    }
+    var a=sp(i,j),b=sp(i+1,j),c=sp(i+1,j+1),d=sp(i,j+1);
+    pushQuad(a.p,b.p,c.p,d.p,a.n,b.n,c.n,d.n);
+  }
+}
+function torus(cx,cy,cz,R,r,a0,a1,seg,tseg){
+  for(var i=0;i<seg;i++)for(var j=0;j<tseg;j++){
+    function tp(ii,jj){
+      var a=a0+(a1-a0)*ii/seg,t=jj/tseg*Math.PI*2;
+      var n=[Math.cos(t)*Math.cos(a),Math.cos(t)*Math.sin(a),Math.sin(t)];
+      return {p:[cx+(R+r*Math.cos(t))*Math.cos(a),cy+(R+r*Math.cos(t))*Math.sin(a),cz+r*Math.sin(t)],n:n};
+    }
+    var A=tp(i,j),B=tp(i+1,j),C=tp(i+1,j+1),D=tp(i,j+1);
+    pushQuad(A.p,B.p,C.p,D.p,A.n,B.n,C.n,D.n);
+  }
+}
+function vault(cx,cy,cz,rOut,thick,depth,seg){
+  var rIn=rOut-thick,z0=cz-depth/2,z1=cz+depth/2;
+  function P(r,a,z){return [cx+Math.cos(a)*r,cy+Math.sin(a)*r,z];}
+  for(var i=0;i<seg;i++){
+    var a0=Math.PI*i/seg,a1=Math.PI*(i+1)/seg;
+    var n0=[Math.cos(a0),Math.sin(a0),0],n1=[Math.cos(a1),Math.sin(a1),0];
+    pushQuad(P(rOut,a0,z0),P(rOut,a1,z0),P(rOut,a1,z1),P(rOut,a0,z1),n0,n1,n1,n0);
+    pushQuad(P(rIn,a1,z0),P(rIn,a0,z0),P(rIn,a0,z1),P(rIn,a1,z1),
+      [-n1[0],-n1[1],0],[-n0[0],-n0[1],0],[-n0[0],-n0[1],0],[-n1[0],-n1[1],0]);
+    pushQuad(P(rIn,a0,z1),P(rOut,a0,z1),P(rOut,a1,z1),P(rIn,a1,z1),[0,0,1],[0,0,1],[0,0,1],[0,0,1]);
+    pushQuad(P(rOut,a0,z0),P(rIn,a0,z0),P(rIn,a1,z0),P(rOut,a1,z0),[0,0,-1],[0,0,-1],[0,0,-1],[0,0,-1]);
+  }
+}
+/* composition: rectangular block with an arch on top, sphere + column beside it */
+roundedBox(-0.5,0.7,0,2.2,1.4,1.3,0.06);           /* rectangular block */
+torus(-0.5,1.32,0,0.65,0.3,0,Math.PI,36,18);       /* arch on top of the block */
+sphere(1.32,0.58,0.62,0.58,40);                    /* sphere, front right */
+cylinder(1.32,1.15,-0.48,0.3,2.3,32);              /* column, back right */
+
+var VS="#version 300 es\n"+
+"layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec2 aUvM;\n"+
+"uniform mat4 uMVP; out vec3 vWp; out vec3 vN; out vec2 vUvM;\n"+
+"void main(){vWp=aPos;vN=aNrm;vUvM=aUvM;gl_Position=uMVP*vec4(aPos,1.0);}";
+
+var FS="#version 300 es\n"+
+"precision highp float;\n"+
+"in vec3 vWp; in vec3 vN; in vec2 vUvM; out vec4 oCol;\n"+
+"uniform vec3 uCam,uSunDir,uBase,uVar,uMortarCol,uPaintCol;\n"+
+"uniform float uBond,uLen,uHgt,uMortarW,uRot,uSeed,uPerBrick,uMottle;\n"+
+"uniform float uRecess,uMortarRough,uRough,uGlaze,uRelief,uEdgeRound,uGrain,uPitting,uWobble;\n"+
+"uniform float uPaintAmt,uPaintWear,uMoss,uSoot,uSalt,uStreaks,uDamp,uDry,uPatchScale;\n"+
+"uniform float uTri,uSharp,uUvScale,uAnti,uPomDepth,uPomSteps,uPomFade;\n"+
+"float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\n"+
+"float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);\n"+
+" float a=hash21(i),b=hash21(i+vec2(1,0)),c=hash21(i+vec2(0,1)),d=hash21(i+vec2(1,1));\n"+
+" return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}\n"+
+"float fbm(vec2 p){return vnoise(p)*0.6+vnoise(p*2.13+7.7)*0.28+vnoise(p*4.41+3.1)*0.12;}\n"+
+"vec2 rot2(vec2 p,float deg){float a=radians(deg),c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}\n"+
+"struct Layout{vec2 id;vec2 local;float edge;vec2 size;};\n"+
+"Layout brickLayout(vec2 p){\n"+
+" Layout L; float len=uLen,hgt=uHgt,m=uMortarW;\n"+
+" float depth=max((len-m)*0.5,0.01);\n"+
+" if(uWobble>0.001){vec2 w=vec2(vnoise(p*9.0+uSeed),vnoise(p*9.0+31.7+uSeed))-0.5;p+=w*uWobble*0.012;}\n"+
+" int bond=int(floor(uBond+0.5));\n"+
+" if(bond==4){\n"+
+"  vec2 q=vec2(0.70710678*(p.x-p.y),0.70710678*(p.x+p.y)); float unit=hgt+m;\n"+
+"  vec2 cell=floor(q/unit); vec2 f=fract(q/unit);\n"+
+"  vec2 cm=mod(cell,4.0); float d=mod(cm.x-cm.y,4.0);\n"+
+"  float orient=(d<0.5||d>2.5)?1.0:0.0; float along=d>1.5?1.0:0.0;\n"+
+"  vec2 oOff=vec2(abs(d-2.0)<0.5?-1.0:0.0,d>2.5?-1.0:0.0);\n"+
+"  float alongPos=(along+(orient<0.5?f.x:f.y))*unit;\n"+
+"  float acrossPos=(orient<0.5?f.y:f.x)*unit;\n"+
+"  float bl=2.0*unit-m; float lx=alongPos-m*0.5; float ly=acrossPos-m*0.5;\n"+
+"  L.edge=min(min(lx,bl-lx),min(ly,hgt-ly));\n"+
+"  L.local=vec2(lx/bl,ly/hgt); L.size=vec2(bl,hgt);\n"+
+"  L.id=cell+oOff+vec2(orient*57.0,0.0); return L;}\n"+
+" float rowH=hgt+m; float row=floor(p.y/rowH); float fy=p.y-row*rowH;\n"+
+" float parity=mod(row,2.0);\n"+
+" float seg,offset=0.0,brickW=len,start=0.0,sub=0.0;\n"+
+" if(bond==0){seg=len+m;offset=parity*seg*0.5;}\n"+
+" else if(bond==3){seg=len+m;}\n"+
+" else if(bond==2){if(parity<0.5){seg=len+m;brickW=len;}else{seg=depth+m;brickW=depth;offset=(len-depth)*0.5;}}\n"+
+" else{seg=len+depth+2.0*m;offset=parity*seg*0.5;}\n"+
+" float x=p.x+offset; float col=floor(x/seg); float fx=x-col*seg;\n"+
+" if(bond==1){if(fx<len+m){brickW=len;start=0.0;sub=0.0;}else{brickW=depth;start=len+m;sub=1.0;}}\n"+
+" float lx=fx-start-m*0.5; float ly=fy-m*0.5;\n"+
+" L.edge=min(min(lx,brickW-lx),min(ly,hgt-ly));\n"+
+" L.local=vec2(lx/brickW,ly/hgt); L.size=vec2(brickW,hgt);\n"+
+" L.id=vec2(col*2.0+sub,row); return L;}\n"+
+"float layoutHeight(vec2 p){Layout l=brickLayout(p);\n"+
+" float bevel=max(0.0015+uEdgeRound*0.012,length(fwidth(p))*0.6);\n"+
+" float prof=smoothstep(-bevel,bevel,l.edge);\n"+
+" return mix(1.0-uRecess,1.0,prof);}\n"+
+"struct Surf{vec3 albedo;float height;float roughness;float mortar;};\n"+
+"Surf shadeProj(vec2 p,vec3 wp,float upness,float fw){\n"+
+" Layout l=brickLayout(p);\n"+
+" float bevel=max(0.0015+uEdgeRound*0.012,length(fwidth(p))*0.6);\n"+
+" float prof=smoothstep(-bevel,bevel,l.edge); float mortar=1.0-prof;\n"+
+" float h1=hash21(l.id+uSeed*17.31);\n"+
+" float h2=hash21(l.id+43.7+uSeed*9.13);\n"+
+" float h3=hash21(l.id+91.3+uSeed*3.71);\n"+
+" float aa=clamp(1.0-fw*160.0,0.0,1.0);\n"+
+" float mottAA=clamp(1.6-fw*70.0,0.15,1.0);\n"+
+" vec3 brick=mix(uBase,uVar,h1*uPerBrick);\n"+
+" brick*=0.82+0.36*h2*uPerBrick+(1.0-uPerBrick)*0.18;\n"+
+" brick=mix(brick,brick*vec3(1.08,0.94,0.88),(h3-0.5)*uPerBrick);\n"+
+" if(uMottle>0.001)brick*=1.0+(fbm(p*26.0+h1*40.0)-0.5)*0.55*uMottle*mottAA;\n"+
+" if(uGrain>0.001)brick*=1.0+(vnoise(p*320.0)-0.5)*0.28*uGrain*aa;\n"+
+" vec3 mort=uMortarCol*(0.82+0.36*mix(0.5,vnoise(p*90.0),aa));\n"+
+" mort*=0.9+0.2*mix(0.5,vnoise(p*380.0),aa);\n"+
+" vec3 alb=mix(brick,mort,mortar);\n"+
+" float rough=mix(uRough,uMortarRough,mortar);\n"+
+" rough*=1.0-uGlaze*0.75*(1.0-mortar);\n"+
+" float height=mix(1.0-uRecess,1.0,prof);\n"+
+" if(uGrain>0.001)height+=(fbm(p*34.0+h2*20.0)-0.5)*0.10*uGrain*aa*(1.0-mortar);\n"+
+" if(uPitting>0.001){float pit=smoothstep(0.78,0.95,vnoise(p*150.0+h3*30.0))*aa;\n"+
+"  height-=pit*0.35*uPitting*(1.0-mortar); alb*=1.0-pit*0.25*uPitting;}\n"+
+" float patchN=0.5,patchM=0.5;\n"+
+" if(uAnti>0.001||uSalt>0.001)patchN=fbm(vec2(wp.x+wp.z,wp.y)*0.95*uPatchScale+uSeed);\n"+
+" if(uMoss>0.001||uSoot>0.001||uDamp>0.001)patchM=fbm(vec2(wp.z-wp.x,wp.y*1.3)*1.38*uPatchScale+13.1);\n"+
+" if(uAnti>0.001)alb*=1.0+(patchN-0.5)*0.36*uAnti;\n"+
+" if(uMoss>0.001){float mossM=smoothstep(0.55,0.8,patchM+mortar*0.18+upness*0.12)*uMoss;\n"+
+"  vec3 mossCol=mix(vec3(0.012,0.03,0.004),vec3(0.05,0.10,0.014),mix(0.5,vnoise(p*120.0),aa));\n"+
+"  alb=mix(alb,mossCol,mossM*0.85); rough=mix(rough,1.0,mossM); height+=mossM*0.05;}\n"+
+" if(uSalt>0.001){float salt=smoothstep(0.62,0.85,patchN+mortar*0.15)*uSalt;\n"+
+"  alb=mix(alb,vec3(0.65,0.65,0.60),salt*0.7);}\n"+
+" float sootM=uSoot*(0.45+0.55*patchM);\n"+
+" if(uStreaks>0.001)sootM+=uStreaks*smoothstep(0.55,0.9,vnoise(vec2((wp.x+wp.z)*12.0,wp.y*0.95)))*0.5;\n"+
+" alb*=1.0-clamp(sootM,0.0,1.0)*0.72;\n"+
+" if(uDamp>0.001){float dampM=uDamp*clamp(smoothstep(0.45,0.8,patchM)*0.7+smoothstep(1.4,0.09,wp.y)*0.55,0.0,1.0);\n"+
+"  alb=mix(alb,pow(alb,vec3(1.35))*0.55,dampM); rough*=1.0-dampM*0.45;}\n"+
+" if(uDry>0.001){float dryM=uDry*smoothstep(0.52,0.85,fbm(vec2(wp.x-wp.z,wp.y)*1.21*uPatchScale+31.7));\n"+
+"  alb=mix(alb,alb*1.28+vec3(0.07,0.06,0.045),dryM*0.75); rough=mix(rough,1.0,dryM*0.6);}\n"+
+" if(uPaintAmt>0.001){\n"+
+"  float wear=uPaintWear*(0.6*smoothstep(0.5,0.85,fbm(p*14.0+5.0))+0.7*(1.0-smoothstep(0.0,0.012,l.edge)));\n"+
+"  float paintM=clamp(uPaintAmt*(1.0-wear),0.0,1.0);\n"+
+"  vec3 paint=uPaintCol*(0.92+0.16*mix(0.5,vnoise(p*200.0),aa));\n"+
+"  alb=mix(alb,paint,paintM); rough=mix(rough,0.55,paintM*0.7); height+=paintM*0.03;}\n"+
+" Surf s; s.albedo=alb; s.height=height; s.roughness=clamp(rough,0.0,1.0); s.mortar=mortar; return s;}\n"+
+"vec3 perturbNormal(vec3 wp,vec3 n,float height,float strength){\n"+
+" vec3 dpx=dFdx(wp),dpy=dFdy(wp);\n"+
+" float dhx=dFdx(height),dhy=dFdy(height);\n"+
+" vec3 r1=cross(dpy,n),r2=cross(n,dpx);\n"+
+" float det=dot(dpx,r1);\n"+
+" vec3 grad=sign(det)*(dhx*r1+dhy*r2);\n"+
+" return normalize(abs(det)*n-strength*grad);}\n"+
+"void main(){\n"+
+" vec3 wp=vWp; vec3 n=normalize(vN);\n"+
+" vec3 viewDir=normalize(uCam-wp);\n"+
+" float camDist=length(uCam-wp);\n"+
+" float pomDepth=uPomDepth*clamp(1.0-camDist/max(uPomFade,0.01),0.0,1.0);\n"+
+" vec2 pomUV=vUvM*uUvScale;\n"+
+" if(uPomSteps>0.5&&pomDepth>0.0004){\n"+
+"  vec3 an=abs(n); vec3 axisU,axisV;\n"+
+"  if(an.x>=an.y&&an.x>=an.z){axisU=vec3(0,0,1);axisV=vec3(0,1,0);}\n"+
+"  else if(an.y>=an.z){axisU=vec3(1,0,0);axisV=vec3(0,0,1);}\n"+
+"  else{axisU=vec3(1,0,0);axisV=vec3(0,1,0);}\n"+
+"  vec2 planeUV=uTri>0.5?rot2(vec2(dot(wp,axisU),dot(wp,axisV)),uRot):vUvM*uUvScale;\n"+
+"  vec2 viewUV=vec2(dot(viewDir,axisU),dot(viewDir,axisV));\n"+
+"  if(uTri>0.5)viewUV=rot2(viewUV,uRot);\n"+
+"  float viewN=max(abs(dot(viewDir,n)),0.18);\n"+
+"  vec2 marchDir=viewUV/viewN;\n"+
+"  if(dot(marchDir,marchDir)*pomDepth*pomDepth>2.5e-7){\n"+
+"  float steps=clamp(floor(uPomSteps+0.5),1.0,24.0);\n"+
+"  float layerH=1.0/steps;\n"+
+"  vec2 delta=marchDir*pomDepth/steps;\n"+
+"  vec2 curUV=planeUV; float curLayer=1.0; float curH=layoutHeight(curUV);\n"+
+"  for(int i=0;i<24;i++){\n"+
+"   if(float(i)>=steps)break;\n"+
+"   if(curLayer<=curH)break;\n"+
+"   curUV-=delta; curLayer-=layerH; curH=layoutHeight(curUV);}\n"+
+"  vec2 prevUV=curUV+delta;\n"+
+"  float after=curH-curLayer;\n"+
+"  float before=layoutHeight(prevUV)-(curLayer+layerH);\n"+
+"  float t=after/max(after-before,0.0001);\n"+
+"  vec2 finalUV=mix(curUV,prevUV,clamp(t,0.0,1.0));\n"+
+"  vec2 off=finalUV-planeUV;\n"+
+"  if(uTri>0.5){vec2 offW=rot2(off,-uRot); wp+=axisU*offW.x+axisV*offW.y;}else{pomUV=finalUV;}}}\n"+
+" Surf s;\n"+
+" if(uTri>0.5){\n"+
+"  vec3 w=pow(abs(n),vec3(uSharp)); w/=max(w.x+w.y+w.z,0.0001);\n"+
+"  w*=step(0.004,w); w/=max(w.x+w.y+w.z,0.0001);\n"+
+"  float fwX=length(fwidth(wp.zy)),fwY=length(fwidth(wp.xz)),fwZ=length(fwidth(wp.xy));\n"+
+"  Surf sx; sx.albedo=vec3(0.0); sx.height=0.0; sx.roughness=0.0; sx.mortar=0.0;\n"+
+"  Surf sy=sx,sz=sx;\n"+
+"  if(w.x>0.0)sx=shadeProj(rot2(wp.zy,uRot),wp,0.0,fwX);\n"+
+"  if(w.y>0.0)sy=shadeProj(rot2(wp.xz,uRot),wp,clamp(n.y,0.0,1.0),fwY);\n"+
+"  if(w.z>0.0)sz=shadeProj(rot2(wp.xy,uRot),wp,0.0,fwZ);\n"+
+"  s.albedo=sx.albedo*w.x+sy.albedo*w.y+sz.albedo*w.z;\n"+
+"  s.height=sx.height*w.x+sy.height*w.y+sz.height*w.z;\n"+
+"  s.roughness=sx.roughness*w.x+sy.roughness*w.y+sz.roughness*w.z;\n"+
+"  s.mortar=sx.mortar*w.x+sy.mortar*w.y+sz.mortar*w.z;}\n"+
+" else{s=shadeProj(pomUV,wp,clamp(n.y,0.0,1.0),length(fwidth(pomUV)));}\n"+
+" float foot=length(fwidth(vWp));\n"+
+" float reliefAA=clamp(1.4-foot*55.0,0.25,1.0);\n"+
+" vec3 pn=perturbNormal(vWp,n,s.height,uRelief*0.06*reliefAA);\n"+
+" vec3 sunDir=normalize(uSunDir);\n"+
+" float ndl=max(dot(pn,sunDir),0.0);\n"+
+" vec3 hemi=mix(vec3(0.16,0.15,0.13),vec3(0.42,0.50,0.58),pn.y*0.5+0.5);\n"+
+" vec3 col=s.albedo*(hemi+vec3(1.25,1.12,0.95)*ndl);\n"+
+" col*=1.0-s.mortar*uRecess*0.35;\n"+
+" vec3 hv=normalize(sunDir+viewDir);\n"+
+" float specPow=mix(220.0,6.0,s.roughness);\n"+
+" float spec=pow(max(dot(pn,hv),0.0),specPow)*mix(0.55,0.04,s.roughness)*(0.35+uGlaze)*clamp(1.2-foot*60.0,0.2,1.0);\n"+
+" col+=vec3(1.2,1.1,0.95)*spec*ndl;\n"+
+" float fres=pow(1.0-max(dot(pn,viewDir),0.0),5.0);\n"+
+" col+=vec3(0.35,0.42,0.5)*fres*(0.04+uGlaze*0.25)*(1.0-s.roughness);\n"+
+" float fogF=clamp((camDist-18.0)/40.0,0.0,1.0)*0.55;\n"+
+" col=mix(col,vec3(0.55,0.63,0.68),fogF);\n"+
+" col=col/(col+0.55)*1.35;\n"+
+" col=pow(col,vec3(0.4545));\n"+
+" oCol=vec4(col,1.0);}\n";
+
+function compile(type,src){
+  var sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
+  if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(sh));
+  return sh;
+}
+var prog=gl.createProgram();
+gl.attachShader(prog,compile(gl.VERTEX_SHADER,VS));
+gl.attachShader(prog,compile(gl.FRAGMENT_SHADER,FS));
+gl.linkProgram(prog);
+if(!gl.getProgramParameter(prog,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+
+/* Supersampled render target: the scene renders above canvas resolution and
+   resolves down with a 4-tap tent filter (true SSAA, so mortar joints and
+   geometry edges both anti-alias). While orbiting, zooming or sliding it
+   drops to 1x for responsiveness, then re-renders supersampled once settled.
+   Total render pixels are budgeted so low-end phones stay safe. */
+var POST_VS="#version 300 es\n"+
+"void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.0-1.0,0.0,1.0);}";
+var POST_FS="#version 300 es\n"+
+"precision highp float; uniform sampler2D uTex; uniform vec2 uInvCanvas; uniform vec2 uStep; out vec4 o;\n"+
+"void main(){vec2 c=gl_FragCoord.xy*uInvCanvas;\n"+
+" vec4 t=texture(uTex,c+uStep)+texture(uTex,c-uStep)\n"+
+"       +texture(uTex,c+vec2(uStep.x,-uStep.y))+texture(uTex,c+vec2(-uStep.x,uStep.y));\n"+
+" o=t*0.25;}\n";
+var postProg=gl.createProgram();
+gl.attachShader(postProg,compile(gl.VERTEX_SHADER,POST_VS));
+gl.attachShader(postProg,compile(gl.FRAGMENT_SHADER,POST_FS));
+gl.linkProgram(postProg);
+if(!gl.getProgramParameter(postProg,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(postProg));
+var postU={tex:gl.getUniformLocation(postProg,"uTex"),
+           inv:gl.getUniformLocation(postProg,"uInvCanvas"),
+           step:gl.getUniformLocation(postProg,"uStep")};
+var rtFbo=null,rtTex=null,rtDepth=null,rtW=0,rtH=0,rtBroken=false;
+function ensureTarget(w,h){
+  if(rtBroken)return false;
+  if(rtFbo&&rtW===w&&rtH===h)return true;
+  if(rtTex)gl.deleteTexture(rtTex);
+  if(rtDepth)gl.deleteRenderbuffer(rtDepth);
+  if(rtFbo)gl.deleteFramebuffer(rtFbo);
+  rtTex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,rtTex);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  rtDepth=gl.createRenderbuffer();
+  gl.bindRenderbuffer(gl.RENDERBUFFER,rtDepth);
+  gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);
+  rtFbo=gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,rtFbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,rtTex,0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rtDepth);
+  var ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  if(!ok){rtBroken=true;return false;}
+  rtW=w;rtH=h;return true;
+}
+var interacting=false,settleTimer=0;
+function settleSoon(){
+  clearTimeout(settleTimer);
+  settleTimer=setTimeout(function(){interacting=false;dirty=true;},180);
+}
+
+function buffer(loc,data,size){
+  var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0);
+}
+buffer(0,POS,3);buffer(1,NRM,3);buffer(2,UVM,2);
+var vertCount=POS.length/3;
+gl.enable(gl.DEPTH_TEST);
+
+var U={};
+["uMVP","uCam","uSunDir","uBase","uVar","uMortarCol","uPaintCol","uBond","uLen","uHgt","uMortarW","uRot","uSeed",
+"uPerBrick","uMottle","uRecess","uMortarRough","uRough","uGlaze","uRelief","uEdgeRound","uGrain","uPitting","uWobble",
+"uPaintAmt","uPaintWear","uMoss","uSoot","uSalt","uStreaks","uDamp","uDry","uPatchScale","uTri","uSharp","uUvScale","uAnti",
+"uPomDepth","uPomSteps","uPomFade"].forEach(function(n){U[n]=gl.getUniformLocation(prog,n);});
+
+function hexLin(h){
+  return [1,3,5].map(function(i){
+    var c=parseInt(h.substr(i,2),16)/255;
+    return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);
+  });
+}
+
+/* orbit */
+var az=0.62,el=0.3,dist=4.65,target=[0.1,1.1,0];
+var pointers={},lastPinch=0;
+canvas.addEventListener("pointerdown",function(e){interacting=true;clearTimeout(settleTimer);canvas.setPointerCapture(e.pointerId);pointers[e.pointerId]=[e.clientX,e.clientY];});
+canvas.addEventListener("pointerup",function(e){delete pointers[e.pointerId];lastPinch=0;if(!Object.keys(pointers).length)settleSoon();});
+canvas.addEventListener("pointercancel",function(e){delete pointers[e.pointerId];lastPinch=0;if(!Object.keys(pointers).length)settleSoon();});
+canvas.addEventListener("pointermove",function(e){dirty=true;
+  if(!pointers[e.pointerId])return;
+  var prev=pointers[e.pointerId];
+  pointers[e.pointerId]=[e.clientX,e.clientY];
+  var ids=Object.keys(pointers);
+  if(ids.length===1){
+    az-=(e.clientX-prev[0])*0.006;
+    el=Math.max(-0.15,Math.min(1.35,el+(e.clientY-prev[1])*0.005));
+  }else if(ids.length===2){
+    var a=pointers[ids[0]],b=pointers[ids[1]];
+    var d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    if(lastPinch>0)dist=Math.max(1.8,Math.min(10,dist*lastPinch/d));
+    lastPinch=d;
+  }
+});
+canvas.addEventListener("wheel",function(e){
+  e.preventDefault();interacting=true;settleSoon();
+  dist=Math.max(1.8,Math.min(10,dist*(1+Math.sign(e.deltaY)*0.08)));
+},{passive:false});
+
+function matMVP(aspect){
+  var dEff=aspect<1.05?dist*(1.05/Math.max(aspect,0.4))*0.92:dist;
+  var eye=[target[0]+dEff*Math.cos(el)*Math.sin(az),
+           target[1]+dEff*Math.sin(el),
+           target[2]+dEff*Math.cos(el)*Math.cos(az)];
+  var fwd=norm(sub(target,eye)),right=norm(cross(fwd,[0,1,0])),up=cross(right,fwd);
+  var f=1/Math.tan(0.42),near=0.1,far=80;
+  var P=[f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0];
+  var V=[right[0],up[0],-fwd[0],0, right[1],up[1],-fwd[1],0, right[2],up[2],-fwd[2],0,
+         -dot(right,eye),-dot(up,eye),dot(fwd,eye),1];
+  return {m:mul(P,V),eye:eye};
+}
+function sub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+function norm(a){var l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];}
+function mul(a,b){var o=new Array(16);
+  for(var c=0;c<4;c++)for(var r=0;r<4;r++){
+    o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];}
+  return o;}
+
+function resize(){
+  var dpr=Math.min(window.devicePixelRatio||1,2.25);
+  var w=canvas.clientWidth,h=canvas.clientHeight;
+  if(w*h*dpr*dpr>1800000)dpr=Math.sqrt(1800000/Math.max(w*h,1));
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  }
+}
+window.addEventListener("resize",function(){dirty=true;resize();});
+
+
+var dirty=true;
+function frame(){
+  requestAnimationFrame(frame);
+  if(document.hidden||!dirty)return;
+  dirty=false;
+  resize();
+  var ss=interacting?1:1.5;
+  var cw=canvas.width,ch=canvas.height;
+  if(cw*ch*ss*ss>2400000)ss=Math.max(1,Math.sqrt(2400000/Math.max(cw*ch,1)));
+  var rw=Math.max(1,Math.round(cw*ss)),rh=Math.max(1,Math.round(ch*ss));
+  var useRT=ensureTarget(rw,rh);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,useRT?rtFbo:null);
+  gl.viewport(0,0,useRT?rw:cw,useRT?rh:ch);
+  gl.useProgram(prog);
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  var aspect=canvas.width/Math.max(canvas.height,1);
+  var mv=matMVP(aspect);
+  gl.uniformMatrix4fv(U.uMVP,false,mv.m);
+  gl.uniform3fv(U.uCam,mv.eye);
+  var saz=state.sunAz*Math.PI/180,sel=state.sunEl*Math.PI/180;
+  gl.uniform3f(U.uSunDir,Math.cos(sel)*Math.sin(saz),Math.sin(sel),Math.cos(sel)*Math.cos(saz));
+  gl.uniform3fv(U.uBase,hexLin(state.base));
+  gl.uniform3fv(U.uVar,hexLin(state.varc));
+  gl.uniform3fv(U.uMortarCol,hexLin(state.mortarCol));
+  gl.uniform3fv(U.uPaintCol,hexLin(state.paintCol));
+  gl.uniform1f(U.uBond,state.bond);gl.uniform1f(U.uLen,state.length);
+  gl.uniform1f(U.uHgt,state.height);gl.uniform1f(U.uMortarW,state.mortarW);
+  gl.uniform1f(U.uRot,state.rotation);gl.uniform1f(U.uSeed,state.seed);
+  gl.uniform1f(U.uPerBrick,state.perBrick);gl.uniform1f(U.uMottle,state.mottle);
+  gl.uniform1f(U.uRecess,state.recess);gl.uniform1f(U.uMortarRough,state.mortarRough);
+  gl.uniform1f(U.uRough,state.rough);gl.uniform1f(U.uGlaze,state.glaze);
+  gl.uniform1f(U.uRelief,state.relief);gl.uniform1f(U.uEdgeRound,state.edgeRound);
+  gl.uniform1f(U.uGrain,state.grain);gl.uniform1f(U.uPitting,state.pitting);
+  gl.uniform1f(U.uWobble,state.wobble);
+  gl.uniform1f(U.uPaintAmt,state.paintAmt);gl.uniform1f(U.uPaintWear,state.paintWear);
+  gl.uniform1f(U.uMoss,state.moss);gl.uniform1f(U.uSoot,state.soot);
+  gl.uniform1f(U.uSalt,state.salt);gl.uniform1f(U.uStreaks,state.streaks);
+  gl.uniform1f(U.uDamp,state.damp);gl.uniform1f(U.uDry,state.dry);
+  gl.uniform1f(U.uPatchScale,state.patchScale);
+  gl.uniform1f(U.uTri,state.triplanar);gl.uniform1f(U.uSharp,state.sharp);
+  gl.uniform1f(U.uUvScale,state.uvScale);gl.uniform1f(U.uAnti,state.anti);
+  gl.uniform1f(U.uPomDepth,state.pomDepth);gl.uniform1f(U.uPomSteps,state.pomSteps);
+  gl.uniform1f(U.uPomFade,state.pomFade);
+  gl.drawArrays(gl.TRIANGLES,0,vertCount);
+  if(useRT){
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    gl.viewport(0,0,cw,ch);
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(postProg);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D,rtTex);
+    gl.uniform1i(postU.tex,0);
+    gl.uniform2f(postU.inv,1/cw,1/ch);
+    gl.uniform2f(postU.step,0.25*ss/rw,0.25*ss/rh);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.enable(gl.DEPTH_TEST);
+  }
+}
+document.addEventListener("input",function(){interacting=true;settleSoon();});
+frame();
+}
+</script>
+<script>
+"use strict";
+function openDropTarget(){
+  var id=(location.hash||"").slice(1); if(!id) return;
+  var el=document.getElementById(id);
+  while(el){ if(el.tagName==="DETAILS") el.open=true; el=el.parentElement; }
+}
+window.addEventListener("hashchange",openDropTarget);
+document.addEventListener("click",function(e){
+  var a=e.target.closest?e.target.closest('a[href^="#"]'):null;
+  if(a) setTimeout(openDropTarget,0);
+});
+openDropTarget();
+</script>
+</body>
+</html>

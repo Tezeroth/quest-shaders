@@ -1,0 +1,1039 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Grass &amp; Foliage Wind — AltspaceVR Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0b0a;--panel:#121413;--panel2:#171a17;--line:#2b2f2b;--line-strong:#3c423c;--ink:#f0f2ee;--ink-dim:#a8ada4;--ink-faint:#73786f;--accent:#7ac74f;--accent-bright:#a8e063;--amber:#e8b34b;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 14px;background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em;-webkit-tap-highlight-color:transparent}
+.back-nav a:active{background:#22331a;border-color:var(--accent)}
+.back-nav a:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+.back-nav .back-sub{color:var(--ink-dim);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:66ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#9db8c8;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none;background:#9db8c8}
+@media(min-width:760px){canvas{height:54vh}}
+#glStatus{display:none;position:absolute;left:12px;right:12px;top:12px;background:rgba(10,20,8,.9);color:#eef6e4;border:1px solid var(--accent);padding:12px 14px;font-size:14px;line-height:1.5;z-index:2}
+.hint{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;letter-spacing:.1em;color:var(--ink-dim);background:var(--panel);padding:7px 12px;text-align:center}
+#fallback{display:none;margin:0;padding:12px 14px;background:#1c2a14;color:#d8ecc4;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c4cab9}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button:active{background:#22331a;border-color:var(--accent)}
+.presets button.on{border-color:var(--accent);color:var(--accent-bright)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);border-top:1px solid #242824;padding:12px 0 2px;margin:10px 0 0}
+#controls .grid{display:grid;grid-template-columns:1fr;gap:2px 18px}
+@media(min-width:700px){#controls .grid{grid-template-columns:1fr 1fr}}
+.ctl{display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0;min-height:36px}
+.ctl label{flex:0 0 46%;color:#c6cbbd;line-height:1.35}
+.ctl input[type=range]{flex:1;min-width:0;accent-color:var(--accent);min-height:32px}
+.ctl input[type=color]{width:44px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+.ctl .val{flex:0 0 38px;text-align:right;color:var(--ink-dim);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
+.bigslider{max-width:880px;margin:0 auto;padding:12px 16px 2px}
+.bigslider label{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-bright);margin-bottom:6px}
+.bigslider input[type=range]{width:100%;height:36px;accent-color:var(--accent);cursor:pointer}
+.bigslider-scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-faint);font-family:ui-monospace,Menlo,Consolas,monospace}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#12240a;font-weight:700;font-size:15px;text-decoration:none;padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn.secondary{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);margin-top:10px}
+.download-btn:active{filter:brightness(.9)}
+.download-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#d5d9cf;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d5d9cf;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:44%}
+table.spec td{color:var(--ink-dim)}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(122,199,79,.08)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-body strong{color:var(--ink-dim)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.step-reset:active{background:#22331a;border-color:var(--accent)}
+.step-reset:focus-visible,.step-tick input[type=checkbox]:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+
+.eyebrow{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-bright);margin-bottom:6px}
+.warn{background:#1c2a14;border:1px solid var(--accent);padding:10px 12px;font-size:13.5px;color:#d8ecc4;margin:12px 0 0;line-height:1.55}
+.menu{max-width:880px;margin:0 auto;padding:10px 16px 0}
+.menu summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.08em;color:var(--ink);background:var(--panel2);border:1px solid var(--line-strong);padding:10px 14px;list-style:none}
+.menu summary::-webkit-details-marker{display:none}
+.menu nav{display:flex;flex-direction:column;border:1px solid var(--line-strong);border-top:0}
+.menu nav a{min-height:44px;display:flex;align-items:center;padding:10px 14px;color:var(--ink);text-decoration:none;border-top:1px solid var(--line);font-size:14px}
+.diagram{background:#101114;border:1px solid var(--line-strong);padding:14px;margin:0 0 16px}
+.diagram svg{display:block;width:100%;height:auto}
+.diagram figcaption{font-size:13px;color:var(--ink-dim);line-height:1.6;margin-top:10px}
+.hash{overflow-wrap:anywhere}
+@media(max-width:520px){h1{font-size:23px}.warn{font-size:12.5px;padding:8px 10px}}
+
+.start-strip{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:14px 16px;margin:14px 0 2px}
+.start-strip .start-title{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-bright);display:block;margin-bottom:6px}
+.start-strip p{margin:0 0 10px;font-size:14px}
+.start-links{display:flex;gap:8px;flex-wrap:wrap}
+.start-links a{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.start-links a:active{background:#22331a;border-color:var(--accent)}
+.start-links a:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+.preview-head{max-width:880px;margin:0 auto;padding:14px 16px 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.preview-head h2{border-top:0;padding-top:0;margin:0;font-size:13px}
+.preview-badge{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.08em;color:var(--amber);border:1px solid #6b5518;background:#241d0d;padding:4px 8px}
+.preview-note{max-width:880px;margin:0 auto;padding:10px 16px 0;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.preview-note b{color:var(--ink);font-weight:600}
+.preset-note,.controls-intro{max-width:880px;margin:0 auto;padding:6px 16px 0;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.preset-note b,.controls-intro b{color:var(--ink);font-weight:600}
+.controls-head{max-width:880px;margin:0 auto;padding:16px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.mismatch-flag{background:#241d0d;border:1px solid #6b5518;color:#f0d9a0;padding:10px 12px;margin:10px 0 0;font-size:13.5px;line-height:1.6}
+.mismatch-flag b{color:#ffe9b0}
+.mismatch-flag code{background:#171a17}
+details.advanced{background:var(--panel);border:1px solid var(--line-strong);margin:12px 0;padding:0}
+details.advanced>summary{cursor:pointer;list-style:none;display:flex;align-items:flex-start;gap:14px;padding:15px 16px;min-height:44px;-webkit-tap-highlight-color:transparent}
+details.advanced>summary::-webkit-details-marker{display:none}
+details.advanced>summary::after{content:"\25B8";margin-left:auto;flex:0 0 auto;color:var(--accent-bright);font-size:21px;line-height:1.15}
+details.advanced[open]>summary::after{content:"\25BE"}
+details.advanced>summary:focus-visible{outline:2px solid var(--accent-bright);outline-offset:-2px}
+.summary-text{display:block;min-width:0}
+.summary-title{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em;color:var(--ink);line-height:1.45}
+.summary-intro{display:block;font-size:13.5px;color:var(--ink-dim);line-height:1.55;margin-top:5px}
+.advanced-body{padding:14px 16px 8px;border-top:1px solid var(--line)}
+.advanced-body>h3:first-child{margin-top:2px}
+.advanced-wrap{max-width:880px;margin:10px auto 0;padding:0 16px}
+.advanced-wrap .viewer-note{padding:0}
+.download-desc{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:8px 0 14px}
+.download-desc b{color:var(--ink);font-weight:600}
+.download-card .download-btn{overflow-wrap:anywhere}
+main section{padding-top:22px}
+@media(max-width:560px){
+ details.advanced>summary{padding:14px 13px}
+ .advanced-body{padding:12px 13px 6px}
+ table.spec,table.spec tbody,table.spec tr,table.spec th,table.spec td{display:block;width:auto}
+ table.spec tr{border-bottom:1px solid var(--line);padding:8px 0}
+ table.spec th,table.spec td{border-bottom:0;padding:2px 0}
+}
+</style>
+</head>
+<body>
+<nav class="back-nav" aria-label="Back to main page"><a href="../../quest-shaders/index.html">&larr; Quest Shaders <span class="back-sub">Back to main page</span></a></nav>
+<header>
+<div class="eyebrow">AltspaceVR shader series &middot; 16</div>
+<h1>Grass &amp; Foliage Wind</h1>
+<div class="sub">ALTSPACEVR ONLY &middot; SIDEQUEST CREATOR SDK 4.0.46 &middot; UNITY 6000.3.21f1 &middot; URP 17.4.0 &middot; <b>STANDALONE QUEST ASSUMED</b></div>
+<p class="warn"><strong>AltspaceVR version only</strong> — SideQuest Creator SDK 4.0.46, Unity 6000.3.21f1, URP 17.4.0, standalone Quest assumed. The downloads on this page are <strong>not interchangeable</strong> with the VRChat version (Unity 2022.3.22f1 / Built-in RP / VRChat Worlds SDK 3.10.6): that is a different download and that file will not work here. <strong>Unity compile, Altspace upload and Quest frame time are unverified</strong>.</p>
+<p class="lede">A grass plain to the horizon: thousands of <strong>one-triangle untextured blades</strong> swaying in travelling gusts, <strong>drifting cloud shadows</strong> across the whole field, plus a <strong>foliage-sway mode</strong> for existing leaf/bush meshes. Seven presets. <strong>The preview below is a WebGL approximation, not a Unity URP / Quest render.</strong> Drag it to look across the plain; try <strong>Storm Front</strong> and <strong>Still Dawn</strong>, and push <strong>Grass density</strong> up.</p>
+<div class="start-strip">
+<span class="start-title">Start here &mdash; quick apply</span>
+<p>Most people only need <strong>Route A</strong>: download the 3 files in <strong>section 01</strong>, then follow <strong>Quick apply (section 02)</strong> &mdash; Part A once, then Part B, then Part C to tune and upload. In plain terms: the <strong>generator builds the blade mesh</strong> for you, the <strong>grass material goes on that generated mesh</strong>, and a <strong>separate ground plane underneath</strong> keeps your normal ground material (never put the grass material on a Plane &mdash; a plane has no blades). <code>GrassAltspacePatchGenerator.cs</code> is <strong>editor-only C#</strong> and goes in <code>Assets/Editor/</code> &mdash; it runs in the Unity editor to build the grass and does not run in, or get uploaded with, the published world. Everything else is in closed dropdown boxes after Quick apply; open one only if you need it.</p>
+<div class="start-links"><a href="#download">01 &mdash; Download the 3 files</a><a href="#quick-apply">02 &mdash; Quick apply steps</a></div>
+</div>
+</header>
+<div class="preview-head" id="preview"><h2>Live preview</h2><span class="preview-badge">WebGL approximation &mdash; not a Unity / Quest render</span></div>
+<div id="wrap"><canvas id="gl"></canvas><div id="glStatus" role="status" aria-live="polite"></div><div class="hint">DRAG TO LOOK &middot; SCROLL / PINCH TO ZOOM</div></div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live grass preview can&rsquo;t run here. You can still download the URP shader and generator below and use them in Unity 6000.3.21f1 &mdash; see <strong>Quick apply in section 02</strong>.</p>
+<p class="preview-note"><b>What this preview is &mdash; and is not:</b> a <b>WebGL approximation in your browser</b>, not a Unity URP render and not a Quest headset render. The sky, sun, hills and ground are preview scenery only and are not in the download. <b>Sliders and presets change this preview only</b> &mdash; they do not change the downloaded files or your Unity material. Unity compile, Altspace upload and Quest frame time are <b>unverified</b>.</p>
+<div class="section-label">Presets &mdash; preview only</div>
+<div class="presets" id="presets"></div>
+<p class="preset-note">Tap a preset to set the preview sliders to a starting look (each preset first resets every control to the preview load defaults, then applies its own values; <b>Meadow Breeze</b> is active on load): <b>Meadow Breeze</b> = the default look, <b>Storm Front</b> = strong wind, gusts and cloud shadow, <b>Still Dawn</b> = light wind and strong tip backlight, <b>Golden Dry</b> = dry gold colours, <b>Cloud Shadows</b> = darker, larger drifting cloud shadows, <b>Alien Violet</b> = colour-shifted violet field, <b>Dense Meadow</b> = far more of the baked blades shown. <b>Presets change this preview only.</b> To use a look in Unity, open the <strong>Preset values</strong> dropdown in section 03 and type those numbers into the same-named material properties. No preset sets the mode toggles or texture slots &mdash; the preview is always generated-blade grass with procedural cloud.</p>
+<div class="controls-head">Preview controls &mdash; sliders change the preview only</div>
+<p class="controls-intro">Every slider and colour below changes <b>this preview only</b>. Nothing here edits the downloaded shader, the generator, or your Unity material &mdash; copy the numbers into Unity by hand if you want the same look there. <b>Grass density</b> and <b>Colour shift</b> each appear twice (one big slider, then again in the grouped sliders); each pair stays in sync and is one single setting, not two. Labels include the Unity Inspector property name in brackets, e.g. <code>_WindStrength</code>. The grouped sliders are 24 sliders + 2 colour pickers = <b>26 of the 33 Unity properties live in the preview</b>, with <b>0 preview-only controls</b>.</p>
+<div class="bigslider"><label for="grassDensity">Grass density — <span id="densityReadout">about an eighth of the baked blades shown</span></label><input type="range" id="grassDensity" min="0" max="1" step="0.005" value="0.125"><div class="bigslider-scale"><span>none</span><span>sparse</span><span>starting point (12.5%)</span><span>dense</span><span>maximum baked in</span></div>
+<p class="viewer-note" style="padding:6px 0 0"><b>How density works, plainly:</b> the maximum number of blades is <b>baked into the mesh</b> when it is generated. This slider shows a fraction of that baked maximum — the preview bakes in <b>eight times</b> its starting density, so it starts at 12.5% (<b>preview density loads 0.125 vs shader default 1</b>; preview baked max <span id="densityCap">270,000 blades on desktop, 135,000 on small-screen phones</span>, so 0.125 shows one eighth of that maximum — the exact blade count is in the slider label above; on desktop that is ≈33,750, near the 34,000-blade default ring plain; in Unity density 1 = every blade your generator baked). At maximum a low-end phone may run slowly. In Unity the <b>generator&rsquo;s blade-count sliders set the maximum baked in</b> and the <b>material Grass density slider only thins below it — it cannot add blades</b>. Denser = raise the generator count and regenerate.</p></div>
+<div class="bigslider"><label for="colourShift">Colour shift — sweep all colours</label><input type="range" id="colourShift" min="0" max="1" step="0.001" value="0"><div class="bigslider-scale"><span>natural green</span><span>teal</span><span>blue</span><span>purple</span><span>red</span><span>gold</span><span>green</span></div></div>
+<div style="max-width:880px;margin:0 auto;padding:0 16px"><p class="mismatch-flag"><b>Preview-vs-Unity mismatches &mdash; read before copying numbers into Unity:</b><br>
+<b>1. Grass density default differs:</b> the preview loads at <b>0.125</b> because it bakes in eight times its starting density; the Unity material default is <b>1</b> (every blade your generator baked in). Do not copy the preview density number into Unity &mdash; translate by blade count.<br>
+<b>2. Seven properties are Inspector-only</b> (no preview control, no preset sets them): <b>Foliage sway mode</b> <code>_FoliageMode</code>, <b>Use UV.y as height</b> <code>_UseUVHeight</code>, <b>Mesh-scattered grass</b> <code>_MeshScatterMode</code>, <b>Foliage texture</b> <code>_MainTex</code>, <b>Cloud source</b> <code>_CloudSource</code>, <b>Cloud texture</b> <code>_CloudTex</code> and <b>Performance: single-octave cloud shadow</b> <code>_PerfCheapCloud</code> (default off; the preview always uses the full two-octave cloud). Set those in Unity for your route (Routes C, D and E in section 03).<br>
+<b>3. Colour pickers are approximations:</b> Root <code>#0d2408</code> and Tip <code>#599e29</code> are 8-bit hex versions of the shader defaults (0.05, 0.14, 0.03) and (0.35, 0.62, 0.16), used raw with no sRGB-to-linear conversion, so preview tint renders brighter/less saturated than the same numbers in Unity.<br>
+<b>4. Preview sliders move in steps; Unity Inspector sliders are continuous.</b> Two preset values fall between preview steps &mdash; Still Dawn Flutter amount <b>0.012</b> and Cloud Shadows Cloud scale <b>0.018</b>: the preview uses the exact value, but that slider&rsquo;s thumb may sit on the nearest step until you move it. Type the exact values in Unity.<br>
+<b>5. Preview ground shows cloud shadows; Unity ground does not</b> unless your own ground material projects them (not included in this download). The preview ground also takes the Colour shift; a Unity ground material does not unless it implements that too.<br>
+<b>6. Preview shading is per-fragment, Unity grass shading is per-vertex:</b> the preview evaluates colour variation, gradient, backlight and cloud shadow per pixel with a fixed lighting multiplier and exponential fog, on scaled-up ring counts (150k/96k/24k desktop, halved on small-screen phones; 16 preview sectors per ring vs 8/12/8 in Unity) and density drawn as a shuffled fraction of each sector rather than the shader&rsquo;s per-blade hash collapse. Unity computes colour/cloud/backlight once per vertex from the main directional light + SH ambient and applies URP fog. Same control values, indicative look only.<br>
+Everything else checked against <code>GrassFoliageWindAltspaceURP.shader</code>: the other 25 live controls have the <b>same ranges and defaults</b> as the Unity Inspector properties, and all seven preset values are inside those ranges.</p></div>
+<div id="controls"></div>
+<div class="advanced-wrap"><details class="advanced"><summary><span class="summary-text"><span class="summary-title">Preview details &mdash; what matches Unity, what does not</span><span class="summary-intro">Open this if you want the full mapping between the preview and the Unity shader &mdash; what the preview hard-codes, and why exact brightness and colour will differ in URP. You do not need it to apply the grass.</span></span></summary><div class="advanced-body"><p class="viewer-note"><b>Viewer notes:</b> Preview is a WebGL approximation, not a Unity URP / Quest render. It mirrors the shader maths — gust field, flutter, root-to-tip gradient, world-XZ cloud-shadow projection — on a plain built like the generator&rsquo;s LOD rings. <b>Meadow Breeze is marked active on load</b> and is the preview load state; preset buttons <b>reset every control to preview load defaults first, then apply their overrides</b>. No preset sets mode toggles or texture slots — preview is always generated-blade grass with procedural cloud. <b>26 of 33</b> properties live, <b>0 preview-only controls</b> (big sliders duplicate Grass density / Colour shift in sync both ways); <b>7 Inspector-only</b>: Foliage sway mode, Use UV.y as height, Mesh-scattered grass, foliage texture, Cloud source, cloud texture, Performance single-octave cloud (preview always full two-octave cloud). Colour pickers are 8-bit hex approximations used raw with <b>no sRGB→linear conversion</b> (Root #0d2408, Tip #599e29), so preview tint renders brighter/less saturated than typing the same numbers into Unity. Preview hard-codes: fixed sun direction, sky/sun/hills/ground scenery (not in the download), sector frustum culling in preview JS (16 sectors per ring, scaled ring counts), per-fragment colour/cloud/backlight with fixed lighting and exponential fog (Unity: per-vertex, main light + SH ambient, URP fog), density as a shuffled sector fraction (Unity: per-blade hash collapse), no baked slope tint, procedural cloud only, WebGL tonemap/gamma. <b>The preview ground DOES show cloud shadows; Unity ground does not</b> unless its own material projects them. Exact brightness/colour in URP will differ somewhat — preview is indicative. It pauses off-screen and rebuilds on context loss.</p></div></details></div>
+<main>
+<section id="download">
+<h2><span class="n">01</span> Download &mdash; 3 files (AltspaceVR / URP)</h2>
+<div class="download-card">
+<p style="margin-top:0">Download all three. The shader and the generator are both required for generated grass (without the generator, only the FBX Route C and foliage Route D work). No textures are supplied: grass mode is untextured, and the foliage/cloud textures are your own, optional.</p>
+<a class="download-btn" href="assets/GrassFoliageWindAltspaceURP.shader" download="GrassFoliageWindAltspaceURP.shader">Download GrassFoliageWindAltspaceURP.shader</a>
+<p class="download-desc"><b>The URP grass shader.</b> Put it in <code>Assets/AltspaceShaders/Grass/</code> (folder name is a convention; the shader name below is what Unity uses). In Unity it appears in the material Shader dropdown as <code>Altspace/Grass Foliage Wind</code>, with 33 Inspector properties.</p>
+<a class="download-btn secondary" href="assets/GrassAltspacePatchGenerator.cs" download="GrassAltspacePatchGenerator.cs">Download GrassAltspacePatchGenerator.cs</a>
+<p class="download-desc"><b>The editor-only patch generator.</b> Put it in <code>Assets/Editor/</code> (the placement these instructions use; the file is also wrapped in <code>UNITY_EDITOR</code>, so it stays editor-only). Adds the menu <strong>Tools &gt; Altspace Grass &gt; Grass Patch Generator</strong>, which builds the blade mesh. It does not run in, or get uploaded with, the published world.</p>
+<a class="download-btn secondary" href="assets/README.md" download="README.md">Download README.md</a>
+<p class="download-desc"><b>The written guide</b> that comes with the files &mdash; the same routes, controls, budgets and warnings as this page, to keep with the project.</p>
+<p class="download-meta"><code>GrassFoliageWindAltspaceURP.shader</code> &mdash; 26,241 bytes &middot; SHA-256 <code class="hash">f18aec5ffae4c979ac5c81a5c83d0f45e4d99b06e064f5d97bb76a889125b1e9</code><br>
+<code>GrassAltspacePatchGenerator.cs</code> &mdash; 43,870 bytes &middot; SHA-256 <code class="hash">413b70676de3f77078c6aa132e2f18261a7995f90f9e9fc6371587e9233ab5fa</code> (unchanged in the 17 Dec 2026 optimisation pass)<br>
+<code>README.md</code> &mdash; 61,297 bytes &middot; SHA-256 <code class="hash">e284534f94967571abd9a38e65a8f356e27b839aca4dec6559a1eff41ff1ee43</code></p>
+</div>
+</section>
+<section id="quick-apply">
+<h2><span class="n">02</span> Quick apply &mdash; start here (Route A)</h2>
+<p>Follow <strong>Part A once</strong>, then <strong>Part B</strong>, then <strong>Part C</strong>. That is all you need for a grass plain with the default look, tuned and uploaded. Everything optional or advanced is in the closed dropdown boxes from section 03 on &mdash; open one only if you need it. Tick each step off as you do it: ticks are saved on this device, so you can leave and come back, and each part has its own progress bar and Reset ticks button.</p>
+<h3>Part A &mdash; Prerequisites: project, files and material (do once, 10 steps)</h3>
+<p>Tap the small box beside a step when you have done it. Ticks are saved on this device.</p>
+<div class="step-progress" data-progress="prereq"></div>
+<ol class="step-checklist" data-group="prereq"><li>Download <code>GrassFoliageWindAltspaceURP.shader</code>, <code>GrassAltspacePatchGenerator.cs</code> and this README. No textures supplied (grass is untextured; foliage/cloud textures are your own, optional).</li><li>Unity Hub: install/open exactly Unity 6000.3.21f1 with Android Build Support (SDK/NDK/OpenJDK) and Windows Build Support (IL2CPP).</li><li>Create/open a Universal 3D (URP) project. Do not use a Built-in RP project.</li><li>Install the Creator SDK: download <code>Install-com.sidequest.creator-sdk-latest.unitypackage</code>, then double-click it with the project open, or use Assets &gt; Import Package &gt; Custom Package... and import everything. Updates: Window &gt; Package Manager &gt; SideQuest Creator SDK &gt; Update.</li><li>Run Setup: the Setup panel opens itself; if not, Creator SDK &gt; Setup. Press Fix All. Checklist includes Universal Render Pipeline (Forward on Quest; Forward suggested or Forward+ on Windows), Graphics APIs and Linear color space — leave every item green/ticked before continuing. Keep <strong>Strip Unused Variants</strong> ticked (Project Settings &gt; Graphics &gt; URP &gt; Additional Shader Stripping Settings) and keep <strong>Probe Blending</strong> and <strong>Box Projection</strong> enabled in the URP assets including the Android asset (other materials may need them; this grass reads no probe). On the Android renderer, Soft Shadows / Screen Space Ambient Occlusion / Decal features should be off (Quest app has hard shadows only, no SSAO/decals) to cut variants — Setup/Builder guidance, do not hand-tune beyond it.</li><li>In the Project window make a folder <code>Assets/AltspaceShaders/Grass/</code> and drag <code>GrassFoliageWindAltspaceURP.shader</code> into it. Make a folder <code>Assets/Editor/</code> (if your project does not already have one) and drag <code>GrassAltspacePatchGenerator.cs</code> into <code>Assets/Editor/</code> — it is <strong>editor-only C#</strong>: it runs in the Unity editor to build the grass mesh, and it does <strong>not run in, or get uploaded with, the published world</strong> (the generated mesh, material and scene objects are what upload). Check Console (Window &gt; General &gt; Console): no shader/script errors, and menu <strong>Tools &gt; Altspace Grass &gt; Grass Patch Generator</strong> exists. If pink/ errors, stop and record the exact Console line.</li><li>Make the grass material: right-click in <code>Assets/AltspaceShaders/Grass/</code> &gt; Create &gt; Material, name it e.g. <code>GrassField</code>. Select it, set Shader (top of Inspector) to <strong>Altspace/Grass Foliage Wind</strong>. Leave properties at defaults for now, or type in a preset from the <strong>Preset values</strong> dropdown in section 03. Duplicate the material only when routes need different settings (Route D foliage and Route E mesh-scattered each need their own copy — their mode ticks must be OFF for flat grass); never modify a shared material at runtime to animate one field — duplicate first.</li><li>This Quick apply route uses <strong>Route A</strong> (LOD ring plain to the horizon, recommended). Only if that is not what you want, stop here and open the matching dropdown in section 03 instead: <strong>Route B</strong> single/tiled patch, <strong>Route C</strong> your own FBX blades, <strong>Route D</strong> foliage sway on a leaf/bush mesh, <strong>Route E</strong> scatter on a ground mesh with building holes. Remember: generator/mesh makes blades, material goes on blades, ground underneath keeps its normal material — never grass material on a Plane.</li><li>Renderer settings on every grass renderer (generator sets these; check FBX/foliage by hand): <strong>Cast Shadows Off</strong> (no ShadowCaster pass — grass casts nothing), <strong>Receive Shadows Off</strong> (no shadow-receiving code; cloud + baked tint are the system), <strong>Light Probes Off</strong>, <strong>Reflection Probes Off</strong>, motion vectors Off, Occludee Static only — <strong>never Batching Static, never Occluder</strong>. Keep on the Default layer (layers 25+ belong to the app). Grass has no collider — ground/buildings provide collision as normal.</li><li>Scene prerequisites: Linear colour space (Setup step 5), a main directional light + scene ambient/environment set to sit with your baked ground (no main light = ambient + cloud only), and real metre scale (default blades 0.35–0.75 m tall, 0.06 m wide; fade 40/60 m).</li></ol>
+<h3>Part B &mdash; Route A: generate the grass plain and put ground underneath (9 steps)</h3>
+<p>Tap the small box beside a step when you have done it. Ticks are saved on this device.</p>
+<div class="step-progress" data-progress="routeA"></div>
+<ol class="step-checklist" data-group="routeA"><li>Menu <strong>Tools &gt; Altspace Grass &gt; Grass Patch Generator</strong>. This creates the grass: <strong>you do not select a Plane and put the material on it</strong> — the generator builds one-triangle blades (LOD rings), material goes on that mesh, separate ground underneath (step 6) keeps your ground material.</li><li>Drag your <code>GrassField</code> material into the generator&#x27;s <strong>Grass material</strong> slot.</li><li>Leave LOD ring defaults: near <strong>12 m / 19,000</strong>, mid <strong>30 m / 12,000</strong>, far <strong>50 m / 3,000</strong>, <strong>Radial density falloff 1</strong>, and blade sliders at defaults (Min/Max height 0.35/0.75 m, width 0.06 m — ring size scales continuously ×1 centre to ×2.8 far edge). <strong>Ring sliders set the maximum baked in; material Grass density only thins below it — raise counts here and regenerate to go denser.</strong> Maxima 300k/240k/240k (780k tris, 44 chunks) will likely miss Quest frame rate.</li><li>Click <strong>Generate LOD ring set (plain to horizon)</strong>. A <code>GrassPlain_LODRings</code> object appears with three ring objects, each holding sector chunks (8/12/8 — correct; do not merge, do not tick Batching Static). Mesh assets save in <code>Assets/GrassPatches</code>. Bright pink = material slot empty — drag <code>GrassField</code> onto the chunk objects (Shift-click all).</li><li>Move <code>GrassPlain_LODRings</code> so its origin is where the player mostly stands and Y is at ground level. Rings are static and centred where generated — they do not follow the player.</li><li>Add ground underneath: <strong>GameObject &gt; 3D Object &gt; Plane</strong>, scaled 200 m+, with <strong>your normal ground material</strong> coloured like the root colour — not the grass material. Beyond the far ring you get ground colour (cloud shadows continue only if your ground projects them — not included).</li><li>Select <code>GrassField</code>, check <strong>Distance fade start 40</strong>, <strong>end 60</strong> (defaults).</li><li>Press Play. <strong>Grass density</strong> (default 1) thins below the generated maximum live; it cannot go denser than step 3. Tune Wind strength / Gust amount first, then Cloud darkness and random variation sliders.</li><li>If it runs badly on Quest, pull LOD in first: regenerate far <strong>1,500 / 40 m</strong>, mid <strong>7,000</strong>, near <strong>13,000</strong>, fade <strong>32 / 48</strong> (34k → 21.5k blades, ~37% fewer triangles, near look kept).</li></ol>
+<h3>Part C &mdash; Tune, play-test and upload check (7 steps)</h3>
+<p>Tune on the <code>GrassField</code> material in the Inspector first (Wind strength and Gust amount, then Cloud shadow darkness and the random variation sliders &mdash; the preview sliders above only change the preview). Then work through these upload steps. Numbering restarts here.</p>
+<p>Tap the small box beside a step when you have done it. Ticks are saved on this device.</p>
+<div class="step-progress" data-progress="upload"></div>
+<ol class="step-checklist" data-group="upload"><li>Play-test in editor: blades visible on every intended chunk, wind/cloud drifting, no pink, no Console errors, ground underneath (not grass material on plane). (Flat Play cannot reveal one-eye stereo faults or Quest vertex/fill cost — headset check is step 6.)</li><li>Open Creator SDK &gt; Builder (or Open Builder in Setup). Tabs: World / Inventory / Snippet bundles / Avatars — stay on World.</li><li>Sign in: Sign in opens altvr.app/link — enter the code shown.</li><li>Drop the .unity scene onto the drop area. Pick the world in the World dropdown, or Create one. Builder-created worlds are Private by default. Add a spawn point if the scene has none (GameObject &gt; BS &gt; Player &gt; Spawn Point) or players land at origin.</li><li>Tick Upload after building if you want one press, then Build &amp; upload (other buttons: Build / Upload web files / Upload all / Analyze bundle). Read checklist and Logs pane; press Re-check after fixing anything. Watch: Materials (empty slots, broken shaders, Built-in pipeline shaders pink), VR shaders (hand-written pass eye / read screen textures per eye), Shader stripping (Strip Unused Variants), Reflection probes (realtime flagged; Probe Blending/Box Projection), Scene size (~1M tris / 1024MB textures), Android textures &lt;= 2048 compressed. First build is slow (platform imports + shader compilation for Vulkan/GLES3 and D3D11/D3D12/Vulkan); later builds use the shader cache. Generated grass meshes count toward scene triangles/memory (34k default plain is small; maxed sliders are not).</li><li>After confirmation, visit via WORLDS &gt; MY WORLDS or Enter world. Check in Altspace on PC and standalone Quest, both eyes: routes used, wind direction, cloud shadows, density/fade, building holes (Route E), foliage sway (Route D), 30+ seconds, frame time with grass filling view and looking across the plain. After a re-upload, wait/rejoin past the ~5-minute scene cache before judging a fix.</li><li>If upload validation rejects custom shaders/materials, stop and record the exact message from checklist/Logs — do not substitute the VRChat Built-in shader.</li></ol>
+</section>
+<section id="other-routes">
+<h2><span class="n">03</span> Other routes and extra settings</h2>
+<p>Closed dropdown boxes. Open one only if Route A is not what you want, or when a step above sends you here. Each box says what is inside and when to open it; click the box to open it.</p>
+<details class="advanced"><summary><span class="summary-text"><span class="summary-title">Route B &mdash; Single grass patch / tiled patches</span><span class="summary-intro">Open this instead of Route A if you want one rectangular patch of grass, or tiled patches, rather than a plain to the horizon. The generator builds the patch mesh, the grass material goes on it, and ground underneath keeps its normal material. Tick-box steps inside; numbering restarts at 1.</span></span></summary><div class="advanced-body"><p>Tap the small box beside a step when you have done it. Ticks are saved on this device.</p>
+<div class="step-progress" data-progress="routeB"></div>
+<ol class="step-checklist" data-group="routeB"><li>Menu <strong>Tools &gt; Altspace Grass &gt; Grass Patch Generator</strong> (material on generated blades, ground underneath — never grass material on a Plane, as Route A step 1).</li><li>Patch size 10 m, set <strong>Grass density — max blades baked in</strong> (500–400,000). <strong>15,000</strong> is the sensible Quest default (45,000 vertices, 15,000 triangles, 1 draw call). <strong>This sets the baked maximum; material density only thins below it — denser = raise here and regenerate.</strong> Set <strong>Baked random height / thickness variation</strong> too (0 uniform, 1 full spread). Patches scatter uniformly (no radial falloff) so tiling has no sparse seams.</li><li>Drag <code>GrassField</code> into the generator&#x27;s material slot.</li><li>Click <strong>Generate grass patch</strong> (leave <strong>Save mesh as asset</strong> ticked). Patch appears at origin; mesh asset in <code>Assets/GrassPatches</code>.</li><li>Move patch so its base sits on your ground (origin = ground level, blades grow +Y).</li><li>Duplicate (Ctrl+D) to tile. Rotate copies 90/180/270° and generate 2–3 seed variants so tiling does not show. Each patch is one draw call per chunk (one at 15k); 3×3 plain = 9 draw calls, fine. Alternative: Unity LODGroup on tiled patches (15k/5k/1.5k as LOD 0/1/2, transitions 60%/25%/8%, Animate Cross-fading OFF — cross-fade needs shader support this shader does not include; distance fade softens the far end). Rings still recommended for a plain.</li><li>Ground plane under grass coloured like root colour (dark green-brown); at distance blades fade and ground carries colour — plain, not rug.</li><li>Press Play. Density guide (10×10 m): <strong>5k</strong> light/ background, <strong>15k</strong> default, <strong>40k</strong> hero near spawn only, <strong>80k–400k</strong> limit-testing (expect Quest frame risk; judge by headset). Tune wind/gust/cloud, then random variation if blades look uniform.</li></ol></div></details>
+<details class="advanced"><summary><span class="summary-text"><span class="summary-title">Route C &mdash; Your own scattered blades (FBX / Blender)</span><span class="summary-intro">Open this only if you modelled and scattered your own one-triangle blades and exported them as an FBX. The grass material goes on your blade mesh, not on a plane. Tick-box steps inside; numbering restarts at 1.</span></span></summary><div class="advanced-body"><p>Tap the small box beside a step when you have done it. Ticks are saved on this device.</p>
+<div class="step-progress" data-progress="routeC"></div>
+<ol class="step-checklist" data-group="routeC"><li>Model each blade as <strong>one triangle</strong> (root pair + tip; no mid joint, tip sway not curve). Join/scatter into <strong>one mesh object</strong> before export — one object = one draw call.</li><li>Vertex-paint/script colours: <strong>R = height factor</strong> (0 root → 1 tip), <strong>G = per-blade random</strong>, <strong>B = per-blade phase</strong>, A = baked tint (1 full light). In Blender, Geometry Nodes storing attribute from position Z / blade height is the practical route for R.</li><li>Simpler alternative: <strong>UV.y = 0 root, 1 tip</strong> and tick <strong>Use UV.y as height</strong>. Without per-blade vertex-colour G/B randoms you lose per-blade colour/size variation, density thinning becomes all-or-nothing, and distance fade only shrinks blades instead of hash-thinning them out; wind/cloud still work. (If the mesh does carry per-blade G/B, those still apply &mdash; only the height source changes.)</li><li>Export FBX, drag into Assets. <strong>Before</strong> placing: click FBX in Project, Inspector <strong>Model</strong> tab: <strong>Mesh Compression High</strong>, <strong>Read/Write OFF</strong>, <strong>Optimize Mesh Everything</strong>, <strong>Apply</strong>, wait for reimport. Then drag into scene, drag <code>GrassField</code> onto blade mesh — not a plane — renderer Cast/Receive Shadows Off, probes Off (prereq 9).</li><li>Blade width scale / Random thickness variation need generator tangent data — FBX blades keep baked width. Blade height scale works where roots sit at local Y = 0. <strong>FBX blade count is the baked maximum; material density only thins — denser = scatter more in Blender, re-export.</strong></li></ol></div></details>
+<details class="advanced"><summary><span class="summary-text"><span class="summary-title">Route D &mdash; Foliage sway (existing bush / canopy mesh)</span><span class="summary-intro">Open this only if you want wind sway on an existing bush or tree-canopy mesh, using vertex colours as sway weight. This is not the grass-plain route. Tick-box steps inside; numbering restarts at 1.</span></span></summary><div class="advanced-body"><p>Tap the small box beside a step when you have done it. Ticks are saved on this device.</p>
+<div class="step-progress" data-progress="routeD"></div>
+<ol class="step-checklist" data-group="routeD"><li>Select bush/tree-canopy mesh. It needs vertex colour <strong>R painted as sway weight</strong>: 0 trunk/branch base (pinned), 1 leaf tips.</li><li>Duplicate material, tick <strong>Foliage sway mode</strong> on the copy (must stay OFF for grass routes).</li><li>Optionally assign leaf texture to <strong>Foliage texture</strong> (exact import settings are in the <strong>How it works</strong> dropdown in section 04 and the controls table in section 05; opaque solid geometry only, no alpha test/cutout cards), set <strong>Tip colour</strong> white if texture already coloured (texture × Tip colour).</li><li>Lower Wind strength (0.1–0.2), raise Blade stiffness (0.6+) so branches sway not fold. Flutter = leaf shiver.</li><li>Distance fade, Grass density, Blade height/width, random variation, Root colour, Per-blade colour variation, Gradient curve and Colour shift are disabled in foliage mode by design (colour is Tip-based, root 0.55&times; / tip 1.15&times;). Wind, flutter, cloud shadow and Tip backlight still work. Use LODs for far foliage. Density is modelled leaf geometry — no slider adds leaves.</li></ol></div></details>
+<details class="advanced"><summary><span class="summary-text"><span class="summary-title">Route E &mdash; Grass on your ground mesh, with holes for buildings</span><span class="summary-intro">Open this if your ground is a mesh (hills, slopes, a modelled island) and buildings or paths need grass-free footprints with a feathered edge. The generator scatters blades on the ground mesh; the ground keeps its own material. Tick-box steps inside; numbering restarts at 1.</span></span></summary><div class="advanced-body"><p>Tap the small box beside a step when you have done it. Ticks are saved on this device.</p>
+<div class="step-progress" data-progress="routeE"></div>
+<ol class="step-checklist" data-group="routeE"><li>Prerequisites done (material exists, generator menu present, Console clean).</li><li>Click ground object: must have Mesh Filter + Mesh Renderer. Unity Terrain cannot be read — convert to mesh first, or use Route A/B.</li><li>Click ground model file in Project &gt; Inspector Model tab &gt; tick <strong>Read/Write</strong> &gt; <strong>Apply</strong> (only so editor generator can read ground).</li><li><strong>Tools &gt; Altspace Grass &gt; Grass Patch Generator</strong>, scroll to <strong>Route E</strong>.</li><li>Drag ground object into <strong>Ground mesh object</strong>. Drag <code>GrassField</code> into shared <strong>Grass material</strong> slot.</li><li>On material tick <strong>Mesh-scattered grass</strong> (Mode group, third tick). Use a duplicated material if you also have flat grass — tick must be OFF for flat routes.</li><li>Per building/path/pad: <strong>Add exclusion zone</strong>, drag building object into Zone slot. Circle unticked = rectangle from bounds (rotated buildings clear slightly bigger rectangle — safe). Circle only for trees/rocks/round pads. Never drag ground into a Zone slot — excludes everything.</li><li>Blade count: start 20,000 (baked maximum; material slider thins below). Visible-grass guide ~40k–80k blades Quest 2, ~80k–150k Quest 3 alongside everything else (derived estimates, not headset measurements).</li><li>Leave defaults first time: Max slope 35°, feather 0.5 m (thins/shortens approaching building, no hard bald line), clearance 0.15 m, sink 0.02 m, baked slope tint 1. Tick ground vertex-colour tint only if you painted ground colours as light/shadow (white = full light).</li><li><strong>Generate grass on ground mesh.</strong> <code>GrassOnMesh_...</code> object with 8 m cell chunks (correct — do not merge, never Batching Static), clear footprints, Console message with real placed count (below slider normal when ground excluded/steep/holes).</li><li>Do NOT move/rotate/scale result — baked in world space matched to ground/buildings. Ground/building moves = delete and regenerate (same seed = same field).</li><li>Check building edge: no blades inside, thinning over ~0.5 m outside, full grass beyond. Inside = missing/ wrong Zone. Hard bald line = feather 0.</li><li>Play, tune wind/gust/cloud. Point lights, lightmaps and probes do not affect grass; match ambient + Root/Tip.</li><li>Runs badly: regenerate fewer blades first, then pull fade in. Never Batching Static.</li></ol></div></details>
+<details class="advanced"><summary><span class="summary-text"><span class="summary-title">Preset values &mdash; type these into the Unity material</span><span class="summary-intro">Open this to copy a preview preset look into Unity: the exact numbers for all seven presets, starting from the shipped defaults. No tick boxes &mdash; it is a reference list. Read the density exception at the top before copying Dense Meadow.</span></span></summary><div class="advanced-body"><p>Start from shipped defaults, then apply overrides; unlisted properties keep shipped defaults. Colours as shader RGB (hex in brackets; preview uses hex raw, Unity pickers sRGB-aware). No preset sets mode toggles or texture slots — set those for your route. <strong>Density exception:</strong> preview loads density 0.125 (of its 270k baked max on desktop, 135k on small-screen phones); Unity shipped default is 1 (of your baked max). Meadow Breeze below is shipped defaults; Dense Meadow density 0.95 thins your baked max to 95% in Unity (it does not add blades — regenerate denser for a denser field).</p>
+<ul><li><strong>Meadow Breeze</strong> — no overrides: shipped defaults (preview load state, active on load; density 1 in Unity vs 0.125 in preview, see above).</li><li><strong>Storm Front</strong> — Wind strength 0.95 · Gust speed 8 · Gust amount 1 · Gust scale 0.05 · Flutter amount 0.07 · Cloud shadow darkness 0.65 · Cloud coverage 0.65 · Cloud drift speed 4 · Blade stiffness 0.15.</li><li><strong>Still Dawn</strong> — Wind strength 0.08 · Gust speed 1.2 · Gust amount 0.4 · Flutter amount 0.012 · Cloud darkness 0.25 · Cloud drift speed 0.5 · Tip backlight 1.4 · Gradient curve 0.9.</li><li><strong>Golden Dry</strong> — Root colour (0.165, 0.110, 0.020) [#2a1c05] · Tip colour (0.788, 0.651, 0.227) [#c9a63a] · Per-blade colour variation 0.5 · Gradient curve 1.1 · Wind strength 0.45 · Cloud darkness 0.35.</li><li><strong>Cloud Shadows</strong> — Cloud darkness 0.8 · Cloud coverage 0.62 · Cloud scale 0.018 · Cloud drift speed 2.6 · Wind strength 0.3.</li><li><strong>Alien Violet</strong> — Colour shift 0.55 · Gradient curve 0.8 · Tip backlight 1.1 · Cloud darkness 0.55.</li><li><strong>Dense Meadow</strong> — Grass density 0.95 (thins baked max; preview shows 95% of its 270k desktop / 135k small-screen baked max) · Random height variation 0.7 · Random thickness variation 0.7 · Random size variation 0.4. For a genuinely denser Unity field, regenerate with higher generator counts instead.</li></ul></div></details>
+<details class="advanced"><summary><span class="summary-text"><span class="summary-title">Baking &mdash; usually don&rsquo;t</span><span class="summary-intro">Open this only if you are wondering whether to bake the grass, or how bake-down vs procedural and triplanar vs UV apply here. Short answer: live grass needs no baking, and no bake button is supplied. Tick-box route inside for the optional manual far-field ground-texture bake.</span></span></summary><div class="advanced-body"><p>Live grass needs <strong>no baking</strong>: wind/gust/flutter/cloud drift are the point, and blade colour is already vertex-baked gradient + tint. Baking would freeze one frame, need clean UVs (generator blades store no UVs on the flat routes; Route E stores only root height in uv.x), and lose motion. Bake only the <strong>ground</strong> as usual (your ground material/lightmaps are separate; grass itself reads no lightmap &mdash; match it via ambient + Root/Tip + generator baked tint).</p>
+<p><strong>Plainly: there is no bake function in this package.</strong> <code>GrassAltspacePatchGenerator.cs</code> is an editor generator tool, not a bake script &mdash; it has no bake menu or button, and neither does the shader. The only bake-down already done for you is blade placement/size/tint baked into the generated mesh. Anything below is a manual route in your own editor tools (Blender / Unity editor), not a supplied feature.</p>
+<p><strong>Optional manual route &mdash; bake distant grass colour into a ground texture.</strong> Tick each step off as you do it; numbering restarts at 1. Ticks are saved on this device.</p>
+<div class="step-progress" data-progress="bake"></div>
+<ol class="step-checklist" data-group="bake"><li>Decide the baked area first: keep live blades near the player (inside the distance fade / far ring) and bake only beyond it, or a distant static patch nobody walks through. Duplicate the ground material and texture first so the live version can be restored.</li><li>In Blender or the Unity editor (your own tools &mdash; the generator does not do this), give the ground mesh in the baked area non-overlapping UVs covering that area. Resolution sets the detail limit: a 2048 texture spread over 200 m is about 10 cm per texel, so individual blades will not read &mdash; only grass colour, patchiness and frozen cloud darkening survive. Keep Android textures at or under 2048, compressed.</li><li>Bake or paint the static grass colour (root/tip mix, patch variation, and optionally one frozen cloud-shadow pattern) into that ground texture. This freezes one moment: no wind, flutter, backlight, density thinning or distance fade in the baked area afterwards.</li><li>Put the baked texture on the normal ground material (colour texture, sRGB on) &mdash; never the grass material, which needs blade geometry. If cloud darkening is frozen into the texture, do not also project live cloud shadows onto that same ground area, or the two will double up and drift apart: a frozen cloud cannot stay aligned with the live cloud on the grass, wheat or ground.</li><li>Remove or disable the live blade chunks only in the baked area. Trade-off: those sector/cell chunks, their draw calls and their submitted vertices go away, replaced by ground texture memory; you also lose sector culling granularity there because the ground is drawn as ground. Keep the near rings/sectors live so the seam sits beyond the fade.</li><li>Check the seam in the headset, both eyes, looking across the boundary: colour match, frozen-vs-live cloud mismatch, and the fade handing over to ground colour. If the seam shows, move it further out or keep that area live instead.</li></ol>
+<ul><li><strong>Static merged mesh instead?</strong> The generator already produces static merged chunk meshes; freezing a wind pose into them would need external mesh editing, and this shader would still animate the result unless the material is replaced &mdash; a plain replacement material loses the gradient, cloud shadow and wind, and generator blades have no UVs for a textured material to map with. Keeping the live chunks is normally cheaper than it looks: the fragment shader is near-empty and the cost is submitted vertices, which regenerating fewer blades already controls.</li>
+<li><strong>Far-field impostor:</strong> ground colour (+ cloud projection if your ground shader has it) to horizon, as Route A step 6.</li>
+<li><strong>Integrated route &mdash; not implemented:</strong> merging wind sway into a base foliage/ground shader would keep base lighting under the effect but needs an edited copy per base shader; this package does not do that &mdash; replacement-material route (grass material on blade/foliage mesh) is implemented.</li>
+<li><strong>Triplanar vs UV:</strong> neither for the blades &mdash; untextured geometry with vertex-colour gradient; foliage mode samples your texture by mesh UVs directly, cloud shadows project in world XZ. Triplanar grass would be a different, costlier shader. UVs matter only for the manual ground-texture bake above.</li>
+<li><strong>Bake-down vs procedural:</strong> blade placement/size/tint are baked into the mesh by the generator (that is the bake-down); wind/cloud/colour variation stay procedural in the vertex shader because they must move. There is no baked blade texture to swap in.</li></ul></div></details>
+<details class="advanced"><summary><span class="summary-text"><span class="summary-title">First test checklist / likely errors (troubleshooting)</span><span class="summary-intro">Open this if the grass is pink, flat, floating, inside a building, or a slider will not add blades &mdash; or after your first upload, to check the likely failures one by one. Tick-box checklist inside.</span></span></summary><div class="advanced-body"><p>Tap the small box beside a step when you have done it. Ticks are saved on this device.</p>
+<div class="step-progress" data-progress="firsttest"></div>
+<ol class="step-checklist" data-group="firsttest"><li>Pink: wrong pipeline (Built-in project / VRChat file), shader compile error, or generator material slot empty; copy the exact Console line / assign GrassField to chunks.</li><li>Flat green plane, no blades: grass material on a Plane. Material goes on generated/FBX/foliage blades; plane keeps ground material (prereq 8).</li><li>Density slider will not go denser: it only thins below baked maximum. Raise generator count, regenerate.</li><li>No Quest menu / generator missing: file not in Assets, or Console script errors. Menu is Tools &gt; Altspace Grass &gt; Grass Patch Generator; check Console first.</li><li>Floating/sunk grass: move generated object Y to ground (Route A/B); Route E result must not be moved — regenerate.</li><li>Grass inside building / hard bald line (Route E): missing/wrong exclusion Zone / feather 0 (Route E step 12).</li><li>Whole field thins/vanishes at once: UV.y route without per-blade G/B randoms (all-or-nothing hash), or Grass density near 0, or fade end closer than you stand.</li><li>Blades uniform / width controls do nothing: random variation at 0, or FBX mesh without generator tangents (width/thickness need them; Route C step 5).</li><li>Foliage bushes vanish/thin or grass will not fade: Foliage sway mode tick on wrong material copy. Duplicate per route (prereq 7).</li><li>Mesh-scattered height wrong / flat grass stretched: Mesh-scattered grass tick mismatch (Route E only, own material copy).</li><li>Cloud shadows missing/shimmering/wrong scale: Cloud source, scale/coverage/darkness; texture source needs Repeat + mips + Trilinear + sRGB OFF. Ground will not show them without its own projection (separate piece).</li><li>Grass too dark/bright vs baked ground: ambient/ environment + Root/Tip retune; point/spot/lightmap/probe do not light it by design. Building shadow not on grass: no realtime receiving — baked tint/feather only.</li><li>Tips pop at screen edge in wind: bounds padding too small for extreme Wind strength/Blade height — raise Bounds padding in generator, regenerate.</li><li>Frame time spikes looking across plain: vertex + fill, both eyes. Regenerate fewer blades first, then fade/rings in (Route A step 9); density thinning saves fill and most per-vertex maths, not submitted vertices. Mirror on = double render; exclude grass layer or toggle mirror off.</li><li>Builder Materials/VR shaders fail: stereo macros are in the .shader file (single pass); empty material slots and Built-in shaders are flagged. Record exact checklist/Logs message.</li><li>Passthrough hole wrong / Safe warning: shader writes no stencil bit 128; Safe BS/Mobile applies to avatars/ inventory, not this world material.</li><li>Upload size fail: keep asset.world under 300 MB (docs conflict 1 GiB vs 300 MB); maxed grass meshes are tens of MB. One eye only: stereo macros are in the .shader file; record Builder VR-shaders message; check in headset, not Play mode. Pink on one platform only: missing graphics-API variants — Setup Graphics APIs fix, rebuild. Old version after re-upload: ~5-minute scene cache; wait and rejoin before judging.</li></ol></div></details>
+</section>
+<section id="how">
+<h2><span class="n">04</span> How it works</h2>
+<details class="advanced"><summary><span class="summary-text"><span class="summary-title">How it works, density, memory and cloud shadows &mdash; background reading</span><span class="summary-intro">You do not need this to apply the grass. Open it for why one-triangle blades are cheap on Quest, how baked density and the generator maxima really work, random blade size, cloud-shadow and foliage-texture import settings, and how the wind and colour maths work.</span></span></summary><div class="advanced-body"><figure class="diagram">
+<svg viewBox="0 0 800 360" role="img" aria-label="Diagram: one-triangle grass blade with root pair and tip, wind bending the tip, LOD ring plain seen from above with near mid and far sectors, generator making blade mesh and material over a ground plane, cloud shadows projected in world XZ, and an exclusion zone feather at a building footprint">
+<rect x="0" y="0" width="800" height="360" fill="#101114"/>
+<g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" fill="#a8ada4">
+<text x="24" y="28" fill="#e8b34b">ONE BLADE = 1 TRIANGLE</text>
+<polygon points="70,300 130,300 118,110" fill="rgba(122,199,79,.35)" stroke="#7ac74f" stroke-width="2"/>
+<polygon points="70,300 130,300 175,130" fill="none" stroke="#57c8c0" stroke-width="1.5" stroke-dasharray="5 4"/>
+<circle cx="70" cy="300" r="4" fill="#e8b34b"/><circle cx="130" cy="300" r="4" fill="#e8b34b"/><circle cx="118" cy="110" r="4" fill="#a8e063"/>
+<text x="34" y="326">root pair R=0</text><text x="92" y="96">tip R=1</text>
+<text x="150" y="150" fill="#57c8c0">wind: tip sway</text>
+<text x="150" y="170">roots planted</text>
+<text x="40" y="52">tangent = right / half-width</text>
+<line x1="40" y1="300" x2="210" y2="300" stroke="#3c423c" stroke-dasharray="4 4"/>
+<text x="300" y="28" fill="#e8b34b">LOD RING PLAIN (TOP-DOWN)</text>
+<circle cx="430" cy="185" r="135" fill="none" stroke="#3c423c" stroke-dasharray="5 4"/>
+<circle cx="430" cy="185" r="95" fill="none" stroke="#57c8c0" stroke-dasharray="5 4"/>
+<circle cx="430" cy="185" r="48" fill="rgba(122,199,79,.18)" stroke="#7ac74f"/>
+<circle cx="430" cy="185" r="4" fill="#e8b34b"/>
+<line x1="430" y1="185" x2="565" y2="185" stroke="#3c423c"/><line x1="430" y1="185" x2="335" y2="90" stroke="#3c423c"/><line x1="430" y1="185" x2="360" y2="300" stroke="#3c423c"/>
+<text x="405" y="178">near</text><text x="470" y="120">mid</text><text x="520" y="300">far · fade 40/60 m</text>
+<text x="300" y="346">radial falloff 1.8x → 0.2x · sector chunks culled whole</text>
+<text x="612" y="28" fill="#e8b34b">SETUP</text>
+<rect x="612" y="44" width="164" height="42" fill="none" stroke="#7ac74f"/><text x="622" y="62">generator</text><text x="622" y="78">blade mesh</text>
+<rect x="612" y="102" width="164" height="42" fill="none" stroke="#57c8c0"/><text x="622" y="120">grass material</text><text x="622" y="136">on the blades</text>
+<rect x="612" y="160" width="164" height="42" fill="none" stroke="#e8b34b" stroke-dasharray="5 4"/><text x="622" y="178">ground plane</text><text x="622" y="194">own material</text>
+<ellipse cx="694" cy="248" rx="76" ry="24" fill="rgba(87,200,192,.20)" stroke="#57c8c0" stroke-dasharray="5 4"/>
+<text x="612" y="290">cloud shadow: world XZ</text>
+<rect x="640" y="306" width="52" height="34" fill="none" stroke="#e8b34b"/><text x="700" y="320">building hole</text><text x="700" y="336">0.5 m feather</text>
+</g></svg>
+<figcaption>Generator (or FBX/foliage mesh) makes the one-triangle blades, the grass material goes on the blades, and ordinary ground with its own material sits underneath — never the grass material on a Plane. Cloud shadows project in world XZ over the grass; the ground shows them only if its own material projects them too.</figcaption>
+</figure>
+<h3>Read this first</h3>
+
+<p><strong>Three things decide whether this works.</strong> <strong>1.</strong> You do <strong>NOT</strong> drag the grass material onto a Unity Plane — a plane has no blades; you would get a flat green plane. The generator (or your FBX/foliage mesh) makes the blades, the grass material goes on the blades, and ordinary ground underneath keeps your normal ground material. <strong>2.</strong> Density is baked in: generator blade-count sliders set the <strong>maximum</strong> blades in the mesh; material <strong>Grass density</strong> (0–1, default 1) only thins below that maximum live and can never add blades. <strong>3.</strong> Lighting is main directional + ambient + cloud shadow + baked tint only — point/spot lights, lightmaps, APV and light/reflection probes do not affect this grass, and it casts/receives no realtime shadows.</p>
+<p>One opaque forward pass. <strong>No GrabPass, no Scene Color, no Scene Depth / depth texture read, no opaque texture, no tessellation, no alpha test, no transparency, no runtime scripts.</strong> No ShadowCaster and no DepthOnly pass. 1 Unity unit = 1 m; blade heights/widths and wind bend are in metres. Seven presets: Meadow Breeze / Storm Front / Still Dawn / Golden Dry / Cloud Shadows / Alien Violet / Dense Meadow (preset buttons reset every control to preview load defaults first, then apply their overrides; Meadow Breeze is marked active on load and is the preview load state, with preview density 0.125 vs Unity density 1 — see viewer notes).</p>
+<h3>Why this is cheap on Quest</h3>
+<p>The efficient trick is to treat blades <strong>like particles but bake them into static merged meshes</strong>: thousands of little triangles, one material, <strong>one draw call per chunk</strong> (one per patch at default counts; over 21,845 blades splits into chunks; ring set = 28 sector chunks at defaults, roughly half visible at once), and <strong>all motion in the vertex shader</strong> — root vertices anchored (weight 0), tip displaced most (weight 1), gusts/flutter being that tip displacement varying across the field and per blade. No bones, no CPU update, ever. GPU vertex cost is 3 vertices / 1 triangle per blade — the cheapest blade there is; fragment cost is a flat colour gradient — no texture fetch (grass mode), no alpha test, no transparency sorting. A Unity Particle System simulates every blade on CPU each frame and billboards face the camera, which grass should not do. Alpha-tested textured cards pay cutout overdraw on Quest tile GPUs. GPU instancing per blade is possible in plain Unity but adds instance-data setup with no speed win over a merged static field. Compute/indirect draw and geometry/tessellation are not used (poor fit / not available to this content route). Honest trade-off: with no mid joint the blade cannot curve — wind displaces the tip and the straight triangle leans/pivots from its root: <strong>tip sway, not a curved blade</strong>.</p>
+<h3>Density, memory and optimisation — honest numbers</h3>
+<p><strong>Maximum blades are baked in; material density only thins.</strong> Generator: patch 500–400,000; near ring up to 300,000; mid/far rings up to 240,000 each; mesh-scatter up to 300,000. Buttons are shortcuts; sliders are continuous. <strong>Plain Quest warning:</strong> the top of those ranges is an option, not a recommendation. A 400,000-blade patch is 400,000 triangles in 19 chunks; maxed rings are 780,000 blades/triangles in 44 sector chunks. Either will likely miss Quest frame rate in a real world (vertex cost paid in both eyes) and eats most of the Altspace ~1M-triangle scene warning budget before anything else exists. Defaults (15k patch; 19k/12k/3k rings = 34k plain) are the Quest starting point — go above knowingly, judge by headset frame time. The generator window shows the same warning at high counts.</p>
+<p>Per blade ≈ <strong>102 bytes</strong> uncompressed mesh data after packing (positions 36 + tangents 48 + vertex colour 12 + 16-bit indices 6; no normals, no UVs on flat routes; mesh-scatter adds one UV channel ≈126 B/blade), ~66% less than a 3-triangle blade with normals/UVs. 15k patch ≈1.5 MB / 1 draw; 34k ring plain ≈3.5 MB / 28 sector chunks; 40k hero ≈4.1 MB / 2 draws; 80k ≈8.2 MB / 4; 400k patch max ≈40.8 MB / 19; 780k rings max ≈79.6 MB / 44. Generated meshes are non-readable (no CPU copy in RAM), bounds padded for wind. <strong>Never tick Batching Static on chunks</strong> — it merges them and throws sector culling away (non-readable meshes cannot be read for it anyway). Occludee Static only, never Occluder. At sensible densities RAM is not the issue; <strong>vertex processing + fill rate every frame, in both eyes</strong>, is. Dense near patches are fill-bound; thinning saves fill and most per-vertex maths for collapsed blades, regenerating lower saves submitted vertices and memory.</p>
+<p>Ring density falls off radially inside each ring (<strong>1.8× ring average at inner edge → 0.2× at outer</strong>, eased flat at edges; generator Radial density falloff default 1, 0 = uniform) and blade size grows continuously with radius (×1 centre, ~×1.2 at 12 m, ×1.7 ~20 m, ~×1.9 at 30 m, ×2.8 far edge) instead of stepping per ring, so no ring boundary shows in count, size or slope. Defaults average ~42 / 5.1 / 0.60 blades/m² (near/mid/ far), ~76/m² at centre thinning to ~0.12/m² at the 50 m edge, boundaries meeting (~8.4 vs 9.1/m² at 12 m; ~1.0 vs 1.1 at 30 m). Square patches stay uniform so tiled patches have no sparse-edge seams. Beyond the far ring: ground colour only (cloud shadow continues only if your ground material projects it — not included).</p>
+<p>Optimisations used: merged static chunk meshes; one-triangle untextured blades; no alpha test/transparency; LOD rings + radial falloff + distance fade (hash-thin then shrink, width narrows to 40% across fade — less shimmer); hash thinning; attribute packing (position/tangent/colour only); 16-bit indices in spatial chunks (≤21,845 blades) with tight bounds; colour in vertex shader, near-empty fragment (collapsed-blade early-out, roots skip gust/flutter, analytic gusts, hue trig skipped at zero, no per-fragment normalize/noise/discard); variant hygiene (no lightmap/probe/additional-light keywords, shader_feature_local modes, FallBack Off); baked tint in vertex colour A; sector/cell frustum culling; cloud shadows in world XZ (no shadow map).</p>
+<h3>Random blade size, height and thickness</h3>
+<p>Generator (baked): height spread Min/Max blade height narrowed by <strong>Baked random height variation</strong> (0 = mean, 1 = full spread); thickness 0.7×–1.3× via <strong>Baked random thickness variation</strong>. Material (live): <strong>Random size variation</strong> 0.3, <strong>Random height variation</strong> 0.55, <strong>Random thickness variation</strong> 0.55, per-blade hashes of vertex colour G/B multiplying baked sizes. Defaults already break uniformity; 0 on all three shows baked sizes exactly. Thickness/width need generator tangent data; height/size work on any mesh with per-blade G/B randoms.</p>
+<h3>Cloud shadows</h3>
+<p>A soft cloud pattern projects straight down in <strong>world XZ</strong>, scrolling along wind, darkening grass as shadows drift. <strong>Cloud source: Procedural</strong> (default) = value-noise fbm in shader, no texture. <strong>Texture</strong> = your soft greyscale texture, red channel read, sampled in world XZ with a camera-distance mip level and trilinear blending (soft, less shimmer at grazing angles). Import that texture exactly: <strong>Wrap Mode Repeat · Generate Mip Maps ON · Filter Mode Trilinear · sRGB (Color Texture) OFF</strong> (data, not colour) · <strong>Compression None</strong> in the original guidance; on Android keep it ≤2048 and compressed per Altspace rule if Builder warns (512 Max Size is plenty; ASTC override fine — see Budgets; if compression banding shows in the soft shadow, that is the trade to judge in headset). <strong>Cloud coverage</strong> = fraction under cloud; higher = more shadow. Alignment with a ground/wheat cloud projection is exact only while the Performance single-octave toggle is off and direction and values match: this shader has no <code>_CloudDirection</code> of its own &mdash; drift follows <code>_WindDirection</code>, with <code>_CloudScale</code>, <code>_CloudSpeed</code>, <code>_CloudDarkness</code> and <code>_CloudCoverage</code> setting size, speed, depth and coverage. Your ground material will not show the same shadows unless it includes the same world-XZ projection (not included).</p>
+<h3>Foliage texture — exact Unity import settings (Route D only)</h3>
+<p>Grass mode needs no texture. For foliage sway with a leaf texture: <strong>Texture Type Default · sRGB (Color Texture) ON · Wrap Repeat · Filter Bilinear · Generate Mip Maps ON · Compression Normal Quality; Android Max Size ≤2048 compressed (ASTC 6x6 override fine)</strong>. Opaque only — this shader does no alpha test, so use solid leaf geometry, not cutout cards. Inspector tiling/offset on either texture slot has no effect (as in the original).</p>
+<h3>How the wind and colour work</h3>
+<p>Vertex colour R (0 root → 1 tip) drives both the free root-to-tip gradient (GPU interpolates it; fragment mixes Root → Tip through the <strong>Gradient curve</strong> — a gradient texture would be strictly worse: fetch per pixel + mip shimmer) and wind weight (tip bends most, roots planted, slight height drop as it leans). Analytic gust bands travel along <strong>Wind direction</strong> at <strong>Gust speed</strong>, modulated across the wind; <strong>Flutter</strong> adds per-blade shiver from phase (vertex colour B). Per-blade variation yellows/deepens some blades; <strong>Colour shift</strong> sweeps the whole field through all colours (hue rotation, trig skipped at 0); tip <strong>backlight</strong> glows looking toward the sun. Distance fade hash-thins then shrinks blades into the ground colour. Foliage mode: R is sway weight on your leaf/bush mesh, colour is Tip-based (root 0.55×, tip 1.15×) × optional foliage texture; density thinning, fade, blade-shape controls, Root colour, colour variation, Gradient curve and Colour shift are disabled there (bushes should not vanish/thin — use LODs); wind, flutter, cloud shadow and backlight still apply.</p>
+</div></details>
+</section>
+<section id="controls-table">
+<h2><span class="n">05</span> All 33 Inspector controls</h2>
+<details class="advanced"><summary><span class="summary-text"><span class="summary-title">All 33 Unity Inspector properties &mdash; ranges and defaults</span><span class="summary-intro">Reference table for every property on the Unity material, including the seven Inspector-only properties with no preview control, plus the Quest budget summary and import/scene settings that help. Open it when a slider name or range is unclear.</span></span></summary><div class="advanced-body"><p>33 properties in 8 headers (Mode / Grass density / Colour / Wind / Blade shape and random variation / Cloud shadows / Distance fade / Performance opt in). The original 32 have identical names, labels, ranges and defaults to the VRChat version; the 33rd, <code>_PerfCheapCloud</code>, is the opt-in Performance toggle added 17 Dec 2026, default off (see Performance dropdown in section 06). Preview mapping: big Grass density slider + big Colour shift slider + 24 sliders + 2 colour pickers in 6 groups = <strong>26 of 33 live, 0 preview-only controls</strong> (the big sliders are duplicates kept in sync both ways). <strong>7 Inspector-only</strong>: <code>_FoliageMode</code>, <code>_UseUVHeight</code>, <code>_MeshScatterMode</code>, <code>_MainTex</code>, <code>_CloudSource</code>, <code>_CloudTex</code>, <code>_PerfCheapCloud</code> — no preset sets mode toggles, texture slots or the Performance toggle, and the preview is always generated-blade grass with full two-octave procedural cloud.</p>
+<table class="spec">
+<tr><th>Foliage sway mode <code>_FoliageMode</code></th><td>Toggle, default off. On = sway existing leaf/bush mesh by vertex-colour R weight, optional foliage texture, no distance fade. Route D.</td></tr>
+<tr><th>Use UV.y as height <code>_UseUVHeight</code></th><td>Toggle, default off. On = height factor from UV.y instead of vertex colour R, for meshes without vertex colours. Route C; in foliage mode UV.y becomes the sway weight instead.</td></tr>
+<tr><th>Mesh-scattered grass <code>_MeshScatterMode</code></th><td>Toggle, default off. <strong>ON only for Route E</strong> generator grass (roots at different heights; reads root height from uv.x). OFF for flat patch/ring/FBX grass; no effect in foliage mode. Use separate material copies per route.</td></tr>
+<tr><th>Foliage texture <code>_MainTex</code></th><td>Texture slot, foliage mode only, opaque; multiplied by Tip colour, so set Tip colour white for an already-coloured texture. Import: Texture Type Default, sRGB (Color Texture) ON, Wrap Repeat, Filter Bilinear, Generate Mip Maps ON, Compression Normal Quality; Android Max Size ≤2048 compressed (ASTC 6x6 override fine). Opaque solid geometry only — no alpha test/cutout cards. Inspector tiling/offset has no effect. Grass needs no texture at all.</td></tr>
+<tr><th>Grass density <code>_GrassDensity</code></th><td>Range 0&ndash;1, default 1 (every baked blade). <strong>Thins below the baked maximum live; cannot add blades beyond what the generator baked in &mdash; regenerate with a higher generator density to go denser.</strong> Hash-based per-blade collapse; needs per-blade vertex-colour G/B randoms (generator writes them). Disabled in foliage mode. Thinning saves fill and most per-vertex maths for collapsed blades, but not submitted vertex count &mdash; regenerating fewer blades is the only way to cut that.</td></tr>
+<tr><th>Root colour <code>_RootColor</code></th><td>Default (0.05, 0.14, 0.03). Dark base of the gradient (grass mode); match your ground colour to this.</td></tr>
+<tr><th>Tip colour <code>_TipColor</code></th><td>Default (0.35, 0.62, 0.16). Bright tip of the gradient; in foliage mode it tints the foliage texture.</td></tr>
+<tr><th>Per-blade colour variation <code>_ColourVariation</code></th><td>Range 0&ndash;1, default 0.35 (grass mode only; ignored in foliage mode). Some blades yellower, some deeper, from vertex colour G.</td></tr>
+<tr><th>Root-to-tip gradient curve <code>_GradientCurve</code></th><td>Range 0.3&ndash;3, default 1.4 (grass mode only; ignored in foliage mode). Below 1 lifts bright colour down the blade; above 1 keeps blades dark until the tip. Free &mdash; interpolated vertex colour, no texture.</td></tr>
+<tr><th>Colour shift <code>_HueShift</code></th><td>Range 0&ndash;1, default 0. The big slider above the controls; sweeps the whole field through all colours and back to natural green (grass mode only; ignored in foliage mode).</td></tr>
+<tr><th>Tip backlight <code>_BacklightAmount</code></th><td>Range 0&ndash;2, default 0.6. Tips glow when looking toward the sun, as if light passes through the blades.</td></tr>
+<tr><th>Wind direction <code>_WindDirection</code></th><td>Range 0&ndash;360&deg;, default 35. 0&deg; = +X, 90&deg; = +Z. Gusts and cloud shadows travel this way.</td></tr>
+<tr><th>Wind strength <code>_WindStrength</code></th><td>Range 0&ndash;1.5, default 0.35. Base metres of tip bend, before gust and stiffness scaling.</td></tr>
+<tr><th>Gust speed <code>_GustSpeed</code></th><td>Range 0&ndash;12, default 3.5. How fast gust waves travel across the field, m/s.</td></tr>
+<tr><th>Gust scale <code>_GustScale</code></th><td>Range 0.01&ndash;1, default 0.08. Gust wave size; lower = broader sweeping bands.</td></tr>
+<tr><th>Gust amount <code>_GustAmount</code></th><td>Range 0&ndash;1, default 0.75. 0 = steady wind, 1 = strong travelling gust bands.</td></tr>
+<tr><th>Blade stiffness <code>_BladeStiffness</code></th><td>Range 0&ndash;1, default 0.35. Higher = blades resist bending.</td></tr>
+<tr><th>Flutter amount <code>_FlutterAmount</code></th><td>Range 0&ndash;0.2, default 0.03. Per-blade tip shiver size.</td></tr>
+<tr><th>Flutter speed <code>_FlutterSpeed</code></th><td>Range 0&ndash;20, default 7. Shiver rate.</td></tr>
+<tr><th>Blade height scale <code>_BladeHeight</code></th><td>Range 0.2&ndash;3, default 1. Scales blade height around the root (grass mode; roots at local Y = 0).</td></tr>
+<tr><th>Blade width scale <code>_BladeWidth</code></th><td>Range 0.2&ndash;3, default 1. Fattens/thins blades (grass mode); generator meshes only (needs tangent data).</td></tr>
+<tr><th>Random size variation <code>_SizeVariation</code></th><td>Range 0&ndash;1, default 0.3. Per-blade random overall size (height + thickness together), from a hash of vertex-colour G/B. 0 = baked size exactly.</td></tr>
+<tr><th>Random height variation <code>_HeightVariation</code></th><td>Range 0&ndash;1, default 0.55. Per-blade random height spread around the baked height, multiplying the generator&rsquo;s baked height variation. Defaults already break uniformity.</td></tr>
+<tr><th>Random thickness variation <code>_ThicknessVariation</code></th><td>Range 0&ndash;1, default 0.55. Per-blade random blade thickness/width spread. Generator meshes only (needs tangent data, like Blade width scale).</td></tr>
+<tr><th>Cloud source <code>_CloudSource</code></th><td>Dropdown: Procedural (default, shader noise, no texture) or Texture (your cloud texture, world-XZ projection, trilinear filtering).</td></tr>
+<tr><th>Cloud texture <code>_CloudTex</code></th><td>Texture slot for Texture source; soft greyscale texture, red channel is read. Import: <strong>sRGB (Color Texture) OFF</strong> (data, not colour), Wrap Mode Repeat, Generate Mip Maps ON, Filter Mode Trilinear, Compression None in the original guidance; on Android keep it ≤2048 and compressed per Altspace rule if Builder warns (512 Max Size is plenty; ASTC override fine).</td></tr>
+<tr><th>Cloud scale <code>_CloudScale</code></th><td>Range 0.005&ndash;0.5, default 0.035. Cloud feature size across the plain; lower = bigger shadows.</td></tr>
+<tr><th>Cloud drift speed <code>_CloudSpeed</code></th><td>Range 0&ndash;10, default 1.6. Shadow drift along wind direction, m/s.</td></tr>
+<tr><th>Cloud shadow darkness <code>_CloudDarkness</code></th><td>Range 0&ndash;0.9, default 0.45. How dark it gets under a cloud.</td></tr>
+<tr><th>Cloud coverage <code>_CloudCoverage</code></th><td>Range 0&ndash;1, default 0.5. How much of the plain is under cloud at once; higher = more shadow.</td></tr>
+<tr><th>Performance: single-octave cloud shadow <code>_PerfCheapCloud</code></th><td>Toggle, <strong>default off (opt-in)</strong>. Off = full two-octave procedural cloud (8 value-noise hashes per surviving vertex, both eyes; nothing skipped). On = the second octave is skipped: one octave, 4 hashes per vertex. <strong>Changes the cloud pattern/coverage look</strong> and breaks exact cloud alignment with Textured Grass Ground / Wheat while on; Texture cloud source is unaffected. This is a <strong>keyword toggle</strong> (<code>_PERF_CHEAP_CLOUD</code>, <code>shader_feature_local_vertex</code>), not a uniform branch: the on/off state is saved on each material copy, so set it per material, and a material saved before this property existed loads with it off. Inspector-only &mdash; the preview always shows the full two-octave cloud, so the preview cannot show the on look. Cloud alignment note: this shader has no separate <code>_CloudDirection</code> &mdash; cloud drift follows <code>_WindDirection</code>, so exact alignment with another material also needs matching wind/cloud direction and matching <code>_CloudScale</code> / <code>_CloudSpeed</code> / <code>_CloudDarkness</code> / <code>_CloudCoverage</code> values. See the Performance dropdown in section 06.</td></tr>
+<tr><th>Distance fade start / end <code>_FadeStart</code> <code>_FadeEnd</code></th><td>Metres, defaults 40 / 60, matching the default LOD rings (far ring ends at 50 m). Blades thin out randomly then shrink between start and end, melting into the ground colour.</td></tr>
+</table>
+<div class="callout"><span class="tag">Altspace Quest budget</span>
+<p>Default ring plain = <strong>34k triangles (one per blade), 28 sector chunks</strong> (near 8, mid 12, far 8; roughly half visible at once). Altspace scene checklist warns above <strong>~1,000,000 triangles / 1,024 MB textures</strong> for the whole world. Generator maxima (400k patch; 780k maxed rings in 44 chunks) eat most of that and will likely miss Quest frame rate — vertex cost is paid in both eyes. Mesh memory ≈102 B/blade (126 B mesh-scatter). See section 06.</p></div>
+<h3>Import and scene settings that help</h3>
+<ul>
+<li><strong>FBX blades (Route C):</strong> Mesh Compression High, <strong>Read/Write OFF</strong>, Optimize Mesh Everything, Apply before placing.</li>
+<li><strong>Ground mesh (Route E):</strong> <strong>Read/Write ON</strong> while generating so the editor generator can read it.</li>
+<li><strong>Static flags:</strong> Occludee Static only — <strong>never Batching Static, never Occluder</strong>. Cast/Receive Shadows Off, Light/Reflection Probes Off, Default layer (layers 25+ belong to the app).</li>
+<li><strong>Mirrors:</strong> off by default/toggle, or grass chunks on their own layer excluded from the mirror&rsquo;s Reflect Layers; sector culling does not work in reflections.</li>
+<li><strong>Cloud texture:</strong> Wrap Repeat, mip maps ON, Trilinear, sRGB OFF; Android ≤2048 compressed if Builder warns. <strong>Foliage texture:</strong> sRGB ON, Bilinear, Android ≤2048 compressed.</li>
+</ul>
+</div></details>
+</section>
+<section id="reference">
+<h2><span class="n">06</span> Quest cost, budgets, Altspace rules and verification</h2>
+<p>Reference only &mdash; none of this is needed for the first apply. Open a box when you need its numbers or rules.</p>
+<details class="advanced" id="performance"><summary><span class="summary-text"><span class="summary-title">Performance (optimisation pass, 17 Dec 2026) &mdash; findings first, what changed, what did not</span><span class="summary-intro">Open this for the code audit behind the 17 Dec 2026 optimisation pass: where the Quest cost actually is (vertex count and per-vertex cloud maths, both eyes), the exact-zero early-outs applied, the one opt-in Performance toggle (default off), and which file changed. Default look, properties and precision are unchanged; no frame-time gain is claimed.</span></span></summary><div class="advanced-body">
+<p><strong>Earlier version:</strong> before the 17 Dec 2026 optimisation pass the shader was <code>GrassFoliageWindAltspaceURP.shader</code> 22,692 bytes, SHA-256 <code class="hash">50589c9db048c4cc49dab2bbc30963ae05b28ff5ff97a8d00494763f90915c05</code>; the generator was unchanged by that pass (43,870 bytes, SHA-256 <code class="hash">413b70676de3f77078c6aa132e2f18261a7995f90f9e9fc6371587e9233ab5fa</code>). If comparing results between versions, quote the SHA-256 of the shader actually tested &mdash; results for one file do not automatically transfer to another. <strong>No frame-time gain is claimed</strong>; nothing here was measured on Quest.</p>
+<h3>Findings first &mdash; where the cost is, from the code</h3>
+<ol>
+<li><strong>Geometry / vertex count is the bill.</strong> One triangle per blade, 3 unshared vertices, shaded per eye in stereo. Default LOD-ring plain: 19,000 + 12,000 + 3,000 = <strong>34,000 blades = 34,000 triangles / 102,000 submitted vertices per eye</strong> before sector culling, in 28 chunks (near 8 / mid 12 / far 8 sectors; roughly half culled in a typical view &mdash; an estimate, not a measurement). Square-patch default 15,000 blades (45,000 vertices/eye); mesh-scatter default 20,000 (60,000/eye). Generator maxima (400k patch, 780k maxed rings) are far heavier and not Quest-realistic whole-world counts.</li>
+<li><strong>Vertex maths per surviving vertex.</strong> Grass mode transforms object&rarr;world twice (once for camera distance/fade, once after shaping), a <code>distance()</code> for fade, three shape hashes, colour variation, main-light + SH ambient (uniform values, still evaluated per vertex), backlight normalize, and cloud shadow. Wind gust/flutter (two nested sines + flutter sine) runs only on the tip vertex &mdash; the two root vertices skip it. <strong>Procedural cloud is the largest single block: two value-noise evaluations = 8 hash calls per surviving vertex, roots included, both eyes</strong>; its world-XZ maths is deliberately aligned with the Textured Grass Ground / Wheat cloud projection and was not changed. Texture cloud is one LOD sample instead. Hue trig is already skipped at the default 0. Collapsed blades (density thinning / distance fade) already early-out before gust/cloud/colour, but their vertices are still submitted.</li>
+<li><strong>Fragment is near-empty.</strong> Opaque, Cull Off (required &mdash; single triangles seen from both sides), ZWrite On, <strong>no alpha test, no cutout, no transparency, no discard</strong>: gradient mix + fog only (foliage mode adds one texture sample). Overdraw is blade overlap only, worst in dense near grass filling the view, in both eyes. There is no per-blade sorting.</li>
+<li><strong>Generator: editor vs runtime.</strong> The generator is editor-only C#; it does not run in or upload with the published world &mdash; generated meshes, material and scene objects do. The &ldquo;LOD rings&rdquo; are static distance rings baked at generation, not Unity LODGroup switching. Sector / 8&nbsp;m-cell chunks give frustum culling (bounds padded for wind displacement); chunks cap at 21,845 blades (65,535 vertices, 16-bit indices), meshes are non-readable, renderers Occludee Static only &mdash; <strong>never Batching Static</strong>, which would merge chunks and throw culling away. Material density only thins below the baked maximum; regenerating fewer blades is the only way to cut submitted vertices. Keep the separate ground underneath with its normal material, as in Quick apply.</li>
+<li><strong>URP passes.</strong> One UniversalForward pass; no ShadowCaster, no DepthOnly (a second vertex pass would double the main cost), <strong>no Scene Color / Scene Depth dependence</strong>, no additional-light / lightmap / probe keywords. Fog + instancing variants stay; mode toggles are <code>shader_feature_local</code> so only used combinations compile; CBUFFER UnityPerMaterial keeps SRP Batcher compatibility. Stereo macros are in the vertex and fragment stages. Altspace-only file: not interchangeable with the VRChat Built-in version.</li>
+</ol>
+<h3>What was applied</h3>
+<ul>
+<li><strong>Exact-zero early-outs (output-identical):</strong> Cloud shadow darkness 0 skips the cloud noise/texture work (factor is exactly 1); Wind strength 0 skips gust waves, Flutter amount 0 skips the flutter sine, Gust amount 0 skips gust waves (gust exactly 1); Per-blade colour variation 0 skips the variation multiply (exactly 1); Tip backlight 0 skips the per-vertex normalize; each random size/height/thickness variation at 0 skips its hash. None of these exact-zero gates trigger at shipped defaults (the hue-shift trig skip at the default Colour shift 0 is pre-existing); they apply only where a preset or a material value sets that exact zero. These gates are uniform-value branches in the shader code, not keywords &mdash; nothing extra is saved on the material.</li>
+<li><strong>Reuse / deferral (output-identical):</strong> wind-direction cos/sin and flutter phase are computed after the density/fade early-out, so collapsed blades no longer pay them; the wind perpendicular is computed once and reused; the fragment gradient computes only the curve side the uniform selects.</li>
+<li><strong>One opt-in Performance toggle, default off:</strong> <strong>Performance: single-octave cloud shadow</strong> <code>_PerfCheapCloud</code> (new 33rd property, Inspector-only; preview always shows the full two-octave cloud). Off = two octaves, 8 hashes per surviving vertex, nothing skipped. On = second octave skipped, one octave (4 hashes per vertex). <strong>This changes the cloud pattern/coverage look</strong> and breaks exact cloud alignment with Textured Grass Ground / Wheat while on; Texture cloud source is unaffected. It is a keyword toggle (<code>_PERF_CHEAP_CLOUD</code>, <code>shader_feature_local_vertex</code>), so the state is saved per material copy; a material saved before this property existed loads with it off, keeping the full cloud. Alignment also needs matching direction/values: there is no <code>_CloudDirection</code> here &mdash; drift follows <code>_WindDirection</code> with <code>_CloudScale</code> / <code>_CloudSpeed</code> / <code>_CloudDarkness</code> / <code>_CloudCoverage</code>.</li>
+<li><strong>Not done, deliberately:</strong> no half precision added, no blanket precision conversion (existing float/half declarations preserved); generator download unchanged in that pass (same size and SHA-256 as the earlier version); all original properties, ranges, defaults, presets and routes preserved; preview density still loads 0.125 vs Unity default 1 (see mismatch flag above).</li>
+</ul>
+<p><strong>Unverified:</strong> Unity 6000.3.21f1 compile, generator execution, Altspace Builder upload, Quest frame time, and both-eyes stereo in headset. Target remains SideQuest Creator SDK 4.0.46, Unity 6000.3.21f1, URP 17.4.0, standalone Quest assumed.</p>
+</div></details>
+<details class="advanced" id="cost"><summary><span class="summary-text"><span class="summary-title">Cost / limits &mdash; what this grass costs on Quest, and what it cannot do</span><span class="summary-intro">Open this before raising blade counts: vertex vs fill cost in both eyes, submitted-vertex arithmetic, the discipline order for getting frame time back, and the plain limits (tip sway not curved bend, no realtime shadows, no point/spot lighting).</span></span></summary><div class="advanced-body"><p>Queue Geometry, RenderType Opaque, Cull Off, ZWrite On, no Blend statement (default opaque replace) and no ZTest statement (default depth test), LOD 100, FallBack Off, fog applied in the fragment shader: no transparency, no sorting, no alpha-test overdraw beyond blade overlap. Cull Off is required (single triangles seen from both sides). Cost inverts the usual rule: fragment is near-empty (gradient mix + fog; foliage mode adds one texture sample), <strong>vertex</strong> is the bill — 3 vertices/blade, shaded in both eyes (single-pass instanced/multiview runs the vertex shader per eye), colour/cloud/gust maths per vertex (collapsed blades early-out after the density/fade hash; roots skip gust/flutter but still pay cloud + colour; procedural cloud is two value-noise evaluations = 8 hashes per surviving vertex, texture cloud is one LOD sample instead). Submitted-vertex arithmetic, before sector culling: default 34k-blade plain = 102k vertices per eye (204k vertex invocations/frame both eyes if every chunk were visible; sector culling roughly halves that in a typical view, ~51k/eye); 15k patch = 45k/eye; 400k patch max = 1.2M/eye; 780k maxed rings = 2.34M/eye. Those are invocation counts, not measured frame times — Quest frame time is unverified. Dense near grass is also fill-bound (many small triangles overlapping). <strong>Gating:</strong> density/fade collapse, foliage mode skips density/fade/shape/colour-variation/hue/gradient, hue trig skipped at 0, cloud texture only in Texture source, exact-zero uniform branches (cloud/wind/flutter/gust/variation/backlight/shape hashes at exactly 0), and the opt-in keyword toggle <code>_PerfCheapCloud</code> (default off; on skips the second procedural-cloud octave and changes the cloud look) — GPU branches gate per wavefront/tile, not per vertex. Discipline, in order: regenerate fewer blades (only real vertex/memory saving); pull fade/ring radii in; material density thinning for fill and collapsed-blade maths (submitted vertices remain); smaller near coverage. Limits, plainly: tip sway not curved bend (one triangle); no realtime shadow cast/receive (cloud + baked tint only — building shadows will not fall on grass unless baked tint/exclusion feather fakes it); point/spot/ lightmap/probe do not light it (match ambient/Root/Tip); ground does not get cloud shadows from this shader; density slider cannot add blades; width/thickness controls need generator tangents; UV.y route loses variation/thinning; rings/scatter are static (do not follow player); gusts/cloud are per-client clock (not synced); distant blades can shimmer (width-shrink + fade mitigate, not eliminate); Windows depth texture contains no grass (no DepthOnly — SSAO/decals miss it, Quest has neither). Forward rendering on Quest per SDK Setup. Test in the Quest headset, both eyes, grass filling the view.</p>
+</div></details>
+<details class="advanced" id="budgets"><summary><span class="summary-text"><span class="summary-title">Standalone Quest budgets &mdash; Altspace scene limits</span><span class="summary-intro">Open this for the Altspace checklist numbers: Forward rendering, lights and shadows on Quest, the ~1M-triangle / 1024 MB texture scene warnings, Android texture limits, variant stripping and the upload-size conflict (plan to 300 MB).</span></span></summary><div class="advanced-body"><p>Source: SideQuestVR/CreatorSDK Docs/reference/performance.md, building-in-unity/builder.md, publishing.md, getting-started/installation.md, components/rendering.md.</p>
+<ul><li>Build for Quest first. Quest: Forward rendering, max 4 extra lights per object, only the main directional light casts shadows (hard, 1 cascade, 1024), Vulkan with GLES3 fallback. No SSAO/decals on Quest; hard shadows only. This shader reads main directional (no shadow) + SH ambient only; it spends none of the extra-light budget and casts/receives no shadow.</li><li>Realtime reflection probes do not update on Quest (probe Type: Baked). Keep Probe Blending + Box Projection on in URP assets including Android, or probes will not blend/ box-project in the app even though the app has both on. This grass reads no probe; other materials may.</li><li>Scene size checklist warns above ~1,000,000 triangles or &gt;1,024 MB textures for the whole world — Quest budget ceilings, not targets. Grass triangles = blade count (34k default plain; 400k/780k slider maxima eat the budget). Generated mesh memory ~102 B/blade (126 B mesh-scatter) counts toward bundle/world size, not texture budget.</li><li>Android textures &gt;2048 warn; uncompressed &gt;=1024 warn. Set Android Max Size &lt;= 2048, compressed (no mandated ASTC block size documented; 1024×1024 is plenty for most Quest textures). Only your optional foliage/cloud textures count; grass mode has none.</li><li>Strip Unused Variants: Project Settings &gt; Graphics &gt; URP &gt; Additional Shader Stripping Settings. This shader declares instancing, fog and local mode variants; stripping keeps only combinations your materials use.</li><li>Upload limits: docs conflict on <code>asset.world</code> — <strong>1 GiB</strong> (Publishing) vs <strong>300 MB</strong> (Troubleshooting). <strong>Plan to 300 MB</strong> until SideQuest clarifies. index/script 10MB, other web files 50MB each. Maxed grass meshes (~41–80 MB uncompressed) count against this.</li><li>Materials checklist flags empty slots, broken shaders and Built-in pipeline shaders (pink); VR shaders checklist checks the stereo macros. Opaque/depth textures are off on Quest — this shader reads neither.</li><li>No official draw-call limit is stated in those docs. No custom-shader ban; custom shaders are documented. Each grass chunk is one forward draw (28 ring chunks at defaults, ~half visible; 44 maxed): share one material per route, keep visible grass draw calls modest, never Batching Static.</li></ul>
+</div></details>
+<details class="advanced" id="altspace"><summary><span class="summary-text"><span class="summary-title">Custom shaders in AltspaceVR, VRChat differences and separate pieces</span><span class="summary-intro">Open this for the documented custom-shader rules (stereo macros, no Scene Color/Depth on Quest, passthrough stencil, Safe-level BS/Mobile), the exact target workflow, how this port differs from the VRChat version, and what is not included in this shader.</span></span></summary><div class="advanced-body"><h3>Target workflow (checked 16 Dec 2026)</h3>
+<ul><li>Relaunched AltspaceVR Creator SDK <strong>4.0.46</strong> (SideQuest package registry, published 13 Dec 2026; checked 16 Dec 2026 against official altvr.app docs + SideQuestVR/CreatorSDK docs). GitHub main/docs may lag (4.0.44/4.0.45 wording) — installer/registry is authoritative for latest.</li><li>Unity <strong>6000.3.21f1</strong> exactly, URP <strong>17.4.0</strong>, Universal 3D template.</li><li><strong>Standalone Quest assumed.</strong> The Android/Quest build is the limiting build; optimise and judge performance there, not on desktop/Steam. Desktop performance is not proof of Quest performance. Forward rendering on Quest (Forward suggested or Forward+ on Windows).</li><li>Android Build Support (SDK/NDK/OpenJDK) + Windows Build Support (IL2CPP) modules — Builder builds both platforms.</li><li>Upload with Creator SDK &gt; Builder (Altspace Builder).</li><li>NOT the VRChat workflow (Unity 2022.3 Built-in RP) — that file will not work here, and the Builder checklist flags Built-in pipeline shaders as pink.</li><li>SDK version: latest installable <strong>4.0.46</strong> (13 Dec 2026). Verify in Window &gt; Package Manager &gt; SideQuest Creator SDK; use Update if older. If Package Manager stalls at 4.0.17, your Unity patch version is wrong.</li></ul>
+<h3>Custom shaders in AltspaceVR (documented)</h3>
+<p>Custom shaders in VR are explicitly documented for this SDK: single-pass instanced / multiview rendering. A hand-written .shader must carry UNITY_VERTEX_INPUT_INSTANCE_ID, UNITY_VERTEX_OUTPUT_STEREO, UNITY_SETUP_INSTANCE_ID, UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO and UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX — this shader has all five, in the .shader file itself, in its single UniversalForward pass (the Builder VR-shaders check reads that file, and vertex output in an include file is not checked). Quest opaque/depth textures are OFF and Scene Color / Scene Depth are Windows-only; this shader reads neither (no GrabPass, no screen textures), so that restriction does not bite. It has <strong>no Stencil block and does not write passthrough stencil bit 128</strong>. The Safe-level 15-shader <code>BS/Mobile/...</code> restriction applies to other players&#x27; copies of custom avatars and inventory objects, <strong>not to world scene materials</strong> — no BS/Mobile replacement is needed for this world grass. (If you later put it on an inventory object or avatar, Safe copies would need a BS/Mobile replacement and the wind maths would be left behind.) Documented support is not the same as this file having passed upload validation — that is still untested (below). The generator .cs is <strong>editor-only</strong> (wrapped in UNITY_EDITOR): C# does not run in published Altspace worlds and the file is not uploaded — the generated mesh assets, material and scene objects are what the Builder builds in.</p>
+<h3>Files</h3>
+<ul><li><code>GrassFoliageWindAltspaceURP.shader</code> — Shader <code>Altspace/Grass Foliage Wind</code>, Queue Geometry (opaque), Cull Off, ZWrite On, no Blend/ZTest statements (Unity defaults), LOD 100, FallBack Off, single UniversalForward pass, no ShadowCaster/DepthOnly (see Deviations).</li><li><code>GrassAltspacePatchGenerator.cs</code> — editor generator (patch / LOD ring set / scatter on ground mesh with exclusion zones), menu <strong>Tools &gt; Altspace Grass &gt; Grass Patch Generator</strong>. Put it in <code>Assets/Editor/</code> as in Quick apply Part A (the file is also wrapped in UNITY_EDITOR). It is editor-only: it does not run in, or get uploaded with, the published world. Renamed class/menu vs the VRChat generator so both can live in one project.</li><li>This README. No textures are supplied: grass mode is untextured; foliage texture and cloud texture are your own optional textures (import settings are in sections 04 and 05).</li></ul>
+<h3>Deviations from the VRChat version</h3>
+<ul><li>Pipeline: URP Core.hlsl + Lighting.hlsl (GetMainLight with no shadow coordinate, SampleSH), TransformObjectToWorld / TransformWorldToHClip, GetCameraPositionWS, CBUFFER UnityPerMaterial (31 properties in Properties order; _MainTex/_CloudTex as TEXTURE2D/SAMPLER with no _ST in CBUFFER — Inspector tiling/offset ignored as original), half4 output (was fixed4), maths/constants unchanged. Tags gain RenderPipeline=UniversalPipeline; Cull Off/ZWrite On/ LOD 100 kept. FallBack Off kept. Single UniversalForward pass; <strong>no ShadowCaster and no DepthOnly added</strong> (original had neither): grass casts no shadows even if Cast Shadows is ticked, and the Windows depth texture contains no grass (SSAO/decals miss it; Quest opaque/depth OFF, neither exists there) — a second vertex pass would double the vertex cost this design exists to avoid.</li><li>Lighting: SampleSH(float3(0,1,0)) replaces unity_AmbientSky (up-vector ambient, closest equivalent; exact ambient tint may differ slightly from Built-in — retune Root/Tip/ambient in Play if needed); main-light colour/direction replace _LightColor0/_WorldSpaceLightPos0, guarded zero-sun with no main light. No shadow receiving, additional lights, lightmap/ APV/probes not read, matching original. Fog MixFog/ ComputeFogFactor replaces UNITY_APPLY_FOG. Cloud texture SAMPLE_TEXTURE2D_LOD replaces tex2Dlod; foliage texture SAMPLE_TEXTURE2D replaces tex2D.</li><li>Generator: renamed class <code>GrassAltspacePatchGenerator</code>, menu Tools &gt; Altspace Grass &gt; Grass Patch Generator, window title and material-slot label updated to Altspace shader, UNITY_EDITOR-wrapped (these instructions place it in <code>Assets/Editor/</code>), VRChat ~250k-triangle guidance in two help boxes replaced with Altspace ~1M scene-warning + both-eyes vertex caution. Mesh contract, routes, counts, defaults, chunking, renderer defaults and all generation maths unchanged.</li><li>Instructions: no Udon; wind/interaction events rerouted to JS/Visual Scripting as unverified separate pieces; texture Android budgets stated; VRChat whole-world ~250k guidance replaced with Altspace budgets above (comfortable visible grass estimates kept, labelled estimates). Steps updated for Unity 6000.3.21f1.</li><li>Maths, constants, original 32 properties (plus opt-in _PerfCheapCloud, 17 Dec 2026), modes, presets, gating thresholds (density/fade collapse, foliage disables, hue skip), opaque single-pass design unchanged. No drastic Altspace visual change to reflect in the preview (ambient source change is a tint retune, not a look redesign).</li></ul>
+<h3>Separate pieces (not in this shader)</h3>
+<p>A shader is only the surface. None of the following is included or promised; each is separate work, and C# scripts / Udon do not run in published Altspace worlds (world JavaScript or Visual Scripting are the documented routes — all unverified here, keep them out of the first test):</p>
+<ul><li><strong>Ground cloud shadows:</strong> same world-XZ projection in your ground material, so shadows continue beyond the blades.</li><li><strong>Player/vehicle grass interaction:</strong> blades bending away from feet/wheels needs a position feed into the shader (JS/Visual Scripting driving material properties is unverified; never drive a shared material).</li><li><strong>Animated wind events:</strong> driving Wind strength/Gust amount from world JavaScript / Visual Scripting is unverified.</li><li><strong>Mowing / growing / seasonal colour events:</strong> material or mesh swaps via world logic, not the shader.</li><li><strong>Integrated wind inside a base foliage shader:</strong> not implemented (see Baking); replacement-material route only.</li><li><strong>Mirror handling:</strong> a full mirror doubles rendering and sector culling does not work in reflections. Mirror off by default/toggle, or grass chunks on their own layer excluded from the mirror&#x27;s Reflect Layers — scene setup, not shader.</li></ul>
+</div></details>
+<details class="advanced" id="verify"><summary><span class="summary-text"><span class="summary-title">Verification status &amp; credits &mdash; what has and has not been tested</span><span class="summary-intro">Open this to see exactly what was checked on 16 Dec 2026 and what was not: Unity compile, generator run, Builder upload, in-Altspace look and Quest frame time are unverified.</span></span></summary><div class="advanced-body"><ul><li>Property/preset parity audited against GrassFoliageWindQuest.shader, its README/generator and the preview controls (big density + big colour-shift duplicates + 24 sliders + 2 colour pickers = 26 of 33 live, 0 preview-only controls, 7 Inspector-only properties incl. _PerfCheapCloud added 17 Dec 2026, density load 0.125 vs shader 1 stated, Meadow Breeze active on load), 16 Dec 2026. 31 properties declared in the CBUFFER in order plus 2 textures; vertex/fragment maths constants checked against the original; generator diff limited to header/class/menu/labels/ budget wording (generation logic unchanged).</li><li>Instruction labels checked against Creator SDK docs listed above, 16 Dec 2026.</li><li>NOT verified: Unity 6000.3.21f1 shader compile, generator run, Altspace Builder upload validation, in-Altspace look, Quest frame time.</li></ul>
+<p><strong>Not verified:</strong> Unity 6000.3.21f1 shader compile, generator run, Altspace Builder upload validation, in-Altspace look, and Quest frame time have <strong>not</strong> been tested.</p>
+<h3>References / credits</h3>
+<ul><li>Technique: merged one-triangle-per-blade static chunk meshes with vertex-shader wind (analytic gust bands + per-blade flutter), vertex-colour root-to-tip gradient + baked tint, hash density thinning / distance fade, LOD rings with radial density falloff and continuous blade-size growth, sector/cell frustum culling, world-XZ procedural/trilinear-texture cloud shadow projection, foliage sway-weight mode, implemented for this shader series; no third-party code copied. Preview sky, sun, hills and ground are procedural preview scenery — in Unity the material goes on generated/FBX/foliage blades over your own ground.</li></ul>
+</div></details>
+</section>
+</main>
+<script>
+(function(){
+"use strict";
+var P={rootColor:"#0d2408",tipColor:"#599e29",colourVariation:0.35,gradientCurve:1.4,hueShift:0,backlight:0.6,
+windDirection:35,windStrength:0.35,gustSpeed:3.5,gustScale:0.08,gustAmount:0.75,stiffness:0.35,flutterAmount:0.03,flutterSpeed:7,
+density:0.125,bladeHeight:1,bladeWidth:1,sizeVariation:0.3,heightVariation:0.55,thicknessVariation:0.55,cloudScale:0.035,cloudSpeed:1.6,cloudDarkness:0.45,cloudCoverage:0.5,fadeStart:40,fadeEnd:60};
+var GROUPS=[
+ ["Colour",[["rootColor","Root colour (_RootColor)","color"],["tipColor","Tip colour (_TipColor)","color"],["colourVariation","Per-blade colour variation (_ColourVariation)",0,1,0.01],["gradientCurve","Root-to-tip gradient curve (_GradientCurve)",0.3,3,0.05],["hueShift","Colour shift (_HueShift)",0,1,0.001],["backlight","Tip backlight (_BacklightAmount)",0,2,0.05]]],
+ ["Wind",[["windDirection","Wind direction, degrees (_WindDirection)",0,360,1],["windStrength","Wind strength, m tip bend (_WindStrength)",0,1.5,0.01],["gustSpeed","Gust speed, m/s (_GustSpeed)",0,12,0.1],["gustScale","Gust scale (_GustScale)",0.01,1,0.005],["gustAmount","Gust amount (_GustAmount)",0,1,0.01],["stiffness","Blade stiffness (_BladeStiffness)",0,1,0.01],["flutterAmount","Flutter amount (_FlutterAmount)",0,0.2,0.005],["flutterSpeed","Flutter speed (_FlutterSpeed)",0,20,0.5]]],
+ ["Grass density",[["density","Grass density (_GrassDensity) — fraction of baked blades shown",0,1,0.005]]],
+ ["Blade shape & random variation",[["bladeHeight","Blade height scale (_BladeHeight)",0.2,3,0.05],["bladeWidth","Blade width scale (_BladeWidth)",0.2,3,0.05],["sizeVariation","Random size variation (_SizeVariation)",0,1,0.01],["heightVariation","Random height variation (_HeightVariation)",0,1,0.01],["thicknessVariation","Random thickness variation (_ThicknessVariation)",0,1,0.01]]],
+ ["Cloud shadows",[["cloudScale","Cloud scale (_CloudScale)",0.005,0.5,0.005],["cloudSpeed","Cloud drift speed, m/s (_CloudSpeed)",0,10,0.1],["cloudDarkness","Cloud shadow darkness (_CloudDarkness)",0,0.9,0.01],["cloudCoverage","Cloud coverage (_CloudCoverage)",0,1,0.01]]],
+ ["Distance fade",[["fadeStart","Distance fade start, m (_FadeStart)",1,200,1],["fadeEnd","Distance fade end, m (_FadeEnd)",2,300,1]]]
+];
+var PRESETS=[
+ ["Meadow Breeze",{}],
+ ["Storm Front",{windStrength:0.95,gustSpeed:8,gustAmount:1,gustScale:0.05,flutterAmount:0.07,cloudDarkness:0.65,cloudCoverage:0.65,cloudSpeed:4,stiffness:0.15}],
+ ["Still Dawn",{windStrength:0.08,gustSpeed:1.2,gustAmount:0.4,flutterAmount:0.012,cloudDarkness:0.25,cloudSpeed:0.5,backlight:1.4,gradientCurve:0.9}],
+ ["Golden Dry",{rootColor:"#2a1c05",tipColor:"#c9a63a",colourVariation:0.5,gradientCurve:1.1,windStrength:0.45,cloudDarkness:0.35}],
+ ["Cloud Shadows",{cloudDarkness:0.8,cloudCoverage:0.62,cloudScale:0.018,cloudSpeed:2.6,windStrength:0.3}],
+ ["Alien Violet",{hueShift:0.55,gradientCurve:0.8,backlight:1.1,cloudDarkness:0.55}],
+ ["Dense Meadow",{density:0.95,heightVariation:0.7,thicknessVariation:0.7,sizeVariation:0.4}]
+];
+var DEFAULTS=JSON.parse(JSON.stringify(P));
+var inputs={};
+function fmt(v){return (Math.round(v*1000)/1000).toString();}
+function buildControls(){
+ var host=document.getElementById("controls");
+ GROUPS.forEach(function(g){
+  var h=document.createElement("h2");h.textContent=g[0];host.appendChild(h);
+  var grid=document.createElement("div");grid.className="grid";host.appendChild(grid);
+  g[1].forEach(function(c){
+   var row=document.createElement("div");row.className="ctl";
+   var lab=document.createElement("label");lab.textContent=c[1];lab.htmlFor="ctl-"+c[0];row.appendChild(lab);
+   var inp=document.createElement("input");inp.id="ctl-"+c[0];
+   if(c[2]==="color"){inp.type="color";inp.value=P[c[0]];}
+   else{inp.type="range";inp.min=c[2];inp.max=c[3];inp.step=c[4];inp.value=P[c[0]];}
+   row.appendChild(inp);
+   var val=document.createElement("span");val.className="val";val.textContent=c[2]==="color"?"":fmt(P[c[0]]);row.appendChild(val);
+   inp.addEventListener("input",function(){
+     if(c[2]==="color"){P[c[0]]=inp.value;}
+     else{P[c[0]]=parseFloat(inp.value);val.textContent=fmt(P[c[0]]);
+       if(c[0]==="hueShift")document.getElementById("colourShift").value=P.hueShift;
+       if(c[0]==="density"){document.getElementById("grassDensity").value=P.density;updateDensityReadout();}}
+     clearPreset();
+   });
+   inputs[c[0]]={inp:inp,val:val,color:c[2]==="color"};
+   grid.appendChild(row);
+  });
+ });
+}
+function syncControls(){
+ Object.keys(inputs).forEach(function(k){
+   var e=inputs[k];e.inp.value=P[k];
+   if(!e.color)e.val.textContent=fmt(P[k]);
+ });
+ document.getElementById("colourShift").value=P.hueShift;
+ document.getElementById("grassDensity").value=P.density;updateDensityReadout();
+}
+function clearPreset(){
+ var bs=document.querySelectorAll("#presets button");
+ for(var i=0;i<bs.length;i++)bs[i].classList.remove("on");
+}
+function buildPresets(){
+ var host=document.getElementById("presets");
+ PRESETS.forEach(function(pr,idx){
+  var b=document.createElement("button");b.type="button";b.textContent=pr[0];
+  if(idx===0)b.classList.add("on");
+  b.addEventListener("click",function(){
+    P=JSON.parse(JSON.stringify(DEFAULTS));
+    Object.keys(pr[1]).forEach(function(k){P[k]=pr[1][k];});
+    syncControls();clearPreset();b.classList.add("on");
+  });
+  host.appendChild(b);
+ });
+}
+buildControls();buildPresets();
+var previewMaxBlades=270000;
+function updateDensityReadout(){
+ var el=document.getElementById("densityReadout");if(!el)return;
+ var shown=Math.round(previewMaxBlades*P.density);
+ el.textContent="\u2248"+shown.toLocaleString("en-GB")+" blades selected ("+(Math.round(P.density*1000)/10)+"% of baked max) \u00b7 \u2248"+shown.toLocaleString("en-GB")+" triangles (1 per blade) \u00b7 baked-max Unity mesh equivalent \u2248"+(previewMaxBlades*102/1000000).toFixed(1)+" MB";
+}
+document.getElementById("grassDensity").addEventListener("input",function(e){
+ P.density=parseFloat(e.target.value);
+ if(inputs.density){inputs.density.inp.value=P.density;inputs.density.val.textContent=fmt(P.density);}
+ updateDensityReadout();clearPreset();
+});
+document.getElementById("colourShift").addEventListener("input",function(e){
+ P.hueShift=parseFloat(e.target.value);
+ if(inputs.hueShift){inputs.hueShift.inp.value=P.hueShift;inputs.hueShift.val.textContent=fmt(P.hueShift);}
+ clearPreset();
+});
+
+/* ---------- tick-box checklists (saved on this device) ---------- */
+(function(){
+ var KEY="grass-altspace16-ticks-v1",saved={};
+ try{saved=JSON.parse(localStorage.getItem(KEY)||"{}");}catch(e){saved={};}
+ function store(){try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}}
+ document.querySelectorAll("ol.step-checklist").forEach(function(ol){
+  var group=ol.getAttribute("data-group");
+  var items=ol.querySelectorAll(":scope > li");
+  var prog=document.querySelector('[data-progress="'+group+'"]');
+  function refresh(){
+    var done=0;
+    items.forEach(function(li,i){if(saved[group+":"+i])done++;});
+    if(prog){
+      prog.innerHTML='<span class="count">'+done+" / "+items.length+' steps</span>'+
+        '<span class="track"><span class="fill" style="display:block;width:'+(items.length?done/items.length*100:0)+'%"></span></span>'+
+        '<button type="button" class="step-reset">Reset ticks</button>'+
+        '<span class="saved">Ticks are saved on this device.</span>';
+      prog.querySelector(".step-reset").addEventListener("click",function(){
+        items.forEach(function(li,i){delete saved[group+":"+i];
+          li.classList.remove("done");li.querySelector("input").checked=false;});
+        store();refresh();
+      });
+    }
+  }
+  items.forEach(function(li,i){
+    var body=li.innerHTML;
+    li.classList.add("step-item");
+    li.innerHTML='<span class="step-num">'+(i+1)+'.</span>'+
+      '<label class="step-tick"><input type="checkbox" aria-label="Mark step '+(i+1)+' done"></label>'+
+      '<span class="step-body">'+body+'</span>';
+    var box=li.querySelector("input");
+    if(saved[group+":"+i]){box.checked=true;li.classList.add("done");}
+    box.addEventListener("change",function(){
+      if(box.checked){saved[group+":"+i]=1;li.classList.add("done");}
+      else{delete saved[group+":"+i];li.classList.remove("done");}
+      store();refresh();
+    });
+  });
+  refresh();
+ });
+})();
+
+/* ---------- WebGL2 preview ---------- */
+var canvas=document.getElementById("gl");
+var glStatus=document.getElementById("glStatus");
+var gl=canvas.getContext("webgl2",{antialias:true});
+if(!gl){document.getElementById("fallback").style.display="block";canvas.style.display="none";return;}
+var canvasVisible=true,contextLost=false,resourcesReady=false,needsRebuild=false;
+var rafId=0,lastFrameTime=0,elapsed=0,lastVisibleChunks=-1,lastSubmittedBlades=-1;
+
+var NOISE=[
+"float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}",
+"float vnoise(vec2 p){vec2 i=floor(p);vec2 f=fract(p);vec2 u=f*f*(3.0-2.0*f);",
+" float a=hash21(i);float b=hash21(i+vec2(1,0));float c=hash21(i+vec2(0,1));float d=hash21(i+vec2(1,1));",
+" return mix(mix(a,b,u.x),mix(c,d,u.x),u.y);}",
+"float fbm2(vec2 p){return vnoise(p)*0.65+vnoise(p*2.13+17.7)*0.35;}",
+"vec3 hueShift(vec3 col,float shift){float a=shift*6.2831853;vec3 k=vec3(0.57735);",
+" return col*cos(a)+cross(k,col)*sin(a)+k*dot(k,col)*(1.0-cos(a));}",
+"uniform float uTime;uniform vec2 uWindDir;",
+"uniform float uCloudScale,uCloudSpeed,uCloudDarkness,uCloudCoverage;",
+"float cloudShadow(vec2 xz){vec2 p=xz*uCloudScale-uWindDir*(uTime*uCloudSpeed*uCloudScale);",
+" float n=fbm2(p);float th=1.0-uCloudCoverage;float cover=smoothstep(th-0.18,th+0.18,n);",
+" return 1.0-cover*uCloudDarkness;}"
+].join("\n");
+
+function prog(vs,fs){
+ function sh(t,s){var o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);
+   if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o;}
+ var p=gl.createProgram();
+ var vsObj=sh(gl.VERTEX_SHADER,vs),fsObj=sh(gl.FRAGMENT_SHADER,fs);
+ gl.attachShader(p,vsObj);gl.attachShader(p,fsObj);
+ gl.linkProgram(p);
+ gl.detachShader(p,vsObj);gl.detachShader(p,fsObj);
+ gl.deleteShader(vsObj);gl.deleteShader(fsObj);
+ if(!gl.getProgramParameter(p,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(p));
+ var u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);
+ for(var i=0;i<n;i++){var inf=gl.getActiveUniform(p,i);u[inf.name]=gl.getUniformLocation(p,inf.name);}
+ return {p:p,u:u};
+}
+
+var sky,ground,grass,grassMesh,skyVAO,groundVAO;
+function initGLResources(){
+sky=prog(
+"#version 300 es\nlayout(location=0) in vec2 aXY;out vec2 vXY;void main(){vXY=aXY;gl_Position=vec4(aXY,0.999,1.0);}",
+"#version 300 es\nprecision highp float;in vec2 vXY;out vec4 o;\n"+NOISE+
+"uniform vec3 uCamRight,uCamUp,uCamFwd;uniform float uTanFov,uAspect;uniform vec3 uSunDir;\n"+
+"void main(){vec3 dir=normalize(uCamFwd+uCamRight*vXY.x*uTanFov*uAspect+uCamUp*vXY.y*uTanFov);"+
+" float h=clamp(dir.y,-0.1,1.0);"+
+" vec3 horizon=vec3(0.78,0.84,0.80);vec3 zenith=vec3(0.36,0.56,0.76);"+
+" vec3 col=mix(horizon,zenith,pow(max(h,0.0),0.55));"+
+" float sun=max(dot(dir,uSunDir),0.0);"+
+" col+=vec3(1.0,0.85,0.6)*pow(sun,350.0)*1.6+vec3(1.0,0.8,0.55)*pow(sun,8.0)*0.18;"+
+" float az=atan(dir.x,-dir.z);"+
+" float ridge=0.012+0.030*fbm2(vec2(az*3.0,1.7))+0.012*fbm2(vec2(az*11.0,4.2));"+
+" float hill=smoothstep(ridge,ridge-0.006,dir.y);"+
+" vec3 hillCol=mix(vec3(0.30,0.42,0.30),horizon,0.55);"+
+" col=mix(col,hillCol,hill*smoothstep(-0.02,0.01,dir.y));"+
+" o=vec4(col,1.0);}");
+
+ground=prog(
+"#version 300 es\nlayout(location=0) in vec3 aPos;uniform mat4 uVP;out vec3 vW;"+
+"void main(){vW=aPos;gl_Position=uVP*vec4(aPos,1.0);}",
+"#version 300 es\nprecision highp float;in vec3 vW;out vec4 o;\n"+NOISE+
+"uniform vec3 uRoot,uTip,uCamPos;uniform float uHue;\n"+
+"void main(){float n=fbm2(vW.xz*0.35);float n2=fbm2(vW.xz*0.045+9.0);"+
+" vec3 col=mix(uRoot*0.9,mix(uRoot,uTip,0.55),clamp(n*0.85+n2*0.55-0.15,0.0,1.0));"+
+" col=mix(col,col*vec3(1.25,1.1,0.6),smoothstep(0.62,0.85,n2)*0.5);"+
+" if(uHue>0.001)col=hueShift(col,uHue);col*=cloudShadow(vW.xz);"+
+" float d=distance(vW,uCamPos);float fog=1.0-exp(-d*0.0085);"+
+" col=mix(col,vec3(0.78,0.84,0.80),fog);o=vec4(col,1.0);}");
+
+grass=prog(
+"#version 300 es\n"+
+"layout(location=0) in vec3 aPos;layout(location=1) in vec4 aInfo;"+
+"layout(location=2) in vec2 aRight;\n"+
+"uniform mat4 uVP;uniform vec3 uCamPos;\n"+NOISE+
+"uniform float uWindStrength,uGustSpeed,uGustScale,uGustAmount,uStiffness,"+
+"uFlutterAmount,uFlutterSpeed,uBladeHeight,uBladeWidth,uFadeStart,uFadeEnd,"+
+"uSizeVariation,uHeightVariation,uThicknessVariation;\n"+
+"out vec3 vW;out vec2 vData;\n"+
+"void main(){float t=aInfo.x;float variation=aInfo.y;float phase=aInfo.z*6.2831853;"+
+" float sizeHash=fract(variation*41.31+aInfo.z*13.97+9.1);"+
+" float heightHash=fract(variation*23.71+aInfo.z*51.43+5.3);"+
+" float thickHash=fract(variation*59.17+aInfo.z*7.89+1.9);"+
+" float sizeScale=1.0+(sizeHash-0.5)*1.0*uSizeVariation;"+
+" float heightScale=sizeScale*(1.0+(heightHash-0.5)*1.2*uHeightVariation);"+
+" float thickScale=sizeScale*(1.0+(thickHash-0.5)*1.4*uThicknessVariation);"+
+" vec3 pos=aPos;pos.y*=uBladeHeight*heightScale;"+
+" float camDist=distance(pos,uCamPos);"+
+" float fadeT=clamp((camDist-uFadeStart)/max(uFadeEnd-uFadeStart,0.001),0.0,1.0);"+
+" float keep=step(fadeT,variation*0.999+0.001);"+
+" pos.xz+=aRight*(aInfo.w*(uBladeWidth*thickScale*(1.0-fadeT*0.6)-1.0));"+ /* distance width-shrink */
+" pos.y*=mix(1.0,1.0-fadeT*0.6,t)*keep;"+ /* branchless collapse */
+" t*=keep;"+
+" float gustPhase=dot(pos.xz,uWindDir)*uGustScale-uTime*uGustSpeed*uGustScale;"+
+" float crossPhase=dot(pos.xz,vec2(-uWindDir.y,uWindDir.x))*uGustScale*3.1-uTime*uGustSpeed*uGustScale*2.0;"+
+" float gustWave=0.5+0.5*sin(gustPhase*6.2831853+1.7*sin(crossPhase*6.2831853));"+
+" float gust=mix(1.0,0.25+1.75*gustWave,uGustAmount);"+
+" float bend=uWindStrength*gust*mix(1.0,0.25,uStiffness)*t*t;"+ /* t is 0 at roots, 1 at tip: tip sway, blade pivots from root */
+" float flutter=sin(uTime*uFlutterSpeed+phase+pos.x*1.7+pos.z*1.3)*uFlutterAmount*t;"+
+" pos.xz+=uWindDir*bend+vec2(-uWindDir.y,uWindDir.x)*flutter;"+
+" pos.y-=bend*bend*0.35*t;"+
+" vW=pos;vData=vec2(t,variation);"+
+" gl_Position=uVP*vec4(pos,1.0);}",
+"#version 300 es\nprecision highp float;in vec3 vW;in vec2 vData;out vec4 o;\n"+NOISE+
+"uniform vec3 uRoot,uTip,uCamPos,uSunDir;"+
+"uniform float uVariation,uGradientCurve,uHue,uBacklight;\n"+
+"void main(){float t=vData.x;float variation=vData.y;"+
+" float bright=1.0-(1.0-t)*(1.0-t);float dark=t*t*t;"+
+" float grad=uGradientCurve<1.0?mix(bright,t,uGradientCurve):mix(t,dark,(uGradientCurve-1.0)*0.5);"+
+" vec3 col=mix(uRoot,uTip,grad);"+
+" float varAmt=(variation-0.5)*uVariation;"+
+" col*=1.0+varAmt*0.7;"+
+" col=mix(col,col*vec3(1.18,1.05,0.55),clamp(varAmt,0.0,1.0)*0.8);"+
+" if(uHue>0.001)col=hueShift(col,uHue);"+
+" vec3 viewDir=normalize(uCamPos-vW);"+
+" float backDot=clamp(dot(viewDir,-uSunDir),0.0,1.0);float back=backDot*backDot*backDot;"+
+" col+=uTip*back*t*uBacklight*0.35;"+
+" col*=vec3(1.02,1.0,0.92);col*=cloudShadow(vW.xz);"+
+" float d=distance(vW,uCamPos);float fog=1.0-exp(-d*0.0085);"+
+" col=mix(col,vec3(0.78,0.84,0.80),fog);o=vec4(col,1.0);}");
+grassMesh=buildGrass();
+skyVAO=simpleVAO([-1,-1,3,-1,-1,3]);
+groundVAO=simpleVAO([-320,0,-320,320,0,-320,-320,0,320,320,0,-320,320,0,320,-320,0,320]);
+}
+
+/* geometry: LOD rings like the generator (counts scaled for the device).
+   Each ring is split into 16 angular sectors purely so the preview can
+   frustum-cull sectors behind/outside the camera. Blade order is shuffled
+   inside each sector, so the density slider draws the same fraction from
+   every visible sector and thinning stays even. Geometry is uploaded one
+   sector at a time from reused typed arrays, so building the field does
+   not hold a second full copy of every buffer in JS memory. */
+function buildGrass(){
+ var small=Math.min(screen.width,screen.height)<760; /* small screens only: desktops bake the full 270,000 */
+ var scale=small?0.5:1.0;
+ /* Near/mid ceilings unchanged; far ring laid off: 30-50 m, 24,000 desktop
+    / 12,000 small phones (was 30-70 m, 62,000 / 31,000). Ground colour and
+    cloud shadow carry the horizon beyond 50 m. Ring boundaries are blended,
+    not stepped: blade size is a continuous function of radius (below), so
+    height/width/coverage have no jump at 12 m or 30 m. The old per-ring
+    size steps (x1 -> x1.7 -> x2.8) tripled blade area at each boundary
+    even though blade counts per m2 roughly matched, which is what drew
+    the visible ring at dense settings. */
+ var rings=[[0,12,150000],[12,30,96000],[30,50,24000]];
+ function smooth01(t){t=Math.min(1,Math.max(0,t));return t*t*(3-2*t);}
+ /* Blade size vs radius: x1 at the centre, ~x1.2 at 12 m, x1.7 around
+    20 m, ~x1.9 at 30 m, x2.8 at the far edge. Same end sizes as the old
+    ring scales, reached gradually across wide blend bands instead of in
+    one step at a ring edge. The generator uses the same curve. */
+ function bladeScaleAt(r){
+   return 1+0.7*smooth01((r-6)/16)+1.1*smooth01((r-24)/24);
+ }
+ var sectors=16,chunks=[],total=0,maxChunk=0;
+ rings.forEach(function(rg){
+  var ringCount=Math.round(rg[2]*scale);
+  for(var sector=0;sector<sectors;sector++){
+   var count=Math.floor((sector+1)*ringCount/sectors)-Math.floor(sector*ringCount/sectors);
+   var a0=sector/sectors*Math.PI*2,a1=(sector+1)/sectors*Math.PI*2,am=(a0+a1)*0.5;
+   var centreR=(rg[0]+rg[1])*0.5,cx=Math.cos(am)*centreR,cz=Math.sin(am)*centreR;
+   var radius=0,rr,aa,dx,dz;
+   var radii=[rg[0],rg[1]],angles=[a0,a1,am];
+   for(var ri=0;ri<2;ri++)for(var ai=0;ai<3;ai++){
+     rr=radii[ri];aa=angles[ai];
+     dx=Math.cos(aa)*rr-cx;dz=Math.sin(aa)*rr-cz;
+     radius=Math.max(radius,Math.hypot(dx,dz));
+   }
+   chunks.push({ring:rg,sector:sector,start:total,count:count,cx:cx,cz:cz,radius:radius,scale:bladeScaleAt(rg[1])});
+   total+=count;if(count>maxChunk)maxChunk=count;
+  }
+ });
+ /* ONE triangle per blade: root pair + tip. Per blade on the GPU:
+    position 36 B + info 48 B + right vector 24 B + 32-bit indices 12 B
+    = 120 B. (The old unused aRoot buffer added another 24 B per blade.) */
+ var pos=new Float32Array(maxChunk*9),info=new Float32Array(maxChunk*12),
+     right=new Float32Array(maxChunk*6),idx=new Uint32Array(maxChunk*3),
+     perm=new Uint32Array(maxChunk);
+ var seed=12345;
+ function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;}
+ var vao=gl.createVertexArray();gl.bindVertexArray(vao);
+ function makeBuffer(target,bytes){
+   var b=gl.createBuffer();gl.bindBuffer(target,b);
+   gl.bufferData(target,bytes,gl.STATIC_DRAW);return b;
+ }
+ var posBuf=makeBuffer(gl.ARRAY_BUFFER,total*36);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
+ var infoBuf=makeBuffer(gl.ARRAY_BUFFER,total*48);
+ gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,0,0);
+ var rightBuf=makeBuffer(gl.ARRAY_BUFFER,total*24);
+ gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,2,gl.FLOAT,false,0,0);
+ var idxBuf=makeBuffer(gl.ELEMENT_ARRAY_BUFFER,total*12);
+ chunks.forEach(function(chunk){
+  var rg=chunk.ring,count=chunk.count,i,j,k,tmp;
+  for(i=0;i<count;i++)perm[i]=i;
+  for(j=count-1;j>0;j--){k=Math.floor(rnd()*(j+1));tmp=perm[j];perm[j]=perm[k];perm[k]=tmp;}
+  for(i=0;i<count;i++){
+   /* Radial density falloff, same as the generator at strength 1:
+      density per m2 falls from 1.8x the ring average at the inner edge
+      to 0.2x at the outer edge, so the ring boundaries meet (near outer
+      ~66/m2 vs mid inner ~73/m2 at desktop maximum; mid outer ~8.1 vs
+      far inner ~8.6). The falloff is eased (smoothstep in area
+      fraction), so its slope also flattens to zero at both ring edges:
+      the old straight-line falloff plunged into each boundary and then
+      flattened, and that slope kink drew a gradient ring even where
+      the density values matched. Sampling inverts the eased CDF
+      F(s)=(1+a)s-2a(s^3-s^4/2) by Newton iteration; blade count per
+      ring is unchanged. */
+   var u=rnd(),aFall=0.8,sf=u;
+   for(var ni=0;ni<5;ni++){
+     var cdf=(1+aFall)*sf-2*aFall*(sf*sf*sf-0.5*sf*sf*sf*sf);
+     var pdf=1+aFall-2*aFall*(3*sf*sf-2*sf*sf*sf);
+     sf=Math.min(1,Math.max(0,sf-(cdf-u)/pdf));
+   }
+   var r=Math.sqrt(rg[0]*rg[0]+(rg[1]*rg[1]-rg[0]*rg[0])*sf);
+   var a=(chunk.sector+rnd())/sectors*Math.PI*2,x=Math.cos(a)*r,z=Math.sin(a)*r;
+   var bScale=bladeScaleAt(r);
+   var h=(0.35+0.4*rnd())*bScale,w=0.06*(0.7+0.6*rnd())*bScale;
+   var f=rnd()*Math.PI*2,rx=Math.cos(f),rz=Math.sin(f);
+   var lx=Math.cos(f+Math.PI/2),lz=Math.sin(f+Math.PI/2);
+   var lean=0.25*h*0.35*(rnd()-0.3),variation=rnd(),phase=rnd();
+   var slot=perm[i],vi=slot*3;
+   for(var si=0;si<2;si++){ /* root pair: height factor 0, dark */
+     var side=si===0?-1:1;
+     pos[vi*3]=x+rx*side*w*0.5;pos[vi*3+1]=0;pos[vi*3+2]=z+rz*side*w*0.5;
+     info[vi*4]=0;info[vi*4+1]=variation;info[vi*4+2]=phase;info[vi*4+3]=side*w*0.5;
+     right[vi*2]=rx;right[vi*2+1]=rz;vi++;
+   }
+   pos[vi*3]=x+lx*lean;pos[vi*3+1]=h;pos[vi*3+2]=z+lz*lean; /* tip */
+   info[vi*4]=1;info[vi*4+1]=variation;info[vi*4+2]=phase;info[vi*4+3]=0;
+   right[vi*2]=rx;right[vi*2+1]=rz;
+   var globalBase=(chunk.start+slot)*3;
+   idx[slot*3]=globalBase;idx[slot*3+1]=globalBase+1;idx[slot*3+2]=globalBase+2;
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER,posBuf);
+  gl.bufferSubData(gl.ARRAY_BUFFER,chunk.start*36,pos.subarray(0,count*9));
+  gl.bindBuffer(gl.ARRAY_BUFFER,infoBuf);
+  gl.bufferSubData(gl.ARRAY_BUFFER,chunk.start*48,info.subarray(0,count*12));
+  gl.bindBuffer(gl.ARRAY_BUFFER,rightBuf);
+  gl.bufferSubData(gl.ARRAY_BUFFER,chunk.start*24,right.subarray(0,count*6));
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idxBuf);
+  gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,chunk.start*12,idx.subarray(0,count*3));
+ });
+ gl.bindVertexArray(null);
+ return {vao:vao,blades:total,chunks:chunks,bufferBytes:total*120};
+}
+
+function simpleVAO(verts){
+ var vao=gl.createVertexArray();gl.bindVertexArray(vao);
+ var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(0);
+ gl.vertexAttribPointer(0,verts.length===6?2:3,gl.FLOAT,false,0,0);
+ return vao;
+}
+
+/* camera */
+var yaw=0.35,pitch=0.10,radius=8;
+var pointers={};
+canvas.addEventListener("pointerdown",function(e){canvas.setPointerCapture(e.pointerId);
+ pointers[e.pointerId]={x:e.clientX,y:e.clientY};});
+canvas.addEventListener("pointermove",function(e){
+ var p=pointers[e.pointerId];if(!p)return;
+ var ids=Object.keys(pointers);
+ if(ids.length===2){
+   var other=pointers[ids[0]==String(e.pointerId)?ids[1]:ids[0]];
+   var d0=Math.hypot(p.x-other.x,p.y-other.y);
+   p.x=e.clientX;p.y=e.clientY;
+   var d1=Math.hypot(p.x-other.x,p.y-other.y);
+   if(d0>0)radius=Math.min(45,Math.max(3,radius*d0/Math.max(d1,1)));
+ }else{
+   yaw-=(e.clientX-p.x)*0.005;pitch+=(e.clientY-p.y)*0.004;
+   pitch=Math.min(0.95,Math.max(-0.04,pitch));
+   p.x=e.clientX;p.y=e.clientY;
+ }
+});
+function endPointer(e){delete pointers[e.pointerId];}
+canvas.addEventListener("pointerup",endPointer);
+canvas.addEventListener("pointercancel",endPointer);
+canvas.addEventListener("wheel",function(e){e.preventDefault();
+ radius=Math.min(45,Math.max(3,radius*(1+Math.sign(e.deltaY)*0.09)));},{passive:false});
+
+function hexRGBInto(h,out){
+ out[0]=parseInt(h.slice(1,3),16)/255;
+ out[1]=parseInt(h.slice(3,5),16)/255;
+ out[2]=parseInt(h.slice(5,7),16)/255;
+ return out;
+}
+function resize(){
+ /* Cap pixel ratio harder on small screens: fill rate is the phone cost. */
+ var small=Math.min(screen.width,screen.height)<760||canvas.clientWidth<760;
+ var dpr=Math.min(window.devicePixelRatio||1,small?1.5:1.75);
+ var w=canvas.clientWidth,h=canvas.clientHeight;
+ if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+ if(canvas.dataset.dprCap!==String(small?1.5:1.75))canvas.dataset.dprCap=String(small?1.5:1.75);
+ gl.viewport(0,0,canvas.width,canvas.height);
+}
+var SUN=[-0.42,0.52,-0.74];
+(function(){var l=Math.hypot(SUN[0],SUN[1],SUN[2]);SUN[0]/=l;SUN[1]/=l;SUN[2]/=l;})();
+
+function setCommon(u,time,windDir){
+ if(u.uTime)gl.uniform1f(u.uTime,time);
+ if(u.uWindDir)gl.uniform2f(u.uWindDir,windDir[0],windDir[1]);
+ if(u.uCloudScale)gl.uniform1f(u.uCloudScale,P.cloudScale);
+ if(u.uCloudSpeed)gl.uniform1f(u.uCloudSpeed,P.cloudSpeed);
+ if(u.uCloudDarkness)gl.uniform1f(u.uCloudDarkness,P.cloudDarkness);
+ if(u.uCloudCoverage)gl.uniform1f(u.uCloudCoverage,P.cloudCoverage);
+}
+
+/* Per-frame scratch arrays, allocated once and reused every frame. */
+var TARGET=[0,0.55,-3],cam=[0,0,0],fwd=[0,0,0],camRight=[0,0,0],camUp=[0,0,0];
+var proj=new Float32Array(16),view=new Float32Array(16),vp=new Float32Array(16);
+var windDir=[0,0],rootRGB=[0,0,0],tipRGB=[0,0,0];
+var frustumPlanes=new Float32Array(24);
+function setPlane(i,a,b,c,d){
+ var l=Math.hypot(a,b,c)||1;
+ frustumPlanes[i*4]=a/l;frustumPlanes[i*4+1]=b/l;
+ frustumPlanes[i*4+2]=c/l;frustumPlanes[i*4+3]=d/l;
+}
+function updateFrustumPlanes(m){
+ setPlane(0,m[3]+m[0],m[7]+m[4],m[11]+m[8],m[15]+m[12]);   /* left */
+ setPlane(1,m[3]-m[0],m[7]-m[4],m[11]-m[8],m[15]-m[12]);   /* right */
+ setPlane(2,m[3]+m[1],m[7]+m[5],m[11]+m[9],m[15]+m[13]);   /* bottom */
+ setPlane(3,m[3]-m[1],m[7]-m[5],m[11]-m[9],m[15]-m[13]);   /* top */
+ setPlane(4,m[3]+m[2],m[7]+m[6],m[11]+m[10],m[15]+m[14]);  /* near */
+ setPlane(5,m[3]-m[2],m[7]-m[6],m[11]-m[10],m[15]-m[14]);  /* far */
+}
+function chunkVisible(chunk){
+ /* Margin covers blade height (incl. slider/variation extremes), wind
+    bend and flutter, so culling never clips a visible blade. */
+ var margin=0.75*chunk.scale*P.bladeHeight*(1+0.5*P.sizeVariation)*(1+0.6*P.heightVariation)
+   +P.windStrength*2.2+P.flutterAmount+0.5;
+ var r=chunk.radius+margin;
+ for(var i=0;i<6;i++){
+   if(frustumPlanes[i*4]*chunk.cx+frustumPlanes[i*4+2]*chunk.cz+frustumPlanes[i*4+3]<-r)return false;
+ }
+ return true;
+}
+
+function frame(now){
+ rafId=0;
+ if(!canRender()||!resourcesReady)return;
+ if(lastFrameTime)elapsed+=Math.min((now-lastFrameTime)/1000,0.1);
+ lastFrameTime=now;
+ resize();
+ var time=elapsed;
+ var aspect=canvas.width/Math.max(canvas.height,1);
+ var fov=1.05,tanFov=Math.tan(fov/2);
+ var cp=Math.cos(pitch),sp=Math.sin(pitch);
+ cam[0]=TARGET[0]+Math.sin(yaw)*cp*radius;
+ cam[1]=TARGET[1]+sp*radius;
+ cam[2]=TARGET[2]+Math.cos(yaw)*cp*radius;
+ if(cam[1]<0.5)cam[1]=0.5;
+ fwd[0]=TARGET[0]-cam[0];fwd[1]=TARGET[1]-cam[1];fwd[2]=TARGET[2]-cam[2];
+ var fl=Math.hypot(fwd[0],fwd[1],fwd[2])||1;
+ fwd[0]/=fl;fwd[1]/=fl;fwd[2]/=fl;
+ camRight[0]=-fwd[2];camRight[1]=0;camRight[2]=fwd[0];
+ var rl=Math.hypot(camRight[0],camRight[2])||1;
+ camRight[0]/=rl;camRight[2]/=rl;
+ camUp[0]=camRight[1]*fwd[2]-camRight[2]*fwd[1];
+ camUp[1]=camRight[2]*fwd[0]-camRight[0]*fwd[2];
+ camUp[2]=camRight[0]*fwd[1]-camRight[1]*fwd[0];
+ var near=0.1,far=700,f=1/tanFov;
+ proj[0]=f/aspect;proj[1]=0;proj[2]=0;proj[3]=0;
+ proj[4]=0;proj[5]=f;proj[6]=0;proj[7]=0;
+ proj[8]=0;proj[9]=0;proj[10]=(far+near)/(near-far);proj[11]=-1;
+ proj[12]=0;proj[13]=0;proj[14]=2*far*near/(near-far);proj[15]=0;
+ view[0]=camRight[0];view[1]=camUp[0];view[2]=-fwd[0];view[3]=0;
+ view[4]=camRight[1];view[5]=camUp[1];view[6]=-fwd[1];view[7]=0;
+ view[8]=camRight[2];view[9]=camUp[2];view[10]=-fwd[2];view[11]=0;
+ view[12]=-(camRight[0]*cam[0]+camRight[1]*cam[1]+camRight[2]*cam[2]);
+ view[13]=-(camUp[0]*cam[0]+camUp[1]*cam[1]+camUp[2]*cam[2]);
+ view[14]=(fwd[0]*cam[0]+fwd[1]*cam[1]+fwd[2]*cam[2]);view[15]=1;
+ for(var c=0;c<4;c++)for(var r2=0;r2<4;r2++){
+   vp[c*4+r2]=proj[r2]*view[c*4]+proj[4+r2]*view[c*4+1]+proj[8+r2]*view[c*4+2]+proj[12+r2]*view[c*4+3];}
+ var ang=P.windDirection*Math.PI/180;
+ windDir[0]=Math.cos(ang);windDir[1]=Math.sin(ang);
+ hexRGBInto(P.rootColor,rootRGB);hexRGBInto(P.tipColor,tipRGB);
+
+ gl.disable(gl.DEPTH_TEST);gl.depthMask(false);
+ gl.useProgram(sky.p);setCommon(sky.u,time,windDir);
+ gl.uniform3fv(sky.u.uCamRight,camRight);gl.uniform3fv(sky.u.uCamUp,camUp);
+ gl.uniform3fv(sky.u.uCamFwd,fwd);gl.uniform1f(sky.u.uTanFov,tanFov);
+ gl.uniform1f(sky.u.uAspect,aspect);gl.uniform3fv(sky.u.uSunDir,SUN);
+ gl.bindVertexArray(skyVAO);gl.drawArrays(gl.TRIANGLES,0,3);
+
+ gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
+ gl.useProgram(ground.p);setCommon(ground.u,time,windDir);
+ gl.uniformMatrix4fv(ground.u.uVP,false,vp);
+ gl.uniform3fv(ground.u.uRoot,rootRGB);gl.uniform3fv(ground.u.uTip,tipRGB);
+ gl.uniform3fv(ground.u.uCamPos,cam);gl.uniform1f(ground.u.uHue,P.hueShift);
+ gl.bindVertexArray(groundVAO);gl.drawArrays(gl.TRIANGLES,0,6);
+
+ gl.disable(gl.CULL_FACE);
+ gl.useProgram(grass.p);setCommon(grass.u,time,windDir);
+ var u=grass.u;
+ gl.uniformMatrix4fv(u.uVP,false,vp);
+ gl.uniform3fv(u.uCamPos,cam);gl.uniform3fv(u.uRoot,rootRGB);gl.uniform3fv(u.uTip,tipRGB);
+ gl.uniform3fv(u.uSunDir,SUN);
+ gl.uniform1f(u.uWindStrength,P.windStrength);gl.uniform1f(u.uGustSpeed,P.gustSpeed);
+ gl.uniform1f(u.uGustScale,P.gustScale);gl.uniform1f(u.uGustAmount,P.gustAmount);
+ gl.uniform1f(u.uStiffness,P.stiffness);gl.uniform1f(u.uFlutterAmount,P.flutterAmount);
+ gl.uniform1f(u.uFlutterSpeed,P.flutterSpeed);gl.uniform1f(u.uBladeHeight,P.bladeHeight);
+ gl.uniform1f(u.uBladeWidth,P.bladeWidth);gl.uniform1f(u.uFadeStart,P.fadeStart);
+ gl.uniform1f(u.uSizeVariation,P.sizeVariation);
+ gl.uniform1f(u.uHeightVariation,P.heightVariation);gl.uniform1f(u.uThicknessVariation,P.thicknessVariation);
+ gl.uniform1f(u.uFadeEnd,P.fadeEnd);gl.uniform1f(u.uVariation,P.colourVariation);
+ gl.uniform1f(u.uGradientCurve,P.gradientCurve);gl.uniform1f(u.uHue,P.hueShift);
+ gl.uniform1f(u.uBacklight,P.backlight);
+ gl.bindVertexArray(grassMesh.vao);
+ updateFrustumPlanes(vp);
+ var visibleChunks=0,submittedBlades=0;
+ for(var ci=0;ci<grassMesh.chunks.length;ci++){
+   var chunk=grassMesh.chunks[ci];
+   if(!chunkVisible(chunk))continue;
+   visibleChunks++;
+   var drawBlades=Math.round(P.density*chunk.count);
+   if(drawBlades>0){
+     gl.drawElements(gl.TRIANGLES,drawBlades*3,gl.UNSIGNED_INT,chunk.start*12);
+     submittedBlades+=drawBlades;
+   }
+ }
+ if(visibleChunks!==lastVisibleChunks){
+   lastVisibleChunks=visibleChunks;canvas.dataset.visibleChunks=String(visibleChunks);
+ }
+ if(submittedBlades!==lastSubmittedBlades){
+   lastSubmittedBlades=submittedBlades;canvas.dataset.submittedBlades=String(submittedBlades);
+ }
+ if(canRender())rafId=requestAnimationFrame(frame);
+}
+
+/* Render only while the preview is actually on screen and the page is
+   visible. The wind clock accumulates frame time, so pausing does not
+   make the gusts jump when you scroll back. */
+function canRender(){return canvasVisible&&!document.hidden&&!contextLost;}
+function setRenderState(state){
+ if(canvas.dataset.renderState!==state)canvas.dataset.renderState=state;
+}
+function showStatus(msg){glStatus.textContent=msg;glStatus.style.display="block";}
+function hideStatus(){glStatus.style.display="none";glStatus.textContent="";}
+function rebuildResources(){
+ initGLResources();
+ resourcesReady=true;needsRebuild=false;
+ previewMaxBlades=grassMesh.blades;updateDensityReadout();
+ var cap=document.getElementById("densityCap");
+ if(cap)cap.textContent=previewMaxBlades.toLocaleString("en-GB")+" blades baked in on this device (halved on small-screen phones)";
+ canvas.dataset.grassBufferBytes=String(grassMesh.bufferBytes);
+ lastVisibleChunks=-1;lastSubmittedBlades=-1;
+ hideStatus();
+}
+function startLoop(){
+ if(needsRebuild&&canRender()){
+   try{rebuildResources();}
+   catch(err){console.error(err);showStatus("The grass preview could not rebuild after a graphics reset. The downloads and instructions below still work — reload the page to try the preview again.");setRenderState("paused");return;}
+ }
+ if(!rafId&&canRender()&&resourcesReady){
+   lastFrameTime=0; /* resume the clock from where it paused */
+   rafId=requestAnimationFrame(frame);
+   setRenderState("running");
+ }else if(!canRender()){
+   setRenderState("paused");
+ }
+}
+function stopLoop(){
+ if(rafId)cancelAnimationFrame(rafId);
+ rafId=0;lastFrameTime=0;
+ setRenderState("paused");
+}
+function updateRenderState(){
+ if(canRender())startLoop();else stopLoop();
+}
+if("IntersectionObserver" in window){
+ new IntersectionObserver(function(entries){
+   canvasVisible=entries[0].isIntersecting;
+   updateRenderState();
+ },{threshold:0}).observe(canvas);
+}
+document.addEventListener("visibilitychange",updateRenderState);
+canvas.addEventListener("webglcontextlost",function(e){
+ e.preventDefault(); /* allows the browser to restore the context */
+ contextLost=true;resourcesReady=false;needsRebuild=true;
+ stopLoop();
+ canvas.dataset.contextState="lost";
+ showStatus("Graphics context lost — the preview has paused instead of flickering. It will rebuild automatically if the browser restores it; the downloads and instructions below still work.");
+});
+canvas.addEventListener("webglcontextrestored",function(){
+ contextLost=false;
+ canvas.dataset.contextState="restored";
+ updateRenderState(); /* rebuilds now if on screen, else on scroll back */
+});
+canvas.dataset.contextState="ok";
+try{rebuildResources();}
+catch(err){
+ console.error(err);
+ showStatus("The grass preview could not start on this device. The downloads and instructions below still work.");
+}
+updateRenderState();
+})();
+</script>
+</body>
+</html>
+
+</body>
+</html>

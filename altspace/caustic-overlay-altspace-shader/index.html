@@ -1,0 +1,2355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Caustic Overlay — AltspaceVR Shader</title>
+<style>
+  :root{--ink:#e8e6e1;--ink-dim:#a9a69d;--panel:#17181c;--panel-line:rgba(255,255,255,.16);
+    --accent:#e8b34b;--accent2:#57c8c0;--moss:#57c8dd;--accent-ink:#2a1c04;
+    --bottom-pad:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#101114;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{padding-bottom:calc(18px + var(--bottom-pad))}
+  main{max-width:980px;margin:0 auto;padding:10px 12px 0}
+  .top-row{display:flex;align-items:center;gap:8px}
+  .back-nav{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;
+    border:1px solid var(--panel-line);border-radius:4px;background:rgba(255,255,255,.06);
+    color:var(--ink);font-size:13.5px;font-weight:700;text-decoration:none;-webkit-tap-highlight-color:transparent}
+  #burgerBtn{margin-left:auto;flex:0 0 auto;width:44px;height:44px;border:1px solid var(--panel-line);
+    border-radius:4px;background:rgba(255,255,255,.06);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+  .back-nav:focus-visible,#burgerBtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  #burgerMenu{display:none;margin:8px 0 0;border:1px solid var(--panel-line);border-radius:4px;background:var(--panel);padding:6px}
+  #burgerMenu.open{display:block;max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #burgerMenu button{display:flex;width:100%;min-height:44px;align-items:center;padding:8px 12px;border:0;
+    border-radius:3px;background:transparent;color:var(--ink);font:inherit;font-size:13.5px;font-weight:650;text-align:left;cursor:pointer}
+  #burgerMenu button:active{background:rgba(232,179,75,.16)}
+  .series{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:12px 0 3px}
+  h1{font-size:26px;line-height:1.15;margin:0;font-weight:800}
+  .workflow-banner{margin:8px 0 0;padding:8px 11px;border:1px solid rgba(232,179,75,.55);border-radius:4px;
+    background:rgba(232,179,75,.12);font-size:13px;font-weight:800;line-height:1.45}
+  .workflow-banner span{display:block;font-weight:600;color:var(--ink-dim);font-size:12px}
+  .sub{font-size:13px;line-height:1.55;color:var(--ink-dim);margin:8px 0 10px}
+  #previewWrap{position:relative;border:1px solid var(--panel-line);border-radius:4px;overflow:hidden;background:#12303c}
+  #gl{display:block;width:100%;height:min(56vh,560px);min-height:320px;touch-action:none}
+  .hint{position:absolute;left:10px;bottom:8px;font-family:var(--mono);font-size:11px;color:#cfcabf;
+    background:rgba(0,0,0,.5);padding:4px 8px;border-radius:3px;pointer-events:none}
+  #fallback{display:none;padding:18px;font-size:14px;line-height:1.6;background:#17181c}
+  .preview-note{margin:8px 0 0;padding:8px 12px;background:var(--panel);border:1px solid rgba(232,179,75,.55);
+    border-radius:4px;font-size:12.5px;line-height:1.5;color:var(--ink-dim)}
+  .preview-note b{color:var(--ink)}
+  #presets{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+  #presets button{background:#1d1e22;color:var(--ink);border:1px solid rgba(87,200,221,.6);
+    border-radius:4px;padding:8px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:44px}
+  #presets button:active{background:#2c2d33}
+  .dl-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+  .dl-row button{flex:1 1 200px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;
+    padding:10px 16px;border:1px solid var(--panel-line);border-radius:4px;background:var(--panel);
+    color:var(--ink);font:inherit;font-size:14px;font-weight:750;cursor:pointer}
+  #downloadBtn{border:0;background:var(--accent);color:var(--accent-ink);font-size:15px;font-weight:800}
+  #downloadBtn svg{width:19px;height:19px;flex:0 0 auto}
+  .file-meta{font-family:var(--mono);font-size:10.5px;word-break:break-all;line-height:1.6;color:var(--ink-dim)}
+  details.panel{background:var(--panel);border:1px solid var(--panel-line);border-radius:4px;padding:0 14px;margin:12px 0 0}
+  details.panel>summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-size:14px;font-weight:800;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  details.panel>summary::after{content:"▾";margin-left:auto;color:var(--accent);font-size:18px;padding-left:10px}
+  details.panel[open]>summary::after{transform:rotate(180deg)}
+  .ctl-group{border-top:1px solid rgba(255,255,255,.13)}
+  .ctl-group>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-family:var(--mono);
+    font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--moss);font-weight:700;list-style:none}
+  .ctl-group>summary::after{content:"▾";margin-left:auto;color:var(--accent);font-size:16px}
+  .ctl-group[open]>summary::after{transform:rotate(180deg)}
+  .grid{display:grid;grid-template-columns:1fr;gap:2px 18px;padding:2px 0 12px}
+  @media(min-width:700px){.grid{grid-template-columns:1fr 1fr}}
+  .ctl{display:flex;align-items:center;gap:8px;font-size:12.5px;min-height:40px}
+  .ctl label{flex:0 0 44%;color:#c9c6bd}
+  .ctl input[type=range]{flex:1;min-width:0;accent-color:var(--moss);min-height:36px;cursor:pointer}
+  .ctl input[type=color]{width:56px;height:40px;border:1px solid #3a3b40;background:none;padding:0;cursor:pointer;flex:0 0 auto}
+  .ctl .val{flex:0 0 42px;text-align:right;color:var(--ink-dim);font-family:var(--mono);font-size:11.5px}
+  .notes{font-size:13px;line-height:1.6;color:var(--ink-dim);padding:0 0 14px}
+  .notes p{margin:0 0 8px} .notes b,.notes strong{color:var(--ink)}
+  .notes code{font-family:var(--mono);font-size:12px;color:var(--accent);word-break:break-word}
+  .notes ul,.notes ol{margin:0 0 10px;padding-left:20px} .notes li{margin-bottom:5px}
+  .route-head{font-size:15px;color:var(--ink);margin:20px 0 6px;font-weight:800}
+  .route-head:first-of-type{margin-top:4px}
+  .route-sub{font-size:13px;color:var(--ink-dim);margin:0 0 8px;line-height:1.55}
+  ol.step-checklist{list-style:none;padding-left:0;margin:4px 0 12px}
+  ol.step-checklist>li.step-item{display:flex;align-items:flex-start;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+  .step-num{flex:0 0 auto;min-width:24px;text-align:right;padding:2px 2px 0 0;font-size:13px;font-weight:700;color:var(--accent)}
+  .step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .step-tick input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--accent);cursor:pointer}
+  .step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+  li.step-item.done{background:rgba(232,179,75,.09)} li.step-item.done .step-body{color:var(--ink-dim)}
+  .step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(255,255,255,.05);
+    border:1px solid var(--panel-line);border-radius:4px;padding:10px 12px;margin:0 0 12px}
+  .step-progress .count{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap}
+  .step-progress .track{flex:1 1 110px;height:6px;background:rgba(255,255,255,.12);border-radius:3px;min-width:80px;overflow:hidden}
+  .step-progress .fill{display:block;height:100%;background:var(--accent);width:0%}
+  .step-progress .saved{font-size:12px;color:var(--ink-dim);width:100%}
+  .step-reset{background:rgba(255,255,255,.07);color:var(--ink);border:1px solid var(--panel-line);border-radius:4px;
+    padding:8px 14px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;min-height:40px}
+  .step-reset:focus-visible,.step-tick input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .cost-box{border:1px solid rgba(255,184,28,.65);background:rgba(255,184,28,.09);border-radius:4px;padding:12px 14px;margin:10px 0}
+  .cost-box p:last-child{margin-bottom:0}
+  .setup-diagram{max-width:640px;margin:10px auto 12px;background:#101114;border:1px solid #2c3438;border-radius:4px;padding:10px}
+  .setup-diagram figcaption{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);
+    font-weight:700;margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .setup-diagram svg{display:block;width:100%;height:auto}
+  .diagram-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;color:#c8cdd4}
+  .legend-amber{color:#ffb81c}.legend-teal{color:#57c8c0}.legend-dim{color:#9aa3ad}
+
+  .block-head{font-size:15px;font-weight:800;margin:16px 0 4px}
+  .block-note{font-size:12.5px;line-height:1.55;color:var(--ink-dim);margin:0 0 8px}
+  .block-note b{color:var(--ink)}
+  .dl-row button{overflow-wrap:anywhere;line-height:1.35}
+  .control-guide{font-size:12.5px;line-height:1.55;color:var(--ink-dim);border-top:1px solid rgba(255,255,255,.13);padding:10px 0 4px}
+  .control-guide p{margin:0 0 6px}.control-guide ul{margin:0 0 8px;padding-left:18px}
+  .control-guide li{margin-bottom:4px}.control-guide b{color:var(--ink)}
+  #setup{margin:18px 0 0}
+  .setup-head{font-size:19px;font-weight:800;margin:0 0 4px}
+  .setup-intro{font-size:13px;line-height:1.55;color:var(--ink-dim);margin:0 0 12px}
+  .setup-intro b{color:var(--ink)}
+  .quick-panel{border:1px solid rgba(232,179,75,.65);background:rgba(232,179,75,.07);border-radius:4px;padding:14px 14px 6px;margin:0 0 14px;font-size:13px;line-height:1.6;color:var(--ink-dim)}
+  .quick-panel h3{color:var(--ink)} .quick-panel strong{color:var(--ink)} .quick-panel code{font-family:var(--mono);font-size:12px;color:var(--accent);word-break:break-word}
+  .quick-panel h3{font-size:16px;margin:0 0 4px}
+  .quick-panel .route-sub{margin-bottom:10px}
+  .jump-link{display:inline-flex;align-items:center;min-height:44px;padding:6px 12px;margin:0 6px 10px 0;
+    border:1px solid var(--panel-line);border-radius:4px;background:rgba(255,255,255,.06);color:var(--ink);
+    font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;text-align:left}
+  .jump-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .ref-head{font-size:16px;font-weight:800;margin:20px 0 4px}
+  details.drop{background:var(--panel);border:1px solid var(--panel-line);border-radius:4px;margin:0 0 8px}
+  details.drop>summary{display:flex;align-items:flex-start;gap:10px;cursor:pointer;min-height:48px;
+    padding:11px 14px;list-style:none;-webkit-tap-highlight-color:transparent}
+  details.drop>summary::-webkit-details-marker{display:none}
+  details.drop>summary::after{content:"▾";flex:0 0 auto;color:var(--accent);font-size:19px;line-height:1.2;margin-top:1px}
+  details.drop[open]>summary::after{transform:rotate(180deg)}
+  details.drop>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .drop-text{flex:1 1 auto;min-width:0}
+  .drop-title{display:block;font-size:14.5px;font-weight:800;line-height:1.35;color:var(--ink)}
+  .drop-intro{display:block;font-size:12.5px;line-height:1.5;color:var(--ink-dim);margin-top:3px;font-weight:400}
+  .drop-body{padding:2px 14px 8px;border-top:1px solid rgba(255,255,255,.1)}
+  .drop-body .step-progress{margin-top:10px}
+  .menu-head{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700;padding:8px 12px 2px}
+  @media(max-width:640px){h1{font-size:22px}#gl{height:48vh;min-height:405px}.ctl label{flex-basis:42%}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top-row">
+    <a class="back-nav" href="../../quest-shaders/index.html" aria-label="Back to main page — Quest Shaders">← Quest Shaders</a>
+    <button id="burgerBtn" type="button" aria-label="Open page menu" aria-expanded="false" aria-controls="burgerMenu">☰</button>
+  </div>
+  <nav id="burgerMenu" aria-label="Page sections">
+    <div class="menu-head">Jump to a section</div>
+    <button type="button" data-target="sec-quick">Quick apply — start here</button>
+    <button type="button" data-target="presetsBlock">Preview presets — tap a look</button>
+    <button type="button" data-target="downloadsBlock">Downloads — exact filenames</button>
+    <button type="button" data-target="controls">Preview controls — sliders change the preview only</button>
+    <button type="button" data-target="sec-common">Detailed setup — one-time project prerequisites</button>
+    <button type="button" data-target="sec-routea">Route A detailed — pattern on every face (default)</button>
+    <button type="button" data-target="sec-routeb">Route B — floor-only or wall-only (cheaper)</button>
+    <button type="button" data-target="sec-routec">Route C — water level, fades and tuning</button>
+    <button type="button" data-target="sec-presets">Preset values — type these into the Unity material</button>
+    <button type="button" data-target="sec-upload">Upload check — Builder to Quest</button>
+    <button type="button" data-target="sec-test">First test and troubleshooting checklist</button>
+    <button type="button" data-target="sec-downloads">Reference: downloads — exact filenames and file checks</button>
+    <button type="button" data-target="sec-preview">Reference: preview differences from Unity</button>
+    <button type="button" data-target="sec-readfirst">Reference: how it works — duplicate shell, additive only</button>
+    <button type="button" data-target="sec-target">Reference: required versions and project setup</button>
+    <button type="button" data-target="sec-custom">Reference: custom shaders in AltspaceVR — rules and limits</button>
+    <button type="button" data-target="sec-files">Reference: what is inside the download</button>
+    <button type="button" data-target="sec-diagram">Reference: setup diagram — shell, waterline, projections</button>
+    <button type="button" data-target="sec-properties">Reference: all 37 Unity properties, defaults and ranges</button>
+    <button type="button" data-target="sec-baking">Reference: baking instead — manual tick route, usually not recommended</button>
+    <button type="button" data-target="sec-budgets">Reference: standalone Quest budgets and limits</button>
+    <button type="button" data-target="sec-cost">Reference: performance — findings and optimisation pass</button>
+    <button type="button" data-target="sec-separate">Reference: not included — separate pieces to add yourself</button>
+    <button type="button" data-target="sec-deviations">Reference: differences from the VRChat version</button>
+    <button type="button" data-target="sec-status">Reference: verification status — what is not tested yet</button>
+    <button type="button" data-target="sec-credits">Reference: references and technique notes</button>
+  </nav>
+  <p class="series">AltspaceVR shader series · 13</p>
+  <h1>Caustic Overlay</h1>
+  <p class="workflow-banner">AltspaceVR version · Unity 6000.3.21f1 · URP 17.4.0 · Creator SDK 4.0.46 · standalone Quest assumed<span>Use this download only for AltspaceVR. The VRChat version is a different file (Unity 2022.3, Built-in RP) — the two are not interchangeable.</span></p>
+  <p class="sub">Animated underwater light pattern that sits as an extra transparent layer over your own textured objects. The object underneath keeps its own material — you duplicate the object, and the copy carries the caustic light.</p>
+  <div id="previewWrap">
+    <canvas id="gl" aria-label="Live preview: five boulders, a checker crate and a striped drum on sandy ground with animated caustic light projected over them. Drag to orbit."></canvas>
+    <div class="hint">drag to orbit</div>
+    <div id="fallback"><b>WebGL2 isn't available on this device</b>, so the live caustic preview can't run here. You can still download the URP shader and README below and use them in Unity 6000.3.21f1 — see the setup instructions.</div>
+  </div>
+  <p class="preview-note"><b>Drag the preview to orbit.</b> It is a <b>WebGL approximation in your browser, not a Unity or Quest render</b>, so exact brightness and colour will differ in AltspaceVR. Unity compile, Altspace upload and Quest frame time are <b>not verified yet</b>. The page loads on the shipped defaults (the “Subtle overlay” look). Full differences: menu → “Reference: preview differences from Unity”.</p>
+  <div id="presetsBlock">
+    <h2 class="block-head">Preview presets — tap a look</h2>
+    <p class="block-note">Each button changes the <b>preview only</b>: it resets every control below to the shipped defaults, then applies that look. Nothing here edits the downloaded shader. To use a look in Unity, type its values from “Preset values” in the instructions below. Deep lagoon, Moonlit and Golden hour also change “Base brightness”, which is preview-only — in Unity, change your scene lighting instead.</p>
+    <div id="presets" aria-label="Caustic overlay preview presets"></div>
+  </div>
+  <div id="downloadsBlock">
+    <h2 class="block-head">Downloads — AltspaceVR files</h2>
+    <p class="block-note">Two files. The <b>.shader</b> file goes into your Unity project. <b>README.md</b> is the written setup instructions for this AltspaceVR version. There is no texture or script to download — the pattern is generated by the shader. Do not use the VRChat download here, or this one in VRChat.</p>
+    <div class="dl-row">
+      <button id="downloadBtn" type="button" aria-label="Download the AltspaceVR URP shader file CausticOverlayAltspaceURP.shader">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20h16"/></svg>
+        Download shader — CausticOverlayAltspaceURP.shader
+      </button>
+      <button id="downloadReadmeBtn" type="button" aria-label="Download README.md, the setup instructions for this AltspaceVR shader">Download instructions — README.md</button>
+    </div>
+    <p class="file-meta">File check (size + SHA-256):<br>CausticOverlayAltspaceURP.shader · 24166 bytes · SHA-256 755a558e6b7ad9bbb8e22ca3d30dc58e6e335c695bb0dd7267d69beb98e1fb47<br>README.md · 42803 bytes · SHA-256 1a99d164841832eb1cca8006c7523d08b1ab67975d4ddf5e4420166eedcc9874</p>
+  </div>
+  <details class="panel" id="controls">
+    <summary>Preview controls — 36 sliders + 2 colours (preview only; tap to open)</summary>
+    <div class="control-guide">
+      <p><b>These controls change the web preview only.</b> They do not edit the downloaded shader or any Unity material. If you find values you like, copy them into the material in Unity by hand.</p>
+      <ul>
+        <li><b>What maps to Unity:</b> 35 sliders + 2 colours match Unity properties one-for-one. There are no Unity-only (“Inspector-only”) properties hidden from this page.</li>
+        <li><b>Preview-only:</b> “Base brightness” (Preview scene group) only dims the preview boulders/crate/drum. It has no Unity equivalent — use scene lighting in Unity.</li>
+        <li><b>Range mismatch:</b> “Water surface Y” here stops at −1 to 8 m. In Unity it is an unbounded number — type your real water height even if it is outside that range. Both default to 3 m. Every other slider range and default matches Unity.</li>
+        <li><b>Colour mismatch:</b> the two colour pickers are approximate, so preview tint can look darker or more saturated than the same colour typed into Unity.</li>
+        <li><b>Plain-English labels:</b> “Project X / top / Z” choose which faces get the pattern (X-facing, upward, Z-facing). “Blend sharpness” is how sharply the pattern switches between those directions at edges. “Colour var.” means colour variation. “Fades” are where the pattern disappears (deep water, above the waterline, far away, shallow viewing angle).</li>
+      </ul>
+    </div>
+    <div id="controlsBody"></div>
+    <p class="notes">Tap a group name to open or close it. Preset buttons above reset every control to the shipped defaults first, then apply their look — they do not keep your tweaks.</p>
+  </details>
+  <section id="setup" aria-label="AltspaceVR setup instructions">
+    <h2 class="setup-head">Apply it in AltspaceVR</h2>
+    <p class="setup-intro">Follow <b>Quick apply</b> first — it is the whole job for the default look. Everything after it is a closed dropdown box: tap a box to open the detailed or advanced version only when you need it.</p>
+    <section class="quick-panel" id="sec-quick" aria-label="Quick apply">
+      <h3>Quick apply — the shortest route (pattern on every face)</h3>
+      <p class="route-sub">Start here. Steps 1–4 are one-time project and material setup; steps 5–9 repeat for each object that needs caustics. This gives the default “Subtle overlay” look. Floor-only or wall-only is cheaper — use Route B below instead. Unity compile, Altspace upload and Quest frame time are not verified yet, so treat step 10 as a real test, not a formality.</p>
+      <div class="step-progress"><span class="count" id="stepCount-quick">0 / 10 done</span><span class="track"><span class="fill" id="stepFill-quick"></span></span><button type="button" class="step-reset" data-reset="quick">Reset quick-apply ticks</button><span class="saved">Tick each step as you finish it. Ticks save on this device, so you can leave and come back.</span></div>
+      <ol class="step-checklist" id="stepList-quick">
+        <li class="step-item"><span class="step-num">1.</span><label class="step-tick"><input type="checkbox" data-step-id="quick-1" aria-label="Mark quick apply step 1 done"></label><div class="step-body">Download both files above: <code>CausticOverlayAltspaceURP.shader</code> (goes into Unity) and <code>README.md</code> (written instructions). There is no texture or script to download.</div></li>
+        <li class="step-item"><span class="step-num">2.</span><label class="step-tick"><input type="checkbox" data-step-id="quick-2" aria-label="Mark quick apply step 2 done"></label><div class="step-body">In Unity Hub, install/open exactly <strong>Unity 6000.3.21f1</strong> with <strong>Android Build Support</strong> (SDK/NDK/OpenJDK) and <strong>Windows Build Support (IL2CPP)</strong>, then open or create a <strong>Universal 3D (URP)</strong> project — not Built-in RP, not a VRChat project. If the Creator SDK menu is missing, install it first: download <code>Install-com.sidequest.creator-sdk-latest.unitypackage</code> and double-click it with the project open (or Assets &gt; Import Package &gt; Custom Package...), importing everything, so you are on <strong>Creator SDK 4.0.46</strong>. Then run Creator SDK &gt; Setup and press <strong>Fix All</strong> until every checklist item is green.</div></li>
+        <li class="step-item"><span class="step-num">3.</span><label class="step-tick"><input type="checkbox" data-step-id="quick-3" aria-label="Mark quick apply step 3 done"></label><div class="step-body">In the Project window, make the folder <code>Assets/AltspaceShaders/CausticOverlay/</code> and drag <code>CausticOverlayAltspaceURP.shader</code> into it. Open the Console (Window &gt; General &gt; Console) and check there are no shader errors. If anything is pink or errors, stop and note the exact Console line.</div></li>
+        <li class="step-item"><span class="step-num">4.</span><label class="step-tick"><input type="checkbox" data-step-id="quick-4" aria-label="Mark quick apply step 4 done"></label><div class="step-body">Make the material: right-click in that folder &gt; Create &gt; Material, name it e.g. <code>CausticOverlay_Subtle</code>, select it and set Shader (top of the Inspector) to <strong>Altspace/CausticOverlay</strong>. Leave the shipped defaults for the “Subtle overlay” look, or type in a preset from “Preset values” below.</div></li>
+        <li class="step-item"><span class="step-num">5.</span><label class="step-tick"><input type="checkbox" data-step-id="quick-5" aria-label="Mark quick apply step 5 done"></label><div class="step-body">Put the object that should receive caustics (rock, pool floor, wall, prop) in its final position first — the pattern is anchored to the world, so shells must stay still. Select it and press <strong>Ctrl+D</strong> (Mac: Cmd+D) to duplicate it. Name the duplicate e.g. <code>Rock_Caustics</code>. The original keeps its own material, untouched.</div></li>
+        <li class="step-item"><span class="step-num">6.</span><label class="step-tick"><input type="checkbox" data-step-id="quick-6" aria-label="Mark quick apply step 6 done"></label><div class="step-body">Select the <strong>duplicate</strong>. Delete every Collider and any scripts; keep only Transform, Mesh Filter and Mesh Renderer. Do not move or scale it — its Transform must stay identical to the original. The shader’s Normal offset (default 0.01 m) lifts the shell just clear of the surface.</div></li>
+        <li class="step-item"><span class="step-num">7.</span><label class="step-tick"><input type="checkbox" data-step-id="quick-7" aria-label="Mark quick apply step 7 done"></label><div class="step-body">On the duplicate’s Mesh Renderer, put the caustic material in <strong>every</strong> material slot. If there are several slots, keep the Size unchanged and fill each one — shrinking Size to 1 leaves holes in the pattern.</div></li>
+        <li class="step-item"><span class="step-num">8.</span><label class="step-tick"><input type="checkbox" data-step-id="quick-8" aria-label="Mark quick apply step 8 done"></label><div class="step-body">Still on the duplicate, set: <strong>Cast Shadows Off</strong>, <strong>Receive Shadows Off</strong>, <strong>Light Probes Off</strong>, <strong>Reflection Probes Off</strong>, and keep it on the Default layer. The original object keeps the collider players stand on.</div></li>
+        <li class="step-item"><span class="step-num">9.</span><label class="step-tick"><input type="checkbox" data-step-id="quick-9" aria-label="Mark quick apply step 9 done"></label><div class="step-body">Select the caustic material and set <strong>Water surface Y</strong> to your water height in metres (world Y). The pattern is full strength at that height, fades out below it over Depth fade (default 9 m) and above it over Fade above surface (default 0.6 m), so shells poking out of the water lose the pattern above the waterline. No water surface? Set Water surface Y above the object and Depth fade long, so the fade does not eat the pattern.</div></li>
+        <li class="step-item"><span class="step-num">10.</span><label class="step-tick"><input type="checkbox" data-step-id="quick-10" aria-label="Mark quick apply step 10 done"></label><div class="step-body">Press Play and check at player height: pattern on the duplicate, base material unchanged underneath, no pink, no flicker. Then follow “Upload check” below and test on standalone Quest in both eyes before judging cost or look.</div></li>
+      </ol>
+      <button type="button" class="jump-link" data-jump="sec-common">Stuck on a quick step? Open the detailed setup ↓</button>
+      <button type="button" class="jump-link" data-jump="sec-routeb">Floor-only or wall-only? Open Route B (cheaper) ↓</button>
+      <button type="button" class="jump-link" data-jump="sec-routec">Pattern too strong, weak or misplaced? Open Route C tuning ↓</button>
+    </section>
+    <details class="drop" id="sec-common">
+      <summary><span class="drop-text"><span class="drop-title">Detailed setup — one-time project prerequisites</span><span class="drop-intro">The full version of Quick apply steps 1–4: exact Unity/SDK versions, project settings and material setup. Open this if any quick step is unclear, or the first time you set up an AltspaceVR project.</span></span></summary>
+      <div class="drop-body notes">
+<div class="step-progress"><span class="count" id="stepCount-common">0 / 10 done</span><span class="track"><span class="fill" id="stepFill-common"></span></span><button type="button" class="step-reset" data-reset="common">Reset detailed-setup ticks</button><span class="saved">Tick each step as you finish it. Ticks save on this device.</span></div>
+<ol class="step-checklist" id="stepList-common">
+<li class="step-item"><span class="step-num">1.</span><label class="step-tick"><input type="checkbox" data-step-id="common-1" aria-label="Mark step 1 done"></label><div class="step-body">Download <code>CausticOverlayAltspaceURP.shader</code> and this README. No texture download and no generator — the pattern is fully procedural and the shell is a duplicate of your own mesh.</div></li>
+<li class="step-item"><span class="step-num">2.</span><label class="step-tick"><input type="checkbox" data-step-id="common-2" aria-label="Mark step 2 done"></label><div class="step-body">Unity Hub: install/open exactly Unity 6000.3.21f1 with Android Build Support (SDK/NDK/OpenJDK) and Windows Build Support (IL2CPP).</div></li>
+<li class="step-item"><span class="step-num">3.</span><label class="step-tick"><input type="checkbox" data-step-id="common-3" aria-label="Mark step 3 done"></label><div class="step-body">Create/open a Universal 3D (URP) project. Do not use a Built-in RP project.</div></li>
+<li class="step-item"><span class="step-num">4.</span><label class="step-tick"><input type="checkbox" data-step-id="common-4" aria-label="Mark step 4 done"></label><div class="step-body">Install the Creator SDK: download <code>Install-com.sidequest.creator-sdk-latest.unitypackage</code>, then double-click it with the project open, or use Assets &gt; Import Package &gt; Custom Package... and import everything. Updates: Window &gt; Package Manager &gt; SideQuest Creator SDK &gt; Update.</div></li>
+<li class="step-item"><span class="step-num">5.</span><label class="step-tick"><input type="checkbox" data-step-id="common-5" aria-label="Mark step 5 done"></label><div class="step-body">Run Setup: the Setup panel opens itself; if not, Creator SDK &gt; Setup. Press Fix All. Checklist includes Universal Render Pipeline (Forward on Quest; Forward suggested or Forward+ on Windows), Graphics APIs and Linear color space — leave every item green/ticked before continuing. Keep <strong>Strip Unused Variants</strong> ticked (Project Settings &gt; Graphics &gt; URP &gt; Additional Shader Stripping Settings) and keep <strong>Probe Blending</strong> and <strong>Box Projection</strong> enabled in the URP assets including the Android asset (the base objects under the shell may need them; this overlay reads no probe). On the Android renderer, Soft Shadows / Screen Space Ambient Occlusion / Decal features should be off (Quest app has hard shadows only, no SSAO/decals) to cut variants — Setup/Builder guidance, do not hand-tune beyond it.</div></li>
+<li class="step-item"><span class="step-num">6.</span><label class="step-tick"><input type="checkbox" data-step-id="common-6" aria-label="Mark step 6 done"></label><div class="step-body">In the Project window make a folder <code>Assets/AltspaceShaders/CausticOverlay/</code> and drag <code>CausticOverlayAltspaceURP.shader</code> into it. Check Console (Window &gt; General &gt; Console): no shader errors. If pink/errors, stop and report the exact Console line.</div></li>
+<li class="step-item"><span class="step-num">7.</span><label class="step-tick"><input type="checkbox" data-step-id="common-7" aria-label="Mark step 7 done"></label><div class="step-body">Make the caustic material: right-click in <code>Assets/AltspaceShaders/CausticOverlay/</code> &gt; Create &gt; Material, name it e.g. <code>CausticOverlay_Subtle</code>. Select it, set Shader (top of Inspector) to <strong>Altspace/CausticOverlay</strong>, type in a preset from the preset list (or start from the shipped defaults = Subtle overlay). One material can be shared by every shell that wants the same look/scale/water level; duplicate it only when shells need different colours, pattern scale, projection directions or Surface Y. Never modify a shared material at runtime to animate one shell — duplicate first.</div></li>
+<li class="step-item"><span class="step-num">8.</span><label class="step-tick"><input type="checkbox" data-step-id="common-8" aria-label="Mark step 8 done"></label><div class="step-body">Pick the route before building anything: <strong>Route A</strong> full triplanar duplicate shell (default; boulders, pool floor + walls, props — pattern on every face) or <strong>Route B</strong> single-projection shell (top-only for floors, wall-only for one wall direction, cheaper). Route C then sets water level, fades and optional displacement for either route. Pick per surface type; one material must not serve both routes.</div></li>
+<li class="step-item"><span class="step-num">9.</span><label class="step-tick"><input type="checkbox" data-step-id="common-9" aria-label="Mark step 9 done"></label><div class="step-body">Renderer settings on every overlay shell: <strong>Cast Shadows Off</strong>, <strong>Receive Shadows Off</strong> (no effect either way — the shader is unlit and has no shadow passes; Off just keeps the intent clear), <strong>Light Probes Off</strong>, <strong>Reflection Probes Off</strong> (it reads neither). Keep it on the Default layer (layers 25+ belong to the app). Delete colliders on the shell — the original object keeps the collider players walk/stand on (a large static collider should not be Convex — Builder checks this).</div></li>
+<li class="step-item"><span class="step-num">10.</span><label class="step-tick"><input type="checkbox" data-step-id="common-10" aria-label="Mark step 10 done"></label><div class="step-body">Scene prerequisites: the base objects must already look right without caustics (their own materials/lighting — the overlay only adds pattern on top), Linear colour space (Setup step 5), and a known water level in world Y metres for Route C. If there is no water surface (dry &quot;light through water&quot; look), set Water surface Y above the highest shell vertex and Depth fade long, so the depth fade does not eat the pattern.</div></li>
+</ol>
+      </div>
+    </details>
+    <details class="drop" id="sec-routea">
+      <summary><span class="drop-text"><span class="drop-title">Route A detailed — pattern on every face (default)</span><span class="drop-intro">The full duplicate-shell route for boulders, pool floors and walls, and props. This is what Quick apply does, with every detail and warning spelled out.</span></span></summary>
+      <div class="drop-body notes">
+<p>Worked example: pool boulders / rock / crate / drum under shallow water, pattern wrapping every face at true world scale.</p>
+<div class="step-progress"><span class="count" id="stepCount-routea">0 / 7 done</span><span class="track"><span class="fill" id="stepFill-routea"></span></span><button type="button" class="step-reset" data-reset="routea">Reset Route A ticks</button><span class="saved">Tick each step as you finish it. Ticks save on this device.</span></div>
+<ol class="step-checklist" id="stepList-routea">
+<li class="step-item"><span class="step-num">1.</span><label class="step-tick"><input type="checkbox" data-step-id="routea-1" aria-label="Mark step 1 done"></label><div class="step-body">Select the object that should receive caustics (rock, floor, wall, prop — whatever it is textured with). Press <strong>Ctrl+D</strong> (Mac: Cmd+D). Original untouched; duplicate is the overlay shell. Name the duplicate e.g. <code>Rock_Caustics</code> so it is never mistaken for the base.</div></li>
+<li class="step-item"><span class="step-num">2.</span><label class="step-tick"><input type="checkbox" data-step-id="routea-2" aria-label="Mark step 2 done"></label><div class="step-body">Select the <strong>duplicate</strong>. Delete every <strong>Collider</strong> and any scripts. Keep only Transform + Mesh Filter + Mesh Renderer. (Skinned mesh: the duplicate must share the same bones and Root Bone; static geometry is the intended use.)</div></li>
+<li class="step-item"><span class="step-num">3.</span><label class="step-tick"><input type="checkbox" data-step-id="routea-3" aria-label="Mark step 3 done"></label><div class="step-body">Duplicate&#x27;s Mesh Renderer → Materials: put the caustic material in <strong>every</strong> slot. Multi-submesh: keep <strong>Size</strong> unchanged, fill each Element. Do <strong>not</strong> set Size to 1 — only submesh 0 would draw (holes in the overlay).</div></li>
+<li class="step-item"><span class="step-num">4.</span><label class="step-tick"><input type="checkbox" data-step-id="routea-4" aria-label="Mark step 4 done"></label><div class="step-body">Renderer settings per common step 9: Cast Shadows Off, Receive Shadows Off, Light Probes Off, Reflection Probes Off.</div></li>
+<li class="step-item"><span class="step-num">5.</span><label class="step-tick"><input type="checkbox" data-step-id="routea-5" aria-label="Mark step 5 done"></label><div class="step-body">Do <strong>not</strong> scale or move the duplicate. Transform <strong>identical</strong> to the original. <strong>Normal offset</strong> (default 0.01 m) separates the shell along world normals — the anti-z-fighting gap. Raise to 0.02–0.03 only if flicker remains at distance; 0.003–0.005 for small props. Too much offset floats the pattern visibly off edges at grazing angles.</div></li>
+<li class="step-item"><span class="step-num">6.</span><label class="step-tick"><input type="checkbox" data-step-id="routea-6" aria-label="Mark step 6 done"></label><div class="step-body">Material for this route: Project X / top XZ / Z wall all 1 (shipped defaults), Projection blend sharpness 5. Pattern is anchored to the world: moving/rotating the shell later moves the geometry through the pattern — place first, tune second, never animate it.</div></li>
+<li class="step-item"><span class="step-num">7.</span><label class="step-tick"><input type="checkbox" data-step-id="routea-7" aria-label="Mark step 7 done"></label><div class="step-body">Check at player height: cells about 0.45 m at Pattern scale 2.2; lower toward 0.2 for huge soft cells, raise for fine detail. Then Route C for water level/fades. Tune cost before looks if shells fill the view: Chromatic aberration 0, fewer/smaller shells (Performance reference below).</div></li>
+</ol>
+      </div>
+    </details>
+    <details class="drop" id="sec-routeb">
+      <summary><span class="drop-text"><span class="drop-title">Route B — floor-only or wall-only (cheaper)</span><span class="drop-intro">Use this instead of the default when only upward faces (a pool floor) or only one wall direction need the pattern. One projection direction costs less on Quest than three.</span></span></summary>
+      <div class="drop-body notes">
+<p>Worked example: pool floor only (top XZ), or one tiled wall behind a waterfall (Z wall XY / X wall ZY).</p>
+<div class="step-progress"><span class="count" id="stepCount-routeb">0 / 7 done</span><span class="track"><span class="fill" id="stepFill-routeb"></span></span><button type="button" class="step-reset" data-reset="routeb">Reset Route B ticks</button><span class="saved">Tick each step as you finish it. Ticks save on this device.</span></div>
+<ol class="step-checklist" id="stepList-routeb">
+<li class="step-item"><span class="step-num">1.</span><label class="step-tick"><input type="checkbox" data-step-id="routeb-1" aria-label="Mark step 1 done"></label><div class="step-body">Build the shell exactly as Route A steps 1–5 (duplicate, delete colliders/scripts, caustic material in every slot, renderer settings, identical Transform, Normal offset). Only the material settings differ.</div></li>
+<li class="step-item"><span class="step-num">2.</span><label class="step-tick"><input type="checkbox" data-step-id="routeb-2" aria-label="Mark step 2 done"></label><div class="step-body">Duplicate the caustic material if Route A shells also exist; assign the duplicate to this shell. One material must not serve both routes.</div></li>
+<li class="step-item"><span class="step-num">3.</span><label class="step-tick"><input type="checkbox" data-step-id="routeb-3" aria-label="Mark step 3 done"></label><div class="step-body">Set the projection toggles: <strong>Top only</strong> = Project X 0, Project top XZ 1, Project Z wall 0. <strong>Wall XY only</strong> = X 0, top 0, Z 1. <strong>Wall ZY only</strong> = X 1, top 0, Z 0. Partial values (e.g. top 1, walls 0.3) mix planes. All zero = no pattern at all.</div></li>
+<li class="step-item"><span class="step-num">4.</span><label class="step-tick"><input type="checkbox" data-step-id="routeb-4" aria-label="Mark step 4 done"></label><div class="step-body">Wall routes: set <strong>Up-facing bias 0</strong> (as the Wall presets do) or the shipped 0.8 suppresses the pattern on vertical faces. Top route keeps Up-facing bias 0.8 so steep sides of floor geometry fade out naturally.</div></li>
+<li class="step-item"><span class="step-num">5.</span><label class="step-tick"><input type="checkbox" data-step-id="routeb-5" aria-label="Mark step 5 done"></label><div class="step-body">Projection blend sharpness: raise it to confine the pattern to faces along the enabled axis; lower toward 1 to let the single projection spill/stretch onto neighbouring faces. <strong>Animated line distortion</strong> (default 0.7) is strongest on the top XZ plane, weaker (×0.35) on walls.</div></li>
+<li class="step-item"><span class="step-num">6.</span><label class="step-tick"><input type="checkbox" data-step-id="routeb-6" aria-label="Mark step 6 done"></label><div class="step-body">Edge treatment: the pattern runs to the mesh edge with no fade (additive shell, no alpha edge). Sink shell edges into ground/walls or keep the shell on geometry whose edges are already hidden; do not expect a transparent blend.</div></li>
+<li class="step-item"><span class="step-num">7.</span><label class="step-tick"><input type="checkbox" data-step-id="routeb-7" aria-label="Mark step 7 done"></label><div class="step-body">Route B is the cheaper route: one pattern plane instead of up to three — prefer it wherever one direction reads correctly. Then Route C.</div></li>
+</ol>
+      </div>
+    </details>
+    <details class="drop" id="sec-routec">
+      <summary><span class="drop-text"><span class="drop-title">Route C — set the water level, fades and tune</span><span class="drop-intro">Do this after Route A or B: set Water surface Y to your water height, check the fades, then tune colour, motion and brightness in a sensible order.</span></span></summary>
+      <div class="drop-body notes">
+<div class="step-progress"><span class="count" id="stepCount-routec">0 / 7 done</span><span class="track"><span class="fill" id="stepFill-routec"></span></span><button type="button" class="step-reset" data-reset="routec">Reset Route C ticks</button><span class="saved">Tick each step as you finish it. Ticks save on this device.</span></div>
+<ol class="step-checklist" id="stepList-routec">
+<li class="step-item"><span class="step-num">1.</span><label class="step-tick"><input type="checkbox" data-step-id="routec-1" aria-label="Mark step 1 done"></label><div class="step-body">Set <strong>Water surface Y</strong> to your water level (world Y, metres; unbounded Float — type the real value even if it is outside the preview slider&#x27;s −1–8 m clamp). Pattern is full at that height, fades to zero <strong>Depth fade</strong> metres below (default 9) and <strong>Fade above surface</strong> metres above (default 0.6), so shells poking out of the water lose the pattern above the waterline.</div></li>
+<li class="step-item"><span class="step-num">2.</span><label class="step-tick"><input type="checkbox" data-step-id="routec-2" aria-label="Mark step 2 done"></label><div class="step-body">Fades check: <strong>Up-facing bias</strong> 0.8 (tops strongest; 0 for walls), <strong>Camera distance fade</strong> 35 m (pattern gone by 35 m, fading from about 19 m), <strong>Grazing angle fade</strong> 0.35 (softens at shallow view angles). All multiply — if the pattern is missing, check these and the projection toggles before touching Intensity.</div></li>
+<li class="step-item"><span class="step-num">3.</span><label class="step-tick"><input type="checkbox" data-step-id="routec-3" aria-label="Mark step 3 done"></label><div class="step-body">Colour/motion: Caustic colour → Variation colour mix (Colour variation 0.35, scale 0.7, speed 0.25), Chromatic aberration 0.15 / spread 0.07 cells (gentle RGB fringes; 0.45 = Chromatic preset), Emission intensity 0.6, Shimmer amount 0.35, Animation speed 0.7, Flow direction 35°, Flow drift speed 0.12. Additive saturates over bright bases — lower Intensity/Emission there.</div></li>
+<li class="step-item"><span class="step-num">4.</span><label class="step-tick"><input type="checkbox" data-step-id="routec-4" aria-label="Mark step 4 done"></label><div class="step-body">Optional <strong>gated</strong> vertex displacement (default 0 = off; at 0.0001 or below the per-vertex pattern work is skipped entirely — a runtime branch on the saved material value, not a shader keyword; the preview has the same slider under Projection directions): <strong>Vertex displacement</strong> 0.10–0.25 m is heavy and opt-in only. It is per-vertex, so subdivide the <strong>overlay</strong> mesh first (Blender Subdivision/remesh; vertices every few cm where it should read) — a plain cube cannot show it. Hard edges/split normals can crack under heavy values; use smooth normals on the shell. The base mesh is never displaced. Re-check Normal offset afterwards: displacement adds to it, and negative pattern values can push the shell into the base.</div></li>
+<li class="step-item"><span class="step-num">5.</span><label class="step-tick"><input type="checkbox" data-step-id="routec-5" aria-label="Mark step 5 done"></label><div class="step-body">Pairing: this overlay adds the light pattern only. The water surface itself is a separate piece (Altspace Water #4), the rock under it can be Altspace Rock + Moss #12 or Sand &amp; Rock #11 — keep their materials on the original objects, caustics on the shells. Agree Water surface Y with the water plane height or the fade line will not match the visible surface.</div></li>
+<li class="step-item"><span class="step-num">6.</span><label class="step-tick"><input type="checkbox" data-step-id="routec-6" aria-label="Mark step 6 done"></label><div class="step-body">Tune in this order, in the actual scene lighting: projection route → Water surface Y / Depth fade / Fade above → Pattern scale → Intensity → Filament sharpness / Contrast / Filament width / Width variation / Width animation speed → Distortion / Second layer mix+scale / Sine ripple mix+scale / Animated line distortion → colours / Colour variation / Chromatic aberration → Emission / Shimmer → Speed / Flow → fades (Up bias / Distance / Grazing) → Normal offset last. Change one slider at a time at player eye height.</div></li>
+<li class="step-item"><span class="step-num">7.</span><label class="step-tick"><input type="checkbox" data-step-id="routec-7" aria-label="Mark step 7 done"></label><div class="step-body">Presets: type a preset from the list below into the material to start from Subtle overlay / Shallow pool / Deep lagoon / River shallows / Moonlit / Golden hour / Fantasy colours / Chromatic / Top only / Wall XY only / Wall ZY only, then tune. Start from the shipped defaults first (preview preset buttons reset to defaults, then apply their overrides; do the same in Unity for the exact preset). Ignore the preview-only Base brightness values in presets.</div></li>
+</ol>
+      </div>
+    </details>
+    <details class="drop" id="sec-presets">
+      <summary><span class="drop-text"><span class="drop-title">Preset values — type these into the Unity material</span><span class="drop-intro">The exact values behind each preview preset button. Start from the shipped defaults, then change only the values listed for the look you want.</span></span></summary>
+      <div class="drop-body notes">
+<p>These are the preview preset values. Start from the shipped defaults, then apply the overrides listed; every property not listed keeps the shipped default (Properties above). Colours are hex; type them into the colour picker. <strong>Every preset uses the same Subtle overlay pattern</strong> — Intensity 0.45, Filament sharpness 2.2, Contrast 0.9, Up-facing bias 0.8, Chromatic aberration 0.15, Vertex displacement 0 — varying only colour, except Chromatic (chroma 0.45) and Top/Wall (projection direction only; wall presets set Up-facing bias 0).</p>
+<ul><li><strong>Subtle overlay</strong> — no overrides: exactly the shipped defaults.</li><li><strong>Shallow pool</strong> — Caustic colour #a6e6ff · Variation colour #59ffda (the shipped colours as hex).</li><li><strong>Deep lagoon</strong> — Caustic colour #5fd4e8 · Variation colour #2b8fd4. (Preview Base brightness 0.8 is preview-only.)</li><li><strong>River shallows</strong> — Caustic colour #c8f2ff · Variation colour #8fe8c8.</li><li><strong>Moonlit</strong> — Caustic colour #8fb4ff · Variation colour #c9d8ff. (Preview Base brightness 0.55 is preview-only — dim the scene lighting instead.)</li><li><strong>Golden hour</strong> — Caustic colour #ffd9a0 · Variation colour #ff9a5c. (Preview Base brightness 1.05 is preview-only.)</li><li><strong>Fantasy colours</strong> — Caustic colour #c99aff · Variation colour #5ff2ff.</li><li><strong>Chromatic</strong> — Chromatic aberration amount 0.45 · Caustic colour #bfe9ff · Variation colour #7dffd4.</li><li><strong>Top only</strong> — Project X 0 · Project top XZ 1 · Project Z wall 0.</li><li><strong>Wall XY only</strong> — Project X 0 · Project top XZ 0 · Project Z wall 1 · Up-facing bias 0.</li><li><strong>Wall ZY only</strong> — Project X 1 · Project top XZ 0 · Project Z wall 0 · Up-facing bias 0.</li></ul>
+<p>Notes: preset colours typed as hex will differ slightly from preview rendering (preview converts hex with an approximate pow 2.2; Unity colour pickers are sRGB-aware). No preset sets Water surface Y, Pattern scale or displacement — set those for your scene (Route C).</p>
+      </div>
+    </details>
+    <details class="drop" id="sec-upload">
+      <summary><span class="drop-text"><span class="drop-title">Upload check — Builder to Quest</span><span class="drop-intro">From a working scene to a published world: Builder checks, upload, then checking both eyes on standalone Quest.</span></span></summary>
+      <div class="drop-body notes">
+<div class="step-progress"><span class="count" id="stepCount-upload">0 / 7 done</span><span class="track"><span class="fill" id="stepFill-upload"></span></span><button type="button" class="step-reset" data-reset="upload">Reset upload ticks</button><span class="saved">Tick each step as you finish it. Ticks save on this device.</span></div>
+<ol class="step-checklist" id="stepList-upload">
+<li class="step-item"><span class="step-num">1.</span><label class="step-tick"><input type="checkbox" data-step-id="upload-1" aria-label="Mark step 1 done"></label><div class="step-body">Play-test in editor: pattern visible on shells, base materials unchanged underneath, no pink, no Console shader errors, no flicker at distance. (Flat-screen Play mode cannot reveal one-eye stereo faults or Quest overdraw cost — headset check is step 6.)</div></li>
+<li class="step-item"><span class="step-num">2.</span><label class="step-tick"><input type="checkbox" data-step-id="upload-2" aria-label="Mark step 2 done"></label><div class="step-body">Open Creator SDK &gt; Builder (or Open Builder in Setup). Tabs: World / Inventory / Snippet bundles / Avatars — stay on World.</div></li>
+<li class="step-item"><span class="step-num">3.</span><label class="step-tick"><input type="checkbox" data-step-id="upload-3" aria-label="Mark step 3 done"></label><div class="step-body">Sign in: Sign in opens altvr.app/link — enter the code shown.</div></li>
+<li class="step-item"><span class="step-num">4.</span><label class="step-tick"><input type="checkbox" data-step-id="upload-4" aria-label="Mark step 4 done"></label><div class="step-body">Drop the .unity scene onto the drop area. Pick the world in the World dropdown, or Create one. Builder-created worlds are Private by default. Add a spawn point if the scene has none (GameObject &gt; BS &gt; Player &gt; Spawn Point) or players land at origin.</div></li>
+<li class="step-item"><span class="step-num">5.</span><label class="step-tick"><input type="checkbox" data-step-id="upload-5" aria-label="Mark step 5 done"></label><div class="step-body">Tick Upload after building if you want one press, then Build &amp; upload (other buttons: Build / Upload web files / Upload all / Analyze bundle). Read the checklist and Logs pane; press Re-check after fixing anything. Watch: Materials (empty slots, broken shaders, Built-in pipeline shaders pink), VR shaders (hand-written pass eye / read screen textures per eye), Shader stripping (Strip Unused Variants), Reflection probes (realtime flagged; Probe Blending/Box Projection), Scene size (~1M tris / 1024MB textures), Android textures &lt;= 2048 compressed. First build is slow (platform imports + shader compilation for Vulkan/GLES3 and D3D11/D3D12/Vulkan); later builds use the shader cache.</div></li>
+<li class="step-item"><span class="step-num">6.</span><label class="step-tick"><input type="checkbox" data-step-id="upload-6" aria-label="Mark step 6 done"></label><div class="step-body">After the confirmation, visit via WORLDS &gt; MY WORLDS or Enter world. Check in Altspace on PC and standalone Quest, both eyes: pool floor (top projection), vertical walls, diagonal boulder faces close up, waterline fade, grazing angles, distance flicker, 30+ seconds, and frame time with shells filling the view. After a re-upload, wait/rejoin past the ~5-minute scene cache before judging a fix.</div></li>
+<li class="step-item"><span class="step-num">7.</span><label class="step-tick"><input type="checkbox" data-step-id="upload-7" aria-label="Mark step 7 done"></label><div class="step-body">If upload validation rejects custom shaders/materials, stop and report the exact message from the checklist/Logs — do not substitute the VRChat Built-in shader.</div></li>
+</ol>
+      </div>
+    </details>
+    <details class="drop" id="sec-test">
+      <summary><span class="drop-text"><span class="drop-title">First test and troubleshooting checklist</span><span class="drop-intro">What to check on your first test, and what each common fault means — pink material, missing pattern, flicker, holes, cost spikes. Tick items off as you check them.</span></span></summary>
+      <div class="drop-body notes">
+<div class="step-progress"><span class="count" id="stepCount-test">0 / 20 done</span><span class="track"><span class="fill" id="stepFill-test"></span></span><button type="button" class="step-reset" data-reset="test">Reset checklist ticks</button><span class="saved">Tick each step as you finish it. Ticks save on this device.</span></div>
+<ol class="step-checklist" id="stepList-test">
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-1" aria-label="Mark step 1 done"></label><div class="step-body">Pink: wrong pipeline (Built-in project / VRChat file) or shader compile error; copy the exact Console line.</div></li>
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-2" aria-label="Mark step 2 done"></label><div class="step-body">No pattern at all: projection toggles all zero, Water surface Y far from the shell (depth/above fade ate it), Intensity 0, or material on the original instead of the duplicate. Check Route C step 1 first.</div></li>
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-3" aria-label="Mark step 3 done"></label><div class="step-body">Pattern on wrong faces: adjust Project X / top XZ / Z wall and Projection blend sharpness (Route B step 5).</div></li>
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-4" aria-label="Mark step 4 done"></label><div class="step-body">Walls have no pattern: Up-facing bias still 0.8 — set 0 for wall routes/presets.</div></li>
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-5" aria-label="Mark step 5 done"></label><div class="step-body">Flickering / z-fighting with the base: raise Normal offset to 0.02–0.03; shell Transform must match the original exactly (no scaling).</div></li>
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-6" aria-label="Mark step 6 done"></label><div class="step-body">Holes in the overlay: multi-submesh Materials Size was shrunk to 1; restore every slot with the caustic material.</div></li>
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-7" aria-label="Mark step 7 done"></label><div class="step-body">Pattern floats off edges at grazing angles: Normal offset too large for the prop; lower toward 0.003–0.005.</div></li>
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-8" aria-label="Mark step 8 done"></label><div class="step-body">Too strong / washed out / electric: lower Intensity and Emission; additive saturates over bright bases. The Subtle defaults (0.45 / 2.2 / 0.9) are the shipped balance.</div></li>
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-9" aria-label="Mark step 9 done"></label><div class="step-body">Cells huge or microscopic: Pattern scale is cells per metre (2.2 default, 0.2 minimum); check the shell is at real metre scale in the scene.</div></li>
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-10" aria-label="Mark step 10 done"></label><div class="step-body">Square cells / uniform crack web visible: should not happen — width variation, warp and ripple break it up. Check Filament width / Width variation / Sine ripple mix are not zeroed.</div></li>
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-11" aria-label="Mark step 11 done"></label><div class="step-body">RGB fringes too strong / absent: Chromatic aberration amount (0.15 default, 0.45 Chromatic preset, 0 = off and cheaper) and spread in cells.</div></li>
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-12" aria-label="Mark step 12 done"></label><div class="step-body">Displacement invisible: shell mesh too low-poly — subdivide the overlay mesh (Route C step 4).</div></li>
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-13" aria-label="Mark step 13 done"></label><div class="step-body">Displacement cracks / shell sinks into base: hard edges/split normals, or displacement + Normal offset pushing below the base; lower amount, smooth normals, raise offset.</div></li>
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-14" aria-label="Mark step 14 done"></label><div class="step-body">Physics broke / double collisions: shell still has a Collider — delete it; the original keeps the collider.</div></li>
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-15" aria-label="Mark step 15 done"></label><div class="step-body">Pattern swims when the object moves: world-anchored by design; keep shells static, or accept the swim + world-Y fade on a moving shell.</div></li>
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-16" aria-label="Mark step 16 done"></label><div class="step-body">Shell glows in baked shade / at night: expected — unlit additive, no shadow/lightmap response. Lower Intensity for that material instance or agree scene lighting.</div></li>
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-17" aria-label="Mark step 17 done"></label><div class="step-body">Frame time spikes with shells filling the view: three planes + chroma + overdraw. Route B single projection, Chromatic aberration 0, smaller/fewer shells, in that order.</div></li>
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-18" aria-label="Mark step 18 done"></label><div class="step-body">Builder Materials/VR shaders fail: stereo macros are in the .shader file; empty material slots and Built-in shaders are flagged. Record the exact checklist/Logs message.</div></li>
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-19" aria-label="Mark step 19 done"></label><div class="step-body">Passthrough hole wrong / Safe warning: shader writes no stencil bit 128; Safe BS/Mobile applies to avatars/inventory, not this world material.</div></li>
+<li class="step-item"><span class="step-num">•</span><label class="step-tick"><input type="checkbox" data-step-id="test-20" aria-label="Mark step 20 done"></label><div class="step-body">Upload size fail: keep asset.world under 300 MB (docs conflict 1 GiB vs 300 MB). One eye only: stereo macros are in the .shader file; record Builder VR-shaders message; check in headset, not Play mode. Pink on one platform only: missing graphics-API variants — Setup Graphics APIs fix, rebuild. Old version after re-upload: ~5-minute scene cache; wait and rejoin before judging.</div></li>
+</ol>
+      </div>
+    </details>
+    <h3 class="ref-head">Reference — open only if you need it</h3>
+    <p class="block-note">Background, exact numbers, costs and verification status. None of this is needed to get the default look working.</p>
+    <details class="drop" id="sec-downloads">
+      <summary><span class="drop-text"><span class="drop-title">Downloads — exact filenames and file checks</span><span class="drop-intro">The same two files as the download buttons above, with sizes and SHA-256 checks so you can confirm you have the right files.</span></span></summary>
+      <div class="drop-body notes">
+<p class="route-sub">Two files, buttons above the controls. No texture download (fully procedural), no generator download (no mesh generation — the shell duplicates your own geometry).</p>
+<p class="file-meta">CausticOverlayAltspaceURP.shader · 24166 bytes · SHA-256 755a558e6b7ad9bbb8e22ca3d30dc58e6e335c695bb0dd7267d69beb98e1fb47<br>
+README.md · 42803 bytes · SHA-256 1a99d164841832eb1cca8006c7523d08b1ab67975d4ddf5e4420166eedcc9874</p>
+      </div>
+    </details>
+    <details class="drop" id="sec-preview">
+      <summary><span class="drop-text"><span class="drop-title">Preview differences — what will not match Unity exactly</span><span class="drop-intro">Everything the browser preview hard-codes or approximates: lighting, fog, colour conversion, and the one slider range that differs from Unity.</span></span></summary>
+      <div class="drop-body notes">
+<p><b>Caustic overlay · AltspaceVR shader preview · drag to orbit.</b> <b>Preview is a WebGL approximation, not a Unity URP / Quest render.</b> The AltspaceVR port keeps the same pattern maths and look (pipeline/includes changed under the hood; fog still fades to black — see Differences from the VRChat version), so the preview shows that look: WebGL2 two-pass (base materials pass, then additive overlay pass over the same geometry offset along normals — 5 displaced-icosphere boulders, checker crate, striped drum, sandy ground grid), drag to orbit, initial yaw 0.55 / pitch 0.34 / dist 8.1, pitch clamp −0.1–1.2, wheel dist clamp 4–14, target (0, 0.3, 0). The preview comes first and fully visible, with presets and controls below it and nothing overlaid on the shader; the 7 control groups are collapsible so they fit a phone screen.</p>
+<p>Load state = shipped shader defaults exactly for all 35 direct sliders, which is the Subtle overlay look (Subtle overlay sets no overrides; no preset button is marked active on load). Preset buttons <b>reset every control to shipped defaults first, then apply their overrides</b> — preset values in the instructions are the Unity values to type in, starting from shipped defaults. Every preset uses the same Subtle overlay pattern (Intensity 0.45, Sharpness 2.2, Contrast 0.9, UpBias 0.8, Chroma 0.15, displacement 0), varying colour only, except Chromatic (chroma 0.45) and Top/Wall (projection only; wall presets UpBias 0). Slider step is (max−min)/200 for every slider. The preview uses the same gated thresholds as Unity (displacement above 0.0001, chroma above 0.001, plane weight above 0.01) but does not implement the exact-zero early-outs — the picture is the same, only browser cost differs, and neither is Quest cost.</p>
+<p><b>1 slider is preview-only</b>: Base brightness (dims the preview base objects; Deep lagoon 0.8 / Moonlit 0.55 / Golden hour 1.05 presets set it — in Unity adjust scene lighting instead). <b>0 Inspector-only properties</b>: all 37 Unity properties have a preview control (35 sliders + 2 colours). One range divergence: the Water surface Y preview slider clamps −1–8 m, while Unity _SurfaceY is an unbounded Float (default 3.0 both).</p>
+<p>Colour pickers are 8-bit hex approximations converted with approximate sRGB→linear pow 2.2: Caustic #a6e6ff ≈ sRGB (0.651, 0.902, 1.000) vs shader (0.65, 0.90, 1.0); Variation #59ffda ≈ sRGB (0.349, 1.000, 0.855) vs (0.35, 1.0, 0.85). The hex matches the shader numbers as sRGB, but the pow 2.2 conversion renders preview tint darker/more saturated than typing the same hex into Unity — an approximation, not a look change.</p>
+<p>Preview hard-codes: base-pass sun direction normalize(−0.45, 0.75, 0.55), sun colour (0.95, 1.0, 0.98) × 0.85, ambient gradient mix (0.16, 0.22, 0.26)→(0.34, 0.44, 0.50) by normal Y, underwater blue-green attenuation with depth below Surface Y, procedural base albedos (mossy rock / sand / checker / striped drum), base output pow(col, 0.9), clear colour (0.07, 0.19, 0.24), <b>no fog</b> (Unity fog fades the pattern to black), overlay output untonemapped additive (no Unity linear→sRGB/tonemapping/colour grading) — exact brightness/colour in URP will differ somewhat; preview is indicative. In Unity the base objects keep your own materials/lighting and fog is the scene's; none of the preview base values apply. Preview group order (Caustic pattern, Colour, Motion, Projection directions, Fades, Preview scene, Colours) differs from the Inspector header order (colours interleaved there); the values are the same either way. Preview geometry is preview-only — in Unity the shell duplicates your own textured objects.</p>
+      </div>
+    </details>
+    <details class="drop" id="sec-readfirst">
+      <summary><span class="drop-text"><span class="drop-title">How it works — duplicate shell, world scale, additive only</span><span class="drop-intro">The three ideas the whole shader depends on: a duplicate mesh shell, world-space pattern in metres, and light that can only be added, never taken away.</span></span></summary>
+      <div class="drop-body notes">
+<p>AltspaceVR port #13 of Quest/CausticOverlay. Same animated water-caustic light pattern projected in <strong>world space (metres)</strong> as an <strong>additive overlay on a duplicate mesh</strong>, over <strong>any</strong> already-textured object: ORM-packed PBR, URP Lit, <code>Altspace/RockMoss</code>, vertex colours, plain colour. The base material is never read, replaced or modified. This AltspaceVR file has 37 properties with the ranges, defaults and presets listed below, rewritten for URP includes and HLSL syntax. (The VRChat version has two extra Performance toggles that are not in this file — see Performance.) <strong>No GrabPass, no Scene Color, no Scene Depth / depth texture read, no opaque texture, no textures at all, no scripts</strong> — one additive transparent pass. 1 Unity unit = 1 m; pattern scale is cells per metre regardless of UVs, so it stays proportionate on anything.</p>
+<p><strong>Read this first:</strong> three things decide whether this works.</p>
+<ol><li><strong>Duplicate shell:</strong> the caustics live on a duplicate of the object (colliders/scripts deleted, caustic material in every material slot, Transform identical to the original). The shell is separated from the base by <strong>Normal offset</strong> (default 0.01 m along world normals), never by scaling.</li><li><strong>World-anchored + water level:</strong> projection planes, pattern scale and the depth fades are world-space. Place the object first, tune second, set <strong>Water surface Y</strong> to your water level. Static geometry intended — a moving shell moves through the pattern and fades as its world Y changes.</li><li><strong>Additive only:</strong> it can only add light pattern. It cannot darken, cast/receive shadows, light neighbours or change baked lighting, and over near-white bases it washes out (lower Intensity).</li></ol>
+<p><strong>Not verified:</strong> not compiled in Unity 6000.3.21f1, not Altspace Builder upload-validated, in-Altspace look and Quest frame time not measured (see Verification status). Treat the first Unity compile, Altspace upload and Quest test as a real test, not a formality.</p>
+      </div>
+    </details>
+    <details class="drop" id="sec-target">
+      <summary><span class="drop-text"><span class="drop-title">Required versions and project setup</span><span class="drop-intro">Exact versions this page targets — Unity 6000.3.21f1, URP 17.4.0, Creator SDK 4.0.46, standalone Quest assumed — and why the VRChat workflow does not apply.</span></span></summary>
+      <div class="drop-body notes">
+<ul><li>Relaunched AltspaceVR Creator SDK <strong>4.0.46</strong> (SideQuest package registry, published 13 Dec 2026). If a docs page still shows 4.0.44/4.0.45, install the registry version — it is the latest.</li><li>Unity <strong>6000.3.21f1</strong> exactly, URP <strong>17.4.0</strong>, Universal 3D template.</li><li><strong>Standalone Quest assumed.</strong> The Android/Quest build is the limiting build; optimise and judge performance there, not on desktop/Steam. Desktop performance is not proof of Quest performance. Forward rendering on Quest (Forward suggested or Forward+ on Windows).</li><li>Android Build Support (SDK/NDK/OpenJDK) + Windows Build Support (IL2CPP) modules — Builder builds both platforms.</li><li>Upload with Creator SDK &gt; Builder (Altspace Builder).</li><li>NOT the VRChat workflow (Unity 2022.3 Built-in RP) — that file will not work here, and the Builder checklist flags Built-in pipeline shaders as pink.</li><li>SDK version: latest installable <strong>4.0.46</strong> (13 Dec 2026). Verify in Window &gt; Package Manager &gt; SideQuest Creator SDK; use Update if older. If Package Manager stalls at 4.0.17, your Unity patch version is wrong.</li></ul>
+      </div>
+    </details>
+    <details class="drop" id="sec-custom">
+      <summary><span class="drop-text"><span class="drop-title">Custom shaders in AltspaceVR — rules and limits</span><span class="drop-intro">Why a hand-written shader is allowed in world materials here, the stereo rules it follows, and where the Safe-level restriction does and does not apply.</span></span></summary>
+      <div class="drop-body notes">
+<p>Custom shaders in VR are explicitly documented for this SDK: single-pass instanced / multiview rendering. A hand-written .shader must carry UNITY_VERTEX_INPUT_INSTANCE_ID, UNITY_VERTEX_OUTPUT_STEREO, UNITY_SETUP_INSTANCE_ID, UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO and UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX — this shader has all five, in the .shader file itself, in its single UniversalForward pass (the Builder VR-shaders check reads that file, and vertex output in an include file is not checked). Quest opaque/depth textures are OFF and Scene Color / Scene Depth are Windows-only; this shader reads neither (no GrabPass, no screen textures), so that restriction does not bite — the shell is separated by Normal offset, not by a depth trick, and there is no soft-edge depth fade. It has <strong>no Stencil block and does not write passthrough stencil bit 128</strong>. The Safe-level 15-shader <code>BS/Mobile/...</code> restriction applies to other players&#x27; copies of custom avatars and inventory objects, <strong>not to world scene materials</strong> — no BS/Mobile replacement is needed for this world overlay. (If you later put it on an inventory object or avatar, Safe copies would need a BS/Mobile replacement and the caustic maths would be left behind.) Documented support is not the same as this file having passed upload validation — that is still untested (below).</p>
+      </div>
+    </details>
+    <details class="drop" id="sec-files">
+      <summary><span class="drop-text"><span class="drop-title">What is inside the download</span><span class="drop-intro">One shader file and the README. No textures, no scripts, no generator — and the render settings baked into the shader.</span></span></summary>
+      <div class="drop-body notes">
+<ul><li><code>CausticOverlayAltspaceURP.shader</code> — Shader <code>Altspace/CausticOverlay</code>, additive, Queue Transparent+10 (draws after ordinary transparent objects), Blend One One, ZWrite Off, ZTest LEqual, Cull Back, single UniversalForward pass (deliberately no ShadowCaster/DepthOnly: an additive shell must not cast or write depth). No textures, no generator, no scripts.</li><li>This README.</li></ul>
+      </div>
+    </details>
+    <details class="drop" id="sec-diagram">
+      <summary><span class="drop-text"><span class="drop-title">Setup diagram — shell, waterline and projections</span><span class="drop-intro">A pool cross-section showing the base object, its dashed duplicate shell, the waterline fades, and the three projection directions.</span></span></summary>
+      <div class="drop-body notes">
+<figure class="setup-diagram">
+<figcaption><span>Caustic shell — pool cross-section</span><span>static geometry only</span></figcaption>
+<svg viewBox="0 0 560 340" role="img" aria-label="Diagram: pool cross-section with a water surface line at Water surface Y, a base boulder, pool floor and wall each wrapped in a dashed duplicate shell offset along the surface normals by Normal offset, with identical Transform and no scaling. Triplanar X, Y and Z projection axes are contrasted with top-only and wall-only toggles. Depth fade applies below the waterline, fade above surface applies above it. The shell is additive only, and the geometry must be static.">
+<rect x="0" y="0" width="560" height="340" fill="#101114"/>
+<rect x="20" y="92" width="380" height="190" fill="rgba(87,200,192,.07)"/>
+<line x1="20" y1="92" x2="400" y2="92" stroke="#57c8c0" stroke-width="2"/>
+<text x="26" y="84" fill="#57c8c0" font-family="monospace" font-size="10">WATER SURFACE Y</text>
+<text x="26" y="110" fill="#9aa3ad" font-family="monospace" font-size="9">DEPTH FADE BELOW</text>
+<text x="26" y="70" fill="#9aa3ad" font-family="monospace" font-size="9">FADE ABOVE SURFACE ↑</text>
+<!-- wall -->
+<rect x="356" y="92" width="44" height="190" fill="#23262c" stroke="#4a5058"/>
+<rect x="348" y="92" width="8" height="190" fill="none" stroke="#e8b34b" stroke-dasharray="5 4"/>
+<text x="378" y="300" fill="#c8cdd4" font-family="monospace" font-size="9" text-anchor="middle">WALL</text>
+<!-- floor -->
+<rect x="20" y="282" width="380" height="22" fill="#2a2c26" stroke="#4a5058"/>
+<rect x="20" y="274" width="380" height="8" fill="none" stroke="#e8b34b" stroke-dasharray="5 4"/>
+<text x="70" y="322" fill="#c8cdd4" font-family="monospace" font-size="9">POOL FLOOR (BASE)</text>
+<!-- boulder base + dashed shell -->
+<path d="M120 282 Q105 205 165 180 Q235 158 262 215 Q278 250 268 282 Z" fill="#33302a" stroke="#6a6255" stroke-width="2"/>
+<path d="M112 282 Q96 198 163 171 Q240 148 270 212 Q287 250 276 282" fill="none" stroke="#e8b34b" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="192" y="238" fill="#c8cdd4" font-family="monospace" font-size="10" text-anchor="middle">BASE BOULDER</text>
+<text x="192" y="252" fill="#9aa3ad" font-family="monospace" font-size="9" text-anchor="middle">own material, untouched</text>
+<line x1="240" y1="168" x2="258" y2="146" stroke="#e8b34b" stroke-width="1.5"/>
+<text x="262" y="142" fill="#e8b34b" font-family="monospace" font-size="9">DASHED SHELL = DUPLICATE</text>
+<text x="262" y="154" fill="#e8b34b" font-family="monospace" font-size="9">offset along normals</text>
+<text x="262" y="166" fill="#9aa3ad" font-family="monospace" font-size="9">Normal offset · Transform identical · no scaling</text>
+<!-- caustic filaments on floor shell -->
+<path d="M40 278 q14-5 28 0 q14 5 28 0 M150 278 q14-5 28 0 M290 278 q14-5 28 0" fill="none" stroke="#57c8dd" stroke-width="2"/>
+<!-- projection axes -->
+<g font-family="monospace" font-size="10">
+<text x="424" y="70" fill="#e8b34b">TRIPLANAR</text>
+<line x1="470" y1="150" x2="470" y2="92" stroke="#57c8c0" stroke-width="2"/><text x="476" y="96" fill="#57c8c0">Y top XZ</text>
+<line x1="470" y1="150" x2="522" y2="150" stroke="#57c8c0" stroke-width="2"/><text x="492" y="142" fill="#57c8c0">X ZY</text>
+<line x1="470" y1="150" x2="438" y2="182" stroke="#57c8c0" stroke-width="2"/><text x="408" y="198" fill="#57c8c0">Z XY</text>
+<text x="424" y="228" fill="#c8cdd4">Route B: top-only</text>
+<text x="424" y="242" fill="#c8cdd4">or wall-only (cheaper)</text>
+<text x="424" y="272" fill="#e8b34b">ADDITIVE ONLY</text>
+<text x="424" y="286" fill="#9aa3ad">adds light, never darkens</text>
+<text x="424" y="312" fill="#e8b34b">STATIC GEOMETRY</text>
+<text x="424" y="326" fill="#9aa3ad">world-anchored pattern</text>
+</g>
+</svg>
+<div class="diagram-legend"><span class="legend-amber">- - duplicate shell</span><span class="legend-teal">— water / projection</span><span class="legend-dim">base keeps its own material</span></div>
+</figure>
+      </div>
+    </details>
+    <details class="drop" id="sec-properties">
+      <summary><span class="drop-text"><span class="drop-title">All 37 Unity properties, defaults and ranges</span><span class="drop-intro">Every Inspector property with its default and range, plus how each one maps to a preview control on this page.</span></span></summary>
+      <div class="drop-body notes">
+<p>37 properties in this AltspaceVR file, in 5 Inspector groups (the VRChat version has two extra Performance toggles that are not in this file): _Intensity 0.45 (0–4) · _Color (0.65, 0.9, 1.0, 1.0) · _PatternScale 2.2 (0.2–8) · _Sharpness 2.2 (0.5–8) · _Contrast 0.9 (0–3) · _Distortion 0.55 (0–2) · _LayerMix 0.65 (0–1) · _LayerScale 1.7 (0.5–4) · _FilamentWidth 0.65 (0.15–2) · _WidthVariation 0.75 (0–1) · _WidthAnimSpeed 0.8 (0–3) · _RippleMix 0.45 (0–1) · _RippleScale 2.4 (0.5–6) · _LineDistortion 0.7 (0–2) · _ChromaAmount 0.15 (0–1) · _ChromaSpread 0.07 (0–0.3) · _Color2 (0.35, 1.0, 0.85, 1.0) · _ColorVariation 0.35 (0–1) · _ColorVarScale 0.7 (0.1–4) · _ColorVarSpeed 0.25 (0–2) · _EmissionIntensity 0.6 (0–3) · _ShimmerAmount 0.35 (0–1) · _Speed 0.7 (0–3) · _FlowAngle 35 (0–360) · _FlowSpeed 0.12 (−2–2) · _ProjX 1 (0–1) · _ProjY 1 (0–1) · _ProjZ 1 (0–1) · _TriSharpness 5 (1–16) · _NormalOffset 0.01 (0–0.06) · _DisplacementAmount 0 (0–0.25) · _UpBias 0.8 (0–1) · _SurfaceY 3.0 (Float, metres) · _DepthFade 9 (0.5–40) · _AboveFade 0.6 (0.05–10) · _DistanceFade 35 (3–80) · _GrazingFade 0.35 (0–1)</p>
+<p>Defaults are the shipped <strong>Subtle overlay</strong> pattern: Intensity 0.45, Filament sharpness 2.2, Contrast 0.9, Up-facing bias 0.8, Chromatic aberration 0.15, Vertex displacement 0. Stronger pattern values read electric/merging, so they are not preset defaults. The pattern is two domain-warped voronoi filament layers with per-cell randomised, breathing filament width plus a sine/noise ripple layer — not a plain uniform voronoi web. Pattern scale can go down to 0.2 cells/m (5 m cells) for large pools.</p>
+<p>Preview mapping: the web preview&#x27;s 35 sliders in 5 groups (Caustic pattern 13, Colour 7, Motion 3, Projection directions 6, Fades 6) plus 2 colour pickers (Colours group) <strong>all map directly</strong> to Unity properties — <strong>0 preview no-op sliders and 0 Inspector-only properties</strong> (all 37 properties have a preview control). One extra preview-only slider, <strong>Base brightness</strong> (0.2–1.6, default 1, Preview scene group), dims/brightens the preview&#x27;s base objects only; it has no Unity property — in Unity that is your scene lighting/base materials. Preview slider defaults equal the shipped shader defaults, except the Water surface Y slider is clamped to −1–8 m in the preview while the Unity property is an unbounded Float (default 3.0 both). Colour pickers are 8-bit hex approximations (Caustic #a6e6ff ≈ (0.651, 0.902, 1.000), Variation #59ffda ≈ (0.349, 1.000, 0.855) as sRGB values), converted with an approximate sRGB→linear pow 2.2, so preview tint renders darker/more saturated than the same numbers typed into Unity. The preview loads on shipped defaults, which is the Subtle overlay preset (it sets no overrides; no preset button is marked active on load). Preset buttons first reset every control to the shipped defaults, then apply their overrides (they do not keep prior tweaks); three presets also set the preview-only Base brightness (Deep lagoon 0.8, Moonlit 0.55, Golden hour 1.05) — ignore that value in Unity, adjust scene lighting instead. Preview is a WebGL approximation, not a Unity URP / Quest render: preview boulders/crate/drum/ground keep fixed base materials under the overlay, fixed sun/ambient, no fog; see the Preview differences section above for the full list.</p>
+      </div>
+    </details>
+    <details class="drop" id="sec-baking">
+      <summary><span class="drop-text"><span class="drop-title">Baking instead — usually not recommended</span><span class="drop-intro">Why the live animated overlay is normally better than baking one frozen frame into a floor/wall texture, plus the manual tick route if profiling ever forces it. No bake tool is included in the download.</span></span></summary>
+      <div class="drop-body notes">
+<p>Live world-space caustics need <strong>no baking</strong>: no UVs, no atlas, stays editable (scale, colours, water level, projection) and animates. Baking freezes one frame of the pattern into a texture or lightmap on the floor/wall itself, needs clean UVs on every receiving object, and loses the animation, flow, shimmer, world projection and view-dependent fades. It is a manual, external process — <strong>no bake script or tool is included in this download</strong>. If profiling ever forces it, work through this route:</p>
+<div class="step-progress"><span class="count" id="stepCount-bake">0 / 6 done</span><span class="track"><span class="fill" id="stepFill-bake"></span></span><button type="button" class="step-reset" data-reset="bake">Reset bake-down ticks</button><span class="saved">Tick each step as you finish it. Ticks save on this device.</span></div>
+<ol class="step-checklist" id="stepList-bake">
+<li class="step-item"><span class="step-num">1.</span><label class="step-tick"><input type="checkbox" data-step-id="bake-1" aria-label="Mark bake-down step 1 done"></label><div class="step-body">Decide whether baking can work at all: it suits one fixed floor or wall at one fixed water level. Keep the live shell version in the scene (disabled, not deleted) so you can compare and go back. Bake only if profiling on standalone Quest shows the overlay overdraw matters and a static pattern is acceptable.</div></li>
+<li class="step-item"><span class="step-num">2.</span><label class="step-tick"><input type="checkbox" data-step-id="bake-2" aria-label="Mark bake-down step 2 done"></label><div class="step-body">Check UVs: the baked map needs clean, non-overlapping UVs on the receiving object — the lightmap UV channel for a lightmap bake, or UV0 for an emission/albedo map — with padding at island edges so compression does not bleed. World projection is lost: the pattern becomes fixed to those UVs, so moving, rotating or scaling the object carries the frozen pattern with it, triplanar wrapping disappears, and every copy of the object shows the identical frozen frame.</div></li>
+<li class="step-item"><span class="step-num">3.</span><label class="step-tick"><input type="checkbox" data-step-id="bake-3" aria-label="Mark bake-down step 3 done"></label><div class="step-body">Pick a resolution from texel density, not habit: at Pattern scale 2.2 the cells are about 0.45 m and the filaments are far thinner, so a pool floor usually needs 1024–2048 px across its UV space before filaments survive (Android textures should stay at or below 2048 and compressed — see budgets). Every baked surface adds texture memory; the live shader uses no textures at all.</div></li>
+<li class="step-item"><span class="step-num">4.</span><label class="step-tick"><input type="checkbox" data-step-id="bake-4" aria-label="Mark bake-down step 4 done"></label><div class="step-body">Bake manually with external tools — <strong>no bake script or tool ships in this download</strong>. Either bake a procedural caustic setup to image textures in Blender on a UV-unwrapped copy, or use a Unity editor bake camera/script or texture-bake asset (not included) to render one frozen frame of the live pattern at your chosen time and water level. A static colour/fringe tint can be baked in, but animation, flow, shimmer and the distance/grazing fades are lost; depth and up-facing fades can only be frozen in for that one water level. Vertex displacement cannot be baked into a texture at all.</div></li>
+<li class="step-item"><span class="step-num">5.</span><label class="step-tick"><input type="checkbox" data-step-id="bake-5" aria-label="Mark bake-down step 5 done"></label><div class="step-body">Set the post-bake material: remove or disable the duplicate shell (that removes the extra draw and overdraw), and put the baked map on the base object — preferably as the <strong>Emission Map</strong> of a URP Lit material (emission colour white, intensity to taste) or into a lightmap, so the pattern adds light. Baking into the albedo/Base Map instead multiplies the base colour and darkens it wherever the pattern is dark, unless you composite the caustics over the base texture first in an image editor.</div></li>
+<li class="step-item"><span class="step-num">6.</span><label class="step-tick"><input type="checkbox" data-step-id="bake-6" aria-label="Mark bake-down step 6 done"></label><div class="step-body">Compare in the headset, both eyes, against the live shell: static pattern, seams, filament resolution, compression artefacts, texture budget and frame time with the surface filling the view. Keep the baked version only if the measured saving is real; otherwise delete the baked maps and re-enable the live shell.</div></li>
+</ol>
+<p>Keep the live shader version for iteration either way. Baked maps count toward the texture budget (below); the live shader uses no textures at all. <strong>Integrated route — not implemented:</strong> merging caustics into a base shader (e.g. editing RockMoss) would save the extra draw/overdraw but needs an edited copy per base shader; this package deliberately does not do that.</p>
+      </div>
+    </details>
+    <details class="drop" id="sec-budgets">
+      <summary><span class="drop-text"><span class="drop-title">Standalone Quest budgets and limits</span><span class="drop-intro">The Quest ceilings this shader spends against: triangles counted twice for shelled objects, texture limits, lights, shadows and upload size.</span></span></summary>
+      <div class="drop-body notes">
+<p>Source: SideQuestVR/CreatorSDK Docs/reference/performance.md, building-in-unity/builder.md, publishing.md, getting-started/installation.md, components/rendering.md.</p>
+<ul><li>Build for Quest first. Quest: Forward rendering, max 4 extra lights per object, only the main directional light casts shadows (hard, 1 cascade, 1024), Vulkan with GLES3 fallback. No SSAO/decals on Quest; hard shadows only. This shader is unlit: it reads no lights, casts/receives no shadows, and spends none of the extra-light budget. (The base objects under the shell still spend theirs.)</li><li>Realtime reflection probes do not update on Quest (probe Type: Baked). Keep Probe Blending + Box Projection on in URP assets including Android, or probes will not blend/box-project in the app even though the app has both on. This overlay reads no probe; the base materials may.</li><li>Scene size checklist warns above ~1,000,000 triangles or &gt;1,024 MB textures for the whole world — Quest budget ceilings, not targets. Shell geometry duplicates your base geometry, so <strong>every shelled object counts its triangles twice</strong> toward that ceiling; the shader itself uses 0 textures. Subdivided displacement shells count more — subdivide only where displacement must read.</li><li>Android textures &gt;2048 warn; uncompressed &gt;=1024 warn. Set Android Max Size &lt;= 2048, compressed (no mandated ASTC block size documented; 1024×1024 is plenty for most Quest textures). Applies to base-material/probe/lightmap textures, not this shader (none).</li><li>Strip Unused Variants: Project Settings &gt; Graphics &gt; URP &gt; Additional Shader Stripping Settings. This shader declares instancing + fog variants only; stripping keeps only the ones your project settings use.</li><li>Upload limits: docs conflict on <code>asset.world</code> — <strong>1 GiB</strong> (Publishing) vs <strong>300 MB</strong> (Troubleshooting). <strong>Plan to 300 MB</strong> until SideQuest clarifies. index/script 10MB, other web files 50MB each.</li><li>Materials checklist flags empty slots, broken shaders and Built-in pipeline shaders (pink); VR shaders checklist checks the stereo macros. Opaque/depth textures are off on Quest — this shader reads neither.</li><li>No official draw-call limit found in the inspected docs — unverifiable, not invented here. No custom-shader ban; custom shaders are documented. Each shell is still an extra draw call on top of its base object: share one material across shells with the same look, and merge static shells that share a material and never move where practical.</li></ul>
+      </div>
+    </details>
+    <details class="drop" id="sec-cost">
+      <summary><span class="drop-text"><span class="drop-title">Performance — cost findings and optimisation pass</span><span class="drop-intro">Findings first: what this overlay actually costs per pixel on standalone Quest, what the optimisation pass changed (output-identical only), and what remains unverified. No frame-time gain is claimed.</span></span></summary>
+      <div class="drop-body notes">
+<div class="cost-box">
+<p><b>Findings (from the shader code, target SideQuest Creator SDK 4.0.46 · Unity 6000.3.21f1 · URP 17.4.0 · standalone Quest assumed).</b> One UniversalForward pass only — deliberately no ShadowCaster/DepthOnly, and no Scene Color or Scene Depth read — so the cost is transparent overdraw: Queue Transparent+10, Blend One One, ZWrite Off, Cull Back, every covered pixel shaded in both eyes on top of the base object, overlapping shells stacking. Per projection plane with weight &gt; 0.01 the full pattern evaluates: two domain-warped voronoi filament layers (each filament = 2 value-noise warps + a 3×3 voronoi = 26 sin-hash evaluations) plus the ripple layer. Chromatic aberration above 0.001 is <strong>not cheap triplanar</strong>: its two single-layer R/B evaluations are themselves triplanar, so at the shipped defaults a diagonal pixel pays <b>12 filament evaluations</b> (6 main + 6 chroma, ≈328 sin-hash evaluations with ripple/colour-variation noise) — roughly double the filament cost of chroma off. Top-only + chroma pays 4; top-only with chroma 0 pays 2. Displacement above 0.0001 adds up to 3 filament evaluations per shell vertex (skipped at 0.0001 or below; the default is 0). Existing gating: planes skip at weight ≤ 0.01, chroma at amount ≤ 0.001 — but GPU branches gate per wavefront/tile, not per pixel, so mixed views can pay both paths.</p>
+<p><b>What the optimisation pass changed.</b> Output-identical exact-zero, early-out and reuse changes only. No property, range, default, preset or route changed; all 37 properties kept; no half precision added (half appears only as the half4 fragment output — the pattern maths stays float) and existing precision preserved; no existing toggle converted to a keyword, so saved materials keep working. (1) Fades are now evaluated first: a pixel whose fade or fog factor is exactly zero — Intensity 0, fully fogged, beyond the depth/above-surface/distance fade, or all projections off — returns black before any pattern work, which is identical because every output term is multiplied by that fade. Partially faded pixels still pay the full pattern. (2) Projection weights (a vec3 pow) are computed once per pixel and shared by the main pattern and both chroma evaluations, instead of three times. (3) Exact-zero settings skip only work they multiply away: Distortion warp noises, second layer at LayerMix 0, ripple at RippleMix 0, line-distortion sines, width-variation sine, shimmer, colour-variation noise when shimmer is also 0, and the UpBias/GrazingFade pows at 0. (4) ChromaSpread 0 reuses one cheap evaluation for R and B. (5) Cube pows became multiplications. At the shipped defaults the pattern maths is unchanged, so the default look is unchanged by construction.</p>
+<p><b>Cheaper quality-changing options are the existing opt-ins, unchanged:</b> Route B single projection wherever one direction reads correctly; Chromatic aberration 0 (halves triplanar filament cost); smaller/fewer shells (shrink coverage before lowering Intensity — brightness does not change cost); merge static shells sharing a material; disable/cull distant shells if fill matters. No new Performance toggles were added, because the exact-zero/reuse work above needed none and a new property would break the 37-property parity with the preview.</p>
+<p><b>Gated options, plainly.</b> There are no gated Performance toggles in this AltspaceVR file: <code>_PerfSingleAxis</code> and <code>_PerfSingleLayer</code> (VRChat version) are absent, and the optimisation pass added no new toggles. The gates that do exist are runtime branches on ordinary material properties (uniforms in the CBUFFER), not shader keywords — no variants are created or stripped for them, and the value saved in the material is what switches them; GPU branches gate per wavefront/tile, so a mixed view can pay both paths. <b>Vertex displacement</b> is the default-off opt-in: at 0.0001 or below its per-vertex pattern is skipped and the shell keeps its shape; above that it changes the silhouette (a look change, and it needs a subdivided shell). <b>Chromatic aberration</b> at 0.001 or below skips both R/B evaluations and removes the fringes (default 0.15, on). A <b>projection plane</b> whose weight is 0.01 or below is skipped (Route B uses this; the look becomes single-direction). Exact-zero settings — Distortion, Second layer mix, Sine ripple mix, Animated line distortion, Filament width variation, Shimmer, the colour-variation noise when both Colour variation and Shimmer are 0, Up-facing bias, Grazing fade — skip only the work they multiply away, and Intensity 0 or an exactly-zero fade/fog factor returns black before any pattern work. Every gated property has a preview slider on this page (none is Inspector-only) and the preview uses the same displacement, chroma and plane thresholds, so gated looks can be checked there; browser preview cost itself is not Quest cost.</p>
+<p><b>Earlier copies and baseline, plainly.</b> If you have an earlier copy of these files, its sizes and hashes will differ from the download checks above — use those checks to confirm which copy you have. No measured before/after baseline exists yet: Unity compile, Altspace upload, Quest frame time and both-eyes stereo are unverified, and <strong>no frame-time gain is claimed</strong>. Limits unchanged: additive only (cannot darken), no shadow/lightmap/probe response, no edge fade, no depth soft-clip, inside faces do not draw (Cull Back), world-anchored pattern (static shells; hash precision degrades hundreds of metres from origin). Test in the Quest headset, both eyes, shells filling the view.</p>
+</div>
+      </div>
+    </details>
+    <details class="drop" id="sec-separate">
+      <summary><span class="drop-text"><span class="drop-title">Not included — separate pieces you must add yourself</span><span class="drop-intro">The water surface, tides, splashes and wet/dry changes are not in this shader. This lists what else a finished scene needs.</span></span></summary>
+      <div class="drop-body notes">
+<p>A shader is only the surface. None of the following is included or promised; each is separate work, and C# scripts / Udon do not run in published Altspace worlds (world JavaScript or Visual Scripting are the documented routes — all unverified here, keep them out of the first test):</p>
+<ul><li><strong>Water surface, refraction, underwater fog/volume:</strong> the surface is Altspace Water #4; underwater colour grading is scene/post work. This overlay is only the light pattern on submerged surfaces.</li><li><strong>Animated water level / tide, intensity tied to sun or time of day:</strong> driving Water surface Y / Intensity on a dedicated material instance via world JavaScript / Visual Scripting is unverified; never drive a shared material.</li><li><strong>Splashes, ripples from players, wet/dry change above the waterline:</strong> particles/scene/JS work, not shader features.</li><li><strong>Integrated caustics inside a base shader:</strong> not implemented (see Baking); duplicate-shell route only.</li></ul>
+      </div>
+    </details>
+    <details class="drop" id="sec-deviations">
+      <summary><span class="drop-text"><span class="drop-title">Differences from the VRChat version</span><span class="drop-intro">What changed in the AltspaceVR port — pipeline, fog handling, camera choice — and what deliberately stayed identical.</span></span></summary>
+      <div class="drop-body notes">
+<ul><li>Pipeline: URP Core.hlsl include only (unlit — no Lighting.hlsl), HLSLPROGRAM, TransformObjectToWorld / TransformWorldToHClip / TransformObjectToWorldNormal, GetCameraPositionWS, CBUFFER UnityPerMaterial (all 37 properties, in Properties order; no textures), half4 output (was fixed4), float maths unchanged. Tags gain RenderPipeline=UniversalPipeline; the original IgnoreProjector/DisableBatching tags are dropped (URP has no projectors; SRP Batcher compatibility comes from the CBUFFER). Pass named UniversalForward with LightMode UniversalForward. <code>#pragma target 3.5</code> (was 3.0) and <code>[unroll]</code> on the constant 3×3 voronoi loops. LOD 100, Queue Transparent+10, Blend One One, ZWrite Off, ZTest LEqual, Cull Back kept. No ShadowCaster/DepthOnly pass (original had none either — FallBack Off both). No UVs or tangents are read (original read none either).</li><li>Fog: original UNITY_APPLY_FOG_COLOR toward black → pattern multiplied by saturate(fogFactor), the same additive-correct fade toward black. Deliberately <strong>not</strong> MixFog toward fog colour, which with Blend One One would add fog colour and silhouette the shell. Fog-on scenes only; no look change intended.</li><li>Camera position is the shared/centre position in both versions, so distance/grazing fades agree between eyes; stated explicitly because URP stereo makes the choice visible.</li><li>Instructions: no Udon; water-level/intensity animation rerouted to world JavaScript / Visual Scripting as unverified separate pieces; pairing points at Altspace Water #4 / Rock + Moss #12 / Sand &amp; Rock #11; steps updated for Unity 6000.3.21f1.</li><li>Pattern maths, constants, presets and gating thresholds (plane weight 0.01, chroma 0.001, displacement 0.0001) match the shared design, and Queue Transparent+10 additive rendering is kept. This file has 37 properties: the VRChat version's two extra Performance toggles (<code>_PerfSingleAxis</code> / <code>_PerfSingleLayer</code>) are absent here, and no equivalent toggle was added.</li></ul>
+      </div>
+    </details>
+    <details class="drop" id="sec-status">
+      <summary><span class="drop-text"><span class="drop-title">Verification status — what has not been tested yet</span><span class="drop-intro">What was checked on paper, and what still needs a real Unity compile, Altspace upload and Quest headset test.</span></span></summary>
+      <div class="drop-body notes">
+<ul><li>Property and preset values checked against the preview controls (35 sliders + 2 colour pickers, all direct, 1 preview-only Base brightness slider, 0 Inspector-only properties, Water surface Y preview clamp −1–8 m vs unbounded Float). All 37 properties are declared in the CBUFFER in Properties order.</li><li>Instruction labels follow the Creator SDK docs listed above.</li><li>NOT verified: Unity 6000.3.21f1 compile, Altspace Builder upload validation, in-Altspace look, Quest frame time.</li></ul>
+      </div>
+    </details>
+    <details class="drop" id="sec-credits">
+      <summary><span class="drop-text"><span class="drop-title">References and technique notes</span><span class="drop-intro">How the pattern is built and where the preview geometry comes from. No third-party code is copied.</span></span></summary>
+      <div class="drop-body notes">
+<ul><li>Technique: two domain-warped voronoi-edge filament layers with per-cell randomised/breathing width, sine-interference ripple layer, triplanar world projection with selectable planes, cheap single-layer chromatic-aberration fringes, world-Y depth fades, implemented for this shader series; no third-party code copied. Preview base objects (boulders, checker crate, striped drum, sandy ground) are procedural preview geometry only; in Unity the shell duplicates your own textured objects.</li></ul>
+      </div>
+    </details>
+  </section>
+</main>
+<script type="text/plain" id="unity-shader">// Caustic Overlay - AltspaceVR / Unity 6000.3.21f1 / URP 17.4.0
+// Creator SDK 4.0.46 (13 Dec 2026), standalone Quest assumed, Forward.
+// Port of Quest/CausticOverlay (Unity 2022.3 Built-in RP). Same
+// animated water-caustic light pattern projected in WORLD space
+// (metre scale) as an ADDITIVE overlay on a DUPLICATE mesh, over
+// ANY already-textured object (ORM PBR, URP Lit, Altspace/RockMoss,
+// vertex colours, plain colour): the base material is never read,
+// replaced or modified. 37 properties and the preset looks
+// listed on the page (the VRChat version's two Performance
+// toggles are not in this file); URP includes and HLSL syntax.
+// No textures at all.
+//
+// DEFAULT LOOK = SUBTLE OVERLAY (shipped pattern)
+//   _Intensity 0.45, _Sharpness 2.2, _Contrast 0.9, _UpBias 0.8,
+//   _ChromaAmount 0.15 (chromatic aberration kept, gentle),
+//   displacement OFF. Stronger values read electric/merging.
+//   Presets all use this pattern, varying colour (Top/Wall presets
+//   vary projection direction only; wall presets set _UpBias 0).
+//
+// PRIMARY ROUTE - DUPLICATE MESH OVERLAY (the implemented route)
+//   1. Original object keeps its own material(s) untouched.
+//   2. Duplicate it (Ctrl+D). The duplicate is the overlay shell.
+//   3. On the duplicate DELETE Collider(s) and any scripts.
+//   4. Assign an Altspace/CausticOverlay material to the duplicate.
+//      Multi-submesh: keep the same Materials Size and put the
+//      caustic material in EVERY slot. Do NOT shrink Size to 1
+//      (holes in the overlay).
+//   5. Duplicate Mesh Renderer: Cast Shadows = Off, Receive
+//      Shadows = Off, Light Probes = Off, Reflection Probes = Off.
+//   6. Do NOT scale the duplicate up. Keep its Transform IDENTICAL
+//      to the original. _NormalOffset (metres, default 0.01) moves
+//      overlay vertices along their world normals - the even
+//      anti-z-fighting separation. Raise to 0.02-0.03 only if
+//      flicker remains at distance; 0.003-0.005 for small props.
+//
+// COORDINATES / PROJECTION (full guide in README.md)
+//   Unity left-handed, Y-up, 1 unit = 1 metre. _PatternScale =
+//   caustic cells per metre (default 2.2, cell about 0.45 m)
+//   regardless of UVs. Three world planes, each 0..1: _ProjX
+//   (X-facing, world ZY), _ProjY (tops/floors, world XZ), _ProjZ
+//   (Z-facing walls, world XY); weights |world normal|^_TriSharpness
+//   x toggle, normalised. All 1 = full triplanar; all zero = no
+//   pattern. World-anchored: static geometry intended; a moving
+//   overlay shell moves through the pattern (and its _SurfaceY /
+//   depth fades are world-Y, so it also fades as it moves).
+//
+// PATTERN / COLOUR / DISPLACEMENT
+//   Two domain-warped voronoi filament layers, per-cell randomised
+//   and breathing filament width, sine/noise ripple layer - not a
+//   plain uniform voronoi web. Chromatic aberration offsets R/B
+//   cheap single-layer copies along flow. _ColorVariation mixes
+//   _Color toward _Color2 through moving world noise. Emission/
+//   shimmer are additive only: they do not light neighbours or
+//   change baked lighting. _DisplacementAmount (default 0 = OFF,
+//   0..0.25 m) pushes overlay vertices along world normal by
+//   pattern value; per-vertex, so subdivide the overlay mesh
+//   (vertices every few cm) or a plain cube shows nothing; hard
+//   edges/split normals can crack at heavy values. Base mesh is
+//   never displaced. Fades: _UpBias, _SurfaceY/_DepthFade/
+//   _AboveFade (set _SurfaceY to water level), _DistanceFade,
+//   _GrazingFade, all multiplicative.
+//
+// RENDERING: Queue Transparent+10, Blend One One (additive),
+// ZWrite Off, ZTest LEqual, Cull Back, unlit (Core.hlsl only: no
+// light, shadow, probe or lightmap affects it; it casts/receives
+// no shadows - there is deliberately no ShadowCaster/DepthOnly
+// pass, an additive shell must not write depth or cast). Inside
+// faces of open geometry will not draw (Cull Back, as original).
+// Fog fades the pattern toward BLACK (additive-correct), exactly
+// as the original UNITY_APPLY_FOG_COLOR black; MixFog toward fog
+// colour would ADD fog colour and silhouette the shell.
+//
+// NO GrabPass, NO Scene Color, NO Scene Depth / depth texture
+// read, NO opaque texture: opaque/depth screen textures are OFF
+// on Quest in AltspaceVR and this shader never needed them (the
+// duplicate shell is separated by _NormalOffset, not depth
+// tricks). No Stencil block: does not write passthrough stencil
+// bit 128. Safe-level BS/Mobile restriction applies to other
+// players' avatars/inventory, not world materials. Stereo macros
+// are in this .shader file (Builder VR-shaders check reads it).
+// Camera position is shared/centre, so distance/grazing fades
+// agree in both eyes.
+//
+// COST: one extra draw + transparent overdraw per overlay object,
+// every covered pixel shaded in both eyes (single UniversalForward
+// pass; no ShadowCaster/DepthOnly, no Scene Color/Depth read).
+// Each enabled plane with weight > 0.01 evaluates the full
+// two-layer pattern (2 filament layers + ripple). Chroma is NOT
+// cheap triplanar: its two single-layer evaluations are themselves
+// triplanar, so at default triplanar + chroma a diagonal pixel
+// pays 12 filament evaluations (6 main + 6 chroma), each a 3x3
+// voronoi + 2 warp noises (26 sin-hash evaluations) - roughly
+// double the filament cost of chroma off. Displacement
+// evaluates a cheap triplanar pattern per vertex (skipped at
+// 0.0001 or below).
+// OPTIMISATION PASS (output-identical only; no property, range,
+// default or precision change, no half precision added - half
+// is only the half4 output, maths stays float): fades
+// are evaluated first and a pixel whose fade or fog factor is
+// exactly zero returns black before any pattern work; projection
+// weights are computed once and shared by the main and both
+// chroma evaluations; exact-zero settings skip only work whose
+// result they multiply away (Distortion, LayerMix, RippleMix,
+// LineDistortion, WidthVariation, Shimmer, colour variation,
+// UpBias/GrazingFade pows); ChromaSpread 0 reuses one cheap
+// evaluation for R and B. Partially faded pixels still pay the
+// full pattern, and GPU branches gate per wavefront/tile, so no
+// frame-time gain is claimed. No gated Performance toggles
+// were added (_PerfSingleAxis/_PerfSingleLayer are absent);
+// gates are runtime uniform branches, not keywords. Cheaper
+// quality-changing options remain the existing settings:
+// single-projection route (one plane), _ChromaAmount 0,
+// smaller/fewer shells. Avoid huge
+// full-screen overlay geometry. No measured Quest baseline
+// exists yet; file sizes and hashes are on the page.
+// INTEGRATED ROUTE - NOT IMPLEMENTED. Duplicate-mesh route only.
+// SKINNED: duplicate must share bones/Root Bone. Static intended.
+// Verification: NOT compiled in Unity 6000.3.21f1, NOT Altspace
+// Builder upload-validated, NOT Quest frame-time tested.
+Shader "Altspace/CausticOverlay"
+{
+    Properties
+    {
+        [Header(Caustic pattern)]
+        _Intensity ("Intensity", Range(0, 4)) = 0.45
+        _Color ("Caustic colour", Color) = (0.65, 0.9, 1.0, 1.0)
+        _PatternScale ("Pattern scale (cells per metre)", Range(0.2, 8)) = 2.2
+        _Sharpness ("Filament sharpness", Range(0.5, 8)) = 2.2
+        _Contrast ("Contrast", Range(0, 3)) = 0.9
+        _Distortion ("Distortion (warp)", Range(0, 2)) = 0.55
+        _LayerMix ("Second layer mix", Range(0, 1)) = 0.65
+        _LayerScale ("Second layer scale", Range(0.5, 4)) = 1.7
+        _FilamentWidth ("Filament width", Range(0.15, 2)) = 0.65
+        _WidthVariation ("Filament width variation", Range(0, 1)) = 0.75
+        _WidthAnimSpeed ("Width animation speed", Range(0, 3)) = 0.8
+        _RippleMix ("Sine ripple layer mix", Range(0, 1)) = 0.45
+        _RippleScale ("Sine ripple scale", Range(0.5, 6)) = 2.4
+        _LineDistortion ("Animated line distortion", Range(0, 2)) = 0.7
+
+        [Header(Colour)]
+        _ChromaAmount ("Chromatic aberration amount", Range(0, 1)) = 0.15
+        _ChromaSpread ("Chromatic aberration spread (cells)", Range(0, 0.3)) = 0.07
+        _Color2 ("Variation colour", Color) = (0.35, 1.0, 0.85, 1.0)
+        _ColorVariation ("Colour variation amount", Range(0, 1)) = 0.35
+        _ColorVarScale ("Colour variation scale", Range(0.1, 4)) = 0.7
+        _ColorVarSpeed ("Colour variation speed", Range(0, 2)) = 0.25
+        _EmissionIntensity ("Emission intensity", Range(0, 3)) = 0.6
+        _ShimmerAmount ("Shimmer amount", Range(0, 1)) = 0.35
+
+        [Header(Motion)]
+        _Speed ("Animation speed", Range(0, 3)) = 0.7
+        _FlowAngle ("Flow direction (degrees)", Range(0, 360)) = 35
+        _FlowSpeed ("Flow drift speed", Range(-2, 2)) = 0.12
+
+        [Header(Projection directions)]
+        _ProjX ("Project X faces (world ZY)", Range(0, 1)) = 1
+        _ProjY ("Project top XZ", Range(0, 1)) = 1
+        _ProjZ ("Project Z wall (world XY)", Range(0, 1)) = 1
+        _TriSharpness ("Projection blend sharpness", Range(1, 16)) = 5
+        _NormalOffset ("Normal offset (metres)", Range(0, 0.06)) = 0.01
+        _DisplacementAmount ("Vertex displacement (metres)", Range(0, 0.25)) = 0
+
+        [Header(Fades)]
+        _UpBias ("Up-facing bias", Range(0, 1)) = 0.8
+        _SurfaceY ("Water surface Y (metres)", Float) = 3.0
+        _DepthFade ("Depth fade below surface (metres)", Range(0.5, 40)) = 9
+        _AboveFade ("Fade above surface (metres)", Range(0.05, 10)) = 0.6
+        _DistanceFade ("Camera distance fade (metres)", Range(3, 80)) = 35
+        _GrazingFade ("Grazing angle fade", Range(0, 1)) = 0.35
+    }
+
+    SubShader
+    {
+        Tags { "RenderType"="Transparent" "Queue"="Transparent+10" "RenderPipeline"="UniversalPipeline" }
+        LOD 100
+        Blend One One
+        ZWrite Off
+        ZTest LEqual
+        Cull Back
+
+        Pass
+        {
+            Name "UniversalForward"
+            Tags { "LightMode"="UniversalForward" }
+
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.5
+            #pragma multi_compile_instancing
+            #pragma multi_compile_fog
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            // Core only, deliberately: no Lighting.hlsl, no shadow or
+            // reflection-probe keywords. This overlay is unlit and
+            // reads no screen texture, so it carries no light/probe/
+            // depth variants to strip or mismatch on Quest.
+
+            CBUFFER_START(UnityPerMaterial)
+                float _Intensity;
+                float4 _Color;
+                float _PatternScale;
+                float _Sharpness;
+                float _Contrast;
+                float _Distortion;
+                float _LayerMix;
+                float _LayerScale;
+                float _FilamentWidth;
+                float _WidthVariation;
+                float _WidthAnimSpeed;
+                float _RippleMix;
+                float _RippleScale;
+                float _LineDistortion;
+                float _ChromaAmount;
+                float _ChromaSpread;
+                float4 _Color2;
+                float _ColorVariation;
+                float _ColorVarScale;
+                float _ColorVarSpeed;
+                float _EmissionIntensity;
+                float _ShimmerAmount;
+                float _Speed;
+                float _FlowAngle;
+                float _FlowSpeed;
+                float _ProjX;
+                float _ProjY;
+                float _ProjZ;
+                float _TriSharpness;
+                float _NormalOffset;
+                float _DisplacementAmount;
+                float _UpBias;
+                float _SurfaceY;
+                float _DepthFade;
+                float _AboveFade;
+                float _DistanceFade;
+                float _GrazingFade;
+            CBUFFER_END
+
+            float hash21(float2 p)
+            { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+
+            float vnoise(float2 p)
+            {
+                float2 i = floor(p), f = frac(p);
+                f = f * f * (3.0 - 2.0 * f);
+                return lerp(lerp(hash21(i), hash21(i + float2(1, 0)), f.x),
+                            lerp(hash21(i + float2(0, 1)),
+                                 hash21(i + float2(1, 1)), f.x), f.y);
+            }
+
+            // Returns (F2-F1 edge distance, nearest cell hash).
+            float2 voroEdge(float2 p, float t)
+            {
+                float2 ip = floor(p), fp = frac(p);
+                float f1 = 8.0, f2 = 8.0, id = 0.0;
+                [unroll] for (int j = -1; j <= 1; j++)
+                [unroll] for (int i = -1; i <= 1; i++)
+                {
+                    float2 g = float2(i, j);
+                    float2 h = float2(hash21(ip + g),
+                                      hash21(ip + g + 31.7));
+                    float2 o = 0.5 + 0.38 * sin(t + 6.28318 * h);
+                    float2 r = g + o - fp;
+                    float d = dot(r, r);
+                    if (d < f1) { f2 = f1; f1 = d; id = h.x; }
+                    else if (d < f2) { f2 = d; }
+                }
+                return float2(sqrt(f2) - sqrt(f1), id);
+            }
+
+            float filament(float2 p, float t)
+            {
+                // Exact-zero skip: warp * 0 cannot move p.
+                if (_Distortion != 0.0)
+                {
+                    float2 warp = float2(vnoise(p * 0.65 + t * 0.11),
+                                         vnoise(p * 0.65 + 19.7 - t * 0.09)) - 0.5;
+                    p += warp * _Distortion;
+                }
+                float2 e = voroEdge(p, t);
+                float wf = 1.0;
+                if (_WidthVariation != 0.0)
+                {
+                    wf = lerp(1.0, 0.35 + 1.3 * e.y, _WidthVariation);
+                    wf *= 1.0 + 0.35 * _WidthVariation
+                          * sin(t * _WidthAnimSpeed * 2.0 + e.y * 6.28318);
+                }
+                float line = saturate(1.0 - e.x * 3.2
+                                      / max(_FilamentWidth * wf, 0.02));
+                return _Sharpness == 1.0 ? line : pow(line, _Sharpness);
+            }
+
+            float ripple(float2 p, float t)
+            {
+                float w = vnoise(p * 0.8 - t * 0.07) * 2.4;
+                float a = sin(p.x * _RippleScale + w + t * 1.3);
+                float b = sin(p.y * _RippleScale * 0.83 - w - t * 1.1);
+                float c = sin((p.x + p.y) * _RippleScale * 0.55 + t * 0.7);
+                float r = saturate((a * b + c * 0.6) * 0.5 + 0.5);
+                return r * r * r;
+            }
+
+            float causticPlane(float2 planeMetres, float t, float2 flowDir,
+                               float2 cellOffset, float lineFactor)
+            {
+                float2 p = planeMetres * _PatternScale
+                         + flowDir * (t * _FlowSpeed) + cellOffset;
+                if (_LineDistortion != 0.0)
+                {
+                    float2 perp = float2(-flowDir.y, flowDir.x);
+                    float ld = _LineDistortion * lineFactor;
+                    p += perp * sin(dot(p, flowDir) * 2.2 - t * 2.4)
+                         * 0.09 * ld;
+                    p += flowDir * sin(dot(p, perp) * 1.7 + t * 1.9)
+                         * 0.05 * ld;
+                }
+                float a = filament(p, t);
+                float c = a;
+                // Exact-zero skips: lerp(x, y, 0) is x.
+                if (_LayerMix != 0.0)
+                {
+                    float2 q = float2(p.x * 0.8 - p.y * 0.6,
+                                      p.x * 0.6 + p.y * 0.8) * _LayerScale + 13.1;
+                    float b = filament(q, -t * 0.83 + 4.7);
+                    c = lerp(a, max(a, b * 0.9), _LayerMix);
+                }
+                if (_RippleMix != 0.0)
+                    c = lerp(c, max(c, ripple(p, t)), _RippleMix * 0.7);
+                c = saturate(c);
+                return _Contrast == 1.0 ? c : pow(c, _Contrast);
+            }
+
+            float3 projectionWeights(float3 N)
+            {
+                float3 w = pow(abs(N), _TriSharpness)
+                         * float3(_ProjX, _ProjY, _ProjZ);
+                float s = w.x + w.y + w.z;
+                return s > 1e-4 ? w / s : float3(0, 0, 0);
+            }
+
+            // w is passed in: projection weights (a vec3 pow) are
+            // computed once per pixel/vertex and shared.
+            float cheapPattern(float3 wp, float3 w, float t, float2 flowDir)
+            {
+                float2 flowOffset = flowDir * (t * _FlowSpeed);
+                float c = 0.0;
+                if (w.x > 0.01) c += w.x * filament(
+                    wp.zy * _PatternScale + flowOffset, t);
+                if (w.y > 0.01) c += w.y * filament(
+                    wp.xz * _PatternScale + flowOffset, t + 2.3);
+                if (w.z > 0.01) c += w.z * filament(
+                    wp.xy * _PatternScale + flowOffset, t + 4.1);
+                return c;
+            }
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+                float3 normalWS : TEXCOORD1;
+                float fogFactor : TEXCOORD2;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            Varyings vert(Attributes input)
+            {
+                Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+                float lift = _NormalOffset;
+                if (_DisplacementAmount > 0.0001)
+                {
+                    float t = _Time.y * _Speed;
+                    float ang = radians(_FlowAngle);
+                    float2 flowDir = float2(cos(ang), sin(ang));
+                    float pat = cheapPattern(positionWS,
+                        projectionWeights(normalWS), t, flowDir);
+                    lift += (pat - 0.35) * _DisplacementAmount;
+                }
+                positionWS += normalWS * lift;
+                output.positionWS = positionWS;
+                output.normalWS = normalWS;
+                output.positionCS = TransformWorldToHClip(positionWS);
+                output.fogFactor = ComputeFogFactor(output.positionCS.z);
+                return output;
+            }
+
+            float causticAt(float3 wp, float3 w, float t, float2 flowDir,
+                            float2 cellOffset)
+            {
+                float c = 0.0;
+                if (w.x > 0.01) c += w.x * causticPlane(
+                    wp.zy, t, flowDir, cellOffset, 0.35);
+                if (w.y > 0.01) c += w.y * causticPlane(
+                    wp.xz, t + 2.3, flowDir, cellOffset, 1.0);
+                if (w.z > 0.01) c += w.z * causticPlane(
+                    wp.xy, t + 4.1, flowDir, cellOffset, 0.35);
+                return c;
+            }
+
+            half4 frag(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                float3 N = normalize(input.normalWS);
+                float3 wp = input.positionWS;
+
+                // Fades first (cheap) so exactly-zero pixels return
+                // black before the pattern: every term below is
+                // multiplied by fade and by saturate(fogFactor), so
+                // this early-out is output-identical. Partially
+                // faded pixels still pay the full pattern.
+                float fog = saturate(input.fogFactor);
+                float depth = _SurfaceY - wp.y;
+                float depthFactor = depth >= 0.0
+                    ? saturate(1.0 - depth / max(_DepthFade, 0.01))
+                    : saturate(1.0 + depth / max(_AboveFade, 0.01));
+                float3 camPos = GetCameraPositionWS();
+                float camDist = distance(camPos, wp);
+                float distFactor = 1.0 - smoothstep(_DistanceFade * 0.55,
+                                                    _DistanceFade, camDist);
+                if (_Intensity == 0.0 || fog == 0.0
+                    || depthFactor == 0.0 || distFactor == 0.0)
+                    return half4(0.0, 0.0, 0.0, 1.0);
+
+                float upFactor = 1.0;
+                if (_UpBias != 0.0)
+                {
+                    float up = saturate(N.y * 0.5 + 0.5);
+                    upFactor = lerp(1.0, pow(up, 1.8), _UpBias);
+                }
+                float grazingFactor = 1.0;
+                if (_GrazingFade != 0.0)
+                {
+                    float3 V = normalize(camPos - wp);
+                    grazingFactor = lerp(1.0,
+                        pow(abs(dot(N, V)), 1.5), _GrazingFade);
+                }
+                float fade = upFactor * depthFactor * distFactor
+                           * grazingFactor * _Intensity;
+                if (fade == 0.0)
+                    return half4(0.0, 0.0, 0.0, 1.0);
+
+                float3 w = projectionWeights(N);
+                if (w.x + w.y + w.z == 0.0)
+                    return half4(0.0, 0.0, 0.0, 1.0);
+
+                float t = _Time.y * _Speed;
+                float ang = radians(_FlowAngle);
+                float2 flowDir = float2(cos(ang), sin(ang));
+
+                float g = causticAt(wp, w, t, flowDir, float2(0, 0));
+                float3 causticRGB = float3(g, g, g);
+                if (_ChromaAmount > 0.001)
+                {
+                    // R/B use the cheap single-layer pattern (fringe
+                    // only) so chroma does not triple full cost.
+                    // Both share the projection weights above.
+                    float r, b;
+                    if (_ChromaSpread == 0.0)
+                    {
+                        // Same sample point: one evaluation, reused.
+                        r = cheapPattern(wp, w, t, flowDir);
+                        b = r;
+                    }
+                    else
+                    {
+                        float2 off = flowDir * _ChromaSpread;
+                        float3 shift = float3(off.x, 0, off.y)
+                                     / max(_PatternScale, 0.01);
+                        r = cheapPattern(wp + shift, w, t, flowDir);
+                        b = cheapPattern(wp - shift, w, t, flowDir);
+                    }
+                    causticRGB = lerp(float3(g, g, g), float3(r, g, b),
+                                      _ChromaAmount);
+                }
+
+                // varNoise feeds tint and shimmer only; skip its
+                // 4 hashes when both amounts are exactly zero.
+                float varNoise = 0.0;
+                if (_ColorVariation != 0.0 || _ShimmerAmount != 0.0)
+                    varNoise = vnoise(wp.xz * _ColorVarScale
+                                 + wp.y * _ColorVarScale * 0.7
+                                 + t * _ColorVarSpeed);
+                float3 tint = lerp(_Color.rgb, _Color2.rgb,
+                                   varNoise * _ColorVariation);
+                float emission = 1.0 + _EmissionIntensity * g;
+                float shimmer = 0.0;
+                if (_ShimmerAmount != 0.0)
+                    shimmer = g * g * g * _ShimmerAmount
+                        * (0.5 + 0.5 * sin(t * 6.0 + varNoise * 25.0));
+                float3 col = tint * causticRGB * fade * emission
+                           + tint * shimmer * fade;
+                // Additive fog: fade toward black, never add fog
+                // colour (original UNITY_APPLY_FOG_COLOR black).
+                // fogFactor is 1 near, 0 fully fogged.
+                col *= fog;
+                return half4(col, 1.0);
+            }
+            ENDHLSL
+        }
+    }
+    FallBack Off
+}
+</script>
+<script type="text/plain" id="readme-text"># Caustic Overlay — AltspaceVR (URP port)
+
+AltspaceVR port #13 of Quest/CausticOverlay. Same animated
+water-caustic light pattern projected in **world space (metres)**
+as an **additive overlay on a duplicate mesh**, over **any**
+already-textured object: ORM-packed PBR, URP Lit,
+`Altspace/RockMoss`, vertex colours, plain colour. The base
+material is never read, replaced or modified. This AltspaceVR
+file has 37 properties with the ranges, defaults and presets
+listed below, rewritten for URP includes and HLSL syntax. (The
+VRChat version has two extra Performance toggles that are not
+in this file — see Cost / limits.) **No GrabPass, no Scene Color, no Scene Depth / depth
+texture read, no opaque texture, no textures at all, no scripts**
+— one additive transparent pass. 1 Unity unit = 1 m; pattern
+scale is cells per metre regardless of UVs, so it stays
+proportionate on anything.
+
+**Read this first:** three things decide whether this works.
+1. **Duplicate shell:** the caustics live on a duplicate of the
+   object (colliders/scripts deleted, caustic material in every
+   material slot, Transform identical to the original). The
+   shell is separated from the base by **Normal offset**
+   (default 0.01 m along world normals), never by scaling.
+2. **World-anchored + water level:** projection planes, pattern
+   scale and the depth fades are world-space. Place the object
+   first, tune second, set **Water surface Y** to your water
+   level. Static geometry intended — a moving shell moves
+   through the pattern and fades as its world Y changes.
+3. **Additive only:** it can only add light pattern. It cannot
+   darken, cast/receive shadows, light neighbours or change
+   baked lighting, and over near-white bases it washes out
+   (lower Intensity).
+
+**Not verified:** not compiled in Unity 6000.3.21f1, not Altspace
+Builder upload-validated, in-Altspace look and Quest frame time
+not measured (see Verification status). Treat the first
+Unity compile, Altspace upload and Quest test as a real test,
+not a formality.
+
+## Target workflow
+- Relaunched AltspaceVR Creator SDK **4.0.46** (SideQuest package
+  registry, published 13 Dec 2026). If a docs page still shows
+  4.0.44/4.0.45, install the registry version — it is the latest.
+- Unity **6000.3.21f1** exactly, URP **17.4.0**, Universal 3D
+  template.
+- **Standalone Quest assumed.** The Android/Quest build is the
+  limiting build; optimise and judge performance there, not on
+  desktop/Steam. Desktop performance is not proof of Quest
+  performance. Forward rendering on Quest (Forward suggested or
+  Forward+ on Windows).
+- Android Build Support (SDK/NDK/OpenJDK) + Windows Build Support
+  (IL2CPP) modules — Builder builds both platforms.
+- Upload with Creator SDK > Builder (Altspace Builder).
+- NOT the VRChat workflow (Unity 2022.3 Built-in RP) — that file
+  will not work here, and the Builder checklist flags Built-in
+  pipeline shaders as pink.
+- SDK version: latest installable **4.0.46** (13 Dec 2026). Verify
+  in Window > Package Manager > SideQuest Creator SDK; use Update
+  if older. If Package Manager stalls at 4.0.17, your Unity patch
+  version is wrong.
+
+## Custom shaders in AltspaceVR (documented)
+Custom shaders in VR are explicitly documented for this SDK:
+single-pass instanced / multiview rendering. A hand-written
+.shader must carry UNITY_VERTEX_INPUT_INSTANCE_ID,
+UNITY_VERTEX_OUTPUT_STEREO, UNITY_SETUP_INSTANCE_ID,
+UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO and
+UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX — this shader has all
+five, in the .shader file itself, in its single UniversalForward
+pass (the Builder VR-shaders check reads that file, and vertex
+output in an include file is not checked). Quest opaque/depth
+textures are OFF and Scene Color / Scene Depth are Windows-only;
+this shader reads neither (no GrabPass, no screen textures), so
+that restriction does not bite — the shell is separated by
+Normal offset, not by a depth trick, and there is no soft-edge
+depth fade. It has **no Stencil block and does not write
+passthrough stencil bit 128**. The Safe-level 15-shader
+`BS/Mobile/...` restriction applies to other players' copies of
+custom avatars and inventory objects, **not to world scene
+materials** — no BS/Mobile replacement is needed for this world
+overlay. (If you later put it on an inventory object or avatar,
+Safe copies would need a BS/Mobile replacement and the caustic
+maths would be left behind.) Documented support is not the same
+as this file having passed upload validation — that is still
+untested (below).
+
+## Files
+- `CausticOverlayAltspaceURP.shader` — Shader
+  `Altspace/CausticOverlay`, additive, Queue Transparent+10,
+  Blend One One, ZWrite Off, ZTest LEqual, Cull Back, single
+  UniversalForward pass (deliberately no ShadowCaster/DepthOnly:
+  an additive shell must not cast or write depth). No textures,
+  no generator, no scripts.
+- This README.
+
+## Properties (37 in this AltspaceVR file)
+37 properties in 5 Inspector groups (the VRChat version has
+two extra Performance toggles that are not in this file):
+_Intensity 0.45 (0–4) · _Color (0.65, 0.9, 1.0, 1.0) ·
+_PatternScale 2.2 (0.2–8) · _Sharpness 2.2 (0.5–8) ·
+_Contrast 0.9 (0–3) · _Distortion 0.55 (0–2) ·
+_LayerMix 0.65 (0–1) · _LayerScale 1.7 (0.5–4) ·
+_FilamentWidth 0.65 (0.15–2) · _WidthVariation 0.75 (0–1) ·
+_WidthAnimSpeed 0.8 (0–3) · _RippleMix 0.45 (0–1) ·
+_RippleScale 2.4 (0.5–6) · _LineDistortion 0.7 (0–2) ·
+_ChromaAmount 0.15 (0–1) · _ChromaSpread 0.07 (0–0.3) ·
+_Color2 (0.35, 1.0, 0.85, 1.0) · _ColorVariation 0.35 (0–1) ·
+_ColorVarScale 0.7 (0.1–4) · _ColorVarSpeed 0.25 (0–2) ·
+_EmissionIntensity 0.6 (0–3) · _ShimmerAmount 0.35 (0–1) ·
+_Speed 0.7 (0–3) · _FlowAngle 35 (0–360) ·
+_FlowSpeed 0.12 (−2–2) · _ProjX 1 (0–1) · _ProjY 1 (0–1) ·
+_ProjZ 1 (0–1) · _TriSharpness 5 (1–16) ·
+_NormalOffset 0.01 (0–0.06) · _DisplacementAmount 0 (0–0.25) ·
+_UpBias 0.8 (0–1) · _SurfaceY 3.0 (Float, metres) ·
+_DepthFade 9 (0.5–40) · _AboveFade 0.6 (0.05–10) ·
+_DistanceFade 35 (3–80) · _GrazingFade 0.35 (0–1)
+
+Defaults are the shipped **Subtle overlay** pattern:
+Intensity 0.45, Filament sharpness 2.2, Contrast 0.9,
+Up-facing bias 0.8, Chromatic aberration 0.15, Vertex
+displacement 0. Stronger pattern values read electric/merging,
+so they are not preset defaults. The pattern is two
+domain-warped voronoi filament layers with per-cell randomised,
+breathing filament width plus a sine/noise ripple layer — not a
+plain uniform voronoi web. Pattern scale can go down to 0.2
+cells/m (5 m cells) for large pools.
+
+Preview mapping: the web preview's 35 sliders in 5 groups
+(Caustic pattern 13, Colour 7, Motion 3, Projection directions
+6, Fades 6) plus 2 colour pickers (Colours group) **all map
+directly** to Unity properties — **0 preview no-op sliders and
+0 Inspector-only properties** (all 37 properties have a preview
+control). One extra preview-only slider, **Base brightness**
+(0.2–1.6, default 1, Preview scene group), dims/brightens the
+preview's base objects only; it has no Unity property — in
+Unity that is your scene lighting/base materials. Preview
+slider defaults equal the shipped shader defaults, except the
+Water surface Y slider is clamped to −1–8 m in the preview
+while the Unity property is an unbounded Float (default 3.0
+both). Colour pickers are 8-bit hex approximations (Caustic
+#a6e6ff ≈ (0.651, 0.902, 1.000), Variation #59ffda ≈ (0.349,
+1.000, 0.855) as sRGB values), converted with an approximate
+sRGB→linear pow 2.2, so preview tint renders darker/more
+saturated than the same numbers typed into Unity. The preview loads on shipped
+defaults, which is the Subtle overlay preset (it sets no
+overrides; no preset button is marked active on load). Preset buttons first reset every control to the
+shipped defaults, then apply their overrides (they do not keep
+prior tweaks); three presets also set the preview-only Base
+brightness (Deep lagoon 0.8, Moonlit 0.55, Golden hour 1.05) —
+ignore that value in Unity, adjust scene lighting instead.
+Preview is a WebGL approximation, not a Unity URP / Quest
+render: preview boulders/crate/drum/ground keep fixed base
+materials under the overlay, fixed sun/ambient, no fog; see the
+Preview differences section on the page for the full list.
+
+## Setup — common prerequisites (once)
+- [ ] 1. Download `CausticOverlayAltspaceURP.shader` and this
+  README. No texture download and no generator — the pattern is
+  fully procedural and the shell is a duplicate of your own mesh.
+- [ ] 2. Unity Hub: install/open exactly Unity 6000.3.21f1 with
+  Android Build Support (SDK/NDK/OpenJDK) and Windows Build
+  Support (IL2CPP).
+- [ ] 3. Create/open a Universal 3D (URP) project. Do not use a
+  Built-in RP project.
+- [ ] 4. Install the Creator SDK: download
+  `Install-com.sidequest.creator-sdk-latest.unitypackage`, then
+  double-click it with the project open, or use Assets > Import
+  Package > Custom Package... and import everything. Updates:
+  Window > Package Manager > SideQuest Creator SDK > Update.
+- [ ] 5. Run Setup: the Setup panel opens itself; if not,
+  Creator SDK > Setup. Press Fix All. Checklist includes
+  Universal Render Pipeline (Forward on Quest; Forward suggested
+  or Forward+ on Windows), Graphics APIs and Linear color space —
+  leave every item green/ticked before continuing. Keep **Strip
+  Unused Variants** ticked (Project Settings > Graphics > URP >
+  Additional Shader Stripping Settings) and keep **Probe
+  Blending** and **Box Projection** enabled in the URP assets
+  including the Android asset (the base objects under the shell
+  may need them; this overlay reads no probe). On the Android
+  renderer, Soft Shadows / Screen Space Ambient Occlusion /
+  Decal features should be off (Quest app has hard shadows only,
+  no SSAO/decals) to cut variants — Setup/Builder guidance, do
+  not hand-tune beyond it.
+- [ ] 6. In the Project window make a folder
+  `Assets/AltspaceShaders/CausticOverlay/` and drag
+  `CausticOverlayAltspaceURP.shader` into it. Check Console
+  (Window > General > Console): no shader errors. If
+  pink/errors, stop and report the exact Console line.
+- [ ] 7. Make the caustic material: right-click in
+  `Assets/AltspaceShaders/CausticOverlay/` > Create > Material,
+  name it e.g. `CausticOverlay_Subtle`. Select it, set Shader
+  (top of Inspector) to **Altspace/CausticOverlay**, type in a
+  preset from the preset list (or start from the shipped
+  defaults = Subtle overlay). One material can be shared by
+  every shell that wants the same look/scale/water level;
+  duplicate it only when shells need different colours, pattern
+  scale, projection directions or Surface Y. Never modify a
+  shared material at runtime to animate one shell — duplicate
+  first.
+- [ ] 8. Pick the route before building anything: **Route A**
+  full triplanar duplicate shell (default; boulders, pool floor
+  + walls, props — pattern on every face) or **Route B**
+  single-projection shell (top-only for floors, wall-only for
+  one wall direction, cheaper). Route C then sets water level,
+  fades and optional displacement for either route. Pick per
+  surface type; one material must not serve both routes.
+- [ ] 9. Renderer settings on every overlay shell: **Cast
+  Shadows Off**, **Receive Shadows Off** (no effect either way —
+  the shader is unlit and has no shadow passes; Off just keeps
+  the intent clear), **Light Probes
+  Off**, **Reflection Probes Off** (it reads neither). Keep it
+  on the Default layer (layers 25+ belong to the app). Delete
+  colliders on the shell — the original object keeps the
+  collider players walk/stand on (a large static collider
+  should not be Convex — Builder checks this).
+- [ ] 10. Scene prerequisites: the base objects must already
+  look right without caustics (their own materials/lighting —
+  the overlay only adds pattern on top), Linear colour space
+  (Setup step 5), and a known water level in world Y metres for
+  Route C. If there is no water surface (dry "light through
+  water" look), set Water surface Y above the highest shell
+  vertex and Depth fade long, so the depth fade does not eat
+  the pattern.
+
+## Route A — duplicate-mesh triplanar shell (default; numbering restarts)
+Worked example: pool boulders / rock / crate / drum under
+shallow water, pattern wrapping every face at true world scale.
+- [ ] 1. Select the object that should receive caustics (rock,
+  floor, wall, prop — whatever it is textured with). Press
+  **Ctrl+D** (Mac: Cmd+D). Original untouched; duplicate is the
+  overlay shell. Name the duplicate e.g. `Rock_Caustics` so it
+  is never mistaken for the base.
+- [ ] 2. Select the **duplicate**. Delete every **Collider** and
+  any scripts. Keep only Transform + Mesh Filter + Mesh
+  Renderer. (Skinned mesh: the duplicate must share the same
+  bones and Root Bone; static geometry is the intended use.)
+- [ ] 3. Duplicate's Mesh Renderer → Materials: put the caustic
+  material in **every** slot. Multi-submesh: keep **Size**
+  unchanged, fill each Element. Do **not** set Size to 1 — only
+  submesh 0 would draw (holes in the overlay).
+- [ ] 4. Renderer settings per common step 9: Cast Shadows Off,
+  Receive Shadows Off, Light Probes Off, Reflection Probes Off.
+- [ ] 5. Do **not** scale or move the duplicate. Transform
+  **identical** to the original. **Normal offset** (default
+  0.01 m) separates the shell along world normals — the
+  anti-z-fighting gap. Raise to 0.02–0.03 only if flicker
+  remains at distance; 0.003–0.005 for small props. Too much
+  offset floats the pattern visibly off edges at grazing angles.
+- [ ] 6. Material for this route: Project X / top XZ / Z wall
+  all 1 (shipped defaults), Projection blend sharpness 5.
+  Pattern is anchored to the world: moving/rotating the shell
+  later moves the geometry through the pattern — place first,
+  tune second, never animate it.
+- [ ] 7. Check at player height: cells about 0.45 m at Pattern
+  scale 2.2; lower toward 0.2 for huge soft cells, raise for
+  fine detail. Then Route C for water level/fades. Tune cost
+  before looks if shells fill the view: Chromatic aberration 0,
+  fewer/smaller shells (Cost / limits below).
+
+## Route B — single-projection shell, top-only or wall-only (cheaper; numbering restarts)
+Worked example: pool floor only (top XZ), or one tiled wall
+behind a waterfall (Z wall XY / X wall ZY).
+- [ ] 1. Build the shell exactly as Route A steps 1–5
+  (duplicate, delete colliders/scripts, caustic material in
+  every slot, renderer settings, identical Transform, Normal
+  offset). Only the material settings differ.
+- [ ] 2. Duplicate the caustic material if Route A shells also
+  exist; assign the duplicate to this shell. One material must
+  not serve both routes.
+- [ ] 3. Set the projection toggles: **Top only** = Project X
+  0, Project top XZ 1, Project Z wall 0. **Wall XY only** =
+  X 0, top 0, Z 1. **Wall ZY only** = X 1, top 0, Z 0.
+  Partial values (e.g. top 1, walls 0.3) mix planes. All zero =
+  no pattern at all.
+- [ ] 4. Wall routes: set **Up-facing bias 0** (as the Wall
+  presets do) or the shipped 0.8 suppresses the pattern on
+  vertical faces. Top route keeps Up-facing bias 0.8 so steep
+  sides of floor geometry fade out naturally.
+- [ ] 5. Projection blend sharpness: raise it to confine the
+  pattern to faces along the enabled axis; lower toward 1 to
+  let the single projection spill/stretch onto neighbouring
+  faces. **Animated line distortion** (default 0.7) is
+  strongest on the top XZ plane, weaker (×0.35) on walls.
+- [ ] 6. Edge treatment: the pattern runs to the mesh edge with
+  no fade (additive shell, no alpha edge). Sink shell edges
+  into ground/walls or keep the shell on geometry whose edges
+  are already hidden; do not expect a transparent blend.
+- [ ] 7. Route B is the cheaper route: one pattern plane
+  instead of up to three — prefer it wherever one direction
+  reads correctly. Then Route C.
+
+## Route C — water level, fades, displacement, tuning (numbering restarts)
+- [ ] 1. Set **Water surface Y** to your water level (world Y,
+  metres; unbounded Float — type the real value even if it is
+  outside the preview slider's −1–8 m clamp). Pattern is full
+  at that height, fades to zero **Depth fade** metres below
+  (default 9) and **Fade above surface** metres above
+  (default 0.6), so shells poking out of the water lose the
+  pattern above the waterline.
+- [ ] 2. Fades check: **Up-facing bias** 0.8 (tops strongest;
+  0 for walls), **Camera distance fade** 35 m (pattern gone by
+  35 m, fading from about 19 m), **Grazing angle fade** 0.35
+  (softens at shallow view angles). All multiply — if the
+  pattern is missing, check these and the projection toggles
+  before touching Intensity.
+- [ ] 3. Colour/motion: Caustic colour → Variation colour mix
+  (Colour variation 0.35, scale 0.7, speed 0.25), Chromatic
+  aberration 0.15 / spread 0.07 cells (gentle RGB fringes;
+  0.45 = Chromatic preset), Emission intensity 0.6, Shimmer
+  amount 0.35, Animation speed 0.7, Flow direction 35°, Flow
+  drift speed 0.12. Additive saturates over bright bases —
+  lower Intensity/Emission there.
+- [ ] 4. Optional gated vertex displacement (default 0 = off;
+  at 0.0001 or below the per-vertex pattern work is skipped
+  entirely — a runtime branch on the saved material value, not
+  a shader keyword; the preview has the same slider under
+  Projection directions): **Vertex displacement** 0.10–0.25 m
+  is heavy and opt-in only. It is per-vertex, so
+  subdivide the **overlay** mesh first (Blender
+  Subdivision/remesh; vertices every few cm where it should
+  read) — a plain cube cannot show it. Hard edges/split
+  normals can crack under heavy values; use smooth normals on
+  the shell. The base mesh is never displaced. Re-check Normal
+  offset afterwards: displacement adds to it, and negative
+  pattern values can push the shell into the base.
+- [ ] 5. Pairing: this overlay adds the light pattern only.
+  The water surface itself is a separate piece (Altspace Water
+  #4), the rock under it can be Altspace Rock + Moss #12 or
+  Sand & Rock #11 — keep their materials on the original
+  objects, caustics on the shells. Agree Water surface Y with
+  the water plane height or the fade line will not match the
+  visible surface.
+- [ ] 6. Tune in this order, in the actual scene lighting:
+  projection route → Water surface Y / Depth fade / Fade above
+  → Pattern scale → Intensity → Filament sharpness / Contrast /
+  Filament width / Width variation / Width animation speed →
+  Distortion / Second layer mix+scale / Sine ripple mix+scale /
+  Animated line distortion → colours / Colour variation /
+  Chromatic aberration → Emission / Shimmer → Speed / Flow →
+  fades (Up bias / Distance / Grazing) → Normal offset last.
+  Change one slider at a time at player eye height.
+- [ ] 7. Presets: type a preset from the list below into the
+  material to start from Subtle overlay / Shallow pool / Deep
+  lagoon / River shallows / Moonlit / Golden hour / Fantasy
+  colours / Chromatic / Top only / Wall XY only / Wall ZY
+  only, then tune. Start from the shipped defaults first
+  (preview preset buttons reset to defaults, then apply their
+  overrides; do the same in Unity for the exact preset).
+  Ignore the preview-only Base brightness values in presets.
+
+## Preset values (type into the material)
+These are the preview preset values. Start
+from the shipped defaults, then apply the overrides listed;
+every property not listed keeps the shipped default (Properties
+above). Colours are hex; type them into the colour picker.
+**Every preset uses the same Subtle overlay pattern** —
+Intensity 0.45, Filament sharpness 2.2, Contrast 0.9,
+Up-facing bias 0.8, Chromatic aberration 0.15, Vertex
+displacement 0 — varying only colour, except Chromatic
+(chroma 0.45) and Top/Wall (projection direction only; wall
+presets set Up-facing bias 0).
+
+- **Subtle overlay** — no overrides: exactly the shipped defaults.
+- **Shallow pool** — Caustic colour #a6e6ff · Variation colour
+  #59ffda (the shipped colours as hex).
+- **Deep lagoon** — Caustic colour #5fd4e8 · Variation colour
+  #2b8fd4. (Preview Base brightness 0.8 is preview-only.)
+- **River shallows** — Caustic colour #c8f2ff · Variation
+  colour #8fe8c8.
+- **Moonlit** — Caustic colour #8fb4ff · Variation colour
+  #c9d8ff. (Preview Base brightness 0.55 is preview-only —
+  dim the scene lighting instead.)
+- **Golden hour** — Caustic colour #ffd9a0 · Variation colour
+  #ff9a5c. (Preview Base brightness 1.05 is preview-only.)
+- **Fantasy colours** — Caustic colour #c99aff · Variation
+  colour #5ff2ff.
+- **Chromatic** — Chromatic aberration amount 0.45 · Caustic
+  colour #bfe9ff · Variation colour #7dffd4.
+- **Top only** — Project X 0 · Project top XZ 1 · Project Z
+  wall 0.
+- **Wall XY only** — Project X 0 · Project top XZ 0 · Project
+  Z wall 1 · Up-facing bias 0.
+- **Wall ZY only** — Project X 1 · Project top XZ 0 · Project
+  Z wall 0 · Up-facing bias 0.
+
+Notes: preset colours typed as hex will differ slightly from
+preview rendering (preview converts hex with an approximate
+pow 2.2; Unity colour pickers are sRGB-aware). No preset sets
+Water surface Y, Pattern scale or displacement — set those for
+your scene (Route C).
+
+## Baking instead — usually not recommended (manual route)
+Live world-space caustics need **no baking**: no UVs, no atlas,
+stays editable (scale, colours, water level, projection) and
+animates. Baking freezes one frame of the pattern into a
+texture or lightmap on the floor/wall itself, needs clean UVs
+on every receiving object, and loses the animation, flow,
+shimmer, world projection and view-dependent fades. It is a
+manual, external process — **no bake script or tool is included
+in this download**. If profiling ever forces it, work through
+this route (numbering restarts):
+- [ ] 1. Decide whether baking can work at all: it suits one
+  fixed floor or wall at one fixed water level. Keep the live
+  shell version in the scene (disabled, not deleted) so you can
+  compare and go back. Bake only if profiling on standalone
+  Quest shows the overlay overdraw matters and a static pattern
+  is acceptable.
+- [ ] 2. Check UVs: the baked map needs clean, non-overlapping
+  UVs on the receiving object — the lightmap UV channel for a
+  lightmap bake, or UV0 for an emission/albedo map — with
+  padding at island edges so compression does not bleed. World
+  projection is lost: the pattern becomes fixed to those UVs,
+  so moving, rotating or scaling the object carries the frozen
+  pattern with it, triplanar wrapping disappears, and every
+  copy of the object shows the identical frozen frame.
+- [ ] 3. Pick a resolution from texel density, not habit: at
+  Pattern scale 2.2 the cells are about 0.45 m and the
+  filaments are far thinner, so a pool floor usually needs
+  1024–2048 px across its UV space before filaments survive
+  (Android textures should stay at or below 2048 and compressed
+  — see budgets). Every baked surface adds texture memory; the
+  live shader uses no textures at all.
+- [ ] 4. Bake manually with external tools — **no bake script
+  or tool ships in this download**. Either bake a procedural
+  caustic setup to image textures in Blender on a UV-unwrapped
+  copy, or use a Unity editor bake camera/script or
+  texture-bake asset (not included) to render one frozen frame
+  of the live pattern at your chosen time and water level. A
+  static colour/fringe tint can be baked in, but animation,
+  flow, shimmer and the distance/grazing fades are lost; depth
+  and up-facing fades can only be frozen in for that one water
+  level. Vertex displacement cannot be baked into a texture.
+- [ ] 5. Set the post-bake material: remove or disable the
+  duplicate shell (that removes the extra draw and overdraw),
+  and put the baked map on the base object — preferably as the
+  **Emission Map** of a URP Lit material (emission colour
+  white, intensity to taste) or into a lightmap, so the pattern
+  adds light. Baking into the albedo/Base Map instead
+  multiplies the base colour and darkens it wherever the
+  pattern is dark, unless you composite the caustics over the
+  base texture first in an image editor.
+- [ ] 6. Compare in the headset, both eyes, against the live
+  shell: static pattern, seams, filament resolution,
+  compression artefacts, texture budget and frame time with the
+  surface filling the view. Keep the baked version only if the
+  measured saving is real; otherwise delete the baked maps and
+  re-enable the live shell.
+Keep the live shader version for iteration either way. Baked
+maps count toward the texture budget (below); the live shader
+uses no textures at all. **Integrated route — not implemented:**
+merging caustics into a base shader (e.g. editing RockMoss)
+would save the extra draw/overdraw but needs an edited copy per
+base shader; this package deliberately does not do that.
+
+## Route — upload check (numbering restarts)
+- [ ] 1. Play-test in editor: pattern visible on shells, base
+  materials unchanged underneath, no pink, no Console shader
+  errors, no flicker at distance. (Flat-screen Play mode cannot
+  reveal one-eye stereo faults or Quest overdraw cost — headset
+  check is step 6.)
+- [ ] 2. Open Creator SDK > Builder (or Open Builder in Setup).
+  Tabs: World / Inventory / Snippet bundles / Avatars — stay on
+  World.
+- [ ] 3. Sign in: Sign in opens altvr.app/link — enter the code
+  shown.
+- [ ] 4. Drop the .unity scene onto the drop area. Pick the world
+  in the World dropdown, or Create one. Builder-created worlds
+  are Private by default. Add a spawn point if the scene has none
+  (GameObject > BS > Player > Spawn Point) or players land at
+  origin.
+- [ ] 5. Tick Upload after building if you want one press, then
+  Build & upload (other buttons: Build / Upload web files /
+  Upload all / Analyze bundle). Read the checklist and Logs pane;
+  press Re-check after fixing anything. Watch: Materials (empty
+  slots, broken shaders, Built-in pipeline shaders pink), VR
+  shaders (hand-written pass eye / read screen textures per eye),
+  Shader stripping (Strip Unused Variants), Reflection probes
+  (realtime flagged; Probe Blending/Box Projection), Scene size
+  (~1M tris / 1024MB textures), Android textures <= 2048
+  compressed. First build is slow (platform imports + shader
+  compilation for Vulkan/GLES3 and D3D11/D3D12/Vulkan); later
+  builds use the shader cache.
+- [ ] 6. After the confirmation, visit via WORLDS > MY WORLDS or
+  Enter world. Check in Altspace on PC and standalone Quest, both
+  eyes: pool floor (top projection), vertical walls, diagonal
+  boulder faces close up, waterline fade, grazing angles,
+  distance flicker, 30+ seconds, and frame time with shells
+  filling the view. After a re-upload, wait/rejoin past the
+  ~5-minute scene cache before judging a fix.
+- [ ] 7. If upload validation rejects custom shaders/materials,
+  stop and report the exact message from the checklist/Logs — do
+  not substitute the VRChat Built-in shader.
+
+## Standalone Quest budgets (official docs)
+Source: SideQuestVR/CreatorSDK Docs/reference/performance.md,
+building-in-unity/builder.md, publishing.md,
+getting-started/installation.md, components/rendering.md.
+- Build for Quest first. Quest: Forward rendering, max 4 extra
+  lights per object, only the main directional light casts
+  shadows (hard, 1 cascade, 1024), Vulkan with GLES3 fallback. No
+  SSAO/decals on Quest; hard shadows only. This shader is unlit:
+  it reads no lights, casts/receives no shadows, and spends none
+  of the extra-light budget. (The base objects under the shell
+  still spend theirs.)
+- Realtime reflection probes do not update on Quest (probe Type:
+  Baked). Keep Probe Blending + Box Projection on in URP assets
+  including Android, or probes will not blend/box-project in the
+  app even though the app has both on. This overlay reads no
+  probe; the base materials may.
+- Scene size checklist warns above ~1,000,000 triangles or
+  >1,024 MB textures for the whole world — Quest budget ceilings,
+  not targets. Shell geometry duplicates your base geometry, so
+  **every shelled object counts its triangles twice** toward
+  that ceiling; the shader itself uses 0 textures. Subdivided
+  displacement shells count more — subdivide only where
+  displacement must read.
+- Android textures >2048 warn; uncompressed >=1024 warn. Set
+  Android Max Size <= 2048, compressed (no mandated ASTC block
+  size documented; 1024×1024 is plenty for most Quest textures).
+  Applies to base-material/probe/lightmap textures, not this
+  shader (none).
+- Strip Unused Variants: Project Settings > Graphics > URP >
+  Additional Shader Stripping Settings. This shader declares
+  instancing + fog variants only; stripping keeps only the ones
+  your project settings use.
+- Upload limits: docs conflict on `asset.world` — **1 GiB**
+  (Publishing) vs **300 MB** (Troubleshooting). **Plan to 300 MB**
+  until SideQuest clarifies. index/script 10MB, other web files
+  50MB each.
+- Materials checklist flags empty slots, broken shaders and
+  Built-in pipeline shaders (pink); VR shaders checklist checks
+  the stereo macros. Opaque/depth textures are off on Quest —
+  this shader reads neither.
+- No official draw-call limit found in the inspected docs —
+  unverifiable, not invented here. No custom-shader ban; custom
+  shaders are documented. Each shell is still an extra draw call
+  on top of its base object: share one material across shells
+  with the same look, and merge static shells that share a
+  material and never move where practical.
+
+## Cost / limits (additive overlay)
+Additive, Queue Transparent+10, Blend One One, ZWrite Off, Cull
+Back, one UniversalForward pass (no ShadowCaster/DepthOnly, no
+Scene Color/Depth read). Transparent overdraw is the whole
+story: every screen pixel a shell covers is shaded in both eyes
+on top of the base object and overlapping shells stack. The
+fades only fade the result toward black: a partially faded
+pixel still pays the full pattern. The one exception after the
+optimisation pass below is a pixel faded to exactly zero
+(Intensity 0, fully fogged, beyond the depth/above/distance
+fade, or all projections off), which returns black before any
+pattern work — output-identical, because every term is
+multiplied by that fade. Per
+enabled projection plane with weight > 0.01, the full pattern
+evaluates: two domain-warped voronoi filament layers (each
+filament = 2 value-noise warps + a 3×3 voronoi, 26 sin-hash
+evaluations) plus the ripple layer. Flat top-only floors pay
+one plane; diagonal boulder faces with all three toggles on
+pay up to three. Chromatic aberration above 0.001 is **not
+cheap triplanar**: its two single-layer R/B evaluations are
+themselves triplanar, so default triplanar + chroma pays 12
+filament evaluations per diagonal pixel (6 main + 6 chroma,
+≈328 sin-hash evaluations with ripple/colour-variation noise)
+— roughly double the filament cost of chroma off. Top-only +
+chroma pays 4 filament evaluations; top-only with chroma 0
+pays 2. Displacement above 0.0001 evaluates a cheap
+triplanar pattern (up to 3 filament evaluations) per shell
+vertex. **Gating:** planes skip at weight ≤ 0.01, chroma skips
+at amount ≤ 0.001, displacement skips at 0.0001 or below — but
+GPU branches gate per wavefront/tile, so mixed
+views can pay both paths.
+
+**Optimisation pass (output-identical only).** No property,
+range, default, preset or precision changed; no half precision
+added (half appears only as the half4 fragment output — the
+pattern maths stays float) and no existing toggle converted to
+a keyword,
+so saved materials keep working. What changed in code: fades
+are evaluated first with the exact-zero early-out above;
+projection weights (a vec3 pow) are computed once per pixel and
+shared by the main pattern and both chroma evaluations instead
+of three times; exact-zero settings skip only work they
+multiply away (Distortion warp noises, second layer at
+LayerMix 0, ripple at RippleMix 0, line-distortion sines,
+width-variation sine, shimmer, colour-variation noise when
+shimmer is also 0, UpBias/GrazingFade pows at 0); ChromaSpread
+0 reuses one cheap evaluation for R and B; cube pows became
+multiplications. At the shipped defaults the pattern maths is
+unchanged, so the default look is unchanged by construction —
+but no measured Quest baseline exists yet: Unity compile /
+Altspace upload / Quest frame time / both-eyes stereo remain
+unverified, and no frame-time gain is claimed. If you have an
+earlier copy of these files, its sizes and hashes will differ
+from the current download checks on the page — use those checks
+to confirm which copy you have. The cheaper quality-changing
+options remain the existing settings, unchanged: Route B
+single projection, Chromatic aberration 0 (it defaults to
+0.15, on), smaller/fewer shells.
+**Gated options, plainly.** There are no gated Performance
+toggles in this AltspaceVR file: _PerfSingleAxis and
+_PerfSingleLayer (VRChat version) are absent, and the
+optimisation pass added no new toggles. The gates that do exist
+are runtime branches on ordinary material properties (uniforms
+in the CBUFFER), not shader keywords — no variants are created
+or stripped for them, and the value saved in the material is
+what switches them; GPU branches gate per wavefront/tile, so a
+mixed view can pay both paths. **Vertex displacement** is the
+default-off opt-in: at 0.0001 or below its per-vertex pattern
+is skipped and the shell keeps its shape; above that it changes
+the silhouette (a look change, and it needs a subdivided
+shell). **Chromatic aberration** at 0.001 or below skips both
+R/B evaluations and removes the fringes (default 0.15, on). A
+**projection plane** whose weight is 0.01 or below is skipped
+(Route B uses this; the look becomes single-direction).
+Exact-zero settings — Distortion, Second layer mix, Sine ripple
+mix, Animated line distortion, Filament width variation,
+Shimmer, the colour-variation noise when both Colour variation
+and Shimmer are 0, Up-facing bias, Grazing fade — skip only the
+work they multiply away, and Intensity 0 or an exactly-zero
+fade/fog factor returns black before any pattern work. Every
+gated property has a preview slider on the page (none is
+Inspector-only) and the preview uses the same displacement,
+chroma and plane thresholds, so gated looks can be checked
+there; browser preview cost itself is not Quest cost.
+
+In order of effect:
+Route B single projection wherever one direction reads
+correctly; Chromatic aberration 0 (halves triplanar filament
+cost); smaller/fewer shells (shrink coverage before lowering
+Intensity — brightness does not change cost); merge static
+shells sharing a material;
+disable/cull distant shells if fill matters. Limits, plainly:
+**additive only** — cannot darken, no shadow/lightmap/probe
+response (a shell in baked shade still glows; agree Intensity
+with the scene), no edge fade, no depth soft-clip where a shell
+crosses geometry (aim shells to end at surfaces), inside faces
+do not draw (Cull Back), pattern is world-anchored (static
+shells only, hash precision degrades hundreds of metres from
+origin), displacement is per-vertex shading geometry, not a
+water simulation. Forward rendering on Quest per SDK Setup.
+Test in the Quest headset, both eyes, shells filling the view.
+
+## Separate pieces (not in this shader)
+A shader is only the surface. None of the following is included
+or promised; each is separate work, and C# scripts / Udon do not
+run in published Altspace worlds (world JavaScript or Visual
+Scripting are the documented routes — all unverified here, keep
+them out of the first test):
+- **Water surface, refraction, underwater fog/volume:** the
+  surface is Altspace Water #4; underwater colour grading is
+  scene/post work. This overlay is only the light pattern on
+  submerged surfaces.
+- **Animated water level / tide, intensity tied to sun or
+  time of day:** driving Water surface Y / Intensity on a
+  dedicated material instance via world JavaScript / Visual
+  Scripting is unverified; never drive a shared material.
+- **Splashes, ripples from players, wet/dry change above the
+  waterline:** particles/scene/JS work, not shader features.
+- **Integrated caustics inside a base shader:** not implemented
+  (see Baking); duplicate-shell route only.
+
+## Differences from the VRChat version
+- Pipeline: URP Core.hlsl include only (unlit — no
+  Lighting.hlsl), HLSLPROGRAM, TransformObjectToWorld /
+  TransformWorldToHClip / TransformObjectToWorldNormal,
+  GetCameraPositionWS, CBUFFER UnityPerMaterial (all 37
+  properties, in Properties order; no textures), half4 output
+  (was fixed4), float maths unchanged. Tags gain
+  RenderPipeline=UniversalPipeline; the original
+  IgnoreProjector/DisableBatching tags are dropped (URP has no
+  projectors; SRP Batcher compatibility comes from the CBUFFER).
+  Pass named UniversalForward with LightMode UniversalForward.
+  `#pragma target 3.5` (was 3.0) and `[unroll]` on the constant
+  3×3 voronoi loops.
+  LOD 100, Queue Transparent+10, Blend One One, ZWrite Off,
+  ZTest LEqual, Cull Back kept. No ShadowCaster/DepthOnly pass
+  (original had none either — FallBack Off both). No UVs or
+  tangents are read (original read none either).
+- Fog: original UNITY_APPLY_FOG_COLOR toward black → pattern
+  multiplied by saturate(fogFactor), the same additive-correct
+  fade toward black. Deliberately **not** MixFog toward fog
+  colour, which with Blend One One would add fog colour and
+  silhouette the shell. Fog-on scenes only; no look change
+  intended.
+- Camera position is the shared/centre position in both
+  versions, so distance/grazing fades agree between eyes;
+  stated explicitly because URP stereo makes the choice visible.
+- Instructions: no Udon; water-level/intensity animation
+  rerouted to world JavaScript / Visual Scripting as unverified
+  separate pieces; pairing points at Altspace Water #4 /
+  Rock + Moss #12 / Sand & Rock #11; steps updated for Unity
+  6000.3.21f1.
+- Pattern maths, constants, presets and gating thresholds
+  (plane weight 0.01, chroma 0.001, displacement 0.0001) match
+  the shared design, and Queue Transparent+10 additive
+  rendering is kept. This file has 37 properties: the VRChat
+  version's two extra Performance toggles (_PerfSingleAxis /
+  _PerfSingleLayer) are absent here, and no equivalent toggle
+  was added.
+
+## Verification status
+- Property and preset values checked against the preview
+  controls (35 sliders + 2 colour pickers, all direct, 1
+  preview-only Base brightness slider, 0 Inspector-only
+  properties, Water surface Y preview clamp −1–8 m vs unbounded
+  Float). All 37 properties are declared in the CBUFFER in
+  Properties order.
+- Instruction labels follow the Creator SDK docs listed above.
+- NOT verified: Unity 6000.3.21f1 compile, Altspace Builder
+  upload validation, in-Altspace look, Quest frame time.
+
+## First test checklist / likely errors
+- [ ] Pink: wrong pipeline (Built-in project / VRChat file) or
+  shader compile error; copy the exact Console line.
+- [ ] No pattern at all: projection toggles all zero, Water
+  surface Y far from the shell (depth/above fade ate it),
+  Intensity 0, or material on the original instead of the
+  duplicate. Check Route C step 1 first.
+- [ ] Pattern on wrong faces: adjust Project X / top XZ / Z
+  wall and Projection blend sharpness (Route B step 5).
+- [ ] Walls have no pattern: Up-facing bias still 0.8 — set 0
+  for wall routes/presets.
+- [ ] Flickering / z-fighting with the base: raise Normal
+  offset to 0.02–0.03; shell Transform must match the original
+  exactly (no scaling).
+- [ ] Holes in the overlay: multi-submesh Materials Size was
+  shrunk to 1; restore every slot with the caustic material.
+- [ ] Pattern floats off edges at grazing angles: Normal offset
+  too large for the prop; lower toward 0.003–0.005.
+- [ ] Too strong / washed out / electric: lower Intensity and
+  Emission; additive saturates over bright bases. The Subtle
+  defaults (0.45 / 2.2 / 0.9) are the shipped balance.
+- [ ] Cells huge or microscopic: Pattern scale is cells per
+  metre (2.2 default, 0.2 minimum); check the shell is at real
+  metre scale in the scene.
+- [ ] Square cells / uniform crack web visible: should not
+  happen — width variation, warp and ripple break it up. Check
+  Filament width / Width variation / Sine ripple mix are not
+  zeroed.
+- [ ] RGB fringes too strong / absent: Chromatic aberration
+  amount (0.15 default, 0.45 Chromatic preset, 0 = off and
+  cheaper) and spread in cells.
+- [ ] Displacement invisible: shell mesh too low-poly —
+  subdivide the overlay mesh (Route C step 4).
+- [ ] Displacement cracks / shell sinks into base: hard
+  edges/split normals, or displacement + Normal offset pushing
+  below the base; lower amount, smooth normals, raise offset.
+- [ ] Physics broke / double collisions: shell still has a
+  Collider — delete it; the original keeps the collider.
+- [ ] Pattern swims when the object moves: world-anchored by
+  design; keep shells static, or accept the swim + world-Y
+  fade on a moving shell.
+- [ ] Shell glows in baked shade / at night: expected — unlit
+  additive, no shadow/lightmap response. Lower Intensity for
+  that material instance or agree scene lighting.
+- [ ] Frame time spikes with shells filling the view: three
+  planes + chroma + overdraw. Route B single projection,
+  Chromatic aberration 0, smaller/fewer shells, in that order.
+- [ ] Builder Materials/VR shaders fail: stereo macros are in
+  the .shader file; empty material slots and Built-in shaders
+  are flagged. Record the exact checklist/Logs message.
+- [ ] Passthrough hole wrong / Safe warning: shader writes no
+  stencil bit 128; Safe BS/Mobile applies to avatars/inventory,
+  not this world material.
+- [ ] Upload size fail: keep asset.world under 300 MB (docs
+  conflict 1 GiB vs 300 MB). One eye only: stereo macros are in
+  the .shader file; record Builder VR-shaders message; check in
+  headset, not Play mode. Pink on one platform only: missing
+  graphics-API variants — Setup Graphics APIs fix, rebuild. Old
+  version after re-upload: ~5-minute scene cache; wait and
+  rejoin before judging.
+
+## References
+- Technique: two domain-warped voronoi-edge filament layers
+  with per-cell randomised/breathing width, sine-interference
+  ripple layer, triplanar world projection with selectable
+  planes, cheap single-layer chromatic-aberration fringes,
+  world-Y depth fades, implemented for this shader series; no
+  third-party code copied. Preview base objects (boulders,
+  checker crate, striped drum, sandy ground) are procedural
+  preview geometry only; in Unity the shell duplicates your own
+  textured objects.
+</script>
+<script>
+function downloadText(id,filename,type){
+  var src=document.getElementById(id).textContent;
+  var blob=new Blob([src],{type:type});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');a.href=url;a.download=filename;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url);},4000);
+}
+document.getElementById('downloadBtn').addEventListener('click',function(){
+  downloadText('unity-shader','CausticOverlayAltspaceURP.shader','text/plain;charset=utf-8');
+  document.body.dataset.downloadReady='1';});
+document.getElementById('downloadReadmeBtn').addEventListener('click',function(){
+  downloadText('readme-text','README.md','text/markdown;charset=utf-8');
+  document.body.dataset.readmeReady='1';});
+(function(){
+  var btn=document.getElementById('burgerBtn'),menu=document.getElementById('burgerMenu');
+  btn.addEventListener('click',function(){
+    var open=menu.classList.toggle('open');
+    btn.setAttribute('aria-expanded',open?'true':'false');
+    btn.setAttribute('aria-label',open?'Close page menu':'Open page menu');});
+  menu.querySelectorAll('button[data-target]').forEach(function(b){
+    b.addEventListener('click',function(){
+      menu.classList.remove('open');btn.setAttribute('aria-expanded','false');
+      var t=document.getElementById(b.dataset.target);if(!t)return;
+      var node=t;while(node){if(node.tagName==='DETAILS')node.open=true;node=node.parentElement;}
+      setTimeout(function(){t.scrollIntoView({block:'start'});},30);
+    });});
+
+  document.querySelectorAll('[data-jump]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var t=document.getElementById(b.dataset.jump);if(!t)return;
+      var node=t;while(node){if(node.tagName==='DETAILS')node.open=true;node=node.parentElement;}
+      setTimeout(function(){t.scrollIntoView({block:'start'});},30);
+    });});
+  var KEY='caustic-overlay-altspace-ticks-v1',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){saved={};}
+  function persist(){try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}}
+  function refresh(){
+    document.querySelectorAll('ol.step-checklist').forEach(function(list){
+      var key=list.id.replace('stepList-','');
+      var boxes=list.querySelectorAll('input[type=checkbox]'),done=0;
+      boxes.forEach(function(cb){if(cb.checked)done++;
+        cb.closest('.step-item').classList.toggle('done',cb.checked);});
+      var c=document.getElementById('stepCount-'+key),f=document.getElementById('stepFill-'+key);
+      if(c)c.textContent=done+' / '+boxes.length+' done';
+      if(f)f.style.width=(boxes.length?Math.round(done/boxes.length*100):0)+'%';
+    });}
+  document.querySelectorAll('input[data-step-id]').forEach(function(cb){
+    if(saved[cb.dataset.stepId])cb.checked=true;
+    cb.addEventListener('change',function(){
+      if(cb.checked)saved[cb.dataset.stepId]=1;else delete saved[cb.dataset.stepId];
+      persist();refresh();});});
+  document.querySelectorAll('[data-reset]').forEach(function(b){
+    b.addEventListener('click',function(){
+      document.querySelectorAll('#stepList-'+b.dataset.reset+' input[type=checkbox]').forEach(function(cb){
+        cb.checked=false;delete saved[cb.dataset.stepId];});
+      persist();refresh();});});
+  refresh();
+})();
+</script>
+<script>requestAnimationFrame(function(){
+"use strict";
+const canvas=document.getElementById('gl');
+const gl=canvas.getContext('webgl2',{antialias:true});
+if(!gl){document.getElementById('fallback').style.display='block';throw new Error('no webgl2');}
+
+// ---------- geometry: boulders + textured crate + striped drum + ground ----------
+function icosphere(sub){
+  const t=(1+Math.sqrt(5))/2;
+  let verts=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]]
+    .map(v=>{const l=Math.hypot(...v);return v.map(x=>x/l);});
+  let faces=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+  for(let s=0;s<sub;s++){
+    const cache=new Map(),nf=[];
+    const mid=(a,b)=>{const k=a<b?a+'_'+b:b+'_'+a;
+      if(cache.has(k))return cache.get(k);
+      const m=verts[a].map((x,i)=>(x+verts[b][i])/2),l=Math.hypot(...m);
+      verts.push(m.map(x=>x/l));cache.set(k,verts.length-1);return verts.length-1;};
+    for(const[a,b,c]of faces){const ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);
+      nf.push([a,ab,ca],[b,bc,ab],[c,ca,bc],[ab,bc,ca]);}
+    faces=nf;
+  }
+  return{verts,faces};
+}
+function hash3(x,y,z){const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s);}
+function noise3(x,y,z){
+  const xi=Math.floor(x),yi=Math.floor(y),zi=Math.floor(z);
+  let xf=x-xi,yf=y-yi,zf=z-zi;
+  xf=xf*xf*(3-2*xf);yf=yf*yf*(3-2*yf);zf=zf*zf*(3-2*zf);
+  const L=(a,b,t)=>a+(b-a)*t;
+  return L(L(L(hash3(xi,yi,zi),hash3(xi+1,yi,zi),xf),L(hash3(xi,yi+1,zi),hash3(xi+1,yi+1,zi),xf),yf),
+           L(L(hash3(xi,yi,zi+1),hash3(xi+1,yi,zi+1),xf),L(hash3(xi,yi+1,zi+1),hash3(xi+1,yi+1,zi+1),xf),yf),zf);
+}
+const pos=[],nor=[],uv=[],draws=[];
+function pushTri(a,b,c,n,ua,ub,uc){
+  pos.push(...a,...b,...c);
+  nor.push(...n,...n,...n);
+  uv.push(...ua,...ub,...uc);
+}
+const boulders=[
+  [[0,0.5,-0.4],[1.5,1.1,1.25],3.1], [[-2.05,0.2,0.35],[0.9,0.68,0.8],7.7],
+  [[2.0,0.3,-0.7],[1.05,0.82,0.9],12.3], [[-1.2,0.0,1.85],[0.58,0.42,0.55],5.9],
+  [[0.45,0.05,-2.15],[0.8,0.58,0.75],15.1]];
+{
+  const start=pos.length/3;
+  const{verts,faces}=icosphere(3);
+  for(const[bp,bs,seed]of boulders){
+    const disp=verts.map(v=>{
+      let d=1+(noise3(v[0]*1.6+seed,v[1]*1.6,v[2]*1.6)-0.5)*0.52
+             +(noise3(v[0]*4.2,v[1]*4.2+seed,v[2]*4.2)-0.5)*0.20
+             +(noise3(v[0]*9.0,v[1]*9.0,v[2]*9.0+seed)-0.5)*0.07;
+      return[bp[0]+v[0]*bs[0]*d, bp[1]+v[1]*bs[1]*d, bp[2]+v[2]*bs[2]*d];
+    });
+    const nrm=verts.map(()=>[0,0,0]);
+    for(const[a,b,c]of faces){
+      const A=disp[a],B=disp[b],C=disp[c];
+      const u=B.map((x,i)=>x-A[i]),w=C.map((x,i)=>x-A[i]);
+      const n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
+      for(const idx of[a,b,c]){nrm[idx][0]+=n[0];nrm[idx][1]+=n[1];nrm[idx][2]+=n[2];}
+    }
+    for(const f of faces)for(const idx of f){
+      pos.push(...disp[idx]);
+      const n=nrm[idx],l=Math.hypot(...n)||1;nor.push(n[0]/l,n[1]/l,n[2]/l);
+      uv.push(disp[idx][0],disp[idx][2]);
+    }
+  }
+  draws.push({start,count:pos.length/3-start,shape:0});
+}
+{ // checker crate: UV-textured box, proves overlay ignores base UVs
+  const start=pos.length/3;
+  const c=[-1.95,0.05,1.7],s=0.55,rot=0.5;
+  const R=(x,y,z)=>[c[0]+x*Math.cos(rot)+z*Math.sin(rot),c[1]+y,c[2]-x*Math.sin(rot)+z*Math.cos(rot)];
+  const RN=(x,y,z)=>[x*Math.cos(rot)+z*Math.sin(rot),y,-x*Math.sin(rot)+z*Math.cos(rot)];
+  const facesDef=[
+    {n:[0,0,1],q:[[-s,-s,s],[s,-s,s],[s,s,s],[-s,s,s]]},
+    {n:[0,0,-1],q:[[s,-s,-s],[-s,-s,-s],[-s,s,-s],[s,s,-s]]},
+    {n:[1,0,0],q:[[s,-s,s],[s,-s,-s],[s,s,-s],[s,s,s]]},
+    {n:[-1,0,0],q:[[-s,-s,-s],[-s,-s,s],[-s,s,s],[-s,s,-s]]},
+    {n:[0,1,0],q:[[-s,s,s],[s,s,s],[s,s,-s],[-s,s,-s]]}];
+  // subdivided faces (12x12) so vertex displacement can show
+  for(const f of facesDef){
+    const q=f.q.map(p=>R(...p)),n=RN(...f.n),SEG=12;
+    const P=(u,v)=>{const a=q[0].map((x,i)=>x+(q[1][i]-x)*u),b=q[3].map((x,i)=>x+(q[2][i]-x)*u);
+      return a.map((x,i)=>x+(b[i]-x)*v);};
+    for(let j=0;j<SEG;j++)for(let i=0;i<SEG;i++){
+      const u0=i/SEG,u1=(i+1)/SEG,v0=j/SEG,v1=(j+1)/SEG;
+      pushTri(P(u0,v0),P(u1,v0),P(u1,v1),n,[u0,v0],[u1,v0],[u1,v1]);
+      pushTri(P(u0,v0),P(u1,v1),P(u0,v1),n,[u0,v0],[u1,v1],[u0,v1]);
+    }
+  }
+  draws.push({start,count:pos.length/3-start,shape:2});
+}
+{ // striped drum: cylinder with banded UV texture
+  const start=pos.length/3;
+  const c=[2.15,0.15,1.45],r=0.52,h=1.35,seg=48,hseg=14;
+  for(let i=0;i<seg;i++){
+    const a1=i/seg*Math.PI*2,a2=(i+1)/seg*Math.PI*2;
+    const p=(a,y)=>[c[0]+Math.cos(a)*r,c[1]+y,c[2]+Math.sin(a)*r];
+    const n1=[Math.cos(a1),0,Math.sin(a1)],n2=[Math.cos(a2),0,Math.sin(a2)];
+    const u1=i/seg,u2=(i+1)/seg;
+    for(let j=0;j<hseg;j++){const y0=-h/2+h*j/hseg,y1=-h/2+h*(j+1)/hseg,v0=j/hseg,v1=(j+1)/hseg;
+      pos.push(...p(a1,y0),...p(a2,y0),...p(a2,y1));
+      nor.push(...n1,...n2,...n2); uv.push(u1,v0,u2,v0,u2,v1);
+      pos.push(...p(a1,y0),...p(a2,y1),...p(a1,y1));
+      nor.push(...n1,...n2,...n1); uv.push(u1,v0,u2,v1,u1,v1);}
+    // top cap
+    pushTri([c[0],c[1]+h/2,c[2]],p(a2,h/2),p(a1,h/2),[0,1,0],[0.5,0.5],[u2,1],[u1,1]);
+  }
+  draws.push({start,count:pos.length/3-start,shape:3});
+}
+{ // sandy ground: subdivided grid so displacement shows on floor
+  const start=pos.length/3;
+  const R=16,SEG=72;
+  for(let j=0;j<SEG;j++)for(let i=0;i<SEG;i++){
+    const x0=-R+2*R*i/SEG,x1=-R+2*R*(i+1)/SEG,z0=-R+2*R*j/SEG,z1=-R+2*R*(j+1)/SEG;
+    pos.push(x0,-0.55,z0, x1,-0.55,z0, x1,-0.55,z1);
+    pos.push(x0,-0.55,z0, x1,-0.55,z1, x0,-0.55,z1);
+    for(let k=0;k<6;k++)nor.push(0,1,0);
+    uv.push(x0,z0,x1,z0,x1,z1,x0,z0,x1,z1,x0,z1);
+  }
+  draws.push({start,count:pos.length/3-start,shape:1});
+}
+const geo={pos:new Float32Array(pos),nor:new Float32Array(nor),uv:new Float32Array(uv)};
+
+// ---------- shaders (base pass + additive overlay pass, same geometry) ----------
+
+const PATTERN_GLSL=`
+uniform float uPatternScale,uSharpness,uDistortion,uFilamentWidth,uWidthVariation,uWidthAnimSpeed;
+uniform float uRippleScale,uSpeed,uFlowAngle,uFlowSpeed,uProjX,uProjY,uProjZ,uTriSharpness;
+float hash21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+  return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);}
+vec2 voroEdge(vec2 p,float t){
+  vec2 ip=floor(p),fp=fract(p);float f1=8.0,f2=8.0,id=0.0;
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j));
+    vec2 h=vec2(hash21(ip+g),hash21(ip+g+31.7));
+    vec2 o=0.5+0.38*sin(t+6.28318*h);
+    vec2 r=g+o-fp;float d=dot(r,r);
+    if(d<f1){f2=f1;f1=d;id=h.x;}else if(d<f2){f2=d;}}
+  return vec2(sqrt(f2)-sqrt(f1),id);}
+float filament(vec2 p,float t){
+  vec2 warp=vec2(vnoise(p*0.65+t*0.11),vnoise(p*0.65+19.7-t*0.09))-0.5;
+  p+=warp*uDistortion;
+  vec2 e=voroEdge(p,t);
+  float wf=mix(1.0,0.35+1.3*e.y,uWidthVariation);
+  wf*=1.0+0.35*uWidthVariation*sin(t*uWidthAnimSpeed*2.0+e.y*6.28318);
+  float line=clamp(1.0-e.x*3.2/max(uFilamentWidth*wf,0.02),0.0,1.0);
+  return pow(line,uSharpness);}
+float ripple(vec2 p,float t){
+  float w=vnoise(p*0.8-t*0.07)*2.4;
+  float a=sin(p.x*uRippleScale+w+t*1.3);
+  float b=sin(p.y*uRippleScale*0.83-w-t*1.1);
+  float c=sin((p.x+p.y)*uRippleScale*0.55+t*0.7);
+  return pow(clamp((a*b+c*0.6)*0.5+0.5,0.0,1.0),3.0);}
+vec3 projWeights(vec3 N){
+  vec3 w=pow(abs(N),vec3(uTriSharpness))*vec3(uProjX,uProjY,uProjZ);
+  float sm=w.x+w.y+w.z;
+  return sm>1e-4?w/sm:vec3(0.0);}
+`;
+const VS=`#version 300 es
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec2 aUV;
+uniform mat4 uMVP; uniform float uOffset; uniform float uTime; uniform float uDisplace;
+${PATTERN_GLSL}
+out vec3 vWP; out vec3 vN; out vec2 vUV;
+void main(){
+  float lift=uOffset;
+  if(uDisplace>0.0001){
+    float t=uTime*uSpeed;
+    float ang=radians(uFlowAngle);
+    vec2 flowDir=vec2(cos(ang),sin(ang));
+    vec3 w=projWeights(aNor);
+    float pat=0.0;
+    if(w.x>0.01)pat+=w.x*filament(aPos.zy*uPatternScale+flowDir*(t*uFlowSpeed),t);
+    if(w.y>0.01)pat+=w.y*filament(aPos.xz*uPatternScale+flowDir*(t*uFlowSpeed),t+2.3);
+    if(w.z>0.01)pat+=w.z*filament(aPos.xy*uPatternScale+flowDir*(t*uFlowSpeed),t+4.1);
+    lift+=(pat-0.35)*uDisplace;
+  }
+  vec3 wp=aPos+aNor*lift;
+  vWP=wp; vN=aNor; vUV=aUV;
+  gl_Position=uMVP*vec4(wp,1.0);
+}`;
+const FS=`#version 300 es
+precision highp float;
+in vec3 vWP; in vec3 vN; in vec2 vUV; out vec4 outCol;
+uniform vec3 uCam; uniform float uTime; uniform float uPass; uniform float uShape;
+uniform float uBaseDim;
+uniform vec3 uColor; uniform vec3 uColor2;
+uniform float uIntensity,uContrast,uLayerMix,uLayerScale;
+uniform float uRippleMix,uLineDistortion;
+uniform float uChromaAmount,uChromaSpread,uColorVariation,uColorVarScale,uColorVarSpeed;
+uniform float uEmissionIntensity,uShimmerAmount;
+uniform float uUpBias,uSurfaceY,uDepthFade,uAboveFade,uDistanceFade,uGrazingFade;
+${PATTERN_GLSL}
+float fbm(vec2 p){float a=0.5,s=0.0;
+  for(int i=0;i<3;i++){s+=a*vnoise(p);p=p*2.03+vec2(17.3,9.1);a*=0.5;}return s/0.875;}
+float causticPlane(vec2 planeMetres,float t,vec2 flowDir,vec2 cellOffset,float lineFactor){
+  vec2 p=planeMetres*uPatternScale+flowDir*(t*uFlowSpeed)+cellOffset;
+  vec2 perp=vec2(-flowDir.y,flowDir.x);
+  p+=perp*sin(dot(p,flowDir)*2.2-t*2.4)*0.09*uLineDistortion*lineFactor;
+  p+=flowDir*sin(dot(p,perp)*1.7+t*1.9)*0.05*uLineDistortion*lineFactor;
+  float a=filament(p,t);
+  vec2 q=vec2(p.x*0.8-p.y*0.6,p.x*0.6+p.y*0.8)*uLayerScale+13.1;
+  float b=filament(q,-t*0.83+4.7);
+  float c=mix(a,max(a,b*0.9),uLayerMix);
+  c=mix(c,max(c,ripple(p,t)),uRippleMix*0.7);
+  return pow(clamp(c,0.0,1.0),uContrast);}
+float causticAt(vec3 wp,vec3 N,float t,vec2 flowDir,vec2 cellOffset){
+  vec3 w=projWeights(N);float c=0.0;
+  if(w.x>0.01)c+=w.x*causticPlane(wp.zy,t,flowDir,cellOffset,0.35);
+  if(w.y>0.01)c+=w.y*causticPlane(wp.xz,t+2.3,flowDir,cellOffset,1.0);
+  if(w.z>0.01)c+=w.z*causticPlane(wp.xy,t+4.1,flowDir,cellOffset,0.35);
+  return c;}
+vec3 baseAlbedo(vec3 N){
+  if(uShape<0.5){ // boulders: grey-brown rock, mossy tops
+    float g=fbm(vWP.xz*2.1+vWP.y*1.3);
+    vec3 rock=mix(vec3(0.30,0.28,0.25),vec3(0.48,0.45,0.40),g);
+    rock*=0.85+0.3*vnoise(vWP.xz*14.0+vWP.y*9.0);
+    float moss=smoothstep(0.55,0.85,fbm(vWP.xz*0.9+7.0))*clamp(N.y,0.0,1.0);
+    return mix(rock,vec3(0.20,0.32,0.14),moss*0.7);
+  }
+  if(uShape<1.5){ // sandy pool floor
+    float d=length(vWP.xz);
+    vec3 sand=mix(vec3(0.55,0.50,0.38),vec3(0.16,0.30,0.34),smoothstep(5.0,24.0,d));
+    return sand*(0.9+0.2*vnoise(vWP.xz*6.0));
+  }
+  if(uShape<2.5){ // checker crate (UV texture)
+    vec2 g=floor(vUV*4.0);
+    float chk=mod(g.x+g.y,2.0);
+    return mix(vec3(0.62,0.30,0.16),vec3(0.85,0.80,0.70),chk);
+  }
+  // striped drum (UV texture)
+  float band=step(0.5,fract(vUV.y*5.0));
+  float rust=fbm(vUV*vec2(9.0,4.0));
+  return mix(vec3(0.16,0.34,0.42),vec3(0.72,0.68,0.60),band)*(0.8+0.35*rust);
+}
+void main(){
+  vec3 N=normalize(vN);
+  if(uPass<0.5){
+    vec3 sunDir=normalize(vec3(-0.45,0.75,0.55));
+    float ndl=max(dot(N,sunDir),0.0);
+    vec3 ambient=mix(vec3(0.16,0.22,0.26),vec3(0.34,0.44,0.50),N.y*0.5+0.5);
+    vec3 col=baseAlbedo(N)*(ambient+vec3(0.95,1.0,0.98)*ndl*0.85)*uBaseDim;
+    // underwater blue-green attenuation with depth below surface
+    float depth=max(uSurfaceY-vWP.y,0.0);
+    col=mix(col,col*vec3(0.55,0.85,0.95),clamp(depth*0.10,0.0,0.55));
+    outCol=vec4(pow(col,vec3(0.9)),1.0);
+    return;
+  }
+  // ---- additive caustic overlay (mirrors Unity frag) ----
+  float t=uTime*uSpeed;
+  float ang=radians(uFlowAngle);
+  vec2 flowDir=vec2(cos(ang),sin(ang));
+  float g=causticAt(vWP,N,t,flowDir,vec2(0.0));
+  vec3 causticRGB=vec3(g);
+  if(uChromaAmount>0.001){
+    vec2 off=flowDir*uChromaSpread;
+    vec3 w=projWeights(N);
+    float r=0.0,b=0.0;
+    vec3 wpR=vWP+vec3(off.x,0.0,off.y)/max(uPatternScale,0.01);
+    vec3 wpB=vWP-vec3(off.x,0.0,off.y)/max(uPatternScale,0.01);
+    if(w.x>0.01){r+=w.x*filament(wpR.zy*uPatternScale+flowDir*(t*uFlowSpeed),t);
+                  b+=w.x*filament(wpB.zy*uPatternScale+flowDir*(t*uFlowSpeed),t);}
+    if(w.y>0.01){r+=w.y*filament(wpR.xz*uPatternScale+flowDir*(t*uFlowSpeed),t+2.3);
+                  b+=w.y*filament(wpB.xz*uPatternScale+flowDir*(t*uFlowSpeed),t+2.3);}
+    if(w.z>0.01){r+=w.z*filament(wpR.xy*uPatternScale+flowDir*(t*uFlowSpeed),t+4.1);
+                  b+=w.z*filament(wpB.xy*uPatternScale+flowDir*(t*uFlowSpeed),t+4.1);}
+    causticRGB=mix(vec3(g),vec3(r,g,b),uChromaAmount);
+  }
+  float up=clamp(N.y*0.5+0.5,0.0,1.0);
+  float upFactor=mix(1.0,pow(up,1.8),uUpBias);
+  float depth=uSurfaceY-vWP.y;
+  float depthFactor=depth>=0.0
+    ? clamp(1.0-depth/max(uDepthFade,0.01),0.0,1.0)
+    : clamp(1.0+depth/max(uAboveFade,0.01),0.0,1.0);
+  vec3 V=normalize(uCam-vWP);
+  float camDist=distance(uCam,vWP);
+  float distFactor=1.0-smoothstep(uDistanceFade*0.55,uDistanceFade,camDist);
+  float grazingFactor=mix(1.0,pow(abs(dot(N,V)),1.5),uGrazingFade);
+  float fade=upFactor*depthFactor*distFactor*grazingFactor*uIntensity;
+  float varNoise=vnoise(vWP.xz*uColorVarScale+vWP.y*uColorVarScale*0.7+t*uColorVarSpeed);
+  vec3 tint=mix(uColor,uColor2,varNoise*uColorVariation);
+  float emission=1.0+uEmissionIntensity*g;
+  float shimmer=pow(g,3.0)*uShimmerAmount*(0.5+0.5*sin(t*6.0+varNoise*25.0));
+  outCol=vec4(tint*causticRGB*fade*emission+tint*shimmer*fade,1.0);
+}`;
+function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+const prog=gl.createProgram();
+gl.attachShader(prog,compile(gl.VERTEX_SHADER,VS));
+gl.attachShader(prog,compile(gl.FRAGMENT_SHADER,FS));
+gl.linkProgram(prog);
+if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getShaderInfoLog(prog));
+gl.useProgram(prog);
+const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+for(const[loc,data,size]of[[0,geo.pos,3],[1,geo.nor,3],[2,geo.uv,2]]){
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+  gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0);
+}
+const U=n=>gl.getUniformLocation(prog,n);
+
+// ---------- parameters / controls (mirror Unity properties) ----------
+const SLIDERS=[
+ ['Caustic pattern',[
+  ['intensity','Intensity',0,4,0.45],['patternScale','Pattern scale (cells/m)',0.2,8,2.2],
+  ['sharpness','Filament sharpness',0.5,8,2.2],['contrast','Contrast',0,3,0.9],
+  ['distortion','Distortion (warp)',0,2,0.55],['layerMix','Second layer mix',0,1,0.65],
+  ['layerScale','Second layer scale',0.5,4,1.7],
+  ['filamentWidth','Filament width',0.15,2,0.65],
+  ['widthVariation','Width variation',0,1,0.75],
+  ['widthAnimSpeed','Width animation speed',0,3,0.8],
+  ['rippleMix','Sine ripple mix',0,1,0.45],['rippleScale','Sine ripple scale',0.5,6,2.4],
+  ['lineDistortion','Animated line distortion',0,2,0.7]]],
+ ['Colour',[
+  ['chromaAmount','Chromatic aberration',0,1,0.15],
+  ['chromaSpread','Chroma spread (cells)',0,0.3,0.07],
+  ['colorVariation','Colour variation',0,1,0.35],
+  ['colorVarScale','Colour var. scale',0.1,4,0.7],
+  ['colorVarSpeed','Colour var. speed',0,2,0.25],
+  ['emissionIntensity','Emission intensity',0,3,0.6],
+  ['shimmerAmount','Shimmer amount',0,1,0.35]]],
+ ['Motion',[
+  ['speed','Animation speed',0,3,0.7],['flowAngle','Flow direction °',0,360,35],
+  ['flowSpeed','Flow drift speed',-2,2,0.12]]],
+ ['Projection directions',[
+  ['projX','Project X faces (ZY)',0,1,1],
+  ['projY','Project top (XZ)',0,1,1],
+  ['projZ','Project Z wall (XY)',0,1,1],
+  ['triSharpness','Blend sharpness',1,16,5],
+  ['normalOffset','Normal offset (m)',0,0.06,0.01],
+  ['displacement','Vertex displacement (m)',0,0.25,0]]],
+ ['Fades',[
+  ['upBias','Up-facing bias',0,1,0.8],['surfaceY','Water surface Y (m)',-1,8,3],
+  ['depthFade','Depth fade (m)',0.5,40,9],['aboveFade','Fade above surface (m)',0.05,10,0.6],
+  ['distanceFade','Distance fade (m)',3,80,35],['grazingFade','Grazing fade',0,1,0.35]]],
+ ['Preview scene',[
+  ['baseDim','Base brightness',0.2,1.6,1]]]];
+const COLORS=[['color','Caustic colour','#a6e6ff'],['color2','Variation colour','#59ffda']];
+const state={},inputs={};
+const controlsEl=document.getElementById('controlsBody');
+function groupEl(name,open){
+  const d=document.createElement('details');d.className='ctl-group';if(open)d.open=true;
+  const s=document.createElement('summary');s.textContent=name;d.appendChild(s);
+  const grid=document.createElement('div');grid.className='grid';d.appendChild(grid);
+  controlsEl.appendChild(d);return grid;
+}
+for(const[group,items]of SLIDERS){
+  const grid=groupEl(group,group==='Caustic pattern');
+  for(const[key,label,min,max,def]of items){
+    state[key]=def;
+    const row=document.createElement('div');row.className='ctl';
+    const lab=document.createElement('label');lab.textContent=label;lab.htmlFor='ctl-'+key;row.appendChild(lab);
+    const inp=document.createElement('input');inp.type='range';inp.id='ctl-'+key;
+    inp.min=min;inp.max=max;inp.step=(max-min)/200;inp.value=def;
+    inp.setAttribute('aria-label',label);
+    const val=document.createElement('span');val.className='val';val.textContent=def;
+    inp.addEventListener('input',()=>{state[key]=parseFloat(inp.value);
+      val.textContent=(+inp.value).toFixed(2).replace(/0+$/,'').replace(/\.$/,'');});
+    row.append(inp,val);grid.appendChild(row);inputs[key]={inp,val};
+  }
+}
+{ const grid=groupEl('Colours',false);
+  for(const[key,label,def]of COLORS){
+    state[key]=def;
+    const row=document.createElement('div');row.className='ctl';
+    const lab=document.createElement('label');lab.textContent=label;lab.htmlFor='ctl-'+key;row.appendChild(lab);
+    const inp=document.createElement('input');inp.type='color';inp.id='ctl-'+key;inp.value=def;
+    inp.setAttribute('aria-label',label);
+    inp.addEventListener('input',()=>state[key]=inp.value);
+    row.appendChild(inp);grid.appendChild(row);inputs[key]={inp};
+  }
+}
+const PRESETS={
+ 'Subtle overlay':{},
+ 'Shallow pool':{color:'#a6e6ff',color2:'#59ffda'},
+ 'Deep lagoon':{color:'#5fd4e8',color2:'#2b8fd4',baseDim:0.8},
+ 'River shallows':{color:'#c8f2ff',color2:'#8fe8c8'},
+ 'Moonlit':{color:'#8fb4ff',color2:'#c9d8ff',baseDim:0.55},
+ 'Golden hour':{color:'#ffd9a0',color2:'#ff9a5c',baseDim:1.05},
+ 'Fantasy colours':{color:'#c99aff',color2:'#5ff2ff'},
+ 'Chromatic':{chromaAmount:0.45,color:'#bfe9ff',color2:'#7dffd4'},
+ 'Top only':{projX:0,projY:1,projZ:0},
+ 'Wall XY only':{projX:0,projY:0,projZ:1,upBias:0},
+ 'Wall ZY only':{projX:1,projY:0,projZ:0,upBias:0}};
+const defaults=JSON.parse(JSON.stringify(state));
+const presetsEl=document.getElementById('presets');
+for(const name of Object.keys(PRESETS)){
+  const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.preset=name;
+  b.addEventListener('click',()=>{
+    Object.assign(state,JSON.parse(JSON.stringify(defaults)),PRESETS[name]);
+    for(const k in inputs){inputs[k].inp.value=state[k];
+      if(inputs[k].val)inputs[k].val.textContent=state[k];}
+  });
+  presetsEl.appendChild(b);
+}
+const URLP=new URLSearchParams(location.search);
+for(const k in state){if(URLP.has(k)&&typeof state[k]==='number'){
+  state[k]=parseFloat(URLP.get(k));
+  if(inputs[k]){inputs[k].inp.value=state[k];if(inputs[k].val)inputs[k].val.textContent=state[k];}}}
+const FIXED_T=URLP.has('t')?parseFloat(URLP.get('t')):null;
+function hexRGB(h){return[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255]
+  .map(v=>Math.pow(v,2.2));}
+
+// ---------- camera / render ----------
+let yaw=0.55,pitch=0.34,dist=8.1,dragging=false,lx=0,ly=0;
+canvas.addEventListener('pointerdown',e=>{dragging=true;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{if(!dragging)return;
+  yaw-=(e.clientX-lx)*0.008;pitch=Math.max(-0.1,Math.min(1.2,pitch+(e.clientY-ly)*0.006));
+  lx=e.clientX;ly=e.clientY;});
+canvas.addEventListener('pointerup',()=>dragging=false);
+canvas.addEventListener('wheel',e=>{e.preventDefault();
+  dist=Math.max(4,Math.min(14,dist+e.deltaY*0.01));},{passive:false});
+function mat4MVP(aspect,cam){
+  const f=1/Math.tan(0.42),near=0.1,far=80;
+  const P=[f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0];
+  const target=[0,0.3,0];
+  let z=cam.map((v,i)=>v-target[i]);const zl=Math.hypot(...z);z=z.map(v=>v/zl);
+  let x=[z[2],0,-z[0]];const xl=Math.hypot(...x)||1;x=x.map(v=>v/xl);
+  const y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
+  const V=[x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+    -(x[0]*cam[0]+x[1]*cam[1]+x[2]*cam[2]),
+    -(y[0]*cam[0]+y[1]*cam[1]+y[2]*cam[2]),
+    -(z[0]*cam[0]+z[1]*cam[1]+z[2]*cam[2]),1];
+  const M=new Float32Array(16);
+  for(let c=0;c<4;c++)for(let r=0;r<4;r++){
+    let s=0;for(let k=0;k<4;k++)s+=P[k*4+r]*V[c*4+k];M[c*4+r]=s;}
+  return M;
+}
+const UNI={intensity:'uIntensity',patternScale:'uPatternScale',sharpness:'uSharpness',
+ contrast:'uContrast',distortion:'uDistortion',layerMix:'uLayerMix',layerScale:'uLayerScale',
+ filamentWidth:'uFilamentWidth',widthVariation:'uWidthVariation',widthAnimSpeed:'uWidthAnimSpeed',
+ rippleMix:'uRippleMix',rippleScale:'uRippleScale',lineDistortion:'uLineDistortion',
+ chromaAmount:'uChromaAmount',chromaSpread:'uChromaSpread',colorVariation:'uColorVariation',
+ colorVarScale:'uColorVarScale',colorVarSpeed:'uColorVarSpeed',
+ emissionIntensity:'uEmissionIntensity',shimmerAmount:'uShimmerAmount',
+ speed:'uSpeed',flowAngle:'uFlowAngle',flowSpeed:'uFlowSpeed',
+ projX:'uProjX',projY:'uProjY',projZ:'uProjZ',triSharpness:'uTriSharpness',
+ upBias:'uUpBias',surfaceY:'uSurfaceY',depthFade:'uDepthFade',
+ aboveFade:'uAboveFade',distanceFade:'uDistanceFade',grazingFade:'uGrazingFade',baseDim:'uBaseDim'};
+function resize(){
+  let dpr=Math.min(devicePixelRatio||1,1.5);try{const dbg=gl.getExtension('WEBGL_debug_renderer_info');const rn=dbg?String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)):'';if(/swiftshader|llvmpipe|software/i.test(rn))dpr=Math.min(dpr,0.4);}catch(e){}
+  canvas.width=canvas.clientWidth*dpr;canvas.height=canvas.clientHeight*dpr;
+  gl.viewport(0,0,canvas.width,canvas.height);
+}
+addEventListener('resize',resize);resize();
+const t0=performance.now();
+let previewVisible=true;
+new IntersectionObserver(es=>{previewVisible=es[0].isIntersecting;},{threshold:0.02}).observe(canvas);
+function frame(){
+  if(!previewVisible||document.hidden){requestAnimationFrame(frame);return;}
+  const cam=[Math.sin(yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist+0.3,Math.cos(yaw)*Math.cos(pitch)*dist];
+  gl.clearColor(0.07,0.19,0.24,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+  gl.uniformMatrix4fv(U('uMVP'),false,mat4MVP(canvas.width/canvas.height,cam));
+  gl.uniform3fv(U('uCam'),cam);
+  gl.uniform1f(U('uTime'),FIXED_T!==null?FIXED_T:(performance.now()-t0)/1000);
+  for(const k in UNI)gl.uniform1f(U(UNI[k]),state[k]);
+  gl.uniform3fv(U('uColor'),hexRGB(state.color));
+  gl.uniform3fv(U('uColor2'),hexRGB(state.color2));
+  // pass 0: base materials (rock / sand / checker / stripes)
+  gl.disable(gl.BLEND);gl.depthMask(true);
+  gl.uniform1f(U('uPass'),0);gl.uniform1f(U('uOffset'),0);gl.uniform1f(U('uDisplace'),0);
+  for(const d of draws){gl.uniform1f(U('uShape'),d.shape);gl.drawArrays(gl.TRIANGLES,d.start,d.count);}
+  // pass 1: additive caustic overlay, same geometry offset along normals
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
+  gl.uniform1f(U('uPass'),1);gl.uniform1f(U('uOffset'),state.normalOffset);gl.uniform1f(U('uDisplace'),state.displacement);
+  for(const d of draws){gl.uniform1f(U('uShape'),d.shape);gl.drawArrays(gl.TRIANGLES,d.start,d.count);}
+  gl.depthMask(true);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+});</script>
+</body>
+</html>

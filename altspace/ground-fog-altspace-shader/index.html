@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark"><link rel="icon" href="data:,">
+<title>Ground Fog — AltspaceVR Shader</title><style>
+:root{color-scheme:dark;--bg:#0a0b0d;--panel:#121417;--panel2:#171a1e;--line:#2a2e34;--line-strong:#3c424b;--ink:#f0f2f4;--ink-dim:#a7adb6;--ink-faint:#727a84;--accent:#9fc3e8;--accent-bright:#cfe4fa;--amber:#e8b34b;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.topnav{max-width:880px;margin:0 auto;padding:14px 16px 0}
+.back-link{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 10px;min-height:44px;padding:10px 16px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--ink);text-decoration:none;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em;line-height:1.3;-webkit-tap-highlight-color:transparent}
+.back-link .back-main{color:var(--accent-bright);font-weight:700}
+.back-link .back-sub{color:var(--ink-dim);font-size:12px}
+.back-link:hover,.back-link:active{border-color:var(--accent);background:#1c2a3a}
+.back-link:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:66ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#0d1117;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none;background:#0d1117}
+@media(min-width:760px){canvas{height:60vh}}
+.hint-bar{max-width:880px;margin:0 auto;padding:8px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.08em;color:var(--ink-dim);display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
+#status{color:var(--amber);display:none}
+#fallback{display:none;margin:0;padding:12px 14px;background:#16202c;color:#cfe0f2;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c3ccd6}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button:active{background:#1c2a3a;border-color:var(--accent)}
+.presets button.on{border-color:var(--accent);color:var(--accent-bright)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);border-top:1px solid #23272d;padding:12px 0 2px;margin:10px 0 0}
+#controls .grid{display:grid;grid-template-columns:1fr;gap:2px 18px}
+@media(min-width:700px){#controls .grid{grid-template-columns:1fr 1fr}}
+.ctl{display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0;min-height:36px}
+.ctl label{flex:0 0 46%;color:#c6ccd4;line-height:1.35}
+.ctl input[type=range]{flex:1;min-width:0;accent-color:var(--accent);min-height:32px}
+.ctl input[type=color]{width:44px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+.ctl .val{flex:0 0 38px;text-align:right;color:var(--ink-dim);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
+.bigslider{max-width:880px;margin:0 auto;padding:12px 16px 2px}
+.bigslider label{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-bright);margin-bottom:6px}
+.bigslider input[type=range]{width:100%;height:36px;accent-color:var(--accent);cursor:pointer}
+.bigslider-scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-faint);font-family:ui-monospace,Menlo,Consolas,monospace}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#0d1a29;font-weight:700;font-size:15px;text-decoration:none;padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn.secondary{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);margin-top:10px}
+.download-btn:active{filter:brightness(.9)}
+.download-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+.page-body{max-width:880px;margin:0 auto;padding:8px 16px 0}
+.page-body.last{padding-bottom:40px}
+.page-body section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#d4d9df;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d4d9df;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout,.route-note{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child,.route-note p:last-child{margin-bottom:0}
+.callout .tag,.route-note .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:44%}
+table.spec td{color:var(--ink-dim)}
+dl{margin:0 0 12px}
+dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d4d9df;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(159,195,232,.08)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-body strong{color:var(--ink-dim)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.step-reset:active{background:#1c2a3a;border-color:var(--accent)}
+.step-reset:focus-visible,.step-tick input[type=checkbox]:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+
+.eyebrow{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.warn{background:#241a08;border:1px solid var(--amber);color:#f3d9a4;padding:10px 12px;font-size:13.5px;line-height:1.55;margin:10px 0 0}
+.burger{max-width:880px;margin:0 auto;padding:10px 16px 0}
+.burger summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;background:var(--panel2);border:1px solid var(--line-strong);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.1em}
+.burger summary::-webkit-details-marker{display:none}
+.burger nav{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);margin-top:6px}
+.burger nav a{color:var(--ink);text-decoration:none;padding:11px 14px;font-size:13.5px;border-bottom:1px solid var(--line);min-height:40px}
+.burger nav a:last-child{border-bottom:0}
+.diagram{background:#101114;border:1px solid var(--line-strong);padding:14px;margin:0 0 14px}
+.diagram svg{width:100%;height:auto;display:block}
+.tick-note{font-size:13px;color:var(--ink-dim)}
+.hash{word-break:break-all}
+@media(max-width:560px){table.spec th{width:38%}h1{font-size:23px}}
+
+.jump-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.jump-btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid var(--line-strong);background:var(--panel2);color:var(--ink);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;border-radius:2px}
+.jump-btn.primary{background:var(--accent);color:#0d1a29;font-weight:700;border-color:var(--accent)}
+.jump-btn:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+.desc-line{max-width:880px;margin:0 auto;padding:6px 16px 2px;font-size:13.5px;color:#d4d9df;line-height:1.6}
+.desc-line.dim{color:var(--ink-dim);font-size:13px}
+.flag-box{max-width:880px;margin:14px 16px 0;padding:14px 16px;background:#241a08;border:1px solid var(--amber);color:#f3d9a4;font-size:13.5px;line-height:1.6}
+@media(min-width:912px){.flag-box{margin-left:auto;margin-right:auto}}
+.flag-box p{color:#f3d9a4;font-size:13.5px}
+.flag-box ul{color:#f3d9a4;font-size:13.5px}
+.flag-box li::marker{color:var(--amber)}
+.flag-box p:last-child{margin-bottom:0}
+.start-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px;margin:18px 0 22px}
+.start-card h2{border-top:0;padding-top:0}
+.drop{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 12px}
+.drop>summary{list-style:none;cursor:pointer;display:flex;align-items:flex-start;gap:12px;padding:14px 16px;min-height:44px;-webkit-tap-highlight-color:transparent}
+.drop>summary::-webkit-details-marker{display:none}
+.drop>summary::after{content:"\25B8";flex:0 0 auto;font-size:16px;line-height:1.3;color:var(--accent);transition:transform .15s ease}
+.drop[open]>summary::after{transform:rotate(90deg)}
+.drop>summary:focus-visible{outline:2px solid var(--accent-bright);outline-offset:-2px}
+.summary-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
+.summary-title{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);line-height:1.4}
+.summary-intro{font-size:13.5px;color:var(--ink-dim);line-height:1.55}
+.drop-body{padding:6px 16px 16px;border-top:1px solid var(--line)}
+.drop-body>h3:first-child{margin-top:10px}
+[id]{scroll-margin-top:12px}
+</style></head><body>
+<nav class="topnav" aria-label="Site"><a class="back-link" href="../../quest-shaders/index.html" aria-label="Back to main page — Quest Shaders"><span class="back-main">&larr; Quest Shaders</span><span class="back-sub">Back to main page</span></a></nav>
+<header>
+<div class="eyebrow">AltspaceVR shader series · 17</div>
+<h1>Ground Fog</h1>
+<div class="sub">AltspaceVR only · SideQuest Creator SDK 4.0.46 · Unity 6000.3.21f1 · URP 17.4.0 · standalone Quest assumed</div>
+<p class="warn"><strong>This is the AltspaceVR version.</strong> Its download is <strong>not interchangeable</strong> with the VRChat version (Unity 2022.3.22f1 / Built-in RP / VRChat Worlds SDK 3.10.6) — that file will not work here. Light Volumes is VRChat-only and has been removed; in its place the fog can take one <strong>uniform ambient tint per volume</strong> (no spatial gradient). Unity compile, Altspace upload, in-Altspace look, both-eyes stereo and Quest frame time are <strong>unverified</strong>.</p>
+<p class="lede">One shader, two modes. <strong>Volume:</strong> a pocket of low mist inside one placed cube, hugging the floor. <strong>Seamless Floor:</strong> one big slab covering the whole map, fog dissolving into the floor with no hard line. Either way the material goes on a <strong>scaled cube sunk below the floor — never on a Plane</strong>.</p>
+<div class="jump-row"><a class="jump-btn primary" href="#start">Start here — quick apply</a><a class="jump-btn" href="#download">Download the shader</a><a class="jump-btn" href="#preview-controls">Preview controls</a></div>
+</header>
+<div id="wrap"><canvas id="gl"></canvas></div>
+<div class="hint-bar"><span>Drag the preview to orbit · scroll / pinch to zoom</span><span id="status"></span></div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live preview can&rsquo;t run here. The download and instructions below still work.</p>
+<details class="burger"><summary>☰ Sections</summary><nav aria-label="Sections">
+<a href="#start">Start here — quick apply</a><a href="#download">Download</a><a href="#preview-controls">Preview controls</a><a href="#routes">Full routes A–E</a><a href="#preset-values">Preset values for Unity</a><a href="#all-controls">All 22 Inspector controls</a><a href="#how">How it works</a><a href="#bake">Bake-down alternative</a><a href="#performance">Performance — optimisation audit</a><a href="#cost">Quest cost &amp; budgets</a><a href="#limits">Limits</a><a href="#upload">Upload route in full</a><a href="#trouble">Troubleshooting</a><a href="#verify">Verification &amp; credits</a>
+</nav></details>
+
+<div class="page-body">
+<section id="start" class="start-card">
+<h2>Start here — quick apply</h2>
+<p>Target, plainly: <strong>AltspaceVR only, SideQuest Creator SDK 4.0.46, Unity 6000.3.21f1, URP 17.4.0, standalone Quest assumed</strong> (Android/Quest is the limiting build; Forward rendering on Quest). Do the prerequisites once, then the quick apply. Tick each step off as you do it — ticks are saved on this device, with a progress count and reset per list. The preview controls are below this card; everything else is in closed dropdowns further down — open one only when you need it.</p>
+<div class="callout"><span class="tag">Cost, plainly — transparent overdraw</span>
+<p>This fog is transparent and drawn from both faces of the cube, so wherever the cube covers the screen the Quest shades up to <strong>two layers × Quality steps (8 by default), in both eyes</strong>, one draw call per volume. A big volume filling the view is the expensive case. Keep volumes no bigger than the area that needs fog; if frame rate drops, shrink the volume first, then lower Quality steps or turn on Performance mode.</p></div>
+
+<div id="download">
+<h3>Download — two files</h3>
+<p class="download-meta" style="margin:0 0 12px">Two files. The shader is the one you import into Unity; the README is the same instructions in writing, for keeping beside the project.</p>
+<a class="download-btn" href="assets/GroundFogAltspaceURP.shader" download="GroundFogAltspaceURP.shader">Download GroundFogAltspaceURP.shader</a>
+<a class="download-btn secondary" href="assets/README.md" download="README.md">Download README.md</a>
+<p class="download-meta"><code>GroundFogAltspaceURP.shader</code> · 23,889 bytes · SHA-256 <code class="hash">95bd1925b3013336dcde1bea680ab47274e6f2be7cc6e0172c5b01befaced1ef</code><br>
+<code>README.md</code> · 47,581 bytes · SHA-256 <code class="hash">077fa27a090906f5ffd99ced07d8b0a230b72bcdb5c4203f2613111866e90210</code><br>
+Shader name in Unity: <code>Altspace/Ground Fog</code> · 22 properties · <strong>no textures, no generator, no Light Volumes package</strong> — do not hunt for one; none exists for AltspaceVR. No runtime scripts.</p>
+</div>
+
+<h3>Prerequisites — once, before your first fog volume</h3>
+<div class="step-progress" data-progress="prereq"></div>
+<ol class="step-checklist" data-group="prereq">
+<li>Download <code>GroundFogAltspaceURP.shader</code> (and <code>README.md</code> if you want the written copy). There are no textures, no generator and no package to install — in particular do <strong>not</strong> look for VRC Light Volumes; it is VRChat-only and not used here.</li>
+<li>Unity Hub: install/open exactly <strong>Unity 6000.3.21f1</strong> with Android Build Support (SDK/NDK/OpenJDK) and Windows Build Support (IL2CPP).</li>
+<li>Create/open a <strong>Universal 3D (URP)</strong> project. Do not use a Built-in RP project — this shader is URP only.</li>
+<li>Install the Creator SDK 4.0.46: download <code>Install-com.sidequest.creator-sdk-latest.unitypackage</code>, then double-click it with the project open, or use Assets &gt; Import Package &gt; Custom Package... and import everything. Updates: Window &gt; Package Manager &gt; SideQuest Creator SDK &gt; Update. If Package Manager stalls at 4.0.17, your Unity patch version is wrong.</li>
+<li>Run Setup: the Setup panel opens itself; if not, Creator SDK &gt; Setup. Press <strong>Fix All</strong> and leave every checklist item green/ticked — it covers URP (Forward on Quest; Forward suggested or Forward+ on Windows), Graphics APIs and Linear colour space. Keep <strong>Strip Unused Variants</strong> ticked (Project Settings &gt; Graphics &gt; URP &gt; Additional Shader Stripping Settings) and keep <strong>Probe Blending</strong> and <strong>Box Projection</strong> enabled in the URP assets including the Android asset. On the Android renderer, Soft Shadows / Screen Space Ambient Occlusion / Decal features should be off (Quest has hard shadows only, no SSAO/decals) — follow Setup/Builder guidance, do not hand-tune beyond it.</li>
+<li>In the Project window make a folder <code>Assets/AltspaceShaders/GroundFog/</code> and drag <code>GroundFogAltspaceURP.shader</code> into it. Check the Console (Window &gt; General &gt; Console): no shader errors. If it is pink or errors, stop and note the exact Console line before changing anything.</li>
+<li>Make the fog material: right-click in <code>Assets/AltspaceShaders/GroundFog/</code> &gt; Create &gt; Material, name it e.g. <code>GroundFog</code>. Select it and set Shader (top of Inspector) to <strong>Altspace/Ground Fog</strong>. Leave properties at defaults for now, or type in a preset from the “Preset values for Unity” dropdown. Duplicate the material whenever routes or rooms need different settings; never modify a shared material at runtime to animate one volume — duplicate first.</li>
+<li>Scene basics: real metre scale (1 Unity unit = 1 m), and know your floor&rsquo;s world height — the routes below assume a floor at Y 0. If you plan to use the ambient tint, set scene ambient/environment to sit with your baked world. No main light is required by this shader, and lamps never light the fog.</li>
+</ol>
+
+<h3>Quick apply — one fog volume</h3>
+<div class="step-progress" data-progress="quick"></div>
+<ol class="step-checklist" data-group="quick">
+<li><strong>Pick the mode.</strong> <strong>Volume</strong> for a pocket of mist in one place (graveyard, swamp, cave corridor). <strong>Seamless Floor</strong> for a fog layer over the whole map that dissolves into the floor. Set Mode at the top of the material Inspector; duplicate the material first if another volume uses the other mode.</li>
+<li>Hierarchy → right-click → 3D Object → <strong>Cube</strong>. Name it <code>FogVolume</code> (or <code>FloorFogSlab</code> for Seamless Floor). Never put this material on a Plane.</li>
+<li>Delete the cube&rsquo;s Box Collider (Inspector → Box Collider → ⋮ → Remove Component) so players don&rsquo;t collide with fog.</li>
+<li>Drag the <code>GroundFog</code> material onto the cube. It should turn pale and semi-transparent. Solid white means the material didn&rsquo;t apply; pink means a pipeline/compile problem — see Troubleshooting.</li>
+<li><strong>Scale the cube to the fog area.</strong> Volume example: X 24, Y 3, Z 24 — Y is the fog ceiling and is the preview&rsquo;s Volume height number. Seamless Floor: bigger than the play area (e.g. 80×3×80 for a 60 m map), centred, with edges ending outside walls or beyond sight.</li>
+<li><strong>Position it.</strong> Volume: bottom face ~0.1 m <strong>below</strong> the floor (floor at Y 0, Scale Y 3 → Position Y 1.4); fog is thickest at the bottom face, so it must start under the floor, not on it. Seamless Floor: slab straddling the floor (floor 0, Scale Y 3 → Position Y 1.0), then set <strong>Floor level Y</strong> on the material to your floor&rsquo;s world height (usually 0). Wrong Floor level Y = fog pooled under the floor or floating; presets never set it for you.</li>
+<li><strong>Renderer settings on the cube:</strong> Mesh Renderer → Cast Shadows <strong>Off</strong>, Receive Shadows <strong>Off</strong>, Light Probes <strong>Off</strong> (Blend Probes only for the baked-probe ambient tint, Route E), Reflection Probes <strong>Off</strong>, motion vectors Off. Never Batching Static, never Occluder. Keep it on the Default layer (layers 25+ belong to the app). Yaw rotation only — tilting the cube tilts the height falloff.</li>
+<li><strong>Tune in the Inspector.</strong> Start with Density (thickness), Height falloff (how low it hugs the floor) and Side edge fade (≈10% of the volume width in Volume mode so sides dissolve; 0 for a whole-map slab). Keep Quality steps at 8 on Quest. Preview sliders do not change the download — type the numbers you settled on into the material.</li>
+<li>Press Play and walk into the fog: mist pooling around objects, thinning upward, drifting slowly, no visible box edges; inside it should thicken around you, not vanish. Hard line at the floor, visible ceiling or side walls → Troubleshooting.</li>
+<li><strong>Upload:</strong> Creator SDK &gt; Builder, World tab, sign in, drop your .unity scene on the drop area, pick or create the world, then Build &amp; upload and read the checklist and Logs pane. Then visit the world in Altspace on PC <strong>and</strong> standalone Quest, both eyes, with fog filling the view. Full upload steps are in the “Upload route in full” dropdown. Unity compile, Altspace upload, in-Altspace look, both-eyes stereo and Quest frame time are unverified.</li>
+</ol>
+<p>That is the whole job for a first volume. The dropdowns below hold the extra detail: exact recipes per scene type, preset numbers, every control explained, cost and budgets, limits, and fixes.</p>
+</section>
+</div>
+
+<div class="section-label" id="preview-controls">Preview presets — tap one to load it in the preview</div>
+<div class="presets" id="presets"></div>
+<p class="desc-line" id="preset-desc"><strong>Graveyard</strong> (active on load): the shipped defaults — Volume mode, pale blue-grey mist, cube Scale Y 3 m. This is what the download does with no changes.</p>
+<p class="desc-line dim">Presets and sliders change this WebGL preview only — they do not change the download. To use a preset in Unity, type its values from the “Preset values for Unity” dropdown below. Each preset also recolours the preview scenery (sky, moon, ground); that scenery is not in the download.</p>
+
+<div class="section-label">Fog mode — pick one per material</div>
+<div class="presets" id="modes" role="group" aria-label="Fog mode"><button type="button" data-mode="0" class="on">Mode: Volume</button><button type="button" data-mode="1">Mode: Seamless Floor</button></div>
+<p class="desc-line"><strong>Volume</strong> = a pocket of fog inside one placed cube (graveyard, swamp, cave). <strong>Seamless Floor</strong> = one big slab over the whole map, dissolving into the floor. Need both? Duplicate the material and set the mode on each copy.</p>
+
+<div class="bigslider"><label for="colourShift">Fog colour — sweep all colours</label><input type="range" id="colourShift" min="0" max="1" step="0.001" value="0"><div class="bigslider-scale"><span>preset colour</span><span>teal</span><span>green</span><span>amber</span><span>rose</span><span>violet</span><span>back</span></div></div>
+<p class="desc-line dim">Colour shift (0–1) sweeps the fog colour and the top glow colour through every hue together. 0 is the colour you picked.</p>
+
+<div class="section-label">Preview controls — 17 sliders + 2 colour pickers</div>
+<div id="controls"></div>
+<div class="presets" id="toggles" role="group" aria-label="Optional modes"><button type="button" data-toggle="perfMode">Performance mode: Off</button><button type="button" data-toggle="useAmbient">Ambient tint: Off</button></div>
+<p class="desc-line"><strong>Performance mode</strong> = cheaper fog: Unity caps Quality steps at 6 and uses simpler noise (the preview caps at 8 — see flags below). <strong>Ambient tint</strong> = fog colour multiplied by your scene ambient, one uniform tint per volume; this replaces VRChat Light Volumes. Ambient tint strength does nothing while the toggle is off, in the preview and in Unity.</p>
+
+<div class="flag-box">
+<p><strong>Preview vs Unity — read before copying numbers.</strong> The preview is a WebGL approximation, not a Unity URP / Quest render. Every one of the 22 Unity properties has a control above (0 Inspector-only properties), but these do not behave exactly as they will in Unity:</p>
+<ul>
+<li><strong>Quality steps slider does not change the preview at all.</strong> It only records the Unity value (default 8, range 4–16). The preview always uses its own hard-coded steps: 20 on desktop, 14 on phone, 10 on a weak GPU — so the preview is smoother than Unity at the default 8.</li>
+<li><strong>Performance mode cap differs:</strong> preview caps steps at 8; Unity caps at 6. The preview will look a little smoother than Unity with Performance mode on.</li>
+<li><strong>Volume height is not a Unity property.</strong> It stands in for your cube&rsquo;s Scale Y (preview range 1–6 m, loads at 3). In Seamless Floor preview it often does nothing, because the preview ceiling is whichever is higher: Volume height or Height falloff × 7. In Unity the cube&rsquo;s Scale Y always clips the slab, so set it generously.</li>
+<li><strong>Floor level Y preview range is −1 to 2 m;</strong> in Unity it is a plain number with no range limit — type your floor&rsquo;s real world height. It and Floor intersection fade only do anything in Seamless Floor mode (true in Unity too); in Volume mode moving them changes nothing.</li>
+<li><strong>Side edge fade in Seamless Floor:</strong> the preview ignores it in that mode, but Unity applies it in both modes. Leave it at 0 for a whole-map slab, or the slab edges will fade in Unity where the preview showed none.</li>
+<li><strong>Colour pickers are approximations.</strong> Preview hex values are used raw with no sRGB conversion (Fog #9eafc7 ≈ (0.620, 0.686, 0.780) vs shader (0.62, 0.68, 0.78); Glow #d9e6f5 ≈ (0.851, 0.902, 0.961) vs shader (0.85, 0.9, 1.0)), so preview colours render brighter and less saturated than the same numbers typed into Unity&rsquo;s sRGB-aware pickers.</li>
+<li><strong>Ambient tint strength:</strong> the preview tints from its own scenery ambient at an arbitrary magnitude. In Unity the tint is your scene ambient / baked probe, so the strength will need retuning there.</li>
+<li><strong>Presets do not reset Floor level Y or Quality steps</strong> — both stay where you put them. Presets do reset Colour shift to 0, Performance mode off, Ambient tint off and Ambient tint strength to 1, and they set Volume height and Floor intersection fade.</li>
+</ul>
+<p>Full list of preview differences is in the “Preview vs Unity in full” dropdown below.</p>
+</div>
+
+<div class="page-body last">
+<details class="drop" id="routes"><summary><span class="summary-text"><span class="summary-title">Full routes A–E — exact recipes per scene type</span><span class="summary-intro">Open this when the quick apply works and you want the tuned recipe for a graveyard/swamp (A), cave corridor (B), dawn field/lake (C), whole-map floor fog (D), or the optional ambient tint that replaces VRChat Light Volumes (E). Each route restarts at Step 1 and has its own tick boxes.</span></span></summary>
+<div class="drop-body">
+<p>Prerequisites and the quick apply above come first. Pick <strong>one</strong> route per volume; Route E is an optional add-on to any of A–D.</p>
+<h3>Route A — Graveyard / swamp ground mist</h3><div class="step-progress" data-progress="routeA"></div><ol class="step-checklist" data-group="routeA"><li>Hierarchy → right-click → 3D Object → Cube. Name it <code>FogVolume</code>.</li><li>Delete its Box Collider (Inspector → Box Collider → ⋮ → Remove Component) so players don&#x27;t collide with fog. You should see the collider gone.</li><li>Drag the <code>GroundFog</code> material onto the cube. It turns pale blue-grey and semi-transparent. If it stays solid white, the material didn&#x27;t apply; if pink, see the Troubleshooting dropdown.</li><li>Set Scale to cover the area, e.g. X 24, Y 3, Z 24. Y is the fog ceiling (preview Volume height slider = this number).</li><li>Position it so the bottom face sits ~0.1 m <strong>below</strong> the floor: floor at Y 0, scale Y 3 → Position Y 1.4. Fog is thickest at the bottom face, so it must start under the floor, not on it.</li><li>Turn off shadows/probes: Mesh Renderer → Cast Shadows <strong>Off</strong>, Receive Shadows <strong>Off</strong>, Light Probes <strong>Off</strong>, Reflection Probes <strong>Off</strong> (Quick apply step 7).</li><li>Press Play. You should see mist pooling around objects, thinning upward, drifting slowly, no visible box edges. Walk into it — it should thicken around you, not vanish.</li><li>Tune: Density for thickness, Height falloff for how low it hugs, Side edge fade ≈ 10% of the volume width so sides dissolve. Keep Quality steps 8 on Quest.</li></ol>
+<h3>Route B — Cave / corridor mist</h3><div class="step-progress" data-progress="routeB"></div><ol class="step-checklist" data-group="routeB"><li>Cube → name <code>FogVolume</code>, delete Box Collider, apply material (Route A steps 1–3).</li><li>Scale long and low, e.g. X 30, Y 1.6, Z 6. Yaw-rotate to match the corridor (rotation around Y only — do not tilt it; tilting tilts the height falloff).</li><li>Bottom face 0.1 m below the cave floor (floor 0, scale Y 1.6 → Position Y 0.7).</li><li>Cast/Receive Shadows Off, probes Off (Quick apply step 7).</li><li>Lower Height falloff to ~0.5 and raise Density to ~0.8 for a dense layer you wade through. Side edge fade ~2 m so the ends dissolve.</li><li>Press Play and walk the corridor: mist should pool in the low layer and clear above head height.</li></ol>
+<h3>Route C — Dawn field / lake mist</h3><div class="step-progress" data-progress="routeC"></div><ol class="step-checklist" data-group="routeC"><li>Cube → name <code>FogVolume</code>, delete Box Collider, apply material (Route A steps 1–3).</li><li>Scale wide, e.g. X 60, Y 4, Z 60. Bottom 0.1 m below ground/water level (floor 0 → Position Y 1.9).</li><li>Cast/Receive Shadows Off, probes Off (Quick apply step 7).</li><li>Set Fog colour warm pale gold, Top glow colour brighter gold, Top glow amount ~0.6, Density ~0.3, Height falloff ~1.4, Drift speed ~0.2 (or type in the Dawn Field preset — note it also switches Mode to Seamless Floor; set Mode back to Volume for this route, or follow Route D instead).</li><li>Side edge fade ~6 m. Press Play: a thin warm layer with a lit top surface.</li><li>Big volumes cost overdraw when they fill the screen — if frame rate drops on Quest, shrink the volume before touching anything else, then Steps/Performance mode.</li></ol>
+<h3>Route D — Seamless floor fog</h3><div class="step-progress" data-progress="routeD"></div><ol class="step-checklist" data-group="routeD"><li>Duplicate the material (Ctrl+D), name it <code>FloorFog</code>, set Mode (top of Inspector) to <strong>Seamless Floor</strong>. Don&#x27;t flip the shared material.</li><li>Cube → name <code>FloorFogSlab</code>, delete Box Collider, apply <code>FloorFog</code> (Route A steps 1–3).</li><li>Scale bigger than the play area (e.g. 80×3×80 for a 60 m map), centred; edges must end outside walls / beyond sight. Cast/Receive Shadows Off, probes Off (Quick apply step 7).</li><li>Position Y so the slab straddles the floor (floor 0, scale Y 3 → Position Y 1.0).</li><li>Set <strong>Floor level Y</strong> to your floor&#x27;s world height (usually 0). Wrong number = fog pooled under the floor or floating. This is the big one. Presets never set it for you.</li><li>Floor intersection fade ~0.18, Height falloff ~0.7, Density ~0.7, Side edge fade 0.</li><li>Play, look along the floor at player height: thickest at floor level, thinning upward, meeting ground and object bases with no hard line.</li><li>Line visible → Floor intersection fade up toward 0.3. Floaty → down toward 0.08. Whole-map slab is always on screen: Quality steps 8 or below, Performance mode if needed.</li></ol>
+<h3>Route E — Ambient tint (optional; replaces VRChat Light Volumes)</h3>
+<p>VRChat&rsquo;s Route E installed <code>red.sim.lightvolumes</code> and sampled baked light volumes per fragment. <strong>None of that exists in AltspaceVR.</strong> The fallback: one uniform scene-ambient tint per volume, same strength maths. No package, no bake required for the basic version.</p>
+<div class="step-progress" data-progress="routeE"></div><ol class="step-checklist" data-group="routeE"><li>Start from a working fog volume (Routes A–D) with the tint <strong>off</strong> and the fixed colour looking right. The tint multiplies that colour — it does not replace tuning it.</li><li>Decide the ambient source. <strong>Scene ambient</strong> (simplest): leave the cube&#x27;s Light Probes <strong>Off</strong>; tint comes from Window &gt; Rendering &gt; Lighting &gt; Environment ambient. Set that ambient to your world&#x27;s overall light colour first.</li><li><strong>Baked-probe ambient</strong> (per-room tint): place Light Probe Groups covering each fog area, bake lighting, set the cube&#x27;s Mesh Renderer → Light Probes to <strong>Blend Probes</strong>. The tint is sampled at the cube&#x27;s centre — one tint for the whole volume, however big it is. Big multi-room volumes will not change tint as you walk; split them per room (own cube + material copy each) if rooms differ.</li><li>Select the fog material and tick <strong>Use ambient tint</strong>. No install order to get wrong: on/off both compile, there is no package whose absence makes it pink.</li><li>Set <strong>Ambient tint strength</strong> to 1. Press Play. Fog should pick up the ambient colour uniformly. Toggle off/on to compare; strength 0 = untinted, 2 = exaggerated. Retune Fog colour/Brightness after — ambient magnitude in URP may differ from what you expect, and this is unverified in headset.</li><li>No visible change? Check in order: toggle on, strength above 0, scene ambient not black/white-neutral, Light Probes setting matches step 2/3, probes actually baked (step 3). A neutral white ambient correctly produces almost no change — that is the fallback working, not a bug.</li><li>Cost: one SH evaluation in the vertex shader — free next to the step loop. What it will never do: vary across the volume, react to lamps/point lights, or follow time-of-day unless your ambient/probes themselves update (realtime probes do not update on Quest). For lamp-lit fog pockets, fake it: separate small volume with warm Fog colour over the lamp area.</li></ol>
+
+</div></details>
+
+<details class="drop" id="preset-values"><summary><span class="summary-text"><span class="summary-title">Preset values — numbers to type into the material</span><span class="summary-intro">Open this to copy a preview preset (Graveyard, Seamless Floor, Swamp, Cave, Dawn Field, Pea-Souper) into Unity, since preview presets do not change the download.</span></span></summary>
+<div class="drop-body">
+<h3>Preset values (type into the material)</h3><p>Values below match the preview presets. Start from shipped defaults, then apply overrides; unlisted properties keep shipped defaults, and Colour shift / Performance mode / Ambient tint / Ambient tint strength reset to 0 / off / off / 1 for every preset (as preview preset buttons do). <strong>Floor level Y is never set by a preset</strong> — set it for your floor (Route D). Volume height is the cube&#x27;s Scale Y, not a material property. Colours as shader RGB (hex in brackets; preview uses hex raw, Unity pickers sRGB-aware). Preview presets also recolour preview scenery (sky/moon/ground) — not part of the download; match your world lighting separately.</p><ul><li><strong>Graveyard</strong> — no overrides: shipped defaults (preview load state, active on load). Volume height (Scale Y) 3.</li><li><strong>Seamless Floor</strong> — Mode Seamless Floor · Fog colour (0.659, 0.722, 0.800) [#a8b8cc] · Top glow colour (0.886, 0.925, 0.973) [#e2ecf8] · Density 0.7 · Height falloff 0.7 · Side edge fade 0 · Noise scale 0.13 · Noise amount 0.55 · Drift direction 25 · Drift speed 0.08 · Billow speed 0.2 · Brightness 1.02 · Top glow amount 0.4 · Maximum opacity 0.97. Scale Y 3, Floor intersection fade 0.18 (default). Set Floor level Y yourself.</li><li><strong>Swamp</strong> — Fog colour (0.490, 0.580, 0.471) [#7d9478] · Top glow colour (0.725, 0.812, 0.643) [#b9cfa4] · Density 0.75 · Height falloff 0.65 · Top softness 0.7 · Side edge fade 3 · Noise scale 0.11 · Noise amount 0.8 · Drift direction 110 · Drift speed 0.07 · Billow speed 0.35 · Brightness 0.92 · Top glow amount 0.3 · Maximum opacity 0.97. Scale Y 2.6.</li><li><strong>Cave</strong> — Fog colour (0.365, 0.420, 0.502) [#5d6b80] · Top glow colour (0.576, 0.655, 0.761) [#93a7c2] · Density 0.85 · Height falloff 0.5 · Top softness 0.5 · Side edge fade 2 · Noise scale 0.2 · Noise amount 0.6 · Drift direction 200 · Drift speed 0.05 · Billow speed 0.15 · Brightness 0.8 · Top glow amount 0.18. Scale Y 1.8.</li><li><strong>Dawn Field</strong> — Mode Seamless Floor · Fog colour (0.851, 0.706, 0.561) [#d9b48f] · Top glow colour (1.000, 0.890, 0.690) [#ffe3b0] · Density 0.32 · Height falloff 1.4 · Top softness 0.75 · Side edge fade 0 · Noise scale 0.09 · Noise amount 0.5 · Drift direction 70 · Drift speed 0.2 · Billow speed 0.3 · Brightness 1.08 · Top glow amount 0.65 · Maximum opacity 0.94 · Floor intersection fade 0.25. Scale Y 4. Set Floor level Y yourself.</li><li><strong>Pea-Souper</strong> — Fog colour (0.706, 0.737, 0.761) [#b4bcc2] · Top glow colour (0.902, 0.918, 0.925) [#e6eaec] · Density 1.5 · Height falloff 1.8 · Top softness 0.8 · Side edge fade 3.5 · Noise scale 0.14 · Noise amount 0.45 · Drift direction 40 · Drift speed 0.16 · Billow speed 0.4 · Brightness 1.05 · Top glow amount 0.25 · Maximum opacity 0.99. Scale Y 4. Thick: check Quest frame time with it filling the view.</li></ul>
+
+</div></details>
+
+<details class="drop" id="all-controls"><summary><span class="summary-text"><span class="summary-title">All 22 Inspector controls — what each one does</span><span class="summary-intro">Open this for the full property list: default, range, and the property name for every control on the material, and how each maps to the preview controls above.</span></span></summary>
+<div class="drop-body">
+<p>First 20 properties are identical to the VRChat shader; the last two are renamed/repurposed for the ambient-tint fallback (same ranges and defaults). Preview mapping: big colour-shift slider + 17 sliders + 2 colour pickers + mode/toggle buttons = all 22 properties live in the preview, plus 1 viewer-only Volume height (cube Scale Y), and 0 Inspector-only properties. The Quality steps slider records the Unity value only and does not drive preview stepping (preview hard-coded 20 desktop / 14 phone / 10 weak GPU; Performance mode caps the preview at 8, Unity at 6). Graveyard is active on load; Floor level Y and Quality steps are never set by a preset.</p>
+<table class="spec"><tr><th>Mode</th><td>0 Volume / 1 Seamless Floor, default Volume. <code>_Mode</code></td></tr><tr><th>Floor level Y</th><td>0, world Y of your floor, Seamless Floor only. <code>_FloorLevel</code></td></tr><tr><th>Floor intersection fade</th><td>0.18 (0.01–1 m), Seamless Floor only. <code>_FloorFade</code></td></tr><tr><th>Fog colour</th><td>(0.62, 0.68, 0.78). <code>_FogColor</code></td></tr><tr><th>Colour shift</th><td>0 (0–1 hue sweep, big preview slider). <code>_ColourShift</code></td></tr><tr><th>Density</th><td>0.55 (0–2). <code>_Density</code></td></tr><tr><th>Height falloff</th><td>0.9 (0.1–4 m). <code>_Height</code></td></tr><tr><th>Top softness</th><td>0.6 (0–1). <code>_Softness</code></td></tr><tr><th>Side edge fade</th><td>2.5 (0–6 m). <code>_EdgeFade</code></td></tr><tr><th>Noise scale</th><td>0.16 (0.02–1.5). <code>_NoiseScale</code></td></tr><tr><th>Noise amount</th><td>0.65 (0–1 patchiness). <code>_NoiseAmount</code></td></tr><tr><th>Drift direction</th><td>40 (0–360°, 0 = +X, 90 = +Z). <code>_DriftDirection</code></td></tr><tr><th>Drift speed</th><td>0.12 (0–1.5 m/s). <code>_DriftSpeed</code></td></tr><tr><th>Billow speed</th><td>0.25 (0–1). <code>_BillowSpeed</code></td></tr><tr><th>Brightness</th><td>1 (0–2). <code>_Brightness</code></td></tr><tr><th>Top glow colour</th><td>(0.85, 0.9, 1). <code>_GlowColor</code></td></tr><tr><th>Top glow amount</th><td>0.35 (0–1). <code>_GlowAmount</code></td></tr><tr><th>Maximum opacity</th><td>0.96 (0.1–1). <code>_MaxAlpha</code></td></tr><tr><th>Quality steps</th><td>8 (4–16). <code>_Steps</code></td></tr><tr><th>Performance mode</th><td>Off; on caps steps at 6, single-octave noise. <code>_PerformanceMode</code></td></tr><tr><th>Use ambient tint (renamed/repurposed)</th><td>Off; replaces VRChat Use Light Volumes. <code>_UseAmbientTint</code></td></tr><tr><th>Ambient tint strength (renamed/repurposed)</th><td>1 (0–2); replaces Light Volume strength. <code>_AmbientTintStrength</code></td></tr></table>
+</div></details>
+
+<details class="drop" id="how"><summary><span class="summary-text"><span class="summary-title">How it works — diagram and technique</span><span class="summary-intro">Open this if you want to know what the shader actually does: the cube cross-sections, the ray integration, why there is no baking/triplanar/UV option, and what it never reads (depth, scene colour, lamps).</span></span></summary>
+<div class="drop-body">
+<figure class="diagram"><svg viewBox="0 0 720 300" role="img" aria-label="Setup diagram: fog cube cross-section sunk 0.1 metres below the floor with density thinning upward, Seamless Floor slab straddling the floor with Floor level Y line, ray integration steps, and a uniform ambient tint swatch beside a crossed-out spatial Light Volumes gradient labelled VRChat-only">
+<rect width="720" height="300" fill="#101114"/>
+<g font-family="monospace" font-size="11" fill="#c6ccd4">
+<rect x="30" y="60" width="200" height="170" fill="none" stroke="#e8b34b" stroke-dasharray="5 4"/>
+<rect x="30" y="190" width="200" height="40" fill="#9fc3e8" opacity=".55"/><rect x="30" y="150" width="200" height="40" fill="#9fc3e8" opacity=".32"/><rect x="30" y="110" width="200" height="40" fill="#9fc3e8" opacity=".16"/><rect x="30" y="60" width="200" height="50" fill="#9fc3e8" opacity=".05"/>
+<line x1="15" y1="220" x2="245" y2="220" stroke="#57c8c0" stroke-width="2"/>
+<text x="30" y="45" fill="#e8b34b">VOLUME MODE</text><text x="30" y="245">floor · cube bottom 0.1 m below</text><text x="30" y="262">density thins upward · soft top</text><text x="30" y="279">side edge fade dissolves walls</text>
+<rect x="275" y="90" width="200" height="150" fill="none" stroke="#e8b34b" stroke-dasharray="5 4"/>
+<rect x="275" y="185" width="200" height="35" fill="#9fc3e8" opacity=".5"/><rect x="275" y="145" width="200" height="40" fill="#9fc3e8" opacity=".28"/><rect x="275" y="90" width="200" height="55" fill="#9fc3e8" opacity=".1"/>
+<line x1="260" y1="220" x2="490" y2="220" stroke="#57c8c0" stroke-width="2"/>
+<line x1="275" y1="205" x2="475" y2="205" stroke="#e8b34b" stroke-dasharray="3 3"/>
+<text x="275" y="45" fill="#e8b34b">SEAMLESS FLOOR</text><text x="275" y="75">slab straddles floor</text>
+<text x="275" y="245">Floor level Y = floor height</text><text x="275" y="262">floor-fade dissolve at base</text><text x="275" y="279">no ceiling plane</text>
+<line x1="520" y1="90" x2="680" y2="170" stroke="#57c8c0" stroke-width="2"/>
+<g fill="#e8b34b"><circle cx="545" cy="102" r="4"/><circle cx="575" cy="117" r="4"/><circle cx="605" cy="132" r="4"/><circle cx="635" cy="147" r="4"/><circle cx="665" cy="162" r="4"/></g>
+<text x="520" y="45" fill="#e8b34b">RAY STEPS</text><text x="520" y="75">integrate along view ray</text>
+<rect x="520" y="195" width="70" height="34" fill="#6b7f9e"/><text x="520" y="245">ambient tint:</text><text x="520" y="262">uniform, one colour</text>
+<defs><linearGradient id="lvg" x1="0" x2="1"><stop offset="0" stop-color="#5b7fb8"/><stop offset="1" stop-color="#c98a5e"/></linearGradient></defs>
+<rect x="610" y="195" width="80" height="34" fill="url(#lvg)"/>
+<line x1="610" y1="195" x2="690" y2="229" stroke="#e05555" stroke-width="3"/><line x1="690" y1="195" x2="610" y2="229" stroke="#e05555" stroke-width="3"/>
+<text x="605" y="245" fill="#e05555">Light Volumes gradient</text><text x="605" y="262" fill="#e05555">VRChat-only — not here</text>
+</g></svg><figcaption class="tick-note">Cube cross-sections, ray integration, and the ambient-tint fallback: one uniform tint per volume in AltspaceVR. The spatial Light Volumes gradient is VRChat-only and does not exist here.</figcaption></figure>
+<p>For each pixel the shader works out how far the view ray travels inside the cube (slab intersection in object space) and integrates fog density along that path in Quality steps (default 8, 4–16): exponential height falloff from the floor line, a soft fade before the top face (Volume) or by height alone (Seamless Floor, no ceiling plane), a side edge fade in metres, the Seamless Floor dissolve over the last FloorFade metres above the floor, and two octaves of drifting noise eroding density into banks and clearings (one octave in Performance mode). Upper fog blends toward Top glow colour; Colour shift sweeps both colours through all hues together. Per-pixel jitter hides step banding. Cull Off draws front and back faces; each layer carries alpha split so two layers compose back to the integrated alpha. Drift/billow run off each client&rsquo;s own clock — players do not see banks in exactly the same place. 1 Unity unit = 1 m.</p>
+<div class="callout"><span class="tag">No Light Volumes in AltspaceVR — ambient tint fallback</span>
+<p>VRC Light Volumes (<code>red.sim.lightvolumes</code>) is a VRChat-only package; it does not exist here and this shader does not include it. <strong>Use ambient tint / Ambient tint strength</strong> (Route E) replace it: off (default) = the original fixed fog colour, identical to VRChat with Light Volumes off; on = fog colour multiplied by scene SH ambient (<code>SampleSH</code> up-vector, vertex shader), <strong>uniform across the whole volume</strong>, same strength maths. Lost: tint varying across the volume or room-to-room inside one volume — use separate volumes/materials per room. No package to install.</p></div>
+<p><strong>No GrabPass, no Scene Color, no Scene Depth / depth texture, no opaque texture, no textures at all, no runtime scripts</strong> — one transparent draw call per volume. Casts and receives no shadows; lamps and point/spot lights never light it.</p>
+<h3>Baking / triplanar vs UV — neither applies</h3>
+<p>Live fog needs <strong>no baking</strong>: drift, billow and height falloff are the point, and there is no surface to bake onto. <strong>Triplanar vs UV:</strong> neither — no texture is sampled and no UVs are read; noise is procedural in world XZ, so badly-UV&rsquo;d geometry does not matter. <strong>Bake-down vs procedural:</strong> fully procedural, nothing to swap in; the only baked inputs it can optionally read are scene ambient / baked light probes via the ambient tint, and only as one uniform tint per volume. Merging height fog into a base ground shader is <strong>not implemented</strong> — placed-volume route only.</p>
+
+</div></details>
+
+<details class="drop" id="bake"><summary><span class="summary-text"><span class="summary-title">Bake-down alternative — static fog tint in the ground (manual, not equivalent)</span><span class="summary-intro">Open this only if a live volume is too expensive for an area and a static ground tint would do: what baking keeps, what it loses (height, parallax, drift), and the manual tick route. No bake script or tool is included.</span></span></summary>
+<div class="drop-body">
+<p><strong>Plainly:</strong> this shader has no bake-down mode and the download includes <strong>no bake script or tool</strong>. The volume itself cannot be baked equivalently — it is empty space, not a surface. The only bake-down alternative is a manual/external one: paint or bake a fog-coloured tint and soft patches into the ground&rsquo;s albedo texture or lightmap, then remove (or never add) the live volume there. That is a ground-material choice, done by hand in your texture/lightmap workflow, and it is <strong>not</strong> the same effect.</p>
+<p><strong>What is lost:</strong> height falloff above the ground (nothing thins upward; object bases, walls and players get no fog around them), parallax and the thickening when walking inside the volume, drift/billow animation, top glow, the Seamless Floor floor-intersection dissolve, and any response to changing ambient tint. What remains is a static pale patch on the floor that reads as mist only from a distance and at grazing angles. Baking light probes for the ambient tint (Route E) is separate — that bakes lighting input for the live volume, not the fog itself.</p>
+<div class="step-progress" data-progress="bake"></div>
+<ol class="step-checklist" data-group="bake">
+<li>Decide per area, not per world: keep the live volume where players walk through fog or see it against objects; consider the baked tint only for distant, never-entered ground (far field, beyond a fence, backdrop valley).</li>
+<li>Check the ground&rsquo;s UVs first: albedo baking needs usable, non-overlapping UVs at enough texel density for soft patches; lightmap baking needs clean UV2 with padding, and the lightmap resolution decides how soft the patches can be — low resolution means blocky edges and seam bleed. If the ground shares one small tiling texture, there is nowhere to bake area-specific tint; use a separate overlay/decal texture or keep the live volume.</li>
+<li>Paint/bake externally (image editor, Blender, or your lightmapping setup): soft, low-contrast patches in the fog colour, feathered edges, stronger in dips and hollows, fading out where the live fog would have thinned. Keep the contrast lower than the live fog — a baked patch cannot thin with viewing angle, so full-strength tint looks like pale paint up close.</li>
+<li>Apply it as an ordinary ground material (baked albedo/lightmap on the existing ground shader). No fog material, no cube, no transparent overdraw for that area — that saving is the point of the trade.</li>
+<li>Compare in the headset, both eyes, from player height and from the closest point a player can reach: if the patch reads as paint, has visible texel steps/seams, or objects standing in it look unfogged against it, reduce the tint or restore the live volume there (smaller, or Performance mode on) instead.</li>
+<li>Only after that comparison, remove or disable the fog cube for the baked area. Keep the material/volume setup documented per area so the live version can be restored; re-baking is required if the ground layout, lighting or fog colour changes.</li>
+</ol>
+</div></details>
+<details class="drop" id="altspace-rules"><summary><span class="summary-text"><span class="summary-title">Altspace custom-shader rules &amp; differences from the VRChat version</span><span class="summary-intro">Open this for the platform rules this shader follows (stereo macros, no depth/opaque texture, Safe BS/Mobile scope) and exactly what changed in the port from VRChat — including the removed Light Volumes.</span></span></summary>
+<div class="drop-body">
+<h3>Custom shaders in AltspaceVR</h3>
+<p>Custom shaders are documented for worlds. This shader carries the five stereo macros in the .shader file itself, in its single UniversalForward pass: <code>UNITY_VERTEX_INPUT_INSTANCE_ID</code>, <code>UNITY_VERTEX_OUTPUT_STEREO</code>, <code>UNITY_SETUP_INSTANCE_ID</code>, <code>UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO</code>, <code>UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX</code>. Quest opaque/depth textures are OFF and the shader reads neither — hence no depth fade at object intersections. No Stencil block, no passthrough bit 128. The Safe BS/Mobile 15-shader rule applies to other players&rsquo; avatars/inventory, not world materials. Forward rendering on Quest. No C# included or needed. Disturbance/weather events would be separate unverified JS/Visual Scripting work — not included.</p>
+<h3>Deviations from the VRChat version</h3>
+<ul>
+<li><strong>Light Volumes removed — the drastic change, and the preview reflects it</strong> (uniform ambient tint, no spatial gradient).</li>
+<li>Pipeline: URP Core.hlsl + Lighting.hlsl (SampleSH only), <code>TransformObjectToHClip</code>/<code>TransformWorldToObject</code>/<code>TransformObjectToWorld</code>, <code>GetCameraPositionWS</code>, CBUFFER UnityPerMaterial (22 properties in Properties order), half4 output. Tags gain <code>RenderPipeline=UniversalPipeline</code>; IgnoreProjector dropped. Queue Transparent / Blend SrcAlpha OneMinusSrcAlpha / ZWrite Off / ZTest LEqual / Cull Off / LOD 100 kept; FallBack Off kept. Single UniversalForward pass; no ShadowCaster/DepthOnly added; no scene fog applied, as original.</li>
+<li>Instructions: Route E rewritten as ambient-tint fallback (no VCC/package/bake-required steps); no Udon; events rerouted to JS/Visual Scripting as unverified separate pieces; Altspace budgets replace VRChat guidance. Routes A–D values unchanged.</li>
+<li>Everything else — maths/constants, 20 of 22 properties line-identical, modes, presets, Performance mode, gating thresholds — unchanged.</li>
+</ul>
+
+</div></details>
+
+<details class="drop" id="performance"><summary><span class="summary-text"><span class="summary-title">Performance — optimisation audit findings</span><span class="summary-intro">Open this for what actually costs frame time in this shader (raymarch steps, noise octaves, transparent overdraw in both modes), the gated options (what each one skips, and what it changes in the look), and the one opt-in cheaper toggle. Findings first; no frame-time gain is claimed.</span></span></summary>
+<div class="drop-body">
+<div class="callout"><span class="tag">Findings first — cost drivers, from the code</span>
+<p><strong>Transparent overdraw dominates.</strong> One UniversalForward pass, Cull Off: up to <strong>two fragment layers</strong> (front + back faces) over the cube&rsquo;s screen area, <strong>in both eyes</strong>, each layer raymarching up to Quality steps (default 8, range 4&ndash;16). Per step at defaults: 2-octave value noise = 8 hash evaluations, plus one <code>exp()</code> for the step alpha; the height falloff is already one <code>exp()</code> per fragment then a multiply per step. Worst case per covered pixel per eye before early-outs: Steps 8 = 16 raymarch steps / 128 noise hashes; Steps 16 = 32 / 256 (plus one jitter hash per layer fragment; noise hashes only run where a step&rsquo;s optical depth exceeds 0.0005).</p>
+<p><strong>Both modes cost the same per pixel; they differ in coverage risk.</strong> Seamless Floor&rsquo;s only extra per-step work is the floor-intersection fade, but a whole-map slab can fill the view. Volume mode&rsquo;s risk is a big or overlapping pocket filling the view. Screen coverage &times; steps &times; two layers &times; two eyes is the bill either way.</p>
+<p><strong>The uniform ambient tint is not a per-pixel cost.</strong> It replaces VRChat Light Volumes (removed — AltspaceVR-only shader, not interchangeable with the VRChat file): keyword-gated, evaluated once per vertex from the scene SH ambient, one uniform tint per volume. Toggle off (default) = <code>SampleSH</code> and the tint maths are compiled out; only the (white) ambient varying is still passed. Branches are mostly uniform (mode, edge fade, noise on/off); per-fragment branches are the early-outs. No Scene Color, no Scene Depth, no ShadowCaster/DepthOnly pass, no additional-lights loop, no texture fetch — URP cost is the single forward transparent pass plus sorting/blending its coverage. Stereo macros are present in the pass.</p></div>
+<h3>Output-identical early-outs and reuse in the current shader</h3>
+<ul>
+<li>A segment wholly above the soft-top fade end — or, in Seamless Floor mode, wholly at/below Floor level Y — discards before the loop instead of integrating zero density.</li>
+<li>Maximum opacity below the existing 0.002 visibility discard exits immediately.</li>
+<li>Segment vectors and per-step optical depth are computed once and reused.</li>
+<li>Top glow accumulation is skipped only when Top glow amount is exactly 0, where its final mix is exactly 0 either way.</li>
+</ul>
+<p>No property, range, default, preset, mode or route changed — all 22 Inspector controls, Volume height via Scale Y and the Floor level Y control included. <strong>No half precision added; existing precision preserved.</strong> Both toggles are keyword toggles (see gated options below); no toggle is driven by its float value alone.</p>
+<h3>Gated options — what is skipped, what changes, how each is saved</h3>
+<p>Two options are <strong>keyword toggles</strong> in Unity (<code>[Toggle(...)]</code> + <code>shader_feature_local</code>): ticking one in the Inspector saves that keyword on the material and compiles that variant. The matching float property is also stored on the material but the shader code never reads it — setting the float alone (for example from a script) without the keyword changes nothing. In the WebGL preview both are plain on/off buttons (uniforms): nothing is saved, presets reset both to off, and the preview is not a Quest/Altspace render.</p>
+<ul>
+<li><strong>Performance mode — default OFF, opt-in.</strong> Off: Quality steps run as set (4&ndash;16, default 8) with 2-octave noise (8 noise hashes/step) — worst case 16 steps / 128 noise hashes per covered pixel per eye at Steps 8, 32 / 256 at Steps 16. On (keyword <code>_GROUND_FOG_PERFORMANCE</code>): steps are capped at 6 and the second noise octave is compiled out (single octave, 4 hashes/step) — worst case 12 steps / 48 noise hashes. Look change: more step banding and simpler, less detailed banks; if Quality steps is already 6 or below the cap changes nothing and only the simpler noise applies. Preview mismatch: the preview button caps its hard-coded steps at 8 (not 6) and switches its noise to single-octave, so preview Performance mode looks smoother than Unity&rsquo;s. Turn it on only if Quest frame rate needs it; with it off the default look is untouched.</li>
+<li><strong>Use ambient tint — default OFF.</strong> Off: <code>SampleSH</code> and the tint maths are compiled out and the fog keeps its fixed colour (the white ambient varying is still passed). On (keyword <code>_GROUND_FOG_AMBIENT_TINT</code>): scene SH ambient is sampled once per vertex and one uniform tint multiplies the whole volume — no spatial gradient, unlike VRChat Light Volumes (removed here; there is no Light Volumes route in AltspaceVR). Look change: fog colour follows scene ambient / baked probe at the cube centre; strength 0 = untinted. Preview mismatch: the preview tints from its own scenery ambient at an arbitrary magnitude, so retune Ambient tint strength in Unity (Route E).</li>
+<li><strong>Uniform gates (no keyword, nothing extra saved — the value itself is the gate):</strong> Noise amount &le; 0.001 skips noise (smooth, unbroken fog); Top glow amount exactly 0 skips glow accumulation (no top glow); Colour shift &le; 0.001 skips the hue sweep; Side edge fade &le; 0.001 skips the edge fade (hard side walls in Volume mode); Ambient tint strength &le; 0.001 skips the tint maths even with the tint keyword on (but <code>SampleSH</code> still runs per vertex); Density &le; 0 or Maximum opacity below 0.002 discards the volume entirely. Per-step, noise and the step <code>exp()</code> only run where optical depth exceeds 0.0005, and the loop breaks once alpha exceeds 0.995. The preview applies the same thresholds as uniforms, except its Quality steps / Performance cap differences above.</li>
+</ul>
+<h3>Earlier-version comparison and what is unverified</h3>
+<p>If an earlier version of this shader was used as a baseline, no measured before/after frame-time comparison is available here and <strong>no frame-time gain is claimed</strong> for the early-outs above; they are output-identical by construction, which is a code property, not a measured Quest result. If the look on Quest differs from what this page describes, treat the headset result as the reference and re-tune from there. Unity compile, Altspace upload, in-Altspace look, Quest frame time and both-eyes stereo are <strong>unverified</strong>. Target: SideQuest Creator SDK 4.0.46, Unity 6000.3.21f1, URP 17.4.0, standalone Quest assumed; not interchangeable with the VRChat version.</p>
+</div></details>
+<details class="drop" id="cost"><summary><span class="summary-text"><span class="summary-title">Quest cost &amp; budgets — overdraw numbers and scene limits</span><span class="summary-intro">Open this before placing big or overlapping volumes, or if frame rate drops on Quest: the transparent-overdraw counts per Quality steps setting, and the standalone Quest scene budgets.</span></span></summary>
+<div class="drop-body">
+<div class="callout"><span class="tag">Transparent overdraw</span>
+<p>Queue Transparent (3000), Cull Off: up to <strong>two fragment layers</strong> over the cube&rsquo;s screen area × Quality steps (8 default), in both eyes, one draw per volume. Worst case per covered pixel per eye before early-outs: Steps 8 = 16 raymarch steps / 128 noise hashes (2-octave, 8 hashes/step); Steps 16 = 32 / 256; Performance mode = 12 / 48 (6 capped, single octave) — plus one jitter hash per layer fragment, and noise only where a step&rsquo;s optical depth exceeds 0.0005. Noise amount at or below 0.001 skips noise entirely. These are invocation counts, not measured frame times. First knobs: shrink the volume, Steps 6 / Performance mode, avoid overlapping transparents and mirrors.</p></div>
+<p>Limits, plainly: not scene fog (only inside the cube); no depth fade at intersections; fixed colour or uniform ambient tint only; lamps never light it; no Light Volumes spatial tint (VRChat-only); yaw rotation only; transparent sorting vs glass/water (queues after 3000 draw over fog); per-client unsynced drift; scene fog is not applied to the volume.</p>
+
+<h3>Standalone Quest budgets</h3>
+<ul>
+<li>Scene-size checklist warns above ~1M triangles / 1024MB textures. Fog = 12 tris per cube, no textures — fill rate is the cost, and no checklist measures it.</li>
+<li>Android textures ≤2048, compressed — none spent here.</li>
+<li>Keep <strong>Strip Unused Variants</strong> ticked; keep <strong>Probe Blending</strong> and <strong>Box Projection</strong> enabled in URP assets including the Android asset (fog reads probes only via Route E Blend Probes).</li>
+<li>Max 4 extra lights per object; only the main directional casts hard shadows. Fog spends none, casts/receives none.</li>
+<li>Realtime reflection probes do not update on Quest.</li>
+<li>Upload: <code>asset.world</code> docs conflict — 1 GiB vs 300MB. <strong>Plan to 300MB.</strong> index/script 10MB, other web files 50MB each.</li>
+<li>No official draw-call limit found in the inspected docs. One transparent draw per volume.</li>
+</ul>
+
+</div></details>
+
+<details class="drop" id="limits"><summary><span class="summary-text"><span class="summary-title">Limits &amp; separate pieces — what this shader cannot do</span><span class="summary-intro">Open this to check the hard limits before designing around the fog: no spatial light tinting, no lamp glow, no player disturbance, mirror cost, sorting against glass/water.</span></span></summary>
+<div class="drop-body">
+<ul>
+<li><strong>Spatial light tinting (true Light Volumes equivalent):</strong> does not exist in AltspaceVR as far as documented; per-room volumes are the workaround, not an equivalent.</li>
+<li><strong>Lamp glow:</strong> fake with a small warm volume; no light is read.</li>
+<li><strong>Player disturbance / weather events:</strong> separate unverified JS/Visual Scripting work, not included. C# / Udon do not run in published Altspace worlds.</li>
+<li><strong>Mirror:</strong> doubles transparent overdraw; exclude fog cubes from mirror Reflect Layers or toggle mirror off.</li>
+</ul>
+
+</div></details>
+
+<details class="drop" id="upload"><summary><span class="summary-text"><span class="summary-title">Upload route in full — Builder steps and headset checks</span><span class="summary-intro">Open this when you are ready to build and upload: the full Creator SDK Builder sequence, what the checklist watches for, and the PC + Quest checks to run after.</span></span></summary>
+<div class="drop-body">
+<h3>Upload check — step by step</h3><div class="step-progress" data-progress="upload"></div><ol class="step-checklist" data-group="upload"><li>Play-test in editor: fog visible in each volume, walk inside it (thickens, does not vanish), no hard floor/ceiling/ side lines, no pink, no Console errors. (Flat Play cannot reveal one-eye stereo faults or Quest overdraw cost — headset check is step 6.)</li><li>Open Creator SDK &gt; Builder (or Open Builder in Setup). Tabs: World / Inventory / Snippet bundles / Avatars — stay on World.</li><li>Sign in: Sign in opens altvr.app/link — enter the code shown.</li><li>Drop the .unity scene onto the drop area. Pick the world in the World dropdown, or Create one. Builder-created worlds are Private by default. Add a spawn point if the scene has none (GameObject &gt; BS &gt; Player &gt; Spawn Point) or players land at origin.</li><li>Tick Upload after building if you want one press, then Build &amp; upload (other buttons: Build / Upload web files / Upload all / Analyze bundle). Read checklist and Logs pane; press Re-check after fixing anything. Watch: Materials (empty slots, broken shaders, Built-in pipeline shaders pink), VR shaders (hand-written pass eye / read screen textures per eye), Shader stripping (Strip Unused Variants), Reflection probes (realtime flagged; Probe Blending/Box Projection), Scene size (~1M tris / 1024MB textures), Android textures &lt;= 2048 compressed. First build is slow (platform imports + shader compilation for Vulkan/GLES3 and D3D11/D3D12/Vulkan); later builds use the shader cache. Fog cubes are 12 triangles each — scene size is not the fog&#x27;s problem; fill rate is.</li><li>After confirmation, visit via WORLDS &gt; MY WORLDS or Enter world. Check in Altspace on PC and standalone Quest, both eyes: each route used, inside-volume behaviour, floor intersection line, ambient tint if used, 30+ seconds, frame time with fog filling the view and looking along the floor layer. After a re-upload, wait/rejoin past the ~5-minute scene cache before judging a fix.</li><li>If upload validation rejects custom shaders/materials, stop and note the exact message from checklist/Logs — do not substitute the VRChat Built-in shader, and do not try to add a Light Volumes package.</li></ol>
+
+</div></details>
+
+<details class="drop" id="trouble"><summary><span class="summary-text"><span class="summary-title">Troubleshooting — first-test checklist and likely errors</span><span class="summary-intro">Open this if the fog is pink, solid, lined at the floor, vanishing inside, ignoring the ambient tint, or costing frame rate. Each fix has a tick box.</span></span></summary>
+<div class="drop-body">
+<h3>First test checklist / likely errors</h3><div class="step-progress" data-progress="firsttest"></div><ol class="step-checklist" data-group="firsttest"><li>Pink: wrong pipeline (Built-in project / VRChat file) or shader compile error; copy the exact Console line. There is no package whose absence makes this pink — ambient tint on/off both compile.</li><li>Solid cube: material not applied, or Density/Maximum opacity at extremes with a huge volume. Check material slot first, then Density 0.55 / Maximum opacity 0.96 defaults.</li><li>Hard line at the floor: Volume bottom face above the floor — sink it 0.1 m (Route A step 5); Seamless Floor: Floor level Y wrong or Floor intersection fade too low (Route D steps 5/8).</li><li>Visible ceiling plane: raise Top softness, or raise Scale Y. Visible side walls: raise Side edge fade, or push slab edges beyond sight (Route D).</li><li>Fog vanishes inside: Cull changed (don&#x27;t — shader is Cull Off), cube renderer disabled, or layer culled by the camera. Check Default layer (Quick apply step 7).</li><li>Fog pooled under floor / floating slab: Floor level Y does not match floor world height; presets never set it.</li><li>Too thick to see through at spawn: lower Density or Maximum opacity; Pea-Souper preset is deliberately thick.</li><li>Ambient tint does nothing: toggle/strength/ambient/ Light Probes setting (Route E step 6). Neutral ambient = correctly near-no-change. Tint uniform across a big volume is expected — split per room, do not look for Light Volumes.</li><li>Fog ignores lamps / room colour changes: by design (no light read, no Light Volumes in Altspace); fake lamp pockets with warm volumes (Route E step 7).</li><li>Frame rate drop: shrink volume first, then Steps 6 / Performance mode, check overlapping transparents/mirror. Judge with fog filling the Quest view, both eyes.</li><li>Glass/water veiled by fog: raise their render queue above 3000, or accept the veil (sorting — see Quest cost &amp; limits dropdowns).</li><li>Builder Materials/VR shaders fail: stereo macros are in the .shader file (single pass); empty material slots and Built-in shaders are flagged. Record exact checklist/Logs message.</li><li>Passthrough hole wrong / Safe warning: shader writes no stencil bit 128; Safe BS/Mobile applies to avatars/ inventory, not this world material.</li><li>Upload size fail: keep asset.world under 300 MB (docs conflict 1 GiB vs 300 MB); fog itself is kilobytes. One eye only: stereo macros are in the .shader file; record Builder VR-shaders message; check in headset, not Play mode. Pink on one platform only: missing graphics-API variants — Setup Graphics APIs fix, rebuild. Old version after re-upload: ~5-minute scene cache; wait and rejoin before judging.</li><li>Banding in thick fog: raise Quality steps (costs fill), or accept Performance-mode banding trade; jitter already hides most of it at Steps 8.</li></ol>
+
+</div></details>
+
+<details class="drop" id="preview-diff"><summary><span class="summary-text"><span class="summary-title">Preview vs Unity in full — every known difference</span><span class="summary-intro">Open this for the complete list of ways the WebGL preview differs from the Unity/Quest result, beyond the flags shown at the controls.</span></span></summary>
+<div class="drop-body">
+<ul>
+<li><strong>Approximation, not a render:</strong> preview tonemap and vignette; no Unity linear→sRGB conversion, tonemapping or colour grading. Sky, moon, ground and tombstone scenery is procedural preview dressing, is not in the download, and gets no fog shading from this shader. Presets recolour that scenery; match your world lighting separately.</li>
+<li><strong>Volume size:</strong> preview Volume is a fixed 22×22 m box; the Seamless Floor preview slab is 84×84 m extending past the visible scene. In Unity the volume is your cube, any size.</li>
+<li><strong>One layer vs two:</strong> the preview composites fog as a single layer. Unity draws front and back faces (Cull Off) with a layer-alpha split so two layers compose back to the integrated alpha; inside the volume, or where an object occludes the far face, Unity fog is slightly thinner than the preview suggests.</li>
+<li><strong>Steps:</strong> Quality steps slider records the Unity value only (default 8, 4–16) and does not drive preview stepping. Preview steps are hard-coded 20 desktop / 14 phone / 10 weak GPU; Performance mode caps the preview at 8 and Unity at 6.</li>
+<li><strong>Volume height:</strong> viewer-only stand-in for cube Scale Y (1–6 m, loads 3). Preview box bottom sits 0.1 m below the floor and its top at Volume height; a Unity cube sunk 0.1 m has its top at Scale Y − 0.1 m, so the preview ceiling is 0.1 m higher. In Seamless Floor preview the ceiling is max(Volume height, Height falloff × 7), so Volume height often does nothing there; in Unity Scale Y always clips the slab.</li>
+<li><strong>Floor level Y:</strong> preview slider range −1 to 2 m; Unity property has no range limit. Floor level Y and Floor intersection fade act only in Seamless Floor mode in both. Presets never set Floor level Y (or Quality steps).</li>
+<li><strong>Side edge fade:</strong> preview applies it in Volume mode only; Unity applies it in both modes whenever it is above 0.001. Whole-map slabs should keep it at 0.</li>
+<li><strong>Colours:</strong> pickers are 8-bit hex approximations used raw with no sRGB→linear conversion (Fog #9eafc7 ≈ (0.620, 0.686, 0.780) vs shader (0.62, 0.68, 0.78); Glow #d9e6f5 ≈ (0.851, 0.902, 0.961) vs shader (0.85, 0.9, 1.0)). Unity pickers are sRGB-aware, so the preview tint renders brighter/less saturated than typing the same numbers into Unity. Load state is the shipped shader defaults with those colour approximations; Graveyard is active on load.</li>
+<li><strong>Ambient tint:</strong> uniform across the volume in both preview and Unity — unlike VRChat Light Volumes it does not vary across the volume or room to room; use separate volumes per room. Preview tint colour/magnitude comes from the preview scene ambient; in Unity it is your scene ambient / baked probe, so retune Ambient tint strength in Unity. Strength does nothing while the toggle is off, in both.</li>
+<li><strong>Preset apply/reset:</strong> presets apply their overrides and reset Colour shift 0 / Performance mode off / Ambient tint off / Ambient tint strength 1, set Volume height and Floor intersection fade, and recolour preview scenery. They do not reset Floor level Y or Quality steps.</li>
+<li><strong>Control order:</strong> preview groups differ from Inspector property order (colours/glow are pulled into Colour &amp; quality). 0 Inspector-only properties; 1 viewer-only control (Volume height).</li>
+<li><strong>Drift sync:</strong> drift/billow run off each client&rsquo;s own clock in Unity, so players do not see banks in exactly the same place. The preview has one clock, so this never shows here.</li>
+</ul>
+</div></details>
+
+<details class="drop" id="verify"><summary><span class="summary-text"><span class="summary-title">Verification &amp; credits — what has and has not been checked</span><span class="summary-intro">Open this for the honest status: what was checked against the shader code and SDK docs, what remains unverified until it is tested in Unity, AltspaceVR and on Quest, and the technique credits.</span></span></summary>
+<div class="drop-body">
+<p class="verify"><strong>Verification status:</strong> property/preset parity and instruction labels checked against the VRChat original and Creator SDK docs. <strong>Not verified:</strong> Unity 6000.3.21f1 shader compile, Altspace Builder upload validation, in-Altspace look (including ambient-tint magnitude), both-eyes stereo, Quest frame time.</p>
+<p><strong>Credits / technique:</strong> analytic ray/box segment integration of exponential height-falloff density with soft top/side/floor fades, two-octave drifting value-noise bank erosion, per-pixel start jitter, layer-alpha split for Cull Off composition, hue-sweep colour shift — implemented for this shader series; no third-party code copied. VRChat Light Volumes replaced by uniform SH ambient tint. Preview scenery is procedural.</p>
+
+</div></details>
+</div>
+<script>
+(function(){
+"use strict";
+/* ---------- state ---------- */
+var P={mode:0,floorLevel:0,floorFade:0.18,colourShift:0,fogColor:"#9eafc7",glowColor:"#d9e6f5",
+density:0.55,height:0.9,softness:0.6,edgeFade:2.5,noiseScale:0.16,noiseAmount:0.65,
+driftDir:40,driftSpeed:0.12,billow:0.25,brightness:1,glowAmount:0.35,maxAlpha:0.96,
+steps:8,volH:3,perfMode:0,useAmbient:0,ambientStrength:1};
+var SCENE={skyTop:"#0a1220",skyBot:"#27364a",moon:"#e8eef7",amb:"#3d4c63",ground:"#2c3626",moonDir:[-0.45,0.62,-0.64]};
+var PRESETS=[
+{name:"Graveyard",p:{mode:0,fogColor:"#9eafc7",glowColor:"#d9e6f5",density:0.55,height:0.9,softness:0.6,edgeFade:2.5,noiseScale:0.16,noiseAmount:0.65,driftDir:40,driftSpeed:0.12,billow:0.25,brightness:1,glowAmount:0.35,maxAlpha:0.96,volH:3,floorFade:0.18},
+ scene:{skyTop:"#0a1220",skyBot:"#27364a",moon:"#e8eef7",amb:"#3d4c63",ground:"#2c3626"}},
+{name:"Seamless Floor",p:{mode:1,fogColor:"#a8b8cc",glowColor:"#e2ecf8",density:0.7,height:0.7,softness:0.6,edgeFade:0,noiseScale:0.13,noiseAmount:0.55,driftDir:25,driftSpeed:0.08,billow:0.2,brightness:1.02,glowAmount:0.4,maxAlpha:0.97,volH:3,floorFade:0.18},
+ scene:{skyTop:"#0a1220",skyBot:"#27364a",moon:"#e8eef7",amb:"#3d4c63",ground:"#2c3626"}},
+{name:"Swamp",p:{mode:0,fogColor:"#7d9478",glowColor:"#b9cfa4",density:0.75,height:0.65,softness:0.7,edgeFade:3,noiseScale:0.11,noiseAmount:0.8,driftDir:110,driftSpeed:0.07,billow:0.35,brightness:0.92,glowAmount:0.3,maxAlpha:0.97,volH:2.6,floorFade:0.18},
+ scene:{skyTop:"#0b1410",skyBot:"#223528",moon:"#dfe8d2",amb:"#33473a",ground:"#26331f"}},
+{name:"Cave",p:{mode:0,fogColor:"#5d6b80",glowColor:"#93a7c2",density:0.85,height:0.5,softness:0.5,edgeFade:2,noiseScale:0.2,noiseAmount:0.6,driftDir:200,driftSpeed:0.05,billow:0.15,brightness:0.8,glowAmount:0.18,maxAlpha:0.96,volH:1.8,floorFade:0.18},
+ scene:{skyTop:"#05070c",skyBot:"#10151f",moon:"#c9d6ea",amb:"#232c3d",ground:"#23262b"}},
+{name:"Dawn Field",p:{mode:1,fogColor:"#d9b48f",glowColor:"#ffe3b0",density:0.32,height:1.4,softness:0.75,edgeFade:0,noiseScale:0.09,noiseAmount:0.5,driftDir:70,driftSpeed:0.2,billow:0.3,brightness:1.08,glowAmount:0.65,maxAlpha:0.94,volH:4,floorFade:0.25},
+ scene:{skyTop:"#2c3d5e",skyBot:"#c98a5e",moon:"#ffd9a0",amb:"#6b5a52",ground:"#3a3a28"}},
+{name:"Pea-Souper",p:{mode:0,fogColor:"#b4bcc2",glowColor:"#e6eaec",density:1.5,height:1.8,softness:0.8,edgeFade:3.5,noiseScale:0.14,noiseAmount:0.45,driftDir:40,driftSpeed:0.16,billow:0.4,brightness:1.05,glowAmount:0.25,maxAlpha:0.99,volH:4,floorFade:0.18},
+ scene:{skyTop:"#141a20",skyBot:"#39434c",moon:"#e8ecee",amb:"#4a545e",ground:"#2e332a"}}
+];
+function hexRgb(h){var n=parseInt(h.slice(1),16);return[((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255];}
+
+/* ---------- controls ---------- */
+var GROUPS=[
+["Mode & floor (Seamless Floor)",[
+ ["floorLevel","Floor level Y (m)",-1,2,0.05],["floorFade","Floor intersection fade (m)",0.01,1,0.01],
+ ["volH","Volume height = cube Scale Y (m)",1,6,0.1]]],
+["Fog body",[
+ ["density","Density",0,2,0.01],["height","Height falloff (m)",0.1,4,0.05],
+ ["softness","Top softness",0,1,0.01],["edgeFade","Side edge fade (m)",0,6,0.1],
+ ["maxAlpha","Maximum opacity",0.1,1,0.01],["brightness","Brightness",0,2,0.01]]],
+["Banks & drift",[
+ ["noiseScale","Noise scale",0.02,1.5,0.01],["noiseAmount","Noise amount (patchiness)",0,1,0.01],
+ ["driftDir","Drift direction (deg)",0,360,1],["driftSpeed","Drift speed (m/s)",0,1.5,0.01],
+ ["billow","Billow speed",0,1,0.01]]],
+["Colour & quality",[
+ ["glowAmount","Top glow amount",0,1,0.01],["steps","Quality steps (Unity)",4,16,1]]],
+["Performance & ambient tint",[
+ ["ambientStrength","Ambient tint strength",0,2,0.01]]]
+];
+var inputs={};
+var cwrap=document.getElementById("controls");
+function fmt(v,step){return step>=1?String(Math.round(v)):(Math.round(v*100)/100).toFixed(2);}
+GROUPS.forEach(function(g){
+ var h=document.createElement("h2");h.textContent=g[0];cwrap.appendChild(h);
+ var grid=document.createElement("div");grid.className="grid";cwrap.appendChild(grid);
+ g[1].forEach(function(c){
+  var row=document.createElement("div");row.className="ctl";
+  var lab=document.createElement("label");lab.textContent=c[1];lab.htmlFor="ctl-"+c[0];
+  var inp=document.createElement("input");inp.type="range";inp.id="ctl-"+c[0];
+  inp.min=c[2];inp.max=c[3];inp.step=c[4];inp.value=P[c[0]];
+  var val=document.createElement("span");val.className="val";val.textContent=fmt(P[c[0]],c[4]);
+  inp.addEventListener("input",function(){P[c[0]]=parseFloat(inp.value);val.textContent=fmt(P[c[0]],c[4]);clearPreset();});
+  inputs[c[0]]={inp:inp,val:val,step:c[4]};
+  row.appendChild(lab);row.appendChild(inp);row.appendChild(val);grid.appendChild(row);
+ });
+});
+/* colour pickers */
+[["fogColor","Fog colour"],["glowColor","Top glow colour"]].forEach(function(c){
+ var grid=cwrap.querySelectorAll(".grid")[3];
+ var row=document.createElement("div");row.className="ctl";
+ var lab=document.createElement("label");lab.textContent=c[1];lab.htmlFor="ctl-"+c[0];
+ var inp=document.createElement("input");inp.type="color";inp.id="ctl-"+c[0];inp.value=P[c[0]];
+ var val=document.createElement("span");val.className="val";val.textContent=P[c[0]];
+ inp.addEventListener("input",function(){P[c[0]]=inp.value;val.textContent=inp.value;clearPreset();});
+ inputs[c[0]]={inp:inp,val:val,color:true};
+ row.appendChild(lab);row.appendChild(inp);row.appendChild(val);grid.appendChild(row);
+});
+var shift=document.getElementById("colourShift");
+shift.addEventListener("input",function(){P.colourShift=parseFloat(shift.value);clearPreset();});
+
+/* ---------- presets & modes ---------- */
+var presetBtns=[];
+function clearPreset(){presetBtns.forEach(function(b){b.classList.remove("on");});var pd=document.getElementById("preset-desc");if(pd)pd.innerHTML="<strong>Custom settings</strong> \u2014 no preset active. Tap a preset above to load its values into the preview.";}
+function syncInputs(){
+ Object.keys(inputs).forEach(function(k){var e=inputs[k];e.inp.value=P[k];
+  e.val.textContent=e.color?P[k]:fmt(P[k],e.step);});
+ shift.value=P.colourShift;
+ document.querySelectorAll("#toggles button").forEach(function(b){
+  var k=b.dataset.toggle,on=P[k]>0.5;
+  b.classList.toggle("on",on);
+  b.textContent=(k==="perfMode"?"Performance mode: ":"Ambient tint: ")+(on?"On":"Off");});
+ document.querySelectorAll("#modes button").forEach(function(b){
+  b.classList.toggle("on",parseInt(b.dataset.mode,10)===P.mode);});
+}
+var PRESET_DESC=[
+"<strong>Graveyard</strong> (active on load): the shipped defaults \u2014 Volume mode, pale blue-grey mist, cube Scale Y 3 m. This is what the download does with no changes.",
+"<strong>Seamless Floor</strong>: whole-map floor layer \u2014 Mode set to Seamless Floor, denser at floor level, no side fade, Scale Y 3 m. Set Floor level Y yourself; presets never set it.",
+"<strong>Swamp</strong>: green, patchy Volume mist \u2014 denser and lower than Graveyard, slow drift, Scale Y 2.6 m.",
+"<strong>Cave</strong>: dark blue-grey Volume mist \u2014 low, dense layer for corridors, very slow drift, Scale Y 1.8 m.",
+"<strong>Dawn Field</strong>: warm gold Seamless Floor layer \u2014 thin, strong top glow, Scale Y 4 m. Set Floor level Y yourself; presets never set it.",
+"<strong>Pea-Souper</strong>: very thick grey Volume fog \u2014 Density 1.5, Scale Y 4 m. Check Quest frame time with it filling the view."
+];
+var pwrap=document.getElementById("presets");
+PRESETS.forEach(function(pr,i){
+ var b=document.createElement("button");b.type="button";b.textContent=pr.name;
+ if(i===0)b.classList.add("on");
+ b.addEventListener("click",function(){
+  Object.keys(pr.p).forEach(function(k){P[k]=pr.p[k];});
+  P.colourShift=0;P.perfMode=0;P.useAmbient=0;P.ambientStrength=1;
+  Object.keys(pr.scene).forEach(function(k){SCENE[k]=pr.scene[k];});
+  clearPreset();b.classList.add("on");var pd=document.getElementById("preset-desc");if(pd)pd.innerHTML=PRESET_DESC[i];syncInputs();
+ });
+ presetBtns.push(b);pwrap.appendChild(b);
+});
+document.querySelectorAll("#modes button").forEach(function(b){
+ b.addEventListener("click",function(){P.mode=parseInt(b.dataset.mode,10);clearPreset();syncInputs();});
+});
+document.querySelectorAll("#toggles button").forEach(function(b){
+ b.addEventListener("click",function(){var k=b.dataset.toggle;P[k]=P[k]>0.5?0:1;clearPreset();syncInputs();});
+});
+
+/* ---------- WebGL preview ---------- */
+var canvas=document.getElementById("gl"),statusEl=document.getElementById("status");
+var gl=null,prog=null,uni={},running=true,visible=true,ctxLost=false;
+var yaw=0.65,pitch=0.15,dist=12.5;
+var VS="#version 300 es\nlayout(location=0) in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
+var FS=[
+"#version 300 es",
+"precision highp float;",
+"out vec4 O;",
+"uniform vec2 uRes;uniform float uTime;",
+"uniform vec3 uCam,uRight,uUp,uFwd;",
+"uniform vec3 uFogCol,uGlowCol,uSkyTop,uSkyBot,uMoonCol,uAmb,uGroundCol,uMoonDir;",
+"uniform float uMode,uFloorLevel,uFloorFade,uColourShift,uDensity,uHeight,uSoftness,uEdgeFade;",
+"uniform float uNoiseScale,uNoiseAmount,uDriftDir,uDriftSpeed,uBillow,uBrightness;",
+"uniform float uGlowAmount,uMaxAlpha,uVolH,uFogSteps,uPerfMode,uUseAmbient,uAmbientStrength;",
+"float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}",
+"float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);",
+" return mix(mix(hash21(i),hash21(i+vec2(1,0)),u.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),u.x),u.y);}",
+"float fbm(vec2 p){return vnoise(p)*.6+vnoise(p*2.13+7.7)*.28+vnoise(p*4.7+3.1)*.12;}",
+"vec3 hueShift(vec3 c,float t){float a=t*6.2831853,ca=cos(a),sa=sin(a);",
+" mat3 m=mat3(.299+.701*ca+.168*sa,.299-.299*ca-.328*sa,.299-.299*ca+.5*sa,",
+" .587-.587*ca+.33*sa,.587+.413*ca+.035*sa,.587-.587*ca-.33*sa,",
+" .114-.114*ca-.5*sa,.114-.114*ca+.292*sa,.114+.886*ca-.168*sa);",
+" return clamp(m*c,0.,1.);}",
+"float sdBox(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}",
+"float sdCap(vec3 p,vec3 a,vec3 b,float r){vec3 pa=p-a,ba=b-a;",
+" float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-r;}",
+"vec3 rotY(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x-s*p.z,p.y,s*p.x+c*p.z);}",
+"float tomb(vec3 p,vec3 c,float ry,vec2 sz,float tilt){vec3 q=rotY(p-c,ry);",
+" q.xy=mat2(cos(tilt),-sin(tilt),sin(tilt),cos(tilt))*q.xy;",
+" float body=sdBox(q-vec3(0,sz.y*.5,0),vec3(sz.x,sz.y*.5,.07));",
+" float cap=length(vec3(q.x,max(q.y-sz.y,0.),q.z))-min(sz.x,.09);",
+" return min(body,max(cap,sdBox(q-vec3(0,sz.y,0),vec3(sz.x,.12,.07))));}",
+"vec2 map(vec3 p){",
+" float g=p.y+ (fbm(p.xz*.35)-.5)*.06*smoothstep(2.,9.,length(p.xz));",
+" vec2 res=vec2(g,0.);",
+" float d;",
+" d=tomb(p,vec3(-3.4,0,-2.6),.4,vec2(.34,1.05),.05); if(d<res.x)res=vec2(d,1.);",
+" d=tomb(p,vec3(-1.6,0,-3.8),-.2,vec2(.3,.85),-.07); if(d<res.x)res=vec2(d,1.);",
+" d=tomb(p,vec3(.4,0,-4.4),.15,vec2(.38,1.2),.03); if(d<res.x)res=vec2(d,1.);",
+" d=tomb(p,vec3(2.6,0,-3.4),-.45,vec2(.3,.9),.09); if(d<res.x)res=vec2(d,1.);",
+" d=tomb(p,vec3(4.3,0,-1.8),.7,vec2(.34,1.0),-.04); if(d<res.x)res=vec2(d,1.);",
+" d=tomb(p,vec3(-4.6,0,.4),1.1,vec2(.3,.8),.06); if(d<res.x)res=vec2(d,1.);",
+" d=tomb(p,vec3(3.8,0,1.6),-1.2,vec2(.36,1.1),-.08); if(d<res.x)res=vec2(d,1.);",
+" d=tomb(p,vec3(-2.8,0,2.8),2.6,vec2(.3,.75),.1); if(d<res.x)res=vec2(d,1.);",
+" d=tomb(p,vec3(1.2,0,3.6),3.0,vec2(.33,.95),-.05); if(d<res.x)res=vec2(d,1.);",
+" vec3 q=rotY(p-vec3(-.9,0,-1.4),.3);",
+" d=min(sdBox(q-vec3(0,.75,0),vec3(.07,.75,.07)),sdBox(q-vec3(0,1.05,0),vec3(.34,.07,.07)));",
+" if(d<res.x)res=vec2(d,1.);",
+" q=rotY(p-vec3(5.4,0,.6),-.5);",
+" d=min(sdBox(q-vec3(0,.65,0),vec3(.06,.65,.06)),sdBox(q-vec3(0,.92,0),vec3(.3,.06,.06)));",
+" if(d<res.x)res=vec2(d,1.);",
+" d=sdCap(p,vec3(-5.6,-.2,-4.6),vec3(-5.2,2.6,-4.4),.17); if(d<res.x)res=vec2(d,2.);",
+" d=sdCap(p,vec3(-5.2,2.4,-4.4),vec3(-6.6,3.6,-4.9),.07); if(d<res.x)res=vec2(d,2.);",
+" d=sdCap(p,vec3(-5.25,2.2,-4.42),vec3(-3.9,3.4,-4.0),.06); if(d<res.x)res=vec2(d,2.);",
+" d=sdCap(p,vec3(-5.3,1.7,-4.45),vec3(-6.4,2.5,-3.8),.05); if(d<res.x)res=vec2(d,2.);",
+" d=sdCap(p,vec3(-6.6,3.6,-4.9),vec3(-7.3,4.3,-5.2),.03); if(d<res.x)res=vec2(d,2.);",
+" d=sdCap(p,vec3(-3.9,3.4,-4.0),vec3(-3.2,4.2,-3.7),.025); if(d<res.x)res=vec2(d,2.);",
+" for(int i=0;i<9;i++){float fx=-8.+float(i)*2.;",
+"  d=sdBox(p-vec3(fx,.55,-7.6),vec3(.05,.55,.05)); if(d<res.x)res=vec2(d,2.);}",
+" d=sdBox(p-vec3(0,.82,-7.6),vec3(8.2,.04,.03)); if(d<res.x)res=vec2(d,2.);",
+" d=sdBox(p-vec3(0,.42,-7.6),vec3(8.2,.04,.03)); if(d<res.x)res=vec2(d,2.);",
+" d=length((p-vec3(2.2,.08,-.6))*vec3(1,2.2,1))-.34; if(d<res.x)res=vec2(d,1.);",
+" d=length((p-vec3(-3.9,.06,1.4))*vec3(1,2.4,1))-.27; if(d<res.x)res=vec2(d,1.);",
+" return res;}",
+"vec3 calcN(vec3 p){vec2 e=vec2(.012,-.012);",
+" return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x);}",
+"float shadow(vec3 ro,vec3 rd){float res=1.,t=.06;",
+" for(int i=0;i<8;i++){float h=map(ro+rd*t).x;",
+"  res=min(res,10.*h/t);t+=clamp(h,.05,.6);if(res<.02||t>14.)break;}",
+" return clamp(res,0.,1.);}",
+"float fogNoise(vec3 wp,vec2 drift){",
+" vec2 p=wp.xz*uNoiseScale-drift*uTime*uNoiseScale+wp.y*.55;",
+" return (uPerfMode>.5)?vnoise(p):vnoise(p)*.65+vnoise(p*2.7+13.1+uTime*uBillow*.35)*.35;}",
+"void main(){",
+" vec2 uv=(2.*gl_FragCoord.xy-uRes)/uRes.y;",
+" vec3 rd=normalize(uFwd+uv.x*uRight+uv.y*uUp);",
+" vec3 ro=uCam;",
+" float t=0.,mat=-1.;",
+" for(int i=0;i<48;i++){vec3 p=ro+rd*t;vec2 h=map(p);",
+"  if(h.x<.0015*t+.001){mat=h.y;break;}",
+"  t+=h.x*.85;if(t>70.){t=70.;break;}}",
+" vec3 col;",
+" vec3 sky=mix(uSkyBot,uSkyTop,pow(clamp(rd.y*1.4+.25,0.,1.),.7));",
+" float md=dot(rd,normalize(uMoonDir));",
+" sky+=uMoonCol*(pow(max(md,0.),350.)*1.6+pow(max(md,0.),24.)*.16);",
+" vec2 sp=rd.xz/(rd.y+.45)*14.;",
+" float star=step(.997,hash21(floor(sp)))*smoothstep(.05,.35,rd.y);",
+" sky+=vec3(star)*.55;",
+" if(mat<0.){col=sky;}",
+" else{vec3 p=ro+rd*t;vec3 n=calcN(p);",
+"  vec3 alb;",
+"  if(mat<.5){float gn=fbm(p.xz*1.6);float dirt=smoothstep(.55,.75,fbm(p.xz*.45+9.));",
+"   alb=uGroundCol*(.55+.8*gn);alb=mix(alb,vec3(.16,.13,.10),dirt*.7);",
+"   alb*= .8+.4*vnoise(p.xz*14.);}",
+"  else if(mat<1.5){float sn=fbm(p.xy*3.+p.z*2.);",
+"   alb=vec3(.42,.44,.46)*(.6+.65*sn);",
+"   float moss=smoothstep(.45,.05,p.y)*smoothstep(.4,.7,fbm(p.xz*2.4+4.));",
+"   alb=mix(alb,vec3(.14,.22,.10),moss*.8);}",
+"  else{alb=vec3(.13,.10,.08)*(.7+.6*fbm(p.xy*6.+p.z));}",
+"  vec3 L=normalize(uMoonDir);",
+"  float dif=max(dot(n,L),0.);",
+"  float sh=shadow(p+n*.03,L);",
+"  float hemi=.5+.5*n.y;",
+"  col=alb*(uAmb*(.35+.65*hemi)*1.6+uMoonCol*dif*sh*1.15);",
+"  float distFade=1.-exp(-t*.012);",
+"  col=mix(col,sky,distFade*.55);}",
+" /* fog volume / seamless floor integration */",
+" float half_=(uMode>.5)?42.:11.;",
+" float topY=(uMode>.5)?max(uVolH,uHeight*7.):uVolH;",
+" vec3 bmin=vec3(-half_,-.1,-half_),bmax=vec3(half_,topY,half_);",
+" vec3 inv=1./rd;",
+" vec3 t0s=(bmin-ro)*inv,t1s=(bmax-ro)*inv;",
+" vec3 tmn=min(t0s,t1s),tmx=max(t0s,t1s);",
+" float tEnter=max(max(tmn.x,tmn.y),tmn.z);",
+" float tExit=min(min(tmx.x,tmx.y),tmx.z);",
+" tEnter=max(tEnter,0.);tExit=min(tExit,t);",
+" if(tExit>tEnter&&uDensity>0.){",
+"  float ang=uDriftDir*.01745329;",
+"  vec2 drift=vec2(cos(ang),sin(ang))*uDriftSpeed;",
+"  int steps=int(uFogSteps);if(uPerfMode>.5)steps=min(steps,8);",
+"  float seg=tExit-tEnter,dt=seg/float(steps);",
+"  float jit=hash21(gl_FragCoord.xy);",
+"  float alpha=0.,glowAcc=0.;",
+"  for(int s=0;s<28;s++){if(s>=steps)break;",
+"   float tt=tEnter+(float(s)+jit)*dt;",
+"   vec3 wp=ro+rd*tt;",
+"   float h=(uMode>.5)?wp.y-uFloorLevel:wp.y+.1;",
+"   if(h<0.)continue;",
+"   float density=uDensity*exp(-h/max(uHeight,.01));",
+"   float topFade=(uMode>.5)",
+"     ?1.-smoothstep(uHeight*(2.+uSoftness*4.),uHeight*(4.+uSoftness*6.),h)",
+"     :1.-smoothstep(uVolH*(1.-uSoftness*.9),uVolH,h);",
+"   density*=topFade;",
+"   if(uMode>.5){density*=smoothstep(0.,uFloorFade,h);}",
+"   else{vec2 ed=vec2(half_)-abs(wp.xz);",
+"    density*=smoothstep(0.,max(uEdgeFade,.001),min(ed.x,ed.y));}",
+"   float n=fogNoise(wp,drift);",
+"   density*=mix(1.,n*2.,uNoiseAmount);",
+"   float a=1.-exp(-density*dt);",
+"   float w=(1.-alpha)*a;alpha+=w;",
+"   glowAcc+=w*clamp(h/max((uMode>.5)?uHeight*3.:uVolH,.01),0.,1.);",
+"   if(alpha>.995)break;}",
+"  alpha=min(alpha,uMaxAlpha);",
+"  vec3 fc=hueShift(uFogCol,uColourShift);",
+"  vec3 gc=hueShift(uGlowCol,uColourShift);",
+"  float gm=clamp(glowAcc/max(alpha,.001),0.,1.)*uGlowAmount;",
+"  vec3 fogCol=mix(fc,gc,gm)*uBrightness;",
+"  if(uUseAmbient>.5&&uAmbientStrength>.001){",
+"   vec3 amb=uAmb*2.4;",
+"   fogCol*=mix(vec3(1.),amb,clamp(uAmbientStrength,0.,1.))*max(uAmbientStrength,1.);}",
+"  col=mix(col,fogCol,alpha);}",
+" col=col/(col+.72)*1.28;",
+" col=pow(col,vec3(.92));",
+" float vig=1.-.28*dot(uv,uv)*.5;",
+" O=vec4(col*vig,1.);}"
+].join("\n");
+
+function compile(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(s));return null;}return s;}
+function initGL(){
+ gl=canvas.getContext("webgl2",{antialias:false,powerPreference:"low-power"});
+ if(!gl){document.getElementById("fallback").style.display="block";return false;}
+ try{var dbg=gl.getExtension("WEBGL_debug_renderer_info");
+  var rn=dbg?String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)):"";
+  if(/swiftshader|llvmpipe|software/i.test(rn)){dprScale=Math.min(dprScale,0.4);weakGPU=true;}
+ }catch(e){}
+ var vs=compile(gl.VERTEX_SHADER,VS),fs=compile(gl.FRAGMENT_SHADER,FS);
+ if(!vs||!fs){document.getElementById("fallback").style.display="block";return false;}
+ prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);
+ if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){console.error(gl.getProgramInfoLog(prog));return false;}
+ gl.useProgram(prog);
+ var buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+ uni={};
+ ["uRes","uTime","uCam","uRight","uUp","uFwd","uFogCol","uGlowCol","uSkyTop","uSkyBot",
+  "uMoonCol","uAmb","uGroundCol","uMoonDir","uMode","uFloorFade","uColourShift","uDensity",
+  "uFloorLevel","uHeight","uSoftness","uEdgeFade","uNoiseScale","uNoiseAmount","uDriftDir","uDriftSpeed",
+  "uBillow","uBrightness","uGlowAmount","uMaxAlpha","uVolH","uFogSteps","uPerfMode","uUseAmbient","uAmbientStrength"].forEach(function(n){
+  uni[n]=gl.getUniformLocation(prog,n);});
+ return true;
+}
+var dprCap=(window.innerWidth<760)?1.25:1.5,dprScale=1,weakGPU=false;
+function resize(){
+ var w=canvas.clientWidth,h=canvas.clientHeight;
+ var d=Math.min(window.devicePixelRatio||1,dprCap)*dprScale;
+ var W=Math.max(2,Math.round(w*d)),H=Math.max(2,Math.round(h*d));
+ if(W>1150){H=Math.round(H*1150/W);W=1150;}
+ if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
+ if(gl)gl.viewport(0,0,W,H);
+}
+var startT=performance.now(),pausedAt=0,pauseAccum=0,frameAcc=0,frameN=0,lastT=0;
+function draw(now){
+ requestAnimationFrame(draw);
+ if(!gl||ctxLost||!visible||document.hidden){return;}
+ resize();
+ var dtF=now-lastT;lastT=now;
+ if(dtF>0&&dtF<200){frameAcc+=dtF;frameN++;
+  if(frameN>=90){if(frameAcc/frameN>42&&dprScale>0.55){dprScale*=0.8;resize();}
+   frameAcc=0;frameN=0;}}
+ var t=(now-startT-pauseAccum)/1000;
+ var target=[0,0.55,-0.6];
+ var cam=[target[0]+dist*Math.cos(pitch)*Math.sin(yaw),
+          target[1]+dist*Math.sin(pitch),
+          target[2]+dist*Math.cos(pitch)*Math.cos(yaw)];
+ var fwd=norm(sub(target,cam));
+ var right=norm(cross(fwd,[0,1,0]));
+ var up=cross(right,fwd);
+ var aspect=canvas.width/canvas.height;
+ gl.uniform2f(uni.uRes,canvas.width,canvas.height);
+ gl.uniform1f(uni.uTime,t);
+ gl.uniform3fv(uni.uCam,cam);
+ gl.uniform3fv(uni.uRight,scale(right,aspect*0.62));
+ gl.uniform3fv(uni.uUp,scale(up,0.62));
+ gl.uniform3fv(uni.uFwd,fwd);
+ gl.uniform3fv(uni.uFogCol,hexRgb(P.fogColor));
+ gl.uniform3fv(uni.uGlowCol,hexRgb(P.glowColor));
+ gl.uniform3fv(uni.uSkyTop,hexRgb(SCENE.skyTop));
+ gl.uniform3fv(uni.uSkyBot,hexRgb(SCENE.skyBot));
+ gl.uniform3fv(uni.uMoonCol,hexRgb(SCENE.moon));
+ gl.uniform3fv(uni.uAmb,hexRgb(SCENE.amb));
+ gl.uniform3fv(uni.uGroundCol,hexRgb(SCENE.ground));
+ gl.uniform3fv(uni.uMoonDir,SCENE.moonDir);
+ gl.uniform1f(uni.uMode,P.mode);
+ gl.uniform1f(uni.uFloorLevel,P.floorLevel);
+ gl.uniform1f(uni.uFloorFade,P.floorFade);
+ gl.uniform1f(uni.uColourShift,P.colourShift);
+ gl.uniform1f(uni.uDensity,P.density);
+ gl.uniform1f(uni.uHeight,P.height);
+ gl.uniform1f(uni.uSoftness,P.softness);
+ gl.uniform1f(uni.uEdgeFade,P.edgeFade);
+ gl.uniform1f(uni.uNoiseScale,P.noiseScale);
+ gl.uniform1f(uni.uNoiseAmount,P.noiseAmount);
+ gl.uniform1f(uni.uDriftDir,P.driftDir);
+ gl.uniform1f(uni.uDriftSpeed,P.driftSpeed);
+ gl.uniform1f(uni.uBillow,P.billow);
+ gl.uniform1f(uni.uBrightness,P.brightness);
+ gl.uniform1f(uni.uGlowAmount,P.glowAmount);
+ gl.uniform1f(uni.uMaxAlpha,P.maxAlpha);
+ gl.uniform1f(uni.uVolH,P.volH);
+ gl.uniform1f(uni.uFogSteps,weakGPU?10:(window.innerWidth<760?14:20));
+ gl.uniform1f(uni.uPerfMode,P.perfMode);
+ gl.uniform1f(uni.uUseAmbient,P.useAmbient);
+ gl.uniform1f(uni.uAmbientStrength,P.ambientStrength);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+}
+function sub(a,b){return[a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+function cross(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function norm(a){var l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l];}
+function scale(a,s){return[a[0]*s,a[1]*s,a[2]*s];}
+
+/* orbit input */
+var pointers={},pinchD=0;
+canvas.addEventListener("pointerdown",function(e){canvas.setPointerCapture(e.pointerId);
+ pointers[e.pointerId]={x:e.clientX,y:e.clientY};});
+canvas.addEventListener("pointermove",function(e){
+ var p=pointers[e.pointerId];if(!p)return;
+ var ids=Object.keys(pointers);
+ if(ids.length===2){
+  pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+  var a=pointers[ids[0]],b=pointers[ids[1]];
+  var d=Math.hypot(a.x-b.x,a.y-b.y);
+  if(pinchD>0)dist=Math.min(26,Math.max(5,dist*pinchD/d));
+  pinchD=d;return;
+ }
+ yaw-=(e.clientX-p.x)*0.005;
+ pitch=Math.min(1.25,Math.max(0.04,pitch+(e.clientY-p.y)*0.004));
+ pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+});
+function endPointer(e){delete pointers[e.pointerId];pinchD=0;}
+canvas.addEventListener("pointerup",endPointer);
+canvas.addEventListener("pointercancel",endPointer);
+canvas.addEventListener("wheel",function(e){e.preventDefault();
+ dist=Math.min(26,Math.max(5,dist*(1+Math.sign(e.deltaY)*0.08)));},{passive:false});
+
+/* pause off-screen / hidden; hold the clock so fog doesn't jump */
+var hiddenSince=0;
+function setVisible(v){
+ if(v===visible)return;visible=v;
+ if(!v){hiddenSince=performance.now();}
+ else if(hiddenSince){pauseAccum+=performance.now()-hiddenSince;hiddenSince=0;lastT=performance.now();}
+}
+if("IntersectionObserver" in window){
+ new IntersectionObserver(function(es){setVisible(es[0].isIntersecting);},{threshold:0.02}).observe(canvas);
+}
+document.addEventListener("visibilitychange",function(){
+ if(document.hidden){if(!hiddenSince)hiddenSince=performance.now();}
+ else if(hiddenSince&&visible){pauseAccum+=performance.now()-hiddenSince;hiddenSince=0;lastT=performance.now();}
+});
+canvas.addEventListener("webglcontextlost",function(e){e.preventDefault();ctxLost=true;
+ statusEl.textContent="PREVIEW PAUSED — RECOVERING";statusEl.style.display="block";});
+canvas.addEventListener("webglcontextrestored",function(){ctxLost=false;
+ if(initGL()){resize();statusEl.style.display="none";lastT=performance.now();}});
+window.addEventListener("resize",resize);
+
+if(initGL()){resize();requestAnimationFrame(draw);}
+
+/* ---------- tick boxes ---------- */
+var KEY="groundfog-altspace-ticks-v1",saved={};
+try{saved=JSON.parse(window.localStorage.getItem(KEY)||"{}");}catch(e){saved={};}
+function persist(){try{window.localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}}
+document.querySelectorAll("ol.step-checklist").forEach(function(ol){
+ var group=ol.dataset.group;
+ var items=ol.querySelectorAll(":scope > li");
+ var bar=document.querySelector('[data-progress="'+group+'"]');
+ items.forEach(function(li,i){
+  var id=group+"-"+i;
+  var body=document.createElement("div");body.className="step-body";
+  while(li.firstChild)body.appendChild(li.firstChild);
+  var num=document.createElement("span");num.className="step-num";num.textContent=(i+1)+".";
+  var tick=document.createElement("label");tick.className="step-tick";
+  var cb=document.createElement("input");cb.type="checkbox";
+  cb.setAttribute("aria-label","Mark step "+(i+1)+" done");
+  cb.checked=!!saved[id];
+  li.classList.add("step-item");li.classList.toggle("done",cb.checked);
+  tick.appendChild(cb);
+  li.appendChild(num);li.appendChild(body);li.appendChild(tick);
+  cb.addEventListener("change",function(){
+   saved[id]=cb.checked;if(!cb.checked)delete saved[id];
+   persist();li.classList.toggle("done",cb.checked);updateBar();
+  });
+ });
+ function updateBar(){
+  if(!bar)return;
+  var done=0;items.forEach(function(li){if(li.classList.contains("done"))done++;});
+  bar.innerHTML="";
+  var count=document.createElement("span");count.className="count";
+  count.textContent=done+" / "+items.length+" done";
+  var track=document.createElement("div");track.className="track";
+  var fill=document.createElement("div");fill.className="fill";
+  fill.style.width=(items.length?done/items.length*100:0)+"%";
+  track.appendChild(fill);
+  var reset=document.createElement("button");reset.type="button";
+  reset.className="step-reset";reset.textContent="Reset ticks";
+  reset.addEventListener("click",function(){
+   items.forEach(function(li,i){delete saved[group+"-"+i];
+    li.classList.remove("done");
+    var cb=li.querySelector("input[type=checkbox]");if(cb)cb.checked=false;});
+   persist();updateBar();
+  });
+  var note=document.createElement("span");note.className="saved";
+  note.textContent="Tap the small box beside a step when you have done it. Ticks are saved on this device.";
+  bar.appendChild(count);bar.appendChild(track);bar.appendChild(reset);bar.appendChild(note);
+ }
+ updateBar();
+});
+syncInputs();
+})();
+</script>
+</body></html>
