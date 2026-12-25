@@ -1,0 +1,1763 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Waterfall Shader — Quest / VRChat</title>
+<style>
+  *{box-sizing:border-box}
+  :root{--bg:#0b0e10;--panel:#12171a;--panel2:#171e22;--line:#263138;--ink:#e8f1f2;--dim:#9db4b8;--acc:#37d5e8;--acc2:#b8f4ff}
+  html{background:var(--bg)}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  main{max-width:1060px;margin:0 auto;padding:18px 16px 56px}
+  .backnav{margin:0 0 14px}
+  .backnav a{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:10px 16px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em}
+  .backnav a:hover,.backnav a:focus-visible{border-color:var(--acc);color:var(--acc2)}
+  .backnav a span{color:var(--dim);letter-spacing:0}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .kicker{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;color:var(--acc);text-transform:uppercase;margin:6px 0 8px}
+  h1{font-size:clamp(30px,6vw,48px);line-height:1.05;margin:0 0 10px;font-weight:750}
+  h2{font-size:22px;margin:34px 0 10px}
+  h3{font-size:17px;margin:22px 0 8px}
+  p{color:var(--dim);max-width:72ch}
+  p strong,li strong{color:var(--ink)}
+  .stage{position:relative;border:1px solid var(--line);background:#06181d;margin-top:18px}
+  canvas{display:block;width:100%;height:min(68vh,620px);min-height:380px;touch-action:none}
+  .hud{position:absolute;left:10px;bottom:10px;font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.08em;color:#dff8fc;background:rgba(4,18,22,.62);padding:5px 8px;border:1px solid rgba(140,230,245,.35)}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+  button{font:inherit;min-height:40px;padding:8px 14px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);cursor:pointer;border-radius:2px}
+  button:hover{border-color:var(--acc)}
+  button.on{background:var(--acc);color:#04222a;border-color:var(--acc);font-weight:700}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px;margin-top:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}canvas{height:48vh;min-height:405px}.hud{position:static;border:0;border-top:1px solid rgba(140,230,245,.35)}}
+  .ctl{padding:8px 0;border-bottom:1px solid #1b242a}
+  .ctl label{display:flex;justify-content:space-between;gap:12px;font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+  .ctl output{color:var(--acc2)}
+  input[type=range]{width:100%;height:36px;accent-color:var(--acc);margin:0}
+  input[type=range].hue{background:linear-gradient(90deg,#f66,#ff6,#6f6,#6ff,#66f,#f6f,#f66);height:14px;margin:11px 0;-webkit-appearance:none;appearance:none;border:1px solid var(--line)}
+  input[type=range].hue::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:30px;background:#fff;border:2px solid #111;border-radius:2px}
+  input[type=range].hue::-moz-range-thumb{width:20px;height:28px;background:#fff;border:2px solid #111;border-radius:2px}
+  .toggles{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:16px}
+  .toggles label{display:flex;align-items:center;gap:9px;min-height:40px;cursor:pointer;color:var(--dim)}
+  .toggles input{width:20px;height:20px;accent-color:var(--acc)}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+  @media(max-width:760px){.cards{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--acc);padding:14px 16px}
+  .card h3{margin-top:0}
+  .card p{margin:0;font-size:14.5px}
+  .dl{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 6px}
+  .dl button{background:var(--acc);color:#04222a;border-color:var(--acc);font-weight:700}
+  .dl button.alt{background:var(--panel2);color:var(--ink);border-color:var(--line);font-weight:400}
+  ol.steps{list-style:none;padding:0;margin:10px 0;counter-reset:st}
+  ol.steps li{counter-increment:st;border-bottom:1px solid #1b242a}
+  ol.steps label{display:flex;gap:12px;align-items:flex-start;padding:11px 2px;cursor:pointer;color:var(--dim);min-height:44px}
+  ol.steps input{width:20px;height:20px;flex:0 0 auto;margin-top:2px;accent-color:var(--acc)}
+  ol.steps .n{font-family:ui-monospace,Menlo,monospace;color:var(--acc);flex:0 0 auto}
+  ol.steps li.done label{color:#5f7478;text-decoration:line-through}
+  .prog{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px}
+  .bar{flex:1;min-width:160px;height:8px;background:#1b242a;border:1px solid var(--line)}
+  .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+  code{font-family:ui-monospace,Menlo,monospace;font-size:.92em;color:var(--acc2);background:#0e2229;padding:1px 5px;overflow-wrap:anywhere}
+  .note{border:1px solid var(--line);background:var(--panel);padding:12px 16px;color:var(--dim)}
+  .soundbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:12px}
+  .soundbar label{display:flex;align-items:center;gap:8px;color:var(--dim)}
+  .lede{font-size:17px}
+  .map{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin:14px 0}
+  .map div{background:var(--panel);border:1px solid var(--line);padding:10px 12px}
+  .map b{display:block;color:var(--acc);font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.08em}
+  .map span{color:var(--dim);font-size:13.5px;line-height:1.4;display:block;margin-top:3px}
+  .goal{color:var(--dim);margin:4px 0 2px}.goal strong{color:var(--acc2)}
+  .check{border:1px solid #1f4a52;background:#0d1d21;padding:10px 14px;color:var(--dim);margin:10px 0 4px}
+  .check strong{color:var(--acc2)}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14.5px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #1b242a;color:var(--dim);vertical-align:top}
+  th{color:var(--ink);font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+  @media(max-width:640px){table,thead,tbody,tr,th,td{display:block}thead{display:none}tr{border-bottom:1px solid var(--line);padding:6px 0}td{border:0;padding:3px 2px}}
+  .quick{border:1px solid #1f4a52;background:#0d1d21;padding:16px 18px;margin-top:26px}
+  .quick h2{margin-top:0}
+  .quick ol{margin:10px 0;padding-left:22px;color:var(--dim)}
+  .quick li{margin:7px 0}
+  .objs{list-style:none;padding:0;margin:10px 0}
+  .objs li{padding:8px 0;border-bottom:1px solid #1b242a;color:var(--dim)}
+  .objs li:last-child{border-bottom:0}
+  .plain{margin:8px 0;padding-left:20px;color:var(--dim);font-size:14.5px}
+  .plain li{margin:5px 0}
+  .hint{color:var(--dim);font-size:13.5px}
+  .ctl .hint{display:block;margin-top:3px;text-transform:none;letter-spacing:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:13.5px;line-height:1.45}
+  a.jump{color:var(--acc)}
+  details.drop{border:1px solid var(--line);background:var(--panel);margin:14px 0}
+  details.drop>summary{cursor:pointer;list-style:none;display:flex;gap:12px;align-items:flex-start;padding:14px 16px;min-height:44px}
+  details.drop>summary::-webkit-details-marker{display:none}
+  details.drop>summary:hover .st,details.drop>summary:focus-visible .st{color:var(--acc2)}
+  details.drop .arr{color:var(--acc);font-family:ui-monospace,Menlo,Consolas,monospace;flex:0 0 auto;margin-top:3px;transition:transform .2s}
+  details.drop[open] .arr{transform:rotate(90deg)}
+  details.drop .st{font-weight:700;font-size:17px;display:block}
+  details.drop .sd{display:block;color:var(--dim);font-size:14.5px;margin-top:3px;line-height:1.5}
+  details.drop .dropbody{padding:2px 16px 16px;border-top:1px solid #1b242a}
+  details.drop .dropbody>h3:first-child{margin-top:14px}
+  @media(prefers-reduced-motion:reduce){.bar i,details.drop .arr{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <nav class="backnav" aria-label="Back to main page"><a href="../../quest-shaders/index.html">← Quest Shaders <span>· Back to main page</span></a></nav>
+  <p class="kicker">#25 · Quest Shaders · Unity 2022.3.22f1 · Built-in (BIRP)</p>
+  <h1>Waterfall</h1>
+  <p class="lede">A river that runs across the cliff top, over the lip and down into a foam pool — <strong>five objects and two shader files</strong>, for standalone Quest VRChat worlds (Unity 2022.3.22f1, Built-in RP, Worlds SDK 3.10.6). <strong>Drag the preview to orbit</strong>, pinch or scroll to zoom.</p>
+
+  <div class="stage">
+    <canvas id="gl" aria-label="Live waterfall shader preview"></canvas>
+    <div class="hud" id="hud">CLASSIC FALLS · DRAG TO ORBIT</div>
+  </div>
+
+  <p class="note"><strong>About this preview:</strong> it is a <strong>WebGL approximation running in your browser — not a Quest render</strong>. It shows the look and the controls, but lighting, reflections and performance in Unity and on the headset will differ. <strong>Unity compile and Quest frame time are unverified</strong> — the first compile happens in your project (see the Download section).</p>
+
+  <section class="quick" id="quick">
+  <h2>Quick apply — fastest route, start here</h2>
+  <p>You do not need to build anything by hand. The <strong>WaterfallPreview.unitypackage</strong> download builds the whole waterfall for you — all five objects, the reflection probe, the three sound sources and a demo cliff to swap for your own rock. The full tick-by-tick version is Stage 0 Route A in the tutorial below; this is the same route in short:</p>
+  <ol class="steps" data-route="quick">
+    <li><label><input type="checkbox"><span class="n">1</span><span><strong>Download</strong> <code>WaterfallPreview.unitypackage</code> — <a class="jump" href="#download">jump to the download button</a>.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">2</span><span><strong>Import it</strong> in Unity 2022.3.22f1: Assets → Import Package → Custom Package, pick the file, click <strong>Import</strong> with everything ticked. Wait for the import and script compile to finish.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">3</span><span><strong>Build the scene:</strong> Tools → Waterfall → Build Preview Scene. The waterfall appears, and a reusable prefab is saved at <code>Assets/Waterfall/WaterfallPreview.prefab</code>.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">4</span><span><strong>Position it:</strong> drag/rotate the <strong>WaterfallPreview</strong> object to where the falls belong. Scale the root uniformly only — never squash one axis.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">5</span><span><strong>Swap the scenery:</strong> replace or delete DemoCliff / DemoGround / DemoBoulders and put your own rock in their place.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">6</span><span><strong>Re-bake the reflection probe</strong> after positioning and swapping scenery, so reflections match the scene: Tools → Waterfall → Bake Reflection Probe (hides water). Do this again any time the falls or scenery move.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">7</span><span><strong>Check, then test on Quest:</strong> confirm the three audio objects got a VRC Spatial Audio Source (values in Stage 5, step 10), then do the Stage 7 headset check. Stages 1–4 are already done for you.</span></label></li>
+  </ol>
+  <p class="hint">Tick each step as you do it — ticks are remembered on this device and counted in the tutorial progress bar below, where the reset button lives. Stage 0 Route A repeats this route in full detail — ticking a step here also ticks the matching Stage 0 step, and the other way round, so you never tick the same job twice.</p>
+  <p><strong>The five objects it builds</strong> — this is the whole system, nothing else is required:</p>
+  <ul class="objs">
+    <li><strong>1 · Cliff</strong> — your rock, with a channel notch across the top ending in a lip. The water runs over it. In the package this is DemoCliff with the demo rock shader, to swap for your own rock and material; Quest/RockMoss is not included in the downloads.</li>
+    <li><strong>2 · River + fall</strong> — one ribbon mesh running river → lip → pool, with the Quest/Waterfall shader. This single object is the waterfall itself; there is no separate river piece to line up.</li>
+    <li><strong>3 · Foam cone</strong> — a wide flat cone sitting on the pool where the fall lands, making the white churn. Quest/Waterfall Foam Pool shader, Mode 0.</li>
+    <li><strong>4 · Splash mist</strong> — three open cylinders standing on the impact point, making spray that rises and billows. Same shader, Mode 2.</li>
+    <li><strong>5 · Pool</strong> — a flat disc at the base, rippling water flowing away from the falls. Same shader, Mode 1.</li>
+  </ul>
+  <p>Plus two supporting pieces that are not water: one <strong>reflection probe</strong> (baked reflections of your sky and cliff — this is what stops the water looking dyed a flat colour) and three <strong>audio sources</strong> (impact roar, spray hiss, pool lapping). Optional extras — extra sheet shells for volume, a pool overlay disc, Bakery lighting — are labelled optional where they appear and can be skipped entirely.</p>
+  <p>Prefer to build it by hand on your own meshes? Download the two shader files instead and follow Stages 0B–4 in the tutorial. Sound and Bakery are optional dropdown sections you can open later, in any order.</p>
+  </section>
+
+  <h2>Try it — preview controls</h2>
+  <p>Everything in this section changes <strong>only the preview on this page</strong>. Nothing here changes the downloads or your Unity project. Use it to find a look you like, then set matching values on the materials in Unity — each slider note below says what its Unity equivalent is and where the numbers differ.</p>
+  <div class="soundbar">
+    <button id="soundBtn" aria-pressed="false">Sound: off</button>
+    <label>Preview volume <input type="range" id="vol" min="0" max="100" value="70" aria-label="Preview sound volume" style="width:150px"></label>
+    <span class="hint">Preview sound is generated in your browser and stays off until you tap Sound. The sound files for Unity are separate downloads further down.</span>
+  </div>
+
+  <h3>Presets — one tap sets all the sliders</h3>
+  <p class="hint">Tap a preset to load a ready-made look into the preview. Moving any slider afterwards switches the preview to Custom. Presets change the preview only — they do not write values into the downloads.</p>
+
+  <div class="presets" id="presets" role="group" aria-label="Preview presets"></div>
+  <ul class="plain">
+    <li><strong>Classic Falls</strong> — the balanced starting look; this is what loads first.</li>
+    <li><strong>Thundering</strong> — fastest, widest fall, maximum foam and mist, weaker reflections. The full-roar look.</li>
+    <li><strong>Thin Trickle</strong> — narrow, slow fall with little foam or mist. For a small stream over rock.</li>
+    <li><strong>Tropical</strong> — wider fall with a teal-green tint and strong foam.</li>
+    <li><strong>Moonlit</strong> — blue tint, strongest reflections, heavy mist. For night scenes.</li>
+    <li><strong>Emerald Gorge</strong> — green tint, narrower fall, stronger bend over the lip.</li>
+  </ul>
+
+  <h3>Sliders — fine-tune the preview</h3>
+  <p><strong>Sliders change the preview only.</strong> They read 0–100% and those percentages are <strong>not</strong> Unity Inspector values — most Unity properties below run 0–2 or 0–3 with different defaults. The note under each slider gives the Unity property, its range and its default, and flags every mismatch. Do not copy a preview percentage into Unity.</p>
+  <div class="grid" id="sliders"></div>
+
+  <h3>Show / hide — preview layers</h3>
+  <p class="hint">Tick or untick to see what each layer contributes. In Unity these are separate objects: to remove one there, untick its Mesh Renderer or delete the object. The reflection probe tick here only turns reflection strength off in the preview — in Unity the probe is a real baked object (Stage 1).</p>
+  <div class="toggles">
+    <label><input type="checkbox" id="tFoam" checked> Foam cone — white churn where the fall lands</label>
+    <label><input type="checkbox" id="tMist" checked> Splash mist — rising spray shells</label>
+    <label><input type="checkbox" id="tPool" checked> Pool ripples — ripple motion on the pool</label>
+    <label><input type="checkbox" id="tProbe" checked> Reflection probe — reflected sky/cliff colour</label>
+  </div>
+
+
+  <h2>The five objects on one table</h2>
+  <p>The <strong>core build is five objects</strong> and two shader files. The .unitypackage builds this exact table for you, demo cliff included. “Mode” is a number you set on the Foam Pool material to tell it which job to do — 0 foam cone, 1 pool, 2 splash mist, whole numbers only.</p>
+  <table>
+    <thead><tr><th>#</th><th>Object</th><th>What it does</th><th>Mesh</th><th>Shader</th><th>Mode</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><strong>Cliff</strong></td><td>The rock the water runs over</td><td>Rock with a channel notch on top (package: DemoCliff)</td><td>Your rock material (package demo: Quest/Waterfall Demo Rock)</td><td>—</td></tr>
+      <tr><td>2</td><td><strong>River + fall</strong></td><td>The waterfall itself, river to pool with no join</td><td><strong>One</strong> ribbon: river → lip → pool</td><td>Quest/Waterfall</td><td>—</td></tr>
+      <tr><td>3</td><td><strong>Foam cone</strong></td><td>White churn where the fall lands</td><td>Wide flat cone on the pool</td><td>Quest/Waterfall Foam Pool</td><td>0</td></tr>
+      <tr><td>4</td><td><strong>Splash mist</strong></td><td>Spray rising off the impact</td><td>3 open cylinders on the impact</td><td>Quest/Waterfall Foam Pool</td><td>2</td></tr>
+      <tr><td>5</td><td><strong>Pool</strong></td><td>Rippling water flowing away downstream</td><td>Flat disc / plane</td><td>Quest/Waterfall Foam Pool</td><td>1</td></tr>
+    </tbody>
+  </table>
+  <p>Plus one <strong>reflection probe</strong> (baked sky/cliff reflections for the water) and three <strong>audio sources</strong> (impact, hiss, pool). That is the entire system.</p>
+
+  <h2 id="download">Download</h2>
+  <p>Three kinds of download: the <strong>package</strong> (recommended — everything, built for you), the <strong>two shader files</strong> on their own (manual route), and the <strong>three sound files</strong>. Every button below is labelled with its exact filename.</p>
+  <p>Drag-and-drop Unity <strong>surface shaders</strong> for <strong>Unity 2022.3.22f1, Built-in Render Pipeline, standalone Quest / VRChat</strong>. Not drop-in URP. Properties under the <strong>“Shared with Quest Water”</strong> header use those shared names and defaults, so values from a Quest/Water material can be copied across for the properties present — note the Foam Pool shader has no Sun Glint or Sun Colour property. The other controls are the fall, foam and ripple add-ons, plus the opt-in Performance cheap noise toggle (off by default). No textures needed — all procedural, no depth texture, no GrabPass.</p>
+  <h3>Recommended — the whole thing in one file</h3>
+  <p><code>WaterfallPreview.unitypackage</code> contains both water shaders, the demo rock shader, the scene-builder Editor script, the three sound clips and the demo scenery. Import it, run the builder menu, and the five objects exist in your scene ready to position.</p>
+  <div class="dl">
+    <a href="assets/WaterfallPreview.unitypackage" download><button type="button">Download WaterfallPreview.unitypackage — whole preview scene</button></a>
+  </div>
+  <p><strong>Out-of-the-box scene backup:</strong> import the package, then <strong>Tools → Waterfall → Build Preview Scene</strong>. It builds the demo cliff, river-and-fall ribbon, foam cone, mist shells, pool, three audio sources, reflection probe and visitor barrier in your scene, bakes the probe with the water hidden, and saves <code>Assets/Waterfall/WaterfallPreview.prefab</code> to reuse. The builder is an Editor script — it is not included in a VRChat build and needs no Udon. When the Worlds SDK is in the project it also adds and configures the VRC Spatial Audio Source on all three audio objects. Demo cliff/ground/boulders are preview scenery to swap or delete; sheet shells are included but switched off for Quest overdraw.</p>
+  <h3>Manual route — the two shader files on their own</h3>
+  <p>Only needed if you are building the meshes yourself (Stages 0B–4). The package above already contains both. Both shaders carry a <strong>Performance cheap noise</strong> toggle, <strong>off by default</strong> — off is the default look the preview shows; the Performance dropdown at the end of the page explains what turning it on changes.</p>
+  <ul class="plain">
+    <li><code>WaterfallQuest.shader</code> — the <strong>Quest/Waterfall</strong> shader for object 2, the river + fall ribbon.</li>
+    <li><code>WaterfallFoamPoolQuest.shader</code> — the <strong>Quest/Waterfall Foam Pool</strong> shader for objects 3, 4 and 5. One file, three jobs, picked by its Mode number: 0 foam cone, 1 pool, 2 splash mist.</li>
+    <li><code>README.md</code> — the written instructions as a text file, to keep with the shaders in your project.</li>
+  </ul>
+  <div class="dl">
+    <button id="dlSheet">Download WaterfallQuest.shader</button>
+    <button id="dlFoam">Download WaterfallFoamPoolQuest.shader</button>
+    <button id="dlReadme" class="alt">Download README.md</button>
+  </div>
+  <h3>Sound files — three loops for Unity</h3>
+  <p>Three seamless <strong>mono OGG Vorbis</strong> loops (10.5 s, 44.1 kHz) for Unity, matching the impact / hiss / pool-lap layers by role. The preview sound on this page is generated in the browser and does not play these files. <strong>The audio licence is unverified</strong> — check the rights before redistributing or selling a world or package containing them. Each one goes on its own AudioSource (Stage 5 gives the placement and volumes). The package above already includes all three — download them here only for the manual route or to replace a clip.</p>
+  <ul class="plain">
+    <li><code>waterfall-impact.ogg</code> — the deep roar. Place at the strike point where the fall hits the pool. Loudest of the three.</li>
+    <li><code>waterfall-hiss.ogg</code> — spray hiss. Place halfway up the fall.</li>
+    <li><code>pool-lap.ogg</code> — gentle lapping. Place at the pool outflow. Softest of the three.</li>
+  </ul>
+  <div class="dl">
+    <a href="assets/waterfall-impact.ogg" download><button type="button">Download waterfall-impact.ogg — impact roar</button></a>
+    <a href="assets/waterfall-hiss.ogg" download><button type="button">Download waterfall-hiss.ogg — spray hiss</button></a>
+    <a href="assets/pool-lap.ogg" download><button type="button">Download pool-lap.ogg — pool lapping</button></a>
+  </div>
+  <p class="note"><strong>Not yet verified in Unity or on Quest:</strong> Unity compile and Quest frame time have not been run — the web preview and the downloads are checked; the first compile happens in your project. If Unity reports an error, keep the exact Console line — it names the file and line to fix.</p>
+
+  <h2 id="tutorial">Tutorial — step-by-step build order</h2>
+  <p>Unity <strong>2022.3.22f1</strong>, Built-in, standalone Quest / VRChat. <strong>One action per step. Tick the box beside it, move on.</strong> Ticks are remembered on this device in this browser, so you can close the page and pick up where you left off; the bar below counts every step on the page, including the optional dropdown sections, so it measures the whole page rather than one route — a package-route user who skips the manual stages will not reach 100%, and that is expected, and <strong>Reset all ticks</strong> clears them. Every stage ends with a checkpoint: if the checkpoint fails, fix it there — do not build the next stage on a broken one. You can stop after any stage; what you have will still work. Extra and optional sections are in dropdown boxes — tap the box to open it; they start closed so the core route stays short.</p>
+  <div class="prog"><span>Steps ticked:</span><div class="bar"><i id="barFill"></i></div><span class="mono" id="progTxt">0 / 0</span><button id="resetTicks" class="alt">Reset all ticks</button></div>
+
+  <div class="map">
+    <div><b>STAGE 0</b><span>Package or shader import</span></div>
+    <div><b>STAGE 1</b><span>Cliff + reflection probe</span></div>
+    <div><b>STAGE 2</b><span>River + fall (one ribbon)</span></div>
+    <div><b>STAGE 3</b><span>Foam cone + mist</span></div>
+    <div><b>STAGE 4</b><span>Pool</span></div>
+    <div><b>STAGE 5</b><span>Sound, step by step</span></div>
+    <div><b>STAGE 6</b><span>Bakery (optional)</span></div>
+    <div><b>STAGE 7</b><span>VRChat check on Quest</span></div>
+  </div>
+  <p class="note"><strong>Before you start:</strong> Unity <strong>2022.3.22f1</strong> exactly, Worlds SDK 3.10.6, Built-in RP — not URP, not Unity 6. Android Build Support installed. Work in your world project with its VRC Scene Descriptor, and <strong>duplicate/back up the scene before importing anything</strong>. Custom shaders are allowed in Quest <em>worlds</em> (not Quest avatars); these are surface shaders, so single-pass instanced stereo variants for Quest are generated automatically.</p>
+  <p class="note"><strong>Fastest route:</strong> Quick apply above (= Stage 0 Route A, package) → verify Stage 5 step 10 values → Stage 7. <strong>Manual route:</strong> Stages 0B → 1 → 2 → 3 (foam only, skip mist) → 4 → 7. Mist, sound and Bakery are polish you bolt on afterwards, in any order, without touching what already works.</p>
+
+  <h3>Stage 0 — import (package route)</h3>
+  <p class="goal"><strong>Goal:</strong> everything in the project, compiling clean. Pick <strong>one</strong> route.</p>
+  <p><strong>Route A — package (recommended).</strong> The whole preview scene, built for you.</p>
+  <ol class="steps" data-route="package">
+    <li><label><input type="checkbox"><span class="n">1</span><span>Download <code>WaterfallPreview.unitypackage</code> above.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">2</span><span>In Unity: Assets → Import Package → Custom Package. Pick the file, click <strong>Import</strong> with everything ticked.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">3</span><span>Wait for the import spinner <em>and</em> the script compile to finish. Touch nothing until both stop.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">4</span><span>Open Window → General → Console. No red errors. Red error? Keep the exact line — it names the file and line to fix; do not guess-fix it.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">5</span><span><strong>Tools → Waterfall → Build Preview Scene.</strong> The falls, demo cliff, pool, mist, sound and probe appear, and <code>WaterfallPreview.prefab</code> is saved under Assets/Waterfall.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">6</span><span>Drag/rotate the <strong>WaterfallPreview</strong> object to where the falls belong. Scale the root uniformly only — never squash one axis.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">7</span><span>Swap DemoCliff/DemoGround/DemoBoulders for your own rock, or delete them. They use a demo rock shader that takes no lightmaps — do not Bakery-bake them as-is.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">8</span><span>After positioning and swapping scenery, <strong>Tools → Waterfall → Bake Reflection Probe (hides water)</strong> — the probe must capture the scene and sky around the falls, not the demo spot. Re-bake after any later move.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">9</span><span>Check the three audio objects each got a <strong>VRC Spatial Audio Source</strong> (the builder adds and configures it when the Worlds SDK is in the project — Stage 5 step 10 gives the values to verify), then Stage 7. Stages 1–4 are already done for you — read them only if you want to rebuild by hand.</span></label></li>
+  </ol>
+  <p class="check"><strong>Checkpoint:</strong> falls running in the Scene view, prefab saved, no red Console errors. Re-running Build later replaces the generated meshes, resets some generated material values (queues, modes, lip/shaping, shell opacity, mist amount, impact centre, demo tints) and adds another WaterfallPreview root; other material tweaks can persist because existing materials are reused — duplicate the Waterfall folder first if you have tweaks to keep, and delete the old root.</p>
+  <details class="drop">
+    <summary><span class="arr" aria-hidden="true">▶</span><span><span class="st">Route B — manual import instead of the package</span><span class="sd">Only open this if you are not using the .unitypackage. It imports the two shader files on their own; Stages 1–4 then build the five objects by hand on your own meshes. Package users skip this completely.</span></span></summary>
+    <div class="dropbody">
+  <p><strong>Route B — manual.</strong> Two shader files, you build the meshes (Stages 1–4).</p>
+  <ol class="steps" data-route="start">
+    <li><label><input type="checkbox"><span class="n">1</span><span>Download <code>WaterfallQuest.shader</code> and <code>WaterfallFoamPoolQuest.shader</code> above.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">2</span><span>Drag both files into your project's <code>Assets</code> folder.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">3</span><span>Wait for the import spinner to finish. Touch nothing until it stops.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">4</span><span>Open Window → General → Console. No red errors — keep the exact line; it names the file and line to fix.</span></label></li>
+  </ol>
+  <p class="check"><strong>Checkpoint:</strong> both shaders compile. Nothing is placed yet — Stage 1 next.</p>
+
+    </div>
+  </details>
+  <p class="note"><strong>Stages 1–4 are the manual build.</strong> If you used the package (Quick apply / Stage 0 Route A), these four stages are already done — skip to Stage 7, and open Stage 5 or 6 only if you want sound or Bakery. Read Stages 1–4 only if you are building by hand or want to understand what the package built.</p>
+  <h3>Stage 1 — cliff and reflection probe (manual build)</h3>
+  <p class="goal"><strong>Goal:</strong> rock in place, and the probe that stops the water looking dyed.</p>
+  <ol class="steps" data-route="cliff">
+    <li><label><input type="checkbox"><span class="n">1</span><span>Put your own rock material on the cliff (for example Quest/RockMoss if that shader is already in the project — it is not in these downloads).</span></label></li>
+    <li><label><input type="checkbox"><span class="n">2</span><span>Check the cliff shape: a <strong>channel notch</strong> across the top, ending in a lip.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">3</span><span>Check the face below the lip is somewhere a sheet can hug — not a deep overhang.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">4</span><span>Check there is flat ground at the base for the pool.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">5</span><span>Extend the cliff mesh <strong>below pool level</strong> as a rock skirt following its edge. Never a box hidden inside the cliff — slabs poke through the face.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">6</span><span>Hierarchy → right-click → Light → <strong>Reflection Probe</strong>.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">7</span><span>Stand the probe in front of the falls, above the pool, where visitors will stand.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">8</span><span>Scale the probe box to cover falls and pool together.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">9</span><span>Type: <strong>Baked</strong>. <strong>Box Projection</strong> on, <strong>Resolution 256</strong>, <strong>HDR</strong> on. One probe serves the falls — the shaders sample one probe, and Anchor Override (Stage 2) picks which.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">10</span><span>Using Bakery? Do <strong>not</strong> bake yet — Stage 6 gives the order. Otherwise: <strong>hide the water renderers first</strong> (untick Mesh Renderer on sheet/foam/mist/pool — they do not exist yet on a first build, but on every re-bake this matters, or the cubemap captures the water itself), click <strong>Bake</strong>, then unhide.</span></label></li>
+  </ol>
+  <p class="check"><strong>Checkpoint:</strong> cliff textured, probe box covers falls + pool. Think of the pool surface as a <strong>cut plane</strong>: cliff above it, skirt below it, no geometry hidden inside.</p>
+
+  <h3>Stage 2 — river and fall, one ribbon one material (manual build)</h3>
+  <p class="goal"><strong>Goal:</strong> water running down the channel, over the lip, to the pool — with no join anywhere. This is the stage that makes or breaks it.</p>
+  <p class="note"><strong>The one rule:</strong> the river is <strong>not</strong> a separate strip. A separate river plane overlapping the sheet — different height, different width, fading out before the curve — is exactly what makes the merge look broken. One mesh, one material, one flow pattern, river to pool.</p>
+  <ol class="steps" data-route="sheet">
+    <li><label><input type="checkbox"><span class="n">1</span><span>Make <strong>one ribbon mesh</strong>: far up the channel → across the cliff top → over the lip → down to the pool. Blender strip following the channel, or a long subdivided Plane bent to fit.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">2</span><span>Give it <strong>60+ rows</strong> along its length, so the lip curve and the base flutter stay smooth.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">3</span><span>Shape the river part as a shallow dish, <strong>edges tucked down into the banks</strong>. Water must meet rock, not air.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">4</span><span>Narrow the ribbon where the channel narrows at the lip.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">5</span><span>Shape the falling part to <strong>hug the rock contour</strong> — following bulges, not hanging as a flat curtain.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">6</span><span>UVs even by arc length along the whole ribbon: <strong>V = 0 at the river source, V = 1 at the base</strong>.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">7</span><span>Local axes: <strong>X across</strong> the ribbon with the origin centred on it, <strong>Y up</strong>, <strong>Z out of the cliff face</strong>. Apply transforms in Blender (Ctrl+A), scale 1,1,1. Aim the falls by rotating the GameObject — never model it facing −Z, or the bend and flutter go into the rock.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">8</span><span>Model import settings: <strong>Tangents = Calculate Tangent Space</strong> (or export tangents from Blender). Wrong tangents = wrong reflections.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">9</span><span>Create a material. Shader: <strong>Quest/Waterfall</strong>. Drag it onto the ribbon. Leave Render Queue at its default (3010).</span></label></li>
+    <li><label><input type="checkbox"><span class="n">10</span><span>Set <strong>Lip Position (V)</strong> to the V value where your mesh goes over the lip. Above it = solid river with rapids foam. Below it = falling sheet. It crossfades itself.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">11</span><span>Leave <strong>Lip Curve / Tube Narrowing / Fall Spread at 0 and River Width at 1</strong> — the defaults leave a correctly modelled ribbon exactly as modelled. Raise them only if you used a straight unshaped plane. Shaping twice is how rivers burst through banks.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">12</span><span>Mesh Renderer, all of these: <strong>Cast Shadows Off, Receive Shadows Off, Light Probes Off, Reflection Probes = Blend Probes</strong>, probe dragged into <strong>Anchor Override</strong>. Not Static. Cast Shadows left on = a solid waterfall shadow across the pool.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">13</span><span>If a Quest/Water material is in the project, copy its values across for the shared properties present on this shader — same names. Keep <strong>Deep/Shallow Colour pale</strong>; the probe carries the colour.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">14</span><span>Tune in this order, one at a time: Lip Position → Flow Speed → Foam Amount → Reflection Strength. Shaping sliders last, only if the mesh needs them.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">15</span><span>Optional volume, only if the fall looks thin: duplicate the ribbon twice, scale 0.92 and 1.08 across, nudge a few cm back and forward, <strong>Opacity ~0.45</strong>, Render Queues <strong>3005 / 3015</strong>. It costs overdraw — off by default in the package, skip it on a tight Quest budget.</span></label></li>
+  </ol>
+  <p class="check"><strong>Checkpoint:</strong> one unbroken flow, river to pool. Running upside down? Flip the mesh's V. Visible seam at the lip? Lip Position (V) is wrong — that is the only knob that moves the join, because there is no join, only that crossfade. Invisible from behind, or brighter with every light you add? Old download — re-download; the shaders are double-sided and single-pass now.</p>
+
+  <h3>Stage 3 — foam cone, then mist (manual build)</h3>
+  <p class="goal"><strong>Goal:</strong> white churn where the sheet lands, mist driven up off it.</p>
+  <ol class="steps" data-route="foam">
+    <li><label><input type="checkbox"><span class="n">1</span><span>Make a <strong>wide flat cone, point up</strong> (Blender cone scaled flat; height 5–10% of radius).</span></label></li>
+    <li><label><input type="checkbox"><span class="n">2</span><span>Centre it where the sheet lands, <strong>1–2 cm above the pool</strong> so it never z-fights.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">3</span><span>UVs 0–1 across it, centre at (0.5, 0.5) — top-down planar unwrap.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">4</span><span>Material: Shader <strong>Quest/Waterfall Foam Pool</strong>. Set <strong>Mode = 0</strong> exactly — whole numbers only, never 0.5. Render Queue <strong>3000</strong>. Renderer settings exactly as Stage 2 step 12.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">5</span><span>Hard foam ring round the edge (event horizon)? Lower <strong>Foam Amount</strong>, widen <strong>Edge Fade</strong>, until the rim dissolves.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">6</span><span>Mist: make <strong>3 concentric open cylinders</strong> (no caps, widening upward, roughly 0.5 / 0.85 / 1.2 m radius, 2–3 m tall), standing on the impact. UVs: <strong>U round the shell, V = 0 at the base, V = 1 at the top</strong> — V flipped means mist sinks instead of rising.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">7</span><span>Copy the foam material, set <strong>Mode = 2</strong>, Render Queue <strong>3020</strong>, put it on all three cylinders. Renderer settings as Stage 2 step 12.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">8</span><span>Set <strong>Mist Amount ~0.5</strong> for three shells (they stack), then tune <strong>Mist Rise</strong> until the column drives upward and billows — not a static fog blob.</span></label></li>
+  </ol>
+  <p class="check"><strong>Checkpoint:</strong> foam concentrated at the strike point, fading outward, no ring, no visible card edges on the mist. Card edges showing? You used flat planes — use the cylinders; their fresnel kills the silhouette. Vertical seam down the mist? Old download — the noise wraps round the cylinder now.</p>
+
+  <h3>Stage 4 — pool (manual build)</h3>
+  <p class="goal"><strong>Goal:</strong> moving water that flows away from the falls. Never static jelly, never a whirlpool.</p>
+  <ol class="steps" data-route="pool">
+    <li><label><input type="checkbox"><span class="n">1</span><span>Already have Quest/Water on the pool? Keep it, and add a second disc 1–2 cm above it for the ripple overlay. No existing water? The disc <em>is</em> the pool.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">2</span><span>Disc UVs top-down planar, <strong>filling 0–1 exactly</strong>, with <strong>+V pointing downstream, away from the cliff</strong>. +V into the rock means the outflow current runs into the cliff. A disc that does not fill its UVs gets a hard rim and foam in the wrong place.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">3</span><span>Material: Shader <strong>Quest/Waterfall Foam Pool</strong>, <strong>Mode = 1</strong> exactly, Render Queue <strong>2990</strong>. Renderer settings as Stage 2 step 12.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">4</span><span>Set <strong>Impact Centre (UV)</strong> to where the falls land — (0.5, 0.5) only if they land mid-pool. In the preview scene it is (0.5, 0.44).</span></label></li>
+    <li><label><input type="checkbox"><span class="n">5</span><span>Tune <strong>Pool Speed</strong> (separate from waterfall speed), then <strong>Ripple Strength</strong>, then <strong>Depth Foam Shore Width</strong> — the shallow foam band at the rim. It is a manual-UV mask; Quest has no reliable depth texture for intersection foam.</span></label></li>
+  </ol>
+  <p class="check"><strong>Checkpoint, at visitor height in the headset:</strong> current flows away downstream, foam fades through the outer rings, reflection column under the falls, no swirl, and still clean after 30 seconds — not just the first two.</p>
+
+  <details class="drop">
+    <summary><span class="arr" aria-hidden="true">▶</span><span><span class="st">Stage 5 — Sound (optional polish)</span><span class="sd">Three looping clips placed at the impact, halfway up the fall and the pool outflow, so visitors hear the falls from the right direction. The package already imports the clips with the right settings; open this for the placement values and the VRChat audio step, which is not optional if you use sound at all.</span></span></summary>
+    <div class="dropbody">
+  <h3>Stage 5 — sound, step by step</h3>
+  <p class="goal"><strong>Goal:</strong> three loops that place the falls in space. Sound cannot live inside a shader — it is always separate AudioSources. The package sets the import settings for you; steps 1–5 are the manual route, steps 6–10 apply either way.</p>
+  <p><strong>Import each clip</strong> — do all three clips, one at a time:</p>
+  <ol class="steps" data-route="sound-import">
+    <li><label><input type="checkbox"><span class="n">1</span><span>Download <code>waterfall-impact.ogg</code>, <code>waterfall-hiss.ogg</code> and <code>pool-lap.ogg</code> above. Drag all three into <code>Assets</code> (make an Audio folder if you like).</span></label></li>
+    <li><label><input type="checkbox"><span class="n">2</span><span>Click <code>waterfall-impact.ogg</code> in the Project window. In the Inspector set, top to bottom: <strong>Force To Mono on, Load In Background off, Preload Audio Data on</strong>.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">3</span><span>Same clip, lower down: <strong>Load Type = Compressed In Memory, Compression Format = Vorbis, Quality 70, Sample Rate Setting = Preserve Sample Rate</strong>.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">4</span><span>Click <strong>Apply</strong> at the bottom right of the Inspector. Nothing is saved until you click Apply — this is the step everyone misses.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">5</span><span>Repeat steps 2–4 for <code>waterfall-hiss.ogg</code>, then again for <code>pool-lap.ogg</code>. Then, for each clip: click the <strong>Android tab</strong> above the import settings, tick <strong>Override</strong>, set the same values, <strong>Apply</strong>. Quest builds use the Android override, not the default tab.</span></label></li>
+  </ol>
+  <p><strong>Place the sources:</strong></p>
+  <ol class="steps" data-route="sound">
+    <li><label><input type="checkbox"><span class="n">6</span><span>Empty GameObject at the strike point → Add Component → <strong>Audio Source</strong>. Clip: impact. <strong>Volume 0.9, Min Distance 2, Max Distance 30</strong>. Loudest of the three.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">7</span><span>Empty halfway up the fall → Audio Source. Clip: hiss. <strong>Volume 0.45, Min 1.5, Max 18</strong>.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">8</span><span>Empty at the outflow → Audio Source. Clip: pool-lap. <strong>Volume 0.3, Min 2, Max 14</strong>. Softest.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">9</span><span>On all three AudioSources: <strong>Loop on, Play On Awake on, Spatial Blend 1</strong> (fully 3D), <strong>Doppler Level 0, Rolloff = Logarithmic</strong>.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">10</span><span><strong>VRChat step — not optional:</strong> select each audio object → Add Component → <strong>VRC Spatial Audio Source</strong>. Set <strong>Gain 0 dB</strong> (the world default +10 dB will blast over the volumes above), <strong>Near 0</strong>, <strong>Far = that source's Max Distance</strong> (30 / 18 / 14), <strong>Volumetric Radius 0</strong> (impact: 1.5 spreads the roar), <strong>Use Spatialized Audio on</strong>. A bare AudioSource gets an SDK Build Panel warning and VRChat's default falloff.</span></label></li>
+  </ol>
+  <p class="check"><strong>Checkpoint:</strong> walk away in VRChat — the roar fades and stays behind you at the falls. Same volume everywhere? Spatial Blend is not 1, or the VRC component's spatialization is off. <strong>Format rules:</strong> long loops stay <strong>Vorbis</strong> at Quality ~70, mono, Compressed In Memory (an MP3 source is fine; Unity re-encodes). <strong>ADPCM is short sounds only</strong> — under ~2 s, splashes and drips; on a long loop it is roughly 4× the size. PCM only for tiny one-shots. Streaming means disk reads — avoid on Quest.</p>
+
+    </div>
+  </details>
+  <details class="drop">
+    <summary><span class="arr" aria-hidden="true">▶</span><span><span class="st">Stage 6 — Bakery lighting (optional, recommended on Quest)</span><span class="sd">Baked lighting for the cliff and ground, with the reflection probe baked afterwards so it captures the lit scene. Only open this if you use Bakery; the waterfall works without it, and Stages 0–5 do not change either way.</span></span></summary>
+    <div class="dropbody">
+  <h3>Stage 6 — Bakery lighting (optional, recommended on Quest)</h3>
+  <p class="goal"><strong>Goal:</strong> baked rock, and a probe that captures the baked scene. Order matters: <strong>Bakery first, probe second.</strong> This deviates from standard Unity lighting — Unity's own lightmapper stays off. Stages 0–5 are otherwise unchanged.</p>
+  <ol class="steps" data-route="bakery">
+    <li><label><input type="checkbox"><span class="n">1</span><span>Cliff, banks and ground: tick <strong>Static</strong>, standard lit materials, and on the model import tick <strong>Generate Lightmap UVs</strong>.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">2</span><span>Sheet, foam, mist and pool stay <strong>non-static</strong>. They are unlit; they pick the baked scene up through the probe.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">3</span><span>Check your cliff material actually takes lightmaps. If the cliff shader is unlit, Bakery will not change the cliff (bake anyway for the rest of the scene — the probe still captures sky and ground). The package Demo Rock is unlit: swap it before baking.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">4</span><span>Add a <strong>Bakery Sky Light</strong> matched to your sky and a <strong>Bakery Direct Light</strong> aligned with your sun. Disable the matching Unity lights unless they are Mixed.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">5</span><span>Window → Bakery → Render Lightmap: <strong>Render Mode = Full Lighting</strong>, <strong>Directional Mode = Dominant Direction</strong>. Click <strong>Render</strong>. Check the channel and lip read clearly — baked shadow in the notch sells the trough depth.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">6</span><span><strong>Now</strong> hide the water renderers and bake the reflection probe — Bakery window → <strong>Render Reflection Probes</strong>, or the probe's Bake button, or the package menu. Unhide the water. The probe now captures the Bakery-lit cliff and sky.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">7</span><span>Balance Deep/Shallow Colour and Reflection Strength until the falls sit at the same brightness as the baked rock.</span></label></li>
+  </ol>
+  <p class="check"><strong>Checkpoint:</strong> falls and rock at matching brightness. Re-bake Bakery later? Re-bake the probe after it, always in that order.</p>
+
+    </div>
+  </details>
+  <h3>Stage 7 — VRChat check (do not skip)</h3>
+  <p class="goal"><strong>Goal:</strong> proof on the headset, not in the editor. The editor view proves nothing about stereo, audio falloff or frame time.</p>
+  <ol class="steps" data-route="vrchat">
+    <li><label><input type="checkbox"><span class="n">1</span><span>VRChat SDK → Show Control Panel → Builder: <strong>Android</strong> platform selected for Quest (Windows too if cross-platform — same blueprint ID for both).</span></label></li>
+    <li><label><input type="checkbox"><span class="n">2</span><span>Read every SDK warning before building. AudioSource warnings mean Stage 5 step 10 was missed. Do not blindly Auto Fix — it changes your audio ranges.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">3</span><span><strong>Build &amp; Test</strong>, then open it in VRChat <strong>on the Quest itself</strong>.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">4</span><span><strong>Both eyes:</strong> falls present and identical in each eye. One eye missing or doubled is a stereo-variant problem — note exactly what each eye shows before changing anything.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">5</span><span>Walk the visitor route: front, side, behind if reachable, and the mirror if your world has one — a mirror renders all that transparency a second time.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">6</span><span>Sound walk-away test, then frame rate standing at the falls looking at them with avatars around. Overdraw peaks when the falls fill the view.</span></label></li>
+    <li><label><input type="checkbox"><span class="n">7</span><span>Still clean after <strong>30 seconds</strong>, not just the first two. Check the build size in the SDK panel — Quest worlds cap at 100 MB.</span></label></li>
+  </ol>
+  <p class="check"><strong>Checkpoint:</strong> both eyes, sound placed, frame rate holds at the falls. That is the waterfall done — everything after this is taste.</p>
+
+  <details class="drop">
+    <summary><span class="arr" aria-hidden="true">▶</span><span><span class="st">If it looks wrong — symptom, cause, fix</span><span class="sd">Something looks off in Unity or in the headset? Find the symptom in the left column; the fix is in the right column. Start with the dyed-water note at the top — it is the most common one.</span></span></summary>
+    <div class="dropbody">
+  <p class="note"><strong>Water looking very coloured / dyed in Unity?</strong> That means the probe is not reaching the material and the base colour is doing all the work. Check, in order: the probe exists and is <strong>baked with the water hidden</strong> (Stage 1); the sheet/pool Mesh Renderer has <strong>Reflection Probes = Blend Probes</strong> with the probe in <strong>Anchor Override</strong> if the object centre sits outside the probe box; then raise <strong>Reflection strength</strong> and pull <strong>Deep/Shallow Colour</strong> back toward pale grey — saturated base colours plus a probe on top always read as coloured water.</p>
+  <h2>If it looks wrong — symptom, cause, fix</h2>
+  <table>
+    <thead><tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td>Water dyed teal / too coloured</td><td>Probe not reaching the material; base colour doing all the work</td><td>Bake the probe; Blend Probes + Anchor Override; raise Reflection Strength; pull Deep/Shallow back toward pale grey</td></tr>
+      <tr><td>Seam or fade where river meets fall</td><td>Separate river strip, or Lip Position (V) wrong</td><td>One ribbon only; set Lip Position to the V at the lip</td></tr>
+      <tr><td>River looks like a grey ramp</td><td>Flat ribbon, edges in air, no bank foam</td><td>Dish the cross-section, tuck edges into banks, check Foam Amount</td></tr>
+      <tr><td>Flow runs uphill / upside down</td><td>V flipped</td><td>Flip the mesh's V (0 source, 1 base)</td></tr>
+      <tr><td>Hard foam ring (event horizon)</td><td>Foam reaching the cone rim</td><td>Lower Foam Amount, widen Edge Fade</td></tr>
+      <tr><td>Jelly / whirlpool after ~14 s</td><td>Unbounded shader time collapsing phone-GPU precision</td><td>Already wrapped in both shaders — if you see it, you are on an old download; re-download</td></tr>
+      <tr><td>Hole or slabs at the cliff base</td><td>Interior box geometry, or skirt missing</td><td>Contour skirt below pool level; delete anything hidden inside the cliff</td></tr>
+      <tr><td>Mist shows card edges</td><td>Flat planes instead of shells</td><td>3 open cylinders, Mode 2</td></tr>
+      <tr><td>Foam drawn over the sheet / wrong order</td><td>Transparent sorting</td><td>Render Queue: pool 2990, foam 3000, sheet 3010, mist 3020</td></tr>
+      <tr><td>Half foam, half pool</td><td>Mode left between whole numbers</td><td>Mode exactly 0, 1 or 2</td></tr>
+      <tr><td>Frame rate drops near the falls</td><td>Transparent overdraw stacking</td><td>Remove the optional sheet shells first, then one mist cylinder; shrink screen coverage</td></tr>
+      <tr><td>Solid dark shadow under the falls</td><td>Cast Shadows left on</td><td>Cast Shadows Off, Receive Shadows Off, Light Probes Off on every water renderer</td></tr>
+      <tr><td>Water brighter with every light added</td><td>Old download — extra light passes re-adding colour</td><td>Re-download; shaders are single-pass now</td></tr>
+      <tr><td>Invisible from behind / mist half missing</td><td>Old download — back faces culled</td><td>Re-download; shaders are double-sided now</td></tr>
+      <tr><td>River bursts through banks by itself</td><td>Shaping sliders raised on a pre-shaped mesh</td><td>Lip Curve / Tube Narrowing / Fall Spread back to 0, River Width 1</td></tr>
+      <tr><td>Pool current runs into the cliff</td><td>Disc +V pointing at the rock</td><td>Rotate disc/UVs so +V points downstream</td></tr>
+      <tr><td>SDK audio warning / sound same volume everywhere</td><td>No VRC Spatial Audio Source, or Spatial Blend not 1</td><td>Stage 5 step 10; Gain 0 dB, Near 0, Far = Max Distance</td></tr>
+      <tr><td>Reflection parallax wrong, Box Projection tick does nothing</td><td>Old download — manual probe sample ignored box projection</td><td>Re-download (applied in shader now), re-bake probe with water hidden</td></tr>
+    </tbody>
+  </table>
+
+    </div>
+  </details>
+  <details class="drop">
+    <summary><span class="arr" aria-hidden="true">▶</span><span><span class="st">Where it breaks — known limits</span><span class="sd">The honest edges of the technique: what happens if visitors walk behind the sheet, make the falls very wide or very tall, or fill their whole view with it — and the cheapest way round each one.</span></span></summary>
+    <div class="dropbody">
+  <h2>Where it breaks — known breakpoints</h2>
+  <table>
+    <thead><tr><th>Breakpoint</th><th>What happens</th><th>Cheapest way round it</th></tr></thead>
+    <tbody>
+      <tr><td>Walking behind or through the sheet</td><td>It is one double-sided surface; up close it reads as a curtain, no depth intersection</td><td>Keep visitors in front with rocks / a rail (the package includes an invisible barrier collider); mist hides the base</td></tr>
+      <tr><td>Very wide falls</td><td>Streak density is UV-based, so streaks stretch sideways</td><td>Split into two ribbons side by side, or accept wider strands</td></tr>
+      <tr><td>Very tall falls</td><td>One ribbon, one flow speed — acceleration is faked, not simulated</td><td>Break the drop with a ledge and a second, shorter fall</td></tr>
+      <tr><td>Other transparents nearby (glass, particles)</td><td>Sorting fights</td><td>Render Queue order above; keep other transparents out of the pool area</td></tr>
+      <tr><td>Falls filling the whole view</td><td>Overdraw: sheet + foam + mist + pool all shading the same pixels — the real Quest cost</td><td>Fewer shells; it is screen coverage, not triangle count, that hurts</td></tr>
+      <tr><td>Probe box too small</td><td>Reflection snaps or vanishes at the box edge</td><td>Box covering falls + pool, Anchor Override set</td></tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </details>
+  <details class="drop">
+    <summary><span class="arr" aria-hidden="true">▶</span><span><span class="st">Why these techniques — how it works</span><span class="sd">Background reading, not needed to use it: why one ribbon, accelerating flow, the aeration gradient and the other choices were made, with sources.</span></span></summary>
+    <div class="dropbody">
+  <h2>Why these techniques</h2>
+  <p><strong>One ribbon</strong> — river, lip and fall share a mesh, material and flow phase, so the merge has no seam to hide. <strong>Accelerating phase</strong> — streaks stretch and speed up as they fall instead of conveyor-belting at one speed. <strong>Aeration gradient</strong> — whiter the further it has fallen, with a white rim round every breakup hole, so holes read as spray, not missing geometry. <strong>Dual panning</strong> — two layers at a non-integer 2.7× ratio so the eye never locks onto a tile. <strong>Polar ripples</strong> — ring phase broken up by angle, seam-free, so rings wobble instead of drawing circles. <strong>Manual-UV shore foam</strong> — Quest has no reliable depth texture for intersection foam. <strong>Wrapped time</strong> — noise lattice and shader time both wrapped; unbounded time is what produced the clean-at-2s / jelly-at-14s collapse. <strong>VRChat-proofed</strong> — double-sided, single forward pass (extra lights cannot re-add the colour), box-projected probe sample, seamless mist noise, mode-branched foam/pool/mist so you only pay for the mode in use, and surface-shader stereo variants for Quest single-pass instancing. <strong>No refraction, no GrabPass, no textures</strong> — density, foam and the baked probe fake the depth. Sources: <a href="https://80.lv/articles/creating-a-stylized-waterfall-in-unity-part-4?amp=1" style="color:var(--acc)">stylized waterfall breakdown</a>, <a href="https://normalmap.ai/learn/waterfall-normal-map-flow-guide/" style="color:var(--acc)">waterfall flow guide</a>, <a href="https://www.cyanilux.com/tutorials/shoreline-shader-breakdown/" style="color:var(--acc)">Cyanilux shoreline breakdown</a>, <a href="https://deep-matrix.com/blog/quest-optimization-draw-calls-and-shaders/" style="color:var(--acc)">Quest overdraw notes</a>.</p>
+
+    </div>
+  </details>
+  <details class="drop">
+    <summary><span class="arr" aria-hidden="true">▶</span><span><span class="st">Performance — Quest cost findings, what changed, and the opt-in cheaper noise</span><span class="sd">Findings first, from auditing the actual shader and package code: the cost is transparent overdraw multiplied by procedural noise, not triangles. Open this if frame rate near the falls is a concern — it says what each object costs, what was optimised without changing the default look, and what to remove first.</span></span></summary>
+    <div class="dropbody">
+<h2>Performance — findings first</h2>
+  <p><strong>Headline:</strong> every transparent layer covering a pixel shades that pixel again, in each eye. The core build is <strong>six transparent water draws</strong> — pool (queue 2990), foam cone (3000), river + fall sheet (3010) and three mist shells (3020) — each shader <strong>one forward pass</strong> (<code>noforwardadd</code>, <code>noshadow</code>, no lightmap/ambient paths), <strong>double-sided</strong> (<code>Cull Off</code>, so back faces shade too — mist cylinders pay front and back), <code>ZWrite Off</code>, alpha-fade blending. The optional inner/outer sheet shells are <strong>off in the package</strong>; enabling both adds two more full sheet draws over the same pixels. There are <strong>no particles</strong> anywhere in the system.</p>
+  <p><strong>Fragment noise is the per-pixel cost</strong> (each <code>noise()</code> is 4 sine hashes; each <code>fbm()</code> is 3 noises). Counted from the code: the <strong>sheet</strong> computed up to 18 noises per fragment everywhere; the <strong>pool</strong> (Mode 1) 21; the <strong>foam cone</strong> (Mode 0) 9; each <strong>mist shell</strong> (Mode 2) 6, times three overlapping shells. On top of that, water fragments with a non-zero reflection blend take <strong>one baked reflection-probe cubemap sample</strong> with box-projection arithmetic (the sample is skipped when that blend is exactly 0). That is the whole texture story: <code>_MainTex</code> is an unused UV source — <strong>no texture taps, no normal map</strong> (normals are procedural perturbation from the noise values), <strong>no refraction, no GrabPass, no depth texture</strong>. The Foam Pool mode branch is uniform per material, so a foam cone does not compute pool noise.</p>
+  <p><strong>Geometry is not the driver.</strong> Package meshes: sheet 7,840 triangles (140×28 ribbon), foam cone 48, pool disc 56, mist 72 per shell. The <strong>cliff</strong> in the package is demo scenery (12,288-triangle heightfield plus skirt, ground disc and 10 boulders, opaque demo-rock shader with 2 fbm layers) meant to be swapped for your own rock — your cliff costs whatever your mesh and rock material cost, which this audit cannot count. The reflection probe itself draws nothing; its 256 HDR cubemap is memory, sampled once per water fragment whose reflection blend is non-zero.</p>
+  <p><strong>Audio and package size are not GPU cost.</strong> The three OGG loops total 181,519 bytes and dominate the package; they cost storage and decode, not fragment shading. The scene-builder is an Editor script and is not in a VRChat build. The audio licence is unverified, and the audio files are byte-identical to the snapshot below.</p>
+<h3>What this optimisation pass changed — default look preserved</h3>
+  <p>All existing properties, ranges and defaults are unchanged, precision is untouched (this pass added no half-precision conversion), and no existing toggle was keyword-converted. Only exact-zero, early-out and reuse changes, which produce the same output at the defaults:</p>
+  <ul class="plain">
+    <li><strong>Sheet:</strong> river noise and fall noise are now computed only on the side of the lip in use (before, both ran everywhere and one side was multiplied by an exact 0 in the crossfade lerp, whose arithmetic is unchanged). Sheet fragments now run 12 noises fall-only, 9 river-only, and the full 18 only inside the narrow lip crossfade band.</li>
+    <li><strong>Sheet vertex shaping</strong> (Lip Curve / Tube Narrowing / Fall Spread / River Width) is skipped at its exact defaults 0, 0, 0, 1, where every term was a no-op.</li>
+    <li><strong>Exact-zero skips:</strong> the probe cubemap sample is skipped when its blend factor is exactly 0 (Reflection Strength 0); sheet foam and sun-glint noise at Foam Amount / Sun Glint 0; foam/pool ripple polar noise at Ripple Strength 0; mist noise at Mist Amount or Opacity 0.</li>
+    <li><strong>Reuse:</strong> the view/normal dot product, <code>abs(u)</code>, the fall weight, the breakup term and the pool radial length are computed once instead of repeatedly.</li>
+  </ul>
+  <p>A shader compiler may flatten some of these branches, so <strong>no frame-time gain is claimed</strong> — the mechanism is fewer noise evaluations requested, and only a Quest frame-time measurement of the same scene could put a number on it.</p>
+<h3>Opt-in cheaper noise — off by default, changes the look</h3>
+  <p>Both shaders gained one new property: <strong>Performance cheap noise</strong>, a toggle that <strong>defaults off</strong> (off = the default look, and the look the web preview shows — the preview has no equivalent switch, so turning it on in Unity will differ from the preview). On, it reuses one noise layer instead of computing another fbm: sheet streaks lose their fine second layer, foam churn loses its warp layer, the pool loses its warp and separate normal noise, and mist reuses its first layer for the second. The pattern gets simpler and a little flatter — judge it in the headset. It is set <strong>per material</strong>: the sheet, foam, pool and mist materials each have their own toggle. Saved materials from before this pass get the default off, so nothing changes until you tick it.</p>
+<h3>Easiest first, if frame rate drops at the falls</h3>
+  <p>Cheapest build that still looks right: <strong>one sheet, no shells; foam cone; pool; baked probe</strong> — three transparent draws. Add mist cylinders next, sheet shells last, and remove in that reverse order: optional shells off first, then one mist cylinder, then shrink screen coverage (keep visitors back, keep the falls from filling the whole view at spawn). A mirror renders all that transparency a second time. The opt-in cheap-noise toggle is the next lever after that.</p>
+<h3>Snapshot, baseline risk, and exact download metadata</h3>
+  <p>A snapshot of the page and downloads was taken before this pass and the sizes/hashes below were recomputed after it. <strong>The baseline test of the pre-optimisation version is still pending</strong> — it has not yet been compiled in Unity or run on Quest, so the snapshot is a rollback record, not a known-good Quest baseline; if the first Unity compile or headset test shows a problem, it cannot yet be blamed on, or cleared by, this pass. <strong>Unity compile, package import, VRChat upload and Quest frame time remain unverified.</strong></p>
+  <p><strong>Before (snapshot):</strong></p>
+  <ul class="plain">
+    <li><code>index.html</code> — 134,730 bytes — SHA-256 <code>4dfaa34dbab0c7629ab00f0f1ef86d732bcd9de8db5de472791e0ef3cf1f4826</code></li>
+    <li><code>WaterfallPreview.unitypackage</code> — 198,819 bytes — SHA-256 <code>6b87bc135914c30f20775552710a34bf994c5f6670aa662be6eed6443b0f7e28</code></li>
+    <li><code>WaterfallQuest.shader</code> — 9,711 bytes — SHA-256 <code>b1f058cad02715dc4a209fe55185cbd5727452fe87d33e52c5a3835fa8219aa3</code></li>
+    <li><code>WaterfallFoamPoolQuest.shader</code> — 10,253 bytes — SHA-256 <code>6d6809807ee5577e0578273f876bda707bee0838ac57b144b71c8bf182a1e5e4</code></li>
+    <li><code>README.md</code> — 12,852 bytes — SHA-256 <code>0390813c9c8a0aa0bc14110fc8a2b191518b9f33a75af30a1afe3c393599596e</code></li>
+  </ul>
+  <p><strong>Now (current downloads):</strong> the two water shaders and README changed in the optimisation pass; a later accuracy pass then changed README wording and comments in the builder script and demo rock shader (no code or shader logic). All three audio clips are byte-identical to the snapshot.</p>
+  <ul class="plain">
+    <li><code>WaterfallPreview.unitypackage</code> — 200,824 bytes — SHA-256 <code>d306be63c9545da0427f3725a23015a1e6fad98c46f2634ae63267843713833d</code></li>
+    <li><code>WaterfallQuest.shader</code> — 11,083 bytes — SHA-256 <code>a583b73095a300a029bc389e0ae79d9b8882aac65da34e92849a956404f12009</code></li>
+    <li><code>WaterfallFoamPoolQuest.shader</code> — 11,699 bytes — SHA-256 <code>ed2ecea912efad985bfa28c743aa3d71b9ae6641175d8bc58a573a10b4e90394</code></li>
+    <li><code>README.md</code> — 16,313 bytes — SHA-256 <code>bcd4b40773a9e336b41cc9acf01740c5c7daea2f39a3eba7bcd3211f4dac6542</code></li>
+    <li><code>WaterfallBuilder.cs</code> — 34,130 bytes — SHA-256 <code>b08c57a56bd1961b8fb6067b210186a0ffe6edeebe095ac8da87aa9da34861c5</code></li>
+    <li><code>WaterfallDemoRock.shader</code> — 2,329 bytes — SHA-256 <code>b7069277fc4fa370a25ebfb4398c5cb0200b40fa52735e4b349f8d67708703e3</code></li>
+    <li><code>waterfall-impact.ogg</code> — 54,878 bytes — SHA-256 <code>4be49d56ca92fc2bab3f059c5a422ee2c9b1d9db6c3d582698292e862d8de799</code> (unchanged)</li>
+    <li><code>waterfall-hiss.ogg</code> — 91,164 bytes — SHA-256 <code>3c12bb2bc5b4c39dd1cf57bac69339562288a21144e751bd1e013279eff9eff9</code> (unchanged)</li>
+    <li><code>pool-lap.ogg</code> — 35,477 bytes — SHA-256 <code>79c1f7da4eb4ea76fd9fc91a417d58489db1134907e04aa1f458e4b44ac66c75</code> (unchanged)</li>
+  </ul>
+    </div>
+  </details>
+</main>
+
+<script src="assets/three.min.js"></script>
+<script>
+"use strict";
+/* ---------- 3D preview: orbitable scene, layered volume shells ---------- */
+var canvas=document.getElementById('gl');
+var state={speed:.55,poolSpeed:.5,width:.5,foam:.68,mist:.8,probe:.85,curve:.55,ripple:.6,hue:.52,foamOn:1,mistOn:1,poolOn:1,probeOn:1,preset:'CLASSIC FALLS'};
+var applyState=function(){};
+if(window.THREE){(function(){
+var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+var scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0x9db8bd,16,42);
+var camera=new THREE.PerspectiveCamera(46,1.6,.1,120);
+scene.add(new THREE.HemisphereLight(0xbcd9e4,0x24382c,.8));
+var sun=new THREE.DirectionalLight(0xfff2dd,.95);sun.position.set(6,9,7);scene.add(sun);
+
+var NOISE=[
+'float hash(vec2 p){p=mod(p,64.);return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}', /* lattice wrapped: time can run forever, no mediump collapse */
+'float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);',
+' return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}',
+'float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p=p*2.03+vec2(17.3,9.1);a*=.5;}return v;}'].join('\n');
+var U={uTime:{value:0},uSpeed:{value:1},uFoam:{value:.6},uMist:{value:.5},uProbe:{value:.65},
+ uRipple:{value:.6},uPoolOn:{value:1},uPoolSpeed:{value:1},uWidth:{value:1},uPx:{value:600},
+ uLen:{value:9},uLipS:{value:5.7},uFallLen:{value:2.7},
+ uDeep:{value:new THREE.Color(0x12242c)},uShallow:{value:new THREE.Color(0x5d7d84)},
+ uSky:{value:new THREE.Color(0xcfe4ec)},uProbeMap:{value:null}};
+function mat(frag,extra,opts){var u={};Object.keys(U).forEach(function(k){u[k]=U[k];});
+ if(extra)Object.keys(extra).forEach(function(k){u[k]=extra[k];});
+ var o={uniforms:u,vertexShader:'varying vec2 vUv;varying vec3 vN;varying vec3 vW;'+
+  'void main(){vUv=uv;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;'+
+  'gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader:frag,transparent:true,depthWrite:false,side:THREE.DoubleSide};
+ if(opts)Object.keys(opts).forEach(function(k){o[k]=opts[k];});
+ return new THREE.ShaderMaterial(o);}
+var HEAD='precision highp float;varying vec2 vUv;varying vec3 vN;varying vec3 vW;'+
+ 'uniform float uTime,uSpeed,uFoam,uMist,uProbe,uRipple,uPoolOn,uPoolSpeed;uniform vec3 uDeep,uShallow,uSky;'+
+ 'uniform samplerCube uProbeMap;\n'+NOISE+'\n'+
+ /* real reflection-probe sample: reflect the view ray off a noise-perturbed normal
+    and read the cubemap baked from this scene (sky, cliff, ground) */
+ 'vec3 probeSample(vec3 N,vec3 perturb){vec3 V=normalize(vW-cameraPosition);'+
+ ' vec3 R=reflect(V,normalize(N+perturb));'+
+ ' return textureCube(uProbeMap,R).rgb;}'+
+ 'float fresnelW(vec3 N){vec3 V=normalize(cameraPosition-vW);'+
+ ' return .16+.84*pow(1.-abs(dot(V,normalize(N))),3.);}\n';
+
+/* sky dome */
+var sky=new THREE.Mesh(new THREE.SphereGeometry(70,24,16),new THREE.ShaderMaterial({
+ side:THREE.BackSide,depthWrite:false,
+ uniforms:{uSky:U.uSky,uDeep:U.uDeep},
+ vertexShader:'varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec3 vD;uniform vec3 uSky,uDeep;void main(){'+
+  'vec3 col=mix(uSky*1.02,mix(uSky,uDeep,.55),smoothstep(-.05,.65,vD.y));'+
+  'col=mix(col,uDeep*.7,smoothstep(-.02,-.4,vD.y));'+
+  'float s=pow(max(dot(vD,normalize(vec3(.55,.42,.45))),0.),180.);'+
+  'col+=vec3(1.,.95,.85)*s*1.4+vec3(1.,.9,.7)*pow(max(dot(vD,normalize(vec3(.55,.42,.45))),0.),8.)*.18;'+
+  'gl_FragColor=vec4(col,1.);}'}));
+scene.add(sky);
+
+/* rocks: displaced boxes, vertex-coloured, flat shaded */
+function vhash(x,y,z){var n=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return n-Math.floor(n);}
+function vnoise(x,y,z){var xi=Math.floor(x),yi=Math.floor(y),zi=Math.floor(z),
+ xf=x-xi,yf=y-yi,zf=z-zi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),w=zf*zf*(3-2*zf);
+ function L(a,b,t){return a+(b-a)*t;}
+ return L(L(L(vhash(xi,yi,zi),vhash(xi+1,yi,zi),u),L(vhash(xi,yi+1,zi),vhash(xi+1,yi+1,zi),u),v),
+          L(L(vhash(xi,yi,zi+1),vhash(xi+1,yi,zi+1),u),L(vhash(xi,yi+1,zi+1),vhash(xi+1,yi+1,zi+1),u),v),w);}
+function sstep(a,b,x){var t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);}
+function cliffHeight(x,z){
+ var t=sstep(0.7+(vnoise(x*.55,3.1,8.8)-.5)*1.1,-1.5,z); /* irregular cliff edge, no straight table rim */
+ var h=3.45*Math.pow(t,1.35);
+ h+=(vnoise(x*.45+3,z*.45,1.7)-.5)*.85*(0.25+0.75*t);
+ h+=(Math.abs(vnoise(x*1.1,z*1.1,6.4)-.5)-.25)*.34*t; /* ridged ledges */
+ h+=(vnoise(x*1.5,z*1.5,4.2)-.5)*.16*t;
+ h+=Math.exp(-Math.pow((Math.abs(x)-1.15)/.55,2))*.20*t;   /* raised banks */
+ var bed=3.14+( -0.25-3.14)*sstep(-0.95,-0.05,z);          /* trough bed -> open notch */
+ var chan=1-sstep(0.55,1.30,Math.abs(x));                  /* carved channel */
+ h=h*(1-chan)+Math.min(h,bed)*chan;
+ h*=1-sstep(5.4,7.2,Math.abs(x))*.88;                      /* mass falls away at sides */
+ h*=1-sstep(-5.4,-7.0,z)*.75;                              /* and behind */
+ return h;}
+(function buildCliff(){
+ var nx=150,nz=96,x0=-7.2,x1=7.2,z0=-7,z1=1.8,posA=[],colA=[],idx=[],c=new THREE.Color();
+ for(var j=0;j<=nz;j++)for(var i=0;i<=nx;i++){
+  var x=x0+(x1-x0)*i/nx, z=z0+(z1-z0)*j/nz, y=cliffHeight(x,z);
+  posA.push(x,y,z);
+  var strata=Math.sin(y*2.0+vnoise(x*.7,z*.7,2.2)*3.4)*.035;
+  var shade=.30+.14*vnoise(x*.75+9,y*.75,z*.75)+strata;
+  c.setRGB(shade,shade*1.02,shade*1.05);
+  var moss=Math.max(0,vnoise(x*.5+5,y*.5,z*.5)-.55)*1.7*sstep(1.2,3.2,y);
+  c.lerp(new THREE.Color(.18,.26,.14),Math.min(.45,moss));
+  var wet=(1-sstep(0.55,1.3,Math.abs(x)))*.35;            /* dark wet channel rock */
+  c.multiplyScalar(1-wet);
+  colA.push(c.r,c.g,c.b);}
+ for(var j2=0;j2<nz;j2++)for(var i2=0;i2<nx;i2++){
+  var a=j2*(nx+1)+i2,b=a+1,d=a+nx+1,e=d+1;idx.push(a,d,b,b,d,e);}
+ var g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(posA,3));
+ g.setAttribute('color',new THREE.Float32BufferAttribute(colA,3));
+ g.setIndex(idx);g.computeVertexNormals();
+ var cliffMat=new THREE.ShaderMaterial({side:THREE.DoubleSide,
+  uniforms:{uSun:{value:new THREE.Vector3(.55,.75,.45).normalize()}},
+  vertexShader:'varying vec3 vW;varying vec3 vN;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;'+
+   'vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'precision highp float;varying vec3 vW;varying vec3 vN;uniform vec3 uSun;\n'+NOISE+'\n'+
+   'vec3 rockPlane(vec2 p){float patchF=fbm(p*.32+fbm(p*.18)*1.6);'+
+   'vec3 basalt=vec3(.16,.17,.19),slate=vec3(.30,.33,.36),granite=vec3(.45,.44,.42),lime=vec3(.58,.55,.48);'+
+   'vec3 col=mix(basalt,slate,smoothstep(.25,.5,patchF));'+
+   'col=mix(col,granite,smoothstep(.5,.72,patchF));col=mix(col,lime,smoothstep(.72,.92,patchF));'+
+   'float detail=fbm(p*3.2);float crack=smoothstep(.46,.5,abs(detail-.5))*0.+smoothstep(.035,.0,abs(fbm(p*1.4)-.5));'+
+   'col*= .78+.42*detail;col*=1.-crack*.06;'+
+   'col*= .9+.2*noise(p*14.);return col;}'+
+   'void main(){if(vW.y<0.0)discard;'+ /* cut plane at pool level: no cliff geometry under water */
+   'vec3 N=normalize(vN);vec3 w=pow(abs(N),vec3(4.));w/=w.x+w.y+w.z;'+
+   'vec3 col=rockPlane(vW.zy)*w.x+rockPlane(vW.xz)*w.y+rockPlane(vW.xy)*w.z;'+
+   'float mossN=fbm(vW.xz*.55+fbm(vW.zy*.4));'+
+   'float up=smoothstep(.35,.85,N.y);'+
+   'float crevice=smoothstep(.55,.8,fbm(vW.xy*.8+7.));'+
+   'float moss=smoothstep(.48,.68,mossN)*clamp(up*.9+crevice*.45,0.,1.);'+
+   'moss*=smoothstep(.7,1.5,abs(vW.x))+smoothstep(2.6,1.8,vW.y);'+ /* keep channel clear for river */
+   'vec3 mossCol=mix(vec3(.16,.24,.12),vec3(.30,.38,.18),noise(vW.xz*9.));'+
+   'col=mix(col,mossCol,moss*.48);'+ /* moss is a tint, not neon paint */
+   'col*= .94+.10*sin(vW.y*5.5+fbm(vW.xz*.7)*4.);'+ /* sedimentary strata */
+   'float wet=(1.-smoothstep(.55,1.35,abs(vW.x)))*smoothstep(3.6,1.2,vW.y);'+
+   'wet+=smoothstep(.9,.25,vW.y)*.55;'+ /* permanently damp rock at pool level */
+   'wet+=exp(-pow((abs(vW.x)-.95)*1.6,2.))*smoothstep(2.8,.4,vW.y)*.35;'+ /* spray zone flanking falls */
+   'col*=1.-wet*.38;'+
+   'float dif=max(dot(N,uSun),0.);'+
+   'vec3 amb=mix(vec3(.20,.24,.22),vec3(.45,.55,.60),N.y*.5+.5);'+
+   'col*=amb*1.15+vec3(1.,.94,.84)*dif*.95;'+
+   'gl_FragColor=vec4(col,1.);}'});
+ scene.add(new THREE.Mesh(g,cliffMat));})();
+var ground=new THREE.Mesh(new THREE.CircleGeometry(42,40),
+ new THREE.MeshStandardMaterial({color:0x2b3a30,roughness:1,side:THREE.FrontSide}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-.03;scene.add(ground);
+
+/* pool */
+var pool=new THREE.Mesh(new THREE.CircleGeometry(5.4,56),mat(HEAD+
+ 'void main(){vec2 ip=vec2(0.,.48);vec2 d=vW.xz-ip;float r=length(d);'+
+ 'float t=uTime*uPoolSpeed;'+  /* pool speed is separate from waterfall speed */
+ /* flow field: water pushed radially out from the impact, then carried
+    downstream (+z) as an outflow current - the surface visibly travels */
+ 'vec2 flowDir=d/max(r,.35);'+
+ 'vec2 flow=flowDir*exp(-r*.8)*.8+vec2(0.,1.7);'+  /* straight outflow away, no whirlpool swirl */
+ /* dual panning: layer A broad swell downstream, layer B 2.7x finer panning
+    cross-current - non-integer ratio so the two never line up or repeat */
+ 'vec2 fp=vW.xz*1.35-vec2(0.,t*.85);'+
+ 'float warp=fbm(fp*.8+vec2(0.,-t*.3))*.6;'+
+ 'float n=fbm(fp+warp*1.4);'+
+ 'float n2=fbm(vW.xz*3.65-vec2(t*.55,t*.35)+31.);'+
+ /* expanding ripple rings from the strike point, two wave trains */
+ /* polar ripples: ring phase broken up by angle around the impact point */
+ 'float ang=atan(d.y,d.x);'+
+ 'float polar=fbm(vec2(cos(ang)*2.6,sin(ang)*2.6)+r*1.3-vec2(0.,t*.5));'+
+ 'float rw=r+(polar-.5)*.8;'+
+ 'float rings=(sin(rw*11.-t*6.)*.7+sin(rw*6.5-t*3.6)*.5)*exp(-r*1.05)*uRipple*uPoolOn;'+
+ 'rings*=.55+.65*polar;'+
+ 'vec3 col=mix(uDeep*.9,uShallow,n*.55+n2*.18);'+
+ /* moving normal: reflection shimmers and crawls with the current */
+ 'vec3 pN=normalize(vec3((n-.5)*.42+(n2-.5)*.22,1.,(fbm(fp*1.6+7.)-.5)*.42+rings*.05));'+
+ 'vec3 refl=probeSample(pN,vec3(0.));'+
+ 'col=mix(col,refl,clamp(uProbe*max(fresnelW(pN),.34),0.,.94));'+
+ /* foam flecks born at the impact, drifting outward and downstream */
+ /* foam concentrated at impact, fading away through the outer rings */
+ 'float flecks=smoothstep(.78,.94,fbm(vW.xz*2.2-flow*t*.9+13.))*exp(-r*1.9);'+
+ 'col=mix(col,vec3(.94,.97,.98),flecks*(.14+.34*uFoam));'+
+ /* downstream outflow streaks, stretched along the current, leaving the pool */
+ 'float outflow=smoothstep(.58,.88,fbm(vec2(vW.x*3.4,vW.z*.85-t*1.5)))'+
+ ' *exp(-pow(vW.x*.62,2.))*smoothstep(.4,2.2,vW.z)*smoothstep(5.6,3.8,vW.z);'+
+ 'col=mix(col,vec3(.88,.93,.94),outflow*.09);'+
+ /* broken reflection column under the falls, streaming toward viewer */
+ 'float column=exp(-pow(vW.x*1.15,2.))*smoothstep(4.6,.7,vW.z)*step(.25,vW.z);'+
+ 'col=mix(col,vec3(.82,.90,.93),column*(.08+.26*noise(vec2(vW.x*14.,vW.z*9.-t*4.5)))*(.4+.6*uProbe));'+
+ 'col+=vec3(.95,1.,1.)*max(rings,0.)*.26;'+
+ 'float glint=pow(noise(vW.xz*7.-flow*t*1.6),9.)*.35*exp(-r*.5);'+
+ 'col+=vec3(1.)*glint*uProbe;'+
+ /* depth foam: shallow-water mask from distance to rim/cliff base (manual-UV
+    shoreline technique - Quest has no reliable depth texture for this) */
+ 'float shoreD=min(5.4-length(vW.xz-vec2(0.,1.15)),vW.z+0.55);'+
+ 'float shallow=smoothstep(.85,.05,shoreD);'+
+ 'float shoreFoam=shallow*smoothstep(.45,.8,fbm(vW.xz*3.4-vec2(0.,t*.7)))'+
+ ' *(.55+.45*sin(shoreD*9.-t*2.4));'+
+ 'col=mix(col,vec3(.94,.97,.98),clamp(shoreFoam,0.,1.)*(.18+.5*uFoam));'+
+ 'col=mix(col,uShallow*1.12,shallow*.22);'+
+ 'float edge=smoothstep(5.4,3.9,length(vW.xz-vec2(0.,1.15)));'+
+ 'gl_FragColor=vec4(col,.96*edge);}'));
+pool.rotation.x=-Math.PI/2;pool.position.set(0,.02,1.15);pool.renderOrder=1;scene.add(pool);
+
+/* ---- flowing sheet: arc-length ribbon, layered shells (smoke tube inverted) ---- */
+var TOPY=3.36;
+/* ONE continuous surface from the river source, across the cliff top, over the
+   lip and down to the pool. There is no separate river strip and no join to
+   hide: the merge cannot seam, double up or fade out because it is the same
+   mesh, the same material and the same flow pattern the whole way. */
+function sheetGeometry(curve,widthScale,normalOffset){
+ var r=.22+curve*.78,zStart=-5.9;
+ var Lh=(-r)-zStart,Larc=Math.PI/2*r,Lv=TOPY-r-.02,L=Lh+Larc+Lv,lipS=Lh+Larc*.45;
+ var rows=230,cols=44,posA=[],uvA=[],dataA=[],idx=[];
+ for(var i=0;i<=rows;i++){var s=L*i/rows,y,z,ny,nz;
+  if(s<Lh){y=TOPY;z=zStart+s;ny=1;nz=0;}
+  else if(s<Lh+Larc){var a=(s-Lh)/r;y=TOPY-r+r*Math.cos(a);z=-r+r*Math.sin(a);ny=Math.cos(a);nz=Math.sin(a);}
+  else{var d=s-Lh-Larc;y=TOPY-r-d;var ff=d/Math.max(Lv,.001);z=.48*Math.pow(ff,1.55);ny=0;nz=1;}
+  var fallF=Math.min(1,Math.max(0,(s-lipS)/Lv));
+  var bendF=sstep(Lh-.25,Lh+Larc+Lv*.30,s);        /* 0 river, 1 falling sheet */
+  var shellF=sstep(Lh-.10,Lh+Larc*.8,s);           /* shells only split on the fall */
+  /* wide river, squeezed at the lip where the channel narrows, spreading as it drops */
+  var halfBase=.88-.30*sstep(Lh-1.7,lipS+.15,s)+.44*Math.pow(fallF,1.3);
+  halfBase*=1+(vnoise(s*.75,4.4,1.2)-.5)*.20*(1-bendF); /* wobbling banks */
+  var half=halfBase*(1+(widthScale-1)*shellF);
+  var meander=(vnoise(s*.5,9.1,2.6)-.5)*.16*(1-bendF);
+  /* shallow dish on the river easing into the convex bulge of the fall;
+     river edges tuck down into the banks so water meets rock, not air */
+  var cross=-.055+.245*bendF;
+  for(var j=0;j<=cols;j++){var u=j/cols*2-1;
+   var off=normalOffset*shellF+cross*(1-u*u)-.10*sstep(.70,1,Math.abs(u))*(1-bendF);
+   var hug=(vnoise(u*half*1.5+8,y*1.25,7.3)-.5)*.16*fallF; /* wrap rock bumps */
+   posA.push(u*half+meander,y+ny*off,z+nz*(off+hug));uvA.push(j/cols,i/rows);dataA.push(s,halfBase);}}
+ for(var i2=0;i2<rows;i2++)for(var j2=0;j2<cols;j2++){
+  var a2=i2*(cols+1)+j2,b2=a2+1,c2=a2+cols+1,d2=c2+1;idx.push(a2,c2,b2,b2,c2,d2);}
+ var g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(posA,3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uvA,2));
+ g.setAttribute('aData',new THREE.Float32BufferAttribute(dataA,2));
+ g.setIndex(idx);g.computeVertexNormals();
+ return {g:g,L:L,lipS:lipS,Lv:Lv};}
+var sheetFrag=HEAD+'varying vec2 vData;uniform float uLayer,uLayerRiver,uLen,uLipS,uFallLen;'+
+ 'void main(){float u=vUv.x*2.-1.;float s=vData.x;float halfW=vData.y;'+
+ 'float fallF=clamp((s-uLipS)/uFallLen,0.,1.);'+
+ 'float riverF=1.-smoothstep(uLipS-.55,uLipS+.45,s);'+ /* 1 on river, 0 on fall */
+ /* one flow phase the whole way: pattern runs down the river, over the lip and
+    accelerates as it falls (phase derivative drops, streaks stretch) */
+ 'float strand=.72+.62*noise(vec2(vUv.x*5.,3.7));'+
+ 'float phase=.82*s-.20*uFallLen*fallF*fallF;'+
+ 'float scroll=phase-uTime*uSpeed*strand;'+
+ 'float ux=u*halfW;'+ /* world-space across: density constant as width changes */
+ 'float warp=(fbm(vec2(ux*2.2,scroll*.5))-.5)*.5*(1.-riverF*.5);'+
+ 'float dens=fbm(vec2(ux*7.5+warp,scroll*1.15));'+
+ 'float detail=fbm(vec2(ux*17.+31.+warp*1.6,scroll*2.3-uTime*uSpeed*.55));'+
+ /* river pattern: long calm streaks, same scroll, crossfaded in before the lip */
+ 'float rN=fbm(vec2(ux*6.,scroll*.55));'+
+ 'float rStreak=fbm(vec2(ux*8.,scroll*.8-uTime*uSpeed*.3));'+
+ 'dens=mix(dens,rN,riverF);detail=mix(detail,rStreak,riverF);'+
+ 'float body=smoothstep(.16,.74,dens*.72+detail*.45);'+
+ 'float breakup=smoothstep(.30,.72,dens+(1.-fallF)*.34);'+
+ 'float edgeFall=smoothstep(1.,.68,abs(u)+.22*(noise(vec2(s*1.4,uTime*.4))-.5));'+
+ 'float edgeRiver=smoothstep(1.,.72,abs(u));'+ /* banks: soft shoreline, no hard rim */
+ 'float edge=mix(edgeFall,edgeRiver,riverF);'+
+ 'vec3 col=mix(uDeep,uShallow,dens*.75+.14);'+
+ 'col=mix(col,vec3(.88,.94,.96),fallF*fallF*.52*(1.-riverF));'+ /* aeration: whiter the further it has fallen */
+ 'col=mix(col,vec3(.92,.96,.97),(1.-abs(u))*.20*(1.-riverF));'+ /* bright core, darker edges */
+ 'col=mix(col,mix(uShallow,vec3(.78,.87,.89),.55),riverF*.55);'+ /* river catches sky, brightens toward lip */
+ /* foam: rapids building at the lip, aeration growing down the fall */
+ 'float lipFoam=exp(-pow((s-uLipS+.30)/1.05,2.));'+
+ 'float bankFoam=smoothstep(.78,.97,abs(u))*riverF*smoothstep(.45,.8,detail);'+ /* foam lines where river meets rock */
+ 'float foamW=clamp(smoothstep(.60,.92,detail)*(.22+.78*(1.-riverF))+bankFoam*.8'+
+ ' +lipFoam*smoothstep(.42,.80,detail)*.85+smoothstep(.72,1.,fallF)*.65,0.,1.)*uFoam;'+
+ 'col=mix(col,vec3(.95,.98,.99),clamp(foamW,0.,1.)*.9);'+
+ 'float holeRim=smoothstep(.30,.48,dens+(1.-fallF)*.34)*(1.-smoothstep(.48,.72,dens+(1.-fallF)*.34));'+
+ 'col=mix(col,vec3(.96,.99,1.),holeRim*(1.-riverF)*.65);'+ /* white border round every breakup hole */
+ 'vec3 pert=vec3((dens-.5)*.55,(detail-.5)*.55,(dens-.5)*.2);'+
+ 'vec3 refl=probeSample(normalize(vN),pert);'+
+ 'float fresW=mix(fresnelW(vN),max(fresnelW(vN),.62),riverF);'+
+ 'col=mix(col,refl,clamp(uProbe*fresW*(1.-foamW*.75),0.,.94));'+
+ 'float glint=pow(noise(vec2(ux*22.,scroll*7.)),6.)*.8*(1.-riverF*.6);'+
+ 'col+=vec3(1.)*glint*uProbe*.55;'+ /* fake light through thin water at grazing angles */
+ 'col+=vec3(.75,.86,.90)*pow(1.-abs(dot(normalize(cameraPosition-vW),normalize(vN))),2.)*.22*(1.-riverF);'+
+ /* river is solid water; only the fall breaks into strands. Outer shells exist
+    only on the fall (uLayerRiver=0) so nothing stacks up on the river. */
+ 'float alpha=mix(body*breakup,.97,riverF)*edge*mix(uLayer,uLayerRiver,riverF);'+
+ 'alpha*=smoothstep(0.,.85,s);'+ /* source fades in far up the channel */
+ 'gl_FragColor=vec4(col,clamp(alpha,0.,.98));}';
+var sheetGroup=new THREE.Group();scene.add(sheetGroup);
+var sheetVert='varying vec2 vUv;varying vec3 vN;varying vec3 vW;varying vec2 vData;attribute vec2 aData;uniform float uTime,uSpeed,uLipS,uFallLen;'+
+ 'void main(){vUv=uv;vData=aData;vN=normalize(mat3(modelMatrix)*normal);'+
+ 'float ff=clamp((aData.x-uLipS)/uFallLen,0.,1.);'+
+ 'vec3 pos=position+normal*sin(uTime*(2.2+uSpeed*2.)+aData.x*3.1+uv.x*7.)*.028*ff*ff;'+ /* base flutters, lip stays pinned */
+ 'vec4 w=modelMatrix*vec4(pos,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
+var layers=[[.90,-.075,.55,0],[1,0,.96,1.1],[1.08,.075,.48,0]].map(function(L){
+ var m=new THREE.Mesh(new THREE.BufferGeometry(),
+  mat(sheetFrag,{uLayer:{value:L[2]},uLayerRiver:{value:L[3]}},{vertexShader:sheetVert}));
+ m.renderOrder=2;m.userData={ws:L[0],off:L[1]};sheetGroup.add(m);return m;});
+var builtCurve=-1;
+function rebuildSheet(){layers.forEach(function(m){
+  var built=sheetGeometry(state.curve,m.userData.ws,m.userData.off);
+  m.geometry.dispose();m.geometry=built.g;
+  U.uLen.value=built.L;U.uLipS.value=built.lipS;U.uFallLen.value=built.Lv;});
+ builtCurve=state.curve;}
+
+/* cliff-base seal: contour skirts hanging from the cliff heightfield edges down
+   below the pool - no interior geometry, no hole where cliff meets water */
+(function skirts(){
+ var mat2=new THREE.MeshStandardMaterial({color:0x3f464b,roughness:1,flatShading:true,side:THREE.DoubleSide});
+ function skirt(pts){var posA=[],idx=[];
+  pts.forEach(function(pt){posA.push(pt[0],pt[1],pt[2],pt[0],-1.3,pt[2]);});
+  for(var i=0;i<pts.length-1;i++){var a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(posA,3));
+  g.setIndex(idx);g.computeVertexNormals();scene.add(new THREE.Mesh(g,mat2));}
+ var front=[],left=[],right=[],i,x,z;
+ for(i=0;i<=90;i++){x=-7.2+14.4*i/90;front.push([x,cliffHeight(x,1.8)+.02,1.8]);}
+ for(i=0;i<=60;i++){z=-7+8.8*i/60;left.push([-7.2,cliffHeight(-7.2,z)+.02,z]);
+  right.push([7.2,cliffHeight(7.2,z)+.02,z]);}
+ skirt(front);skirt(left);skirt(right);})();
+
+/* foam cone */
+var foam=new THREE.Mesh(new THREE.ConeGeometry(2.05,.20,52,1,true),mat(HEAD+
+ 'void main(){vec2 p=vW.xz-vec2(0.,.48);float r=length(p*vec2(1.,1.25));'+
+ 'float churn=fbm(p*2.6+fbm(p*1.7-uTime*.5)-vec2(0.,uTime*.9));'+
+ 'float rings=sin(r*15.-uTime*(3.+uSpeed*2.))*.5+.5;'+
+ 'vec3 col=mix(mix(uShallow,vec3(.85,.93,.95),.55),vec3(.96,.99,1.),churn)*(.82+.26*rings*uRipple);'+
+ 'col=mix(col,probeSample(vec3(0.,1.,0.),vec3((churn-.5)*.4,0.,(churn-.5)*.4)),clamp(uProbe*.34,0.,.5));'+
+ 'float core=exp(-r*r*1.5);'+   /* white-hot impact core, continuous falloff - no ring */
+ 'col=mix(col,vec3(.99,1.,1.),core*.45);'+
+ 'float a=exp(-r*1.25)*clamp((churn-.08)*2.6,0.,1.)*(.26+.58*uFoam);'+
+ 'a+=core*clamp(churn*2.2-.25,0.,1.)*(.22+.38*uFoam);'+
+ 'a*=smoothstep(1.95,1.15,r);'+  /* fully gone well before the cone rim */
+ 'gl_FragColor=vec4(col,clamp(a,0.,.98));}'));
+foam.position.set(0,.09,.50);foam.renderOrder=3;scene.add(foam);
+
+/* splash mist: soft crossed shader veils, no particles */
+var mistGroup=new THREE.Group();scene.add(mistGroup);
+function mistVeil(w,h,y,rot,seed,alpha,rise){
+ var veil=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat(HEAD+
+  'void main(){vec2 p=vUv;'+
+  /* noise scrolls upward fast: mist driven up by impact force, billowing as it climbs */
+  'float n=fbm(vec2(p.x*4.+'+seed.toFixed(1)+',p.y*2.2-uTime*'+rise.toFixed(2)+'));'+
+  'float n2=fbm(vec2(p.x*7.+'+(seed*2.7).toFixed(1)+',p.y*3.4-uTime*'+(rise*1.6).toFixed(2)+'));'+
+  'float a=smoothstep(0.,.32,p.x)*smoothstep(1.,.68,p.x)*smoothstep(0.,.16,p.y)*smoothstep(1.,.38,p.y);'+
+  'float dens=smoothstep(.34,.82,n*.7+n2*.45);'+
+  'gl_FragColor=vec4(vec3(.90,.95,.97),a*dens*'+alpha.toFixed(2)+'*uMist);}'));
+ veil.position.set(0,y,.72);veil.rotation.y=rot;veil.renderOrder=4;mistGroup.add(veil);return veil;}
+[0,Math.PI/3,-Math.PI/3].forEach(function(rot,i){mistVeil(3.6,1.8,.80,rot,i*7.3,.44,.85);});
+/* steam technique: layered shells (the smoke-tube volume) rising off the impact.
+   Concentric open cylinders, density scrolling up and billowing, alpha killed at
+   the silhouette by fresnel so there is never a hard edge or a visible card. */
+[[.52,2.9,.19],[.85,2.6,.14],[1.22,2.2,.09]].forEach(function(sh,i){
+ var shell=new THREE.Mesh(new THREE.CylinderGeometry(sh[0]*1.45,sh[0],sh[1],36,1,true),mat(HEAD+
+  'uniform float uShellA;'+
+  'void main(){float ang=atan(vW.z-.5,vW.x);'+
+  'vec2 sp=vec2(cos(ang)*1.6+sin(ang)*1.2+'+(i*11.7).toFixed(1)+',vUv.y*2.4-uTime*1.5);'+
+  'float dens=fbm(sp+fbm(sp*1.7-vec2(0.,uTime*.8))*.9);'+
+  'vec3 V=normalize(cameraPosition-vW);'+
+  'float soft=pow(abs(dot(V,normalize(vN))),1.4);'+   /* dense through centre, gone at edge */
+  'float a=smoothstep(.36,.85,dens)*soft*uShellA*uMist'+
+  ' *smoothstep(0.,.14,vUv.y)*smoothstep(1.,.42,vUv.y);'+
+  'vec3 col=mix(vec3(.90,.95,.97),probeSample(vec3(0.,1.,0.),vec3(0.)),clamp(uProbe*.35,0.,.5));'+
+  'gl_FragColor=vec4(col,clamp(a,0.,.9));}',{uShellA:{value:sh[2]}}));
+ shell.position.set(0,sh[1]/2+.05,.55);shell.renderOrder=5;mistGroup.add(shell);});
+
+/* splash crown: open cone of streaks thrown up and outward from the impact */
+var crown=new THREE.Mesh(new THREE.CylinderGeometry(1.12,.42,.85,44,1,true),mat(HEAD+
+ 'void main(){float ang=atan(vW.z-.5,vW.x);'+
+ 'float streak=fbm(vec2(cos(ang)*2.3+sin(ang)*1.7,vUv.y*2.2-uTime*(1.6+uSpeed)));'+
+ 'float a=smoothstep(1.,.15,vUv.y)*smoothstep(.42,.85,streak)*(.16+.44*uMist);'+
+ 'vec3 col=mix(vec3(.93,.97,.98),probeSample(normalize(vN),vec3(0.)),clamp(uProbe*.3,0.,.45));'+
+ 'gl_FragColor=vec4(col,clamp(a,0.,.92));}'));
+crown.position.set(0,.48,.50);crown.renderOrder=4;mistGroup.add(crown);
+
+/* dressing: boulders round the pool and cliff foot, pines on the plateau.
+   Preview scenery only - not part of the shader download. */
+(function dressing(){
+ var rockMat=new THREE.MeshStandardMaterial({color:0x454c4f,roughness:1,flatShading:true});
+ function boulder(x,y,z,r,seed){var g=new THREE.IcosahedronGeometry(r,1),pa=g.attributes.position;
+  for(var i=0;i<pa.count;i++){var vx=pa.getX(i),vy=pa.getY(i),vz=pa.getZ(i);
+   var d=.60+vnoise(vx*2.6+seed,vy*2.6,vz*2.6)*.75;pa.setXYZ(i,vx*d,vy*d*.68,vz*d);}
+  g.computeVertexNormals();var m=new THREE.Mesh(g,rockMat);
+  m.position.set(x,y,z);m.rotation.set(seed,seed*2.3,seed*.7);scene.add(m);}
+ [[-1.7,-.06,1.5,.44],[1.85,-.08,1.35,.5],[-2.7,-.14,2.7,.62],[3.0,-.16,3.0,.72],
+  [-1.25,-.18,3.0,.34],[1.4,-.2,3.5,.4],[-3.6,-.16,.9,.55],[3.8,-.18,.7,.6],
+  [-.95,-.05,.95,.34],[1.05,-.06,.9,.38],[-4.7,-.3,3.5,.85],[4.8,-.32,3.9,.9]
+ ].forEach(function(b,i){boulder(b[0],b[1],b[2],b[3],i*3.7+1);});
+ var trunkMat=new THREE.MeshStandardMaterial({color:0x4a3826,roughness:1});
+ var pineMat=new THREE.MeshStandardMaterial({color:0x1f382b,roughness:1,flatShading:true});
+ function pine(x,z,h,seed){var y=cliffHeight(x,z)-.06,g=new THREE.Group();
+  var trunk=new THREE.Mesh(new THREE.CylinderGeometry(.05,.08,h*.34,6),trunkMat);
+  trunk.position.y=h*.17;g.add(trunk);
+  for(var i=0;i<4;i++){var r=h*(.26-.055*i),ch=h*.36;
+   var cone=new THREE.Mesh(new THREE.ConeGeometry(r,ch,8),pineMat);
+   cone.position.y=h*.26+i*h*.19+ch/2;cone.rotation.y=seed+i;g.add(cone);}
+  g.position.set(x,y,z);g.rotation.y=seed*3;scene.add(g);}
+ [[-2.7,-3.6,1.35],[-3.6,-2.5,1.7],[-2.2,-5.0,1.15],[2.8,-3.8,1.5],[3.7,-2.7,1.2],
+  [2.3,-5.2,1.8],[-4.5,-4.0,1.45],[4.6,-4.4,1.6],[-3.1,-5.8,1.9],[3.3,-6.0,1.3]
+ ].forEach(function(t,i){pine(t[0],t[1],t[2],i*1.93);});})();
+
+/* reflection probe: bake a cubemap of sky + cliff + ground from in front of the
+   falls (water hidden, exactly like a baked Unity probe), re-baked when sky changes */
+var cubeRT=new THREE.WebGLCubeRenderTarget(256,{generateMipmaps:true,
+ minFilter:THREE.LinearMipmapLinearFilter});
+var cubeCam=new THREE.CubeCamera(.4,90,cubeRT);
+cubeCam.position.set(0,1.7,3.4);scene.add(cubeCam);
+U.uProbeMap.value=cubeRT.texture;
+var probeDirty=true,lastBake=0,bakedHue=-1;
+function bakeProbe(now){
+ var sv=[sheetGroup.visible,pool.visible,foam.visible,mistGroup.visible];
+ sheetGroup.visible=pool.visible=foam.visible=mistGroup.visible=false;
+ cubeCam.update(renderer,scene);
+ sheetGroup.visible=sv[0];pool.visible=sv[1];foam.visible=sv[2];mistGroup.visible=sv[3];
+ probeDirty=false;lastBake=now;bakedHue=state.hue;}
+
+/* orbit controls: drag / pinch / wheel */
+var theta=.30,phi=1.17,radius=7.7,target=new THREE.Vector3(0,1.62,.25); /* no auto-rotate */
+var pointers={},lastPinch=0;
+canvas.style.touchAction='none';canvas.style.cursor='grab';
+canvas.addEventListener('pointerdown',function(e){pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+ canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';});
+canvas.addEventListener('pointermove',function(e){var p=pointers[e.pointerId];if(!p)return;
+ var ids=Object.keys(pointers);
+ if(ids.length===2){p.x=e.clientX;p.y=e.clientY;
+  var a=pointers[ids[0]],b=pointers[ids[1]];
+  var d=Math.hypot(a.x-b.x,a.y-b.y);
+  if(lastPinch)radius=Math.min(17,Math.max(2.2,radius*lastPinch/d));lastPinch=d;return;}
+ theta-=(e.clientX-p.x)*.0055;phi-=(e.clientY-p.y)*.0045;
+ phi=Math.min(1.48,Math.max(.12,phi));p.x=e.clientX;p.y=e.clientY;}); /* orbit stays above ground - no underneath */
+function endPointer(e){delete pointers[e.pointerId];lastPinch=0;canvas.style.cursor='grab';}
+canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);
+canvas.addEventListener('wheel',function(e){e.preventDefault();
+ radius=Math.min(17,Math.max(2.2,radius*(1+Math.sign(e.deltaY)*.08)));},{passive:false});
+
+function resize(){var w=canvas.clientWidth,h=canvas.clientHeight;
+ renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+ U.uPx.value=h*Math.min(window.devicePixelRatio||1,1.5);}
+window.addEventListener('resize',resize);resize();
+
+applyState=function(){
+ U.uSpeed.value=.30+state.speed*1.7;U.uPoolSpeed.value=.20+state.poolSpeed*1.7;U.uFoam.value=state.foam;U.uMist.value=state.mist;
+ U.uRipple.value=state.ripple;U.uPoolOn.value=state.poolOn;
+ U.uProbe.value=state.probe*state.probeOn;
+ U.uDeep.value.setRGB(.05,.11,.13).offsetHSL(state.hue-.52,0,.01);U.uShallow.value.setRGB(.36,.49,.52).offsetHSL(state.hue-.52,0,0);
+ U.uSky.value.setHSL((state.hue+.04)%1,.17,.80);
+ if(Math.abs(state.hue-bakedHue)>.01)probeDirty=true;
+ scene.fog.color.copy(U.uSky.value);
+ var wScale=.45+state.width*1.25;sheetGroup.scale.x=wScale;U.uWidth.value=wScale*.95;
+ foam.visible=state.foamOn>0;foam.scale.set(wScale,1,.82);crown.scale.set(wScale,1,.82);
+ mistGroup.visible=state.mistOn>0;
+ if(Math.abs(state.curve-builtCurve)>.005)rebuildSheet();};
+rebuildSheet();applyState();
+
+var running=true,last=performance.now(),elapsed=0;
+var rafId=null,contextLost=false,pageHidden=document.hidden;
+var glCtx=renderer.getContext();
+var loseExt=glCtx?glCtx.getExtension('WEBGL_lose_context'):null;
+function shouldRun(){return running&&!pageHidden&&!document.hidden&&!contextLost;}
+function startLoop(){if(rafId!==null||!shouldRun())return;last=performance.now();rafId=requestAnimationFrame(frame);}
+function stopLoop(){if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}}
+function releaseContext(){stopLoop();
+ if(loseExt&&loseExt.loseContext)loseExt.loseContext();
+ else if(renderer.forceContextLoss)renderer.forceContextLoss();}
+function restoreContext(){
+ if(!loseExt&&glCtx)loseExt=glCtx.getExtension('WEBGL_lose_context');
+ if(loseExt&&loseExt.restoreContext)loseExt.restoreContext();
+ else if(renderer.forceContextRestore)renderer.forceContextRestore();}
+function reinitialise(){resize();probeDirty=true;lastBake=0;applyState();}
+canvas.addEventListener('webglcontextlost',function(e){e.preventDefault();contextLost=true;stopLoop();});
+canvas.addEventListener('webglcontextrestored',function(){contextLost=false;
+ if(!loseExt&&glCtx)loseExt=glCtx.getExtension('WEBGL_lose_context');
+ reinitialise();startLoop();});
+document.addEventListener('visibilitychange',function(){pageHidden=document.hidden;
+ if(pageHidden)stopLoop();else startLoop();});
+window.addEventListener('pagehide',function(){pageHidden=true;releaseContext();});
+window.addEventListener('pageshow',function(e){pageHidden=document.hidden;
+ if(e.persisted){restoreContext();if(!contextLost)startLoop();}
+ else if(!contextLost)startLoop();});
+if('IntersectionObserver' in window)
+ new IntersectionObserver(function(e){running=e[0].isIntersecting;
+  if(running)startLoop();else stopLoop();}).observe(canvas);
+function frame(now){rafId=null;
+ var dt=Math.min(.05,(now-last)/1000);last=now;
+ if(!shouldRun())return;
+ elapsed=(elapsed+dt)%240;U.uTime.value=elapsed; /* wrapped time: no distortion build-up */
+ if(probeDirty&&now-lastBake>180)bakeProbe(now);
+ camera.position.set(target.x+radius*Math.sin(phi)*Math.sin(theta),
+  target.y+radius*Math.cos(phi),target.z+radius*Math.sin(phi)*Math.cos(theta));
+ camera.lookAt(target);
+ renderer.render(scene,camera);
+ if(shouldRun())rafId=requestAnimationFrame(frame);}
+startLoop();
+})();}
+else{document.getElementById('hud').textContent='3D PREVIEW NEEDS WEBGL / NETWORK';}
+
+/* ---------- controls ---------- */
+var SLIDERS=[
+ ['speed','Waterfall speed',0,1],['poolSpeed','Pool speed',0,1],['width','Fall width',0,1],['curve','Lip curve (tube bend)',0,1],
+ ['foam','Foam amount',0,1],['mist','Splash mist',0,1],['ripple','Ripple strength',0,1],
+ ['probe','Reflection probe strength',0,1],['hue','Water colour',0,1]];
+var sliderEls={};
+var wrap=document.getElementById('sliders');
+SLIDERS.forEach(function(s){
+  var d=document.createElement('div');d.className='ctl';
+  d.innerHTML='<label>'+s[1]+'<output></output></label><input type="range" min="0" max="100" step="1"'+(s[0]==='hue'?' class="hue"':'')+' aria-label="'+s[1]+'">';
+  wrap.appendChild(d);
+  var inp=d.querySelector('input'),out=d.querySelector('output');
+  sliderEls[s[0]]={inp:inp,out:out};
+  inp.addEventListener('input',function(){state[s[0]]=inp.value/100;out.textContent=inp.value+'%';markCustom();applyState();
+    if(soundOn&&audioGain)audioGain.gain.setTargetAtTime(soundLevel(),audioCtx.currentTime,.2);});
+});
+function syncSliders(){SLIDERS.forEach(function(s){var e=sliderEls[s[0]];e.inp.value=Math.round(state[s[0]]*100);e.out.textContent=e.inp.value+'%';});}
+var PRESETS={
+ 'Classic Falls':{speed:.55,poolSpeed:0.5,width:.5,foam:.68,mist:.8,probe:.85,curve:.55,ripple:.6,hue:.52},
+ 'Thundering':{speed:.95,poolSpeed:0.85,width:.9,foam:1,mist:1,probe:.45,curve:.4,ripple:.9,hue:.5},
+ 'Thin Trickle':{speed:.3,poolSpeed:0.3,width:.12,foam:.25,mist:.15,probe:.7,curve:.75,ripple:.35,hue:.55},
+ 'Tropical':{speed:.6,poolSpeed:0.6,width:.65,foam:.75,mist:.85,probe:.8,curve:.6,ripple:.65,hue:.42},
+ 'Moonlit':{speed:.45,poolSpeed:0.4,width:.5,foam:.75,mist:.9,probe:1,curve:.55,ripple:.7,hue:.68},
+ 'Emerald Gorge':{speed:.7,poolSpeed:0.55,width:.4,foam:.65,mist:.7,probe:.6,curve:.85,ripple:.55,hue:.36}};
+var pwrap=document.getElementById('presets'),pbtns={};
+Object.keys(PRESETS).forEach(function(name){
+  var b=document.createElement('button');b.textContent=name;pbtns[name]=b;
+  b.addEventListener('click',function(){
+    Object.keys(PRESETS[name]).forEach(function(k){state[k]=PRESETS[name][k];});
+    state.preset=name.toUpperCase();document.getElementById('hud').textContent=state.preset+' · DRAG TO ORBIT';
+    Object.keys(pbtns).forEach(function(n){pbtns[n].classList.toggle('on',n===name);});
+    syncSliders();applyState();});
+  pwrap.appendChild(b);});
+pbtns['Classic Falls'].classList.add('on');syncSliders();
+function markCustom(){Object.keys(pbtns).forEach(function(n){pbtns[n].classList.remove('on');});
+  document.getElementById('hud').textContent='CUSTOM · DRAG TO ORBIT';}
+[['tFoam','foamOn'],['tMist','mistOn'],['tPool','poolOn'],['tProbe','probeOn']].forEach(function(pair){
+  document.getElementById(pair[0]).addEventListener('change',function(e){state[pair[1]]=e.target.checked?1:0;applyState();});});
+applyState();
+
+
+/* ---------- waterfall sound: generated roar + hiss, off until tapped ---------- */
+var audioCtx=null,audioGain=null,soundOn=false;
+function buildSound(){
+  var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+  audioCtx=new AC();
+  var len=audioCtx.sampleRate*3,buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate),
+      d=buf.getChannelData(0),last=0;
+  for(var i=0;i<len;i++){var w=Math.random()*2-1;last=(last+.02*w)/1.02;d[i]=last*3.2;} /* brown-ish */
+  function layer(type,freq,q,g){
+    var src=audioCtx.createBufferSource();src.buffer=buf;src.loop=true;
+    src.playbackRate.value=.9+Math.random()*.2;
+    var f=audioCtx.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;
+    var gn=audioCtx.createGain();gn.gain.value=g;
+    src.connect(f);f.connect(gn);gn.connect(audioGain);src.start();return f;}
+  audioGain=audioCtx.createGain();audioGain.gain.value=0;
+  var comp=audioCtx.createDynamicsCompressor();
+  audioGain.connect(comp);comp.connect(audioCtx.destination);
+  layer('lowpass',420,.4,.9);            /* deep roar body */
+  var mid=layer('bandpass',1100,.5,.5);  /* churn */
+  layer('highpass',3800,.4,.10);         /* spray hiss */
+  var lfo=audioCtx.createOscillator(),lfoG=audioCtx.createGain();
+  lfo.frequency.value=.13;lfoG.gain.value=260;
+  lfo.connect(lfoG);lfoG.connect(mid.frequency);lfo.start();  /* slow surging */
+  return true;}
+var volume=.7;
+function soundLevel(){return (.10+state.width*.16+state.speed*.08)*volume;}
+document.getElementById('vol').addEventListener('input',function(){volume=this.value/100;
+ if(soundOn&&audioGain)audioGain.gain.setTargetAtTime(soundLevel(),audioCtx.currentTime,.1);});
+document.getElementById('soundBtn').addEventListener('click',function(){
+  if(!audioCtx&&!buildSound()){this.textContent='Sound: unavailable';return;}
+  soundOn=!soundOn;
+  audioCtx.resume();
+  audioGain.gain.setTargetAtTime(soundOn?soundLevel():0,audioCtx.currentTime,.4);
+  this.textContent=soundOn?'Sound: on':'Sound: off';
+  this.setAttribute('aria-pressed',soundOn?'true':'false');
+  this.classList.toggle('on',soundOn);});
+
+/* ---------- Unity shader downloads ---------- */
+var SHEET_SHADER=[
+"Shader \"Quest/Waterfall\"",
+"{",
+"    Properties",
+"    {",
+"        [HideInInspector] _MainTex (\"Unused (UV source only)\", 2D) = \"white\" {}",
+"        [Header(Shared with Quest Water - copy values across)]",
+"        _DeepColor (\"Deep colour - keep pale, probe carries colour\", Color) = (0.05,0.11,0.13,1)",
+"        _ShallowColor (\"Shallow colour - keep pale\", Color) = (0.36,0.49,0.52,1)",
+"        _Clarity (\"Clarity (lower = clearer)\", Range(0,1)) = 0.55",
+"        _ReflectionStrength (\"Reflection strength\", Range(0,2)) = 1",
+"        _Roughness (\"Reflection roughness\", Range(0,1)) = 0.12",
+"        _SunGlint (\"Sun glint\", Range(0,4)) = 1.6",
+"        _SunColor (\"Sun colour\", Color) = (1,0.88,0.66,1)",
+"        _FresnelPower (\"Fresnel power\", Range(1,8)) = 5",
+"        _FresnelStrength (\"Fresnel strength\", Range(0,2)) = 1",
+"        _FoamAmount (\"Foam amount\", Range(0,2)) = 1.1",
+"        _FoamColor (\"Foam colour\", Color) = (0.96,0.98,0.99,1)",
+"        _Opacity (\"Overall opacity\", Range(0,1)) = 1",
+"        [Header(Waterfall add ons)]",
+"        _FlowSpeed (\"Flow speed\", Range(0,3)) = 1.1",
+"        _LipCurve (\"Lip curve (0 if mesh pre-bent)\", Range(0,2)) = 0",
+"        _TubeNarrow (\"Tube narrowing at lip (0 if mesh pre-shaped)\", Range(0,0.9)) = 0",
+"        _FallSpread (\"Extra fall spread (0 if mesh pre-shaped)\", Range(0,1)) = 0",
+"        _RiverWidth (\"River width (1 if mesh pre-shaped)\", Range(0.5,2)) = 1",
+"        _LipV (\"Lip position V (river above, fall below)\", Range(0.05,0.95)) = 0.62",
+"        [Header(Performance - opt in, changes look)]",
+"        [Toggle] _PerfCheapNoise (\"Performance cheap noise (off = default look)\", Float) = 0",
+"    }",
+"    SubShader",
+"    {",
+"        Tags { \"RenderType\"=\"Transparent\" \"Queue\"=\"Transparent+10\" \"IgnoreProjector\"=\"True\" }",
+"        LOD 100",
+"        Cull Off",
+"        ZWrite Off",
+"        CGPROGRAM",
+"        // Forward only, one pass: noforwardadd stops every extra per-pixel",
+"        // light re-adding the water colour. Surface shaders get single-pass",
+"        // instanced stereo variants automatically (VRChat Quest / SPS-I).",
+"        #pragma surface surf Waterfall alpha:fade vertex:vert exclude_path:deferred noforwardadd noambient nolightmap nodynlightmap nodirlightmap noshadow",
+"        #pragma target 3.0",
+"        fixed4 _DeepColor, _ShallowColor, _SunColor, _FoamColor;",
+"        float _Clarity, _ReflectionStrength, _Roughness, _SunGlint;",
+"        float _FresnelPower, _FresnelStrength, _FoamAmount, _Opacity;",
+"        float _FlowSpeed, _LipCurve, _TubeNarrow, _FallSpread, _RiverWidth, _LipV, _PerfCheapNoise;",
+"        struct Input { float2 uv_MainTex; float3 viewDir; float3 worldNormal; float3 worldPos; INTERNAL_DATA };",
+"        float hash(float2 p){ p=fmod(p,64.0); return frac(sin(dot(p, float2(127.1,311.7)))*43758.5453); } // lattice wrapped vs time",
+"        float noise(float2 p){ float2 i=floor(p), f=frac(p); f=f*f*(3.0-2.0*f);",
+"            return lerp(lerp(hash(i),hash(i+float2(1,0)),f.x), lerp(hash(i+float2(0,1)),hash(i+float2(1,1)),f.x), f.y); }",
+"        float fbm(float2 p){ float v=0.0, a=0.5; for(int i=0;i<3;i++){ v+=a*noise(p); p=p*2.03+17.3; a*=0.5; } return v; }",
+"        // Manual cubemap sample does NOT get box projection for free - apply",
+"        // it here so the probe's Box Projection tick actually does something.",
+"        float3 WFBoxProject(float3 refl, float3 worldPos)",
+"        {",
+"            if (unity_SpecCube0_ProbePosition.w > 0.0)",
+"            {",
+"                float3 nr = normalize(refl);",
+"                float3 rbmax = (unity_SpecCube0_BoxMax.xyz - worldPos) / nr;",
+"                float3 rbmin = (unity_SpecCube0_BoxMin.xyz - worldPos) / nr;",
+"                float3 rb = (nr > 0.0) ? rbmax : rbmin;",
+"                float fa = min(min(rb.x, rb.y), rb.z);",
+"                refl = (worldPos - unity_SpecCube0_ProbePosition.xyz) + nr * fa;",
+"            }",
+"            return refl;",
+"        }",
+"        half4 LightingWaterfall(SurfaceOutput s, half3 viewDir, UnityGI gi)",
+"        { return half4(s.Albedo, s.Alpha); }   // unlit pass-through, like Quest/Water",
+"        void LightingWaterfall_GI(SurfaceOutput s, UnityGIInput data, inout UnityGI gi)",
+"        { gi.indirect.diffuse = 0; gi.indirect.specular = 0; } // probe is sampled manually in surf",
+"        void vert(inout appdata_full v)",
+"        {",
+"            // Local axes assumed: X across the ribbon (origin centred),",
+"            // Y up, Z out of the cliff face. Rotate the GameObject to aim",
+"            // the falls - do not model it facing -Z.",
+"            float vv = v.texcoord.y;",
+"            float fall = smoothstep(_LipV, 1.0, vv);",
+"            // Shaping is opt-in: at the defaults (0,0,0,1) every term below",
+"            // is an exact no-op, so skip it and leave a correctly modelled",
+"            // ribbon exactly as modelled. Raise these only for a straight",
+"            // unshaped plane.",
+"            if (_LipCurve != 0.0 || _TubeNarrow != 0.0 || _FallSpread != 0.0 || _RiverWidth != 1.0)",
+"            {",
+"                float lipBand = exp(-pow((vv - _LipV) / 0.10, 2.0));",
+"                float widthF = lerp(_RiverWidth, 1.0, smoothstep(_LipV - 0.28, _LipV + 0.02, vv));",
+"                widthF = lerp(widthF, 1.0 + _FallSpread, fall);",
+"                v.vertex.x *= widthF * (1.0 - _TubeNarrow * lipBand * 0.5);",
+"                v.vertex.z -= lipBand * _LipCurve * 0.35;",
+"                v.vertex.y += lipBand * _LipCurve * 0.10;",
+"            }",
+"            // Base flutters, lip stays pinned (needs ~60+ rows to read).",
+"            float flutter = sin(fmod(_Time.y,240.0)*3.0 + vv*14.0 + v.texcoord.x*7.0) * 0.03 * fall*fall;",
+"            v.vertex.xyz += v.normal * flutter;",
+"        }",
+"        void surf(Input IN, inout SurfaceOutput o)",
+"        {",
+"            float u = IN.uv_MainTex.x * 2.0 - 1.0;",
+"            float absU = abs(u);",
+"            float vv = IN.uv_MainTex.y;                        // 0 river source, 1 base",
+"            float f = saturate((vv - _LipV) / max(1.0 - _LipV, 0.001)); // 0 lip, 1 base",
+"            float river = 1.0 - smoothstep(_LipV - 0.06, _LipV + 0.06, vv);",
+"            float fallW = 1.0 - river;",
+"            float t = fmod(_Time.y, 240.0) * _FlowSpeed; // wrapped time: unbounded _Time.y loses precision in long sessions",
+"            // One flow phase river -> lip -> fall: streaks stretch and accelerate",
+"            // as they drop (phase derivative falls), per-strand speed, domain warp.",
+"            float strand = 0.72 + 0.62*noise(float2(IN.uv_MainTex.x*5.0, 3.7));",
+"            float scroll = vv*4.2 - 0.55*f*f - t*strand;",
+"            // River pattern: long calm streaks, same scroll, crossfaded before",
+"            // the lip. Outside the crossfade band one side is multiplied by",
+"            // an exact 0 in the lerps below, so only compute the side in use;",
+"            // the lerp arithmetic itself is unchanged. The opt-in cheap-noise",
+"            // toggle reuses the first streak layer instead of the second fbm.",
+"            float streak = 0.0; float streak2 = 0.0; float rN = 0.0; float rStreak = 0.0;",
+"            if (river < 1.0)",
+"            {",
+"                float warp = (fbm(float2(IN.uv_MainTex.x*3.0, scroll*0.55)) - 0.5) * 0.55;",
+"                streak = fbm(float2(IN.uv_MainTex.x*10.0 + warp, scroll*1.05));",
+"                if (_PerfCheapNoise > 0.5) streak2 = streak;",
+"                else streak2 = fbm(float2(IN.uv_MainTex.x*24.0 + 31.0 + warp*1.7, scroll*2.1 - t*0.7));",
+"            }",
+"            if (river > 0.0)",
+"            {",
+"                rN = fbm(float2(IN.uv_MainTex.x*6.0, scroll*0.55));",
+"                if (_PerfCheapNoise > 0.5) rStreak = rN;",
+"                else rStreak = fbm(float2(IN.uv_MainTex.x*13.0, scroll*1.1 - t*0.3));",
+"            }",
+"            streak = lerp(streak, rN, river); streak2 = lerp(streak2, rStreak, river);",
+"            float3 col = lerp(_DeepColor.rgb, _ShallowColor.rgb, streak*0.85 + 0.12);",
+"            col = lerp(col, float3(0.88,0.94,0.96), f*f*0.52*fallW); // aeration: whiter the further it has fallen",
+"            col = lerp(col, float3(0.92,0.96,0.97), (1.0-absU)*0.20*fallW); // bright core, darker edges",
+"            col = lerp(col, _DeepColor.rgb*0.85, river*0.35);",
+"            // Foam: rapids at the lip, aeration growing down the fall.",
+"            float foamW = 0.0;",
+"            if (_FoamAmount != 0.0)",
+"            {",
+"                float lipFoam = exp(-pow((vv - _LipV + 0.02) / 0.07, 2.0));",
+"                float bankFoam = smoothstep(0.78,0.97,absU)*river*smoothstep(0.45,0.80,streak2);",
+"                foamW = saturate(smoothstep(0.60,0.92,streak2)*(0.22+0.78*fallW) + bankFoam*0.8",
+"                              + lipFoam*smoothstep(0.42,0.80,streak2)*0.85",
+"                              + smoothstep(0.72,1.0,f)*0.65) * _FoamAmount;",
+"            }",
+"            float foamSat = saturate(foamW);",
+"            col = lerp(col, _FoamColor.rgb, foamSat*0.9);",
+"            float holeD = streak + (1.0-f)*0.34;",
+"            float holeRim = smoothstep(0.30,0.48,holeD)*(1.0-smoothstep(0.48,0.72,holeD));",
+"            col = lerp(col, _FoamColor.rgb, holeRim*fallW*0.65); // white border round breakup holes",
+"            o.Normal = normalize(float3(streak-0.5, streak2-0.5, 1.0));",
+"            // Reflection probe BLENDED OVER a pale base (not added onto saturated",
+"            // colour - that reads as dyed water). HDR-decode the probe sample.",
+"            // One probe only: Anchor Override decides which probe is SpecCube0.",
+"            float ndv = saturate(dot(normalize(IN.viewDir), o.Normal));",
+"            float fres = 0.16 + pow(1.0 - ndv, _FresnelPower) * _FresnelStrength;",
+"            fres = lerp(fres, max(fres, 0.62), river);",
+"            float reflMix = saturate(fres * _ReflectionStrength * (1.0 - foamSat*0.75));",
+"            float edgeFall = 1.0 - smoothstep(0.68, 1.0, absU + 0.22*(noise(float2(vv*9.0, t*0.4))-0.5));",
+"            float edgeRiver = 1.0 - smoothstep(0.72, 1.0, absU);   // soft shoreline at banks",
+"            float edge = lerp(edgeFall, edgeRiver, river);",
+"            float breakup = smoothstep(0.30, 0.72, holeD);",
+"            float body = smoothstep(0.16, 0.74, streak*0.72 + streak2*0.45);",
+"            // River is solid water; only the fall breaks into strands. No seam:",
+"            // same mesh, same material, same flow pattern across the lip.",
+"            float alpha = lerp(body*breakup, 0.97, river) * edge * smoothstep(0.0, 0.05, vv);",
+"            o.Alpha = alpha * _Opacity * lerp(0.55, 1.0, _Clarity);",
+"            o.Albedo = col;",
+"            if (reflMix > 0.0)",
+"            {",
+"                float3 reflDir = WFBoxProject(WorldReflectionVector(IN, o.Normal), IN.worldPos);",
+"                float3 refl = DecodeHDR(UNITY_SAMPLE_TEXCUBE_LOD(unity_SpecCube0, reflDir, _Roughness*6.0), unity_SpecCube0_HDR);",
+"                o.Albedo = lerp(col, refl, reflMix);",
+"            }",
+"            float glint = 0.0;",
+"            if (_SunGlint != 0.0) glint = pow(noise(float2(IN.uv_MainTex.x*36.0, scroll*13.0)), 6.0);",
+"            // Emission scaled by alpha so glints never shine through breakup holes.",
+"            o.Emission = (_SunColor.rgb * glint * _SunGlint * 0.35",
+"                + float3(0.75,0.86,0.90)*pow(1.0-ndv,2.0)*0.10*fallW)",
+"                * saturate(o.Alpha * 1.6);",
+"        }",
+"        ENDCG",
+"    }",
+"    Fallback Off",
+"}",
+""].join('\n');
+var FOAM_POOL_SHADER=[
+"Shader \"Quest/Waterfall Foam Pool\"",
+"{",
+"    Properties",
+"    {",
+"        [HideInInspector] _MainTex (\"Unused (UV source only)\", 2D) = \"white\" {}",
+"        [Header(Shared with Quest Water - copy values across)]",
+"        _DeepColor (\"Deep colour - keep pale, probe carries colour\", Color) = (0.05,0.11,0.13,1)",
+"        _ShallowColor (\"Shallow colour - keep pale\", Color) = (0.36,0.49,0.52,1)",
+"        _Clarity (\"Clarity (lower = clearer)\", Range(0,1)) = 0.55",
+"        _ReflectionStrength (\"Reflection strength\", Range(0,2)) = 1",
+"        _Roughness (\"Reflection roughness\", Range(0,1)) = 0.12",
+"        _FresnelPower (\"Fresnel power\", Range(1,8)) = 5",
+"        _FresnelStrength (\"Fresnel strength\", Range(0,2)) = 1",
+"        _FoamAmount (\"Foam amount\", Range(0,2)) = 1.1",
+"        _FoamColor (\"Foam colour\", Color) = (0.96,0.98,0.99,1)",
+"        _Opacity (\"Overall opacity\", Range(0,1)) = 1",
+"        [Header(Foam and ripple add ons)]",
+"        _Mode (\"Mode (0 Foam Cone, 1 Pool, 2 Splash Mist)\", Range(0,2)) = 0",
+"        _MistAmount (\"Splash mist amount (Mode 2, 3 shells)\", Range(0,2)) = 0.5",
+"        _MistRise (\"Splash mist rise speed (Mode 2)\", Range(0,4)) = 1.6",
+"        _RippleStrength (\"Ripple strength\", Range(0,2)) = 0.8",
+"        _EdgeFade (\"Edge fade (foam cone)\", Range(0.05,1)) = 0.45",
+"        _ImpactCentre (\"Impact centre (UV)\", Vector) = (0.5,0.5,0,0)",
+"        _FlowSpeed (\"Flow speed\", Range(0,3)) = 1",
+"        _PoolSpeed (\"Pool speed (separate from fall)\", Range(0,3)) = 1",
+"        _ShoreFoam (\"Depth foam shore width (UV)\", Range(0.01,0.4)) = 0.16",
+"        [Header(Performance - opt in, changes look)]",
+"        [Toggle] _PerfCheapNoise (\"Performance cheap noise (off = default look)\", Float) = 0",
+"    }",
+"    SubShader",
+"    {",
+"        Tags { \"RenderType\"=\"Transparent\" \"Queue\"=\"Transparent\" \"IgnoreProjector\"=\"True\" }",
+"        LOD 100",
+"        Cull Off",
+"        ZWrite Off",
+"        CGPROGRAM",
+"        // Forward only, one pass, double-sided: open mist cylinders and the",
+"        // foam cone must render from inside and behind too. Surface shaders",
+"        // get single-pass instanced stereo variants automatically (SPS-I).",
+"        #pragma surface surf Waterfall alpha:fade exclude_path:deferred noforwardadd noambient nolightmap nodynlightmap nodirlightmap noshadow",
+"        #pragma target 3.0",
+"        fixed4 _DeepColor, _ShallowColor, _FoamColor;",
+"        float _Clarity, _ReflectionStrength, _Roughness, _FresnelPower, _FresnelStrength;",
+"        float _FoamAmount, _Opacity, _Mode, _RippleStrength, _EdgeFade, _FlowSpeed, _PoolSpeed, _ShoreFoam, _MistAmount, _MistRise, _PerfCheapNoise;",
+"        float4 _ImpactCentre;",
+"        struct Input { float2 uv_MainTex; float3 viewDir; float3 worldNormal; float3 worldPos; INTERNAL_DATA };",
+"        float hash(float2 p){ p=fmod(p,64.0); return frac(sin(dot(p, float2(127.1,311.7)))*43758.5453); } // lattice wrapped vs time",
+"        float noise(float2 p){ float2 i=floor(p), f=frac(p); f=f*f*(3.0-2.0*f);",
+"            return lerp(lerp(hash(i),hash(i+float2(1,0)),f.x), lerp(hash(i+float2(0,1)),hash(i+float2(1,1)),f.x), f.y); }",
+"        float fbm(float2 p){ float v=0.0, a=0.5; for(int i=0;i<3;i++){ v+=a*noise(p); p=p*2.03+17.3; a*=0.5; } return v; }",
+"        float3 WFBoxProject(float3 refl, float3 worldPos)",
+"        {",
+"            if (unity_SpecCube0_ProbePosition.w > 0.0)",
+"            {",
+"                float3 nr = normalize(refl);",
+"                float3 rbmax = (unity_SpecCube0_BoxMax.xyz - worldPos) / nr;",
+"                float3 rbmin = (unity_SpecCube0_BoxMin.xyz - worldPos) / nr;",
+"                float3 rb = (nr > 0.0) ? rbmax : rbmin;",
+"                float fa = min(min(rb.x, rb.y), rb.z);",
+"                refl = (worldPos - unity_SpecCube0_ProbePosition.xyz) + nr * fa;",
+"            }",
+"            return refl;",
+"        }",
+"        float3 WFProbe(Input IN, float3 normalTS)",
+"        {",
+"            float3 dir = WFBoxProject(WorldReflectionVector(IN, normalTS), IN.worldPos);",
+"            return DecodeHDR(UNITY_SAMPLE_TEXCUBE_LOD(unity_SpecCube0, dir, _Roughness*6.0), unity_SpecCube0_HDR);",
+"        }",
+"        half4 LightingWaterfall(SurfaceOutput s, half3 viewDir, UnityGI gi)",
+"        { return half4(s.Albedo, s.Alpha); }   // unlit pass-through, like Quest/Water",
+"        void LightingWaterfall_GI(SurfaceOutput s, UnityGIInput data, inout UnityGI gi)",
+"        { gi.indirect.diffuse = 0; gi.indirect.specular = 0; } // probe is sampled manually in surf",
+"        void surf(Input IN, inout SurfaceOutput o)",
+"        {",
+"            // Only the mode in use is computed. _Mode is uniform per material,",
+"            // so the branch is coherent - no wasted pool noise on the foam cone.",
+"            float t = fmod(_Time.y, 240.0) * _FlowSpeed; // wrapped time, see sheet shader",
+"            float2 c = IN.uv_MainTex - _ImpactCentre.xy;",
+"            float r = length(c) * 2.0;                         // 0 centre, ~1 rim (disc fills UV 0-1)",
+"            o.Emission = float3(0,0,0);",
+"            if (_Mode < 0.5)",
+"            {",
+"                // ---- Mode 0: foam cone. UVs top-down planar, centre (0.5,0.5).",
+"                float rings = 0.0;",
+"                if (_RippleStrength != 0.0)",
+"                {",
+"                    float ang = atan2(c.y, c.x);",
+"                    float polar = fbm(float2(cos(ang)*2.6, sin(ang)*2.6) + r*0.65 - float2(0.0,t*0.5));",
+"                    float rw = r + (polar-0.5)*0.4;",
+"                    rings = sin(rw*22.0 - t*5.0) * exp(-r*2.6) * _RippleStrength;",
+"                }",
+"                float churn;",
+"                if (_PerfCheapNoise > 0.5) churn = fbm(c*14.0 - float2(0.0, t*1.1));",
+"                else churn = fbm(c*14.0 + fbm(c*8.0 - t*0.6) - float2(0.0, t*1.1));",
+"                float3 foamCol = lerp(lerp(_ShallowColor.rgb, _FoamColor.rgb, 0.55), _FoamColor.rgb, churn) * (0.85 + 0.25*rings);",
+"                float core = exp(-r*r*6.0);   // impact core, continuous falloff - no ring",
+"                foamCol = lerp(foamCol, _FoamColor.rgb, core*0.75);",
+"                float foamAlpha = exp(-r*2.5) * saturate((churn-0.08)*2.6) * (0.26+0.34*_FoamAmount);",
+"                foamAlpha += core * saturate(churn*2.0) * (0.30+0.35*_FoamAmount);",
+"                foamAlpha *= 1.0 - smoothstep(1.0-_EdgeFade, 1.0, r);  // gone before the rim",
+"                o.Normal = normalize(float3(churn-0.5, rings*0.12, 1.0));",
+"                float fres = 0.16 + pow(1.0 - saturate(dot(normalize(IN.viewDir), o.Normal)), _FresnelPower) * _FresnelStrength;",
+"                // Wet foam reflects the sky too, blended over the pale base.",
+"                float reflMix = saturate(fres * _ReflectionStrength) * 0.35;",
+"                o.Albedo = foamCol;",
+"                if (reflMix > 0.0) o.Albedo = lerp(foamCol, WFProbe(IN, o.Normal), reflMix);",
+"                o.Alpha = saturate(foamAlpha) * _Opacity;",
+"            }",
+"            else if (_Mode < 1.5)",
+"            {",
+"                // ---- Mode 1: pool. Disc fills UV 0-1, +V points downstream",
+"                // (away from the cliff) so the outflow current runs the right way.",
+"                float tp = fmod(_Time.y, 240.0) * _PoolSpeed;   // pool speed separate from fall speed",
+"                float rings = 0.0;",
+"                if (_RippleStrength != 0.0)",
+"                {",
+"                    float ang = atan2(c.y, c.x);",
+"                    float polar = fbm(float2(cos(ang)*2.6, sin(ang)*2.6) + r*0.65 - float2(0.0,tp*0.5));",
+"                    float rw = r + (polar-0.5)*0.4;",
+"                    rings = sin(rw*22.0 - tp*5.0) * exp(-r*2.6) * _RippleStrength;",
+"                }",
+"                float pr = max(r*0.5, 0.001);",
+"                float2 flow = (c/pr)*exp(-pr*2.4)*1.3 + float2(0.0, 1.55); // outflow away, no whirlpool",
+"                // Dual panning: broad layer downstream, 2.7x finer layer cross-current.",
+"                float2 fp = IN.uv_MainTex*7.0 - float2(0.0, tp*0.85);",
+"                float pn;",
+"                if (_PerfCheapNoise > 0.5) pn = fbm(fp);",
+"                else pn = fbm(fp + fbm(fp*0.8 + float2(0.0,-tp*0.3))*1.4);",
+"                float pn2 = fbm(IN.uv_MainTex*18.9 - float2(tp*0.55, tp*0.35) + 31.0);",
+"                float3 poolCol = lerp(_DeepColor.rgb, _ShallowColor.rgb, pn*0.6 + pn2*0.25)",
+"                               + max(rings,0.0)*0.12;",
+"                // Foam flecks concentrated at impact, fading through the outer rings.",
+"                float flecks = smoothstep(0.78,0.94, fbm(IN.uv_MainTex*11.0 - flow*tp*0.9 + 13.0))",
+"                             * exp(-pr*7.6);",
+"                poolCol = lerp(poolCol, _FoamColor.rgb, flecks*(0.14+0.26*_FoamAmount));",
+"                // Depth foam without a depth texture: manual-UV shoreline mask,",
+"                // radial distance to the disc rim, animated rolling band.",
+"                float shoreD = 0.5 - r*0.5; // r is length(c)*2, exact rescale",
+"                float shallow = 1.0 - smoothstep(0.0, _ShoreFoam, shoreD);",
+"                float shoreFoam = shallow * smoothstep(0.45,0.8, fbm(IN.uv_MainTex*18.0 - float2(0.0,tp*0.7)))",
+"                                * (0.55 + 0.45*sin(shoreD*48.0 - tp*2.4));",
+"                poolCol = lerp(poolCol, _FoamColor.rgb, saturate(shoreFoam)*(0.18+0.30*_FoamAmount));",
+"                poolCol = lerp(poolCol, _ShallowColor.rgb*1.12, shallow*0.22);",
+"                float normalNoise;",
+"                if (_PerfCheapNoise > 0.5) normalNoise = pn;",
+"                else normalNoise = fbm(fp*1.6+7.0);",
+"                o.Normal = normalize(float3((pn-0.5)*0.55+(pn2-0.5)*0.3,",
+"                                            (normalNoise-0.5)*0.55 + rings*0.10, 1.0));",
+"                float fres = 0.16 + pow(1.0 - saturate(dot(normalize(IN.viewDir), o.Normal)), _FresnelPower) * _FresnelStrength;",
+"                float reflMix = saturate(fres * _ReflectionStrength);",
+"                o.Albedo = poolCol;",
+"                if (reflMix > 0.0) o.Albedo = lerp(poolCol, WFProbe(IN, o.Normal), reflMix);",
+"                // Rim dissolves - no hard disc edge against the ground.",
+"                o.Alpha = 0.96 * lerp(0.55,1.0,_Clarity) * (1.0 - smoothstep(0.94, 1.02, r)) * _Opacity;",
+"            }",
+"            else",
+"            {",
+"                // ---- Mode 2: splash mist on open cylinders. U wraps round the",
+"                // shell, V = 0 at the base, 1 at the top. Noise domain is a",
+"                // circle in U, so there is no vertical seam where U wraps.",
+"                o.Normal = float3(0,0,1);",
+"                if (_MistAmount == 0.0 || _Opacity == 0.0)",
+"                {",
+"                    o.Albedo = _FoamColor.rgb;",
+"                    o.Alpha = 0.0;",
+"                }",
+"                else",
+"                {",
+"                    float2 mp = IN.uv_MainTex;",
+"                    float ang = mp.x * 6.2831853;",
+"                    float2 ring = float2(cos(ang), sin(ang));",
+"                    float mn  = fbm(ring*1.6 + float2(0.0, mp.y*2.2 - t*_MistRise));",
+"                    float mn2;",
+"                    if (_PerfCheapNoise > 0.5) mn2 = mn;",
+"                    else mn2 = fbm(ring*2.7 + float2(9.0, mp.y*3.4 - t*_MistRise*1.6));",
+"                    float mistEdge = smoothstep(0.0,0.16,mp.y) * (1.0 - smoothstep(0.38,1.0,mp.y));",
+"                    // Tangent-space view.z is cos(view, geometric normal): full",
+"                    // density facing you, zero at a shell silhouette. No card edge.",
+"                    float mistSoft = pow(abs(normalize(IN.viewDir).z), 1.4);",
+"                    o.Albedo = _FoamColor.rgb;",
+"                    if (_ReflectionStrength != 0.0)",
+"                        o.Albedo = lerp(_FoamColor.rgb, WFProbe(IN, o.Normal), 0.3*_ReflectionStrength);",
+"                    o.Alpha = saturate(mistEdge * smoothstep(0.34,0.82,mn*0.7+mn2*0.45)",
+"                              * 0.6 * _MistAmount * mistSoft) * _Opacity;",
+"                }",
+"            }",
+"        }",
+"        ENDCG",
+"    }",
+"    Fallback Off",
+"}",
+""].join('\n');
+var README=[
+"# Waterfall \u2014 Quest / VRChat (Unity 2022.3.22f1, Built-in Render Pipeline)",
+"",
+"Five objects, two shader files, one reflection probe, three audio sources.",
+" 1 Cliff      rock + channel notch          your rock material (package demo: Quest/Waterfall Demo Rock)",
+" 2 River+fall ONE ribbon river->lip->pool   Quest/Waterfall",
+" 3 Foam cone  wide flat cone on pool        Quest/Waterfall Foam Pool, Mode 0",
+" 4 Mist       3 open cylinders on impact    Quest/Waterfall Foam Pool, Mode 2",
+" 5 Pool       flat disc                     Quest/Waterfall Foam Pool, Mode 1",
+"Mode is whole numbers only: exactly 0, 1 or 2.",
+"Fastest route: the .unitypackage (below). Manual route: Stages 0,1,2,3(foam),4.",
+"Mist, sound, Bakery are polish bolted on after. Stage 7 is the VRChat check.",
+"",
+"## Before you start \u2014 VRChat project checks",
+"- Unity 2022.3.22f1 exactly (Creator Companion), Worlds SDK 3.10.6, Built-in RP.",
+"  Not URP, not Unity 6. Android Build Support installed for Quest.",
+"- Work in your world project (VRC Scene Descriptor already in the scene).",
+"- Duplicate / back up your scene before importing anything.",
+"- Custom shaders are allowed in Quest WORLDS (not Quest avatars). These are",
+"  surface shaders, so single-pass instanced stereo (SPS-I) variants are",
+"  generated automatically. No GrabPass, no depth texture, no Udon needed.",
+"",
+"## Route A \u2014 preview scene package (out of the box)",
+"1. Download WaterfallPreview.unitypackage from the page.",
+"2. Unity: Assets > Import Package > Custom Package, pick the file, Import all.",
+"3. Wait for the import spinner and script compile to finish. Console: no red.",
+"4. Tools > Waterfall > Build Preview Scene.",
+"   It builds the demo cliff, river+fall, foam, mist, pool, 3 audio sources,",
+"   reflection probe and a visitor barrier, bakes the probe with the water",
+"   hidden, and saves Assets/Waterfall/WaterfallPreview.prefab.",
+"5. Drag/rotate the WaterfallPreview object to where the falls belong.",
+"   Scale the root uniformly only (1,1,1 proportions) if you need it bigger.",
+"6. DemoCliff / DemoGround / DemoBoulders are preview scenery with a demo",
+"   rock shader. Swap in your own cliff/rock or delete them in a real world.",
+"   Sheet shells are included but switched OFF (Quest overdraw) - enable",
+"   only if the fall looks thin and frame rate allows.",
+"7. After positioning and swapping scenery (and after any later move or",
+"   sky/Bakery change): Tools > Waterfall > Bake Reflection Probe",
+"   (hides water). The probe must capture the scene, not the demo spot.",
+"8. Check the 3 audio objects each have VRC Spatial Audio Source",
+"   (the builder adds/configures it when the Worlds SDK is present;",
+"   Stage 5 step 10 lists the values to verify).",
+"Re-running Build replaces the generated meshes, resets some generated",
+"material values (queues, modes, lip/shaping, shell opacity, mist amount,",
+"impact centre, demo tints), adds another WaterfallPreview root, and can",
+"leave other material tweaks in place (existing materials are reused).",
+"Duplicate the Waterfall folder first if you have tweaks to keep, and",
+"delete the old root. The builder is an Editor",
+"script: it is not included in a VRChat build.",
+"",
+"## Route B / Stage 0 - manual shader import",
+"1. Drag both .shader files into Assets. Wait for the spinner.",
+"2. Console must show no red errors. Red error: keep the exact line;",
+"   it names the file and line to fix.",
+"",
+"## Stage 1 - cliff + probe",
+"1. Your own rock material on the cliff (e.g. Quest/RockMoss if that",
+"   shader is already in the project; it is not in these downloads).",
+"   Channel notch on top, lip,",
+"   face a sheet can hug, flat ground at base.",
+"2. Cliff mesh extends BELOW pool level as a contour skirt. No box",
+"   hidden inside the cliff. Pool surface = cut plane.",
+"3. Hierarchy > right-click > Light > Reflection Probe, in front of the",
+"   falls above the pool, box covering falls + pool. Type: Baked.",
+"   Box Projection: ON. Resolution: 256. HDR: ON.",
+"4. One probe serves the falls. The shaders sample one probe (SpecCube0);",
+"   Anchor Override (Stage 2) decides which one. Box projection is applied",
+"   in the shader, so the tick works.",
+"5. Baking the probe: FIRST hide sheet/foam/mist/pool renderers (untick the",
+"   Mesh Renderer), bake, then unhide. Otherwise the cubemap captures the",
+"   water itself. Bakery users: do NOT bake yet (Stage 6 order).",
+"",
+"## Stage 2 - river + fall (ONE ribbon)",
+"RULE: river is NOT a separate strip. Separate overlapping river plane",
+"= broken merge. One mesh, one material, one flow phase.",
+"1. One ribbon: channel -> cliff top -> lip -> pool. 60+ rows.",
+"2. River: shallow dish, edges tucked into banks, narrows at lip.",
+"   Fall: hugs rock contour. UVs even by arc length, V=0 source, V=1 base.",
+"3. Local axes: X across (origin centred on the ribbon), Y up, Z out of",
+"   the cliff face. Apply transforms in Blender (Ctrl+A), scale 1,1,1.",
+"   Aim the falls by rotating the GameObject, never model facing -Z.",
+"4. Model import: Tangents = Calculate Tangent Space (or export tangents",
+"   from Blender). Wrong tangents = wrong reflections.",
+"5. Material Shader \"Quest/Waterfall\" on the ribbon. Render Queue 3010",
+"   (the shader default, Transparent+10).",
+"6. Lip Position (V) = V at the lip. Above: river+rapids. Below: fall.",
+"7. Lip Curve / Tube Narrowing / Fall Spread / River Width all default to",
+"   \"leave my mesh alone\" (0, 0, 0, 1). Raise them only for a straight",
+"   unshaped plane. Do not shape twice.",
+"8. Mesh Renderer: Cast Shadows OFF, Receive Shadows OFF, Light Probes OFF,",
+"   Reflection Probes = Blend Probes, probe dragged into Anchor Override.",
+"   Not Static. (Cast Shadows ON = solid waterfall shadow on the pool.)",
+"9. If a Quest/Water material is in the project, copy its values across",
+"   for the shared properties present (same names; Foam Pool has no",
+"   Sun Glint / Sun Colour). Deep/Shallow PALE -",
+"   probe carries colour; saturated base + probe = dyed water.",
+"10. Tune in order: Lip Position, Flow Speed, Foam Amount, Reflection",
+"    Strength. Shaping sliders last, only if the mesh needs them.",
+"11. Optional shells (only if thin): duplicate x2, scale 0.92/1.08 across,",
+"    nudge cm back/forward, Opacity ~0.45, queues 3005 / 3015.",
+"    Costs overdraw - off by default in the package.",
+"Checkpoint: unbroken flow river->pool. Upside down = flip V.",
+"Invisible from behind = old download (shaders are double-sided now).",
+"",
+"## Stage 3 - foam + mist",
+"1. Wide flat cone point up (height 5-10% of radius), centred at impact,",
+"   1-2cm above pool. UVs top-down planar 0-1, centre (0.5,0.5).",
+"2. Material \"Quest/Waterfall Foam Pool\", Mode 0, Render Queue 3000.",
+"   Renderer settings as Stage 2 step 8.",
+"3. Hard foam ring: lower Foam Amount, widen Edge Fade.",
+"4. Mist: 3 open cylinders, no caps, widening up (0.5/0.85/1.2m radius,",
+"   2-3m tall) on the impact. UV: U round the shell, V=0 base, V=1 top.",
+"   Material copy Mode 2, Render Queue 3020, Mist Amount ~0.5 for 3 shells.",
+"   Tune Mist Rise until it drives upward. No seam: noise wraps round U.",
+"Checkpoint: foam at strike point fading out, no ring, no mist seam,",
+"no visible shell edges (fresnel kills the silhouette).",
+"",
+"## Stage 4 - pool",
+"1. Existing Quest/Water pool: keep it, add disc 1-2cm above as overlay.",
+"   No water: the disc IS the pool. Disc fills UV 0-1 (top-down planar),",
+"   +V pointing downstream, away from the cliff, or the current runs",
+"   into the rock. Mode 1, Render Queue 2990, renderer settings as above.",
+"2. Impact Centre (UV) = where falls land. Tune Pool Speed (separate",
+"   from fall), Ripple Strength, Depth Foam Shore Width.",
+"Checkpoint at visitor height: current flows away, foam fades through",
+"outer rings, rim dissolves, no swirl, still clean after 30s.",
+"",
+"## Stage 5 - sound, step by step (never inside a shader)",
+"Import each clip (the package does this for you; manual route:)",
+"1. Download waterfall-impact.ogg, waterfall-hiss.ogg, pool-lap.ogg.",
+"   Drag all three into Assets (e.g. Assets/Waterfall/Audio).",
+"2. Click waterfall-impact.ogg. In the Inspector set, top to bottom:",
+"   Force To Mono ON. Load In Background OFF. Preload Audio Data ON.",
+"   Load Type: Compressed In Memory. Compression Format: Vorbis.",
+"   Quality: 70. Sample Rate Setting: Preserve Sample Rate.",
+"3. Click Apply (bottom right of the Inspector). Nothing is saved until",
+"   you click Apply.",
+"4. Repeat steps 2-3 for waterfall-hiss.ogg and pool-lap.ogg.",
+"5. Android override: with a clip selected, click the Android tab above",
+"   the import settings, tick Override, set the same values, Apply.",
+"   Repeat for all three. (Quest builds use the Android override.)",
+"Place the sources:",
+"6. Empty GameObject at the strike point: AudioSource, clip impact,",
+"   Volume 0.9, Min Distance 2, Max Distance 30.",
+"7. Empty at mid-fall: clip hiss, Volume 0.45, Min 1.5, Max 18.",
+"8. Empty at the outflow: clip pool-lap, Volume 0.3, Min 2, Max 14.",
+"9. On all three AudioSources: Loop ON, Play On Awake ON,",
+"   Spatial Blend 1 (fully 3D), Doppler Level 0, Rolloff Logarithmic.",
+"10. VRChat (manual route; package builder does this when the SDK is",
+"    present - verify the values): select each audio object, Add Component >",
+"    VRC Spatial Audio Source. Set Gain 0 dB (keeps the volumes above;",
+"    the world default +10 dB will blast), Near 0, Far = Max Distance",
+"    (30 / 18 / 14), Volumetric Radius 0 (impact: 1.5 spreads the roar),",
+"    Use Spatialized Audio ON. A bare AudioSource gets an SDK warning",
+"    and VRChat default falloff - the component is not optional polish.",
+"Checkpoint: walk away in VRChat - roar fades and stays at the falls.",
+"Format rules: long loops = Vorbis Q~70, mono, Compressed In Memory.",
+"ADPCM = short sounds only (<2s); on a long loop it is ~4x the size.",
+"PCM only for tiny one-shots. Streaming = disk reads, avoid on Quest.",
+"",
+"## Stage 6 - Bakery (optional; deviates from standard Unity lighting)",
+"Order: Bakery first, reflection probe second. Unity lightmapper stays off.",
+"1. Cliff/banks/ground Static, and on the model import tick Generate",
+"   Lightmap UVs. Water stays non-static and unlit.",
+"2. Check your cliff material actually takes lightmaps. If it is an",
+"   unlit shader, Bakery will not change the cliff - bake anyway for the",
+"   rest of the scene, and the probe still captures sky + ground.",
+"   The package Demo Rock shader is unlit: swap it before baking.",
+"3. Bakery lights: Sky Light matched to sky, Direct Light aligned to sun.",
+"   Disable the matching Unity lights unless Mixed.",
+"4. Window > Bakery > Render Lightmap: Render Mode Full Lighting,",
+"   Directional Mode Dominant Direction. Click Render.",
+"5. Hide the water renderers, then Bakery window > Render Reflection",
+"   Probes (or the probe Bake button / package menu). Unhide water.",
+"6. Balance Deep/Shallow + Reflection Strength to the baked rock.",
+"Re-bake Bakery later = re-bake probe after, always that order.",
+"",
+"## Stage 7 - VRChat check (do not skip)",
+"1. VRChat SDK > Show Control Panel > Builder: platform Android selected",
+"   for Quest (Windows too if cross-platform, same blueprint ID).",
+"2. Read every SDK warning. AudioSource warnings = Stage 5 step 10 missed.",
+"3. Build & Test, open it in VRChat on the Quest itself - editor view",
+"   proves nothing about stereo, audio falloff or frame time.",
+"4. Both eyes: falls present and identical in each eye (SPS-I check).",
+"5. Walk the visitor route: front, side, behind if reachable, mirror if",
+"   the world has one (mirror = second render of all the transparency).",
+"6. Sound walk-away test. Frame rate at the falls looking at them, with",
+"   avatars around - overdraw peaks when the falls fill the view.",
+"7. Still clean after 30 seconds, not just the first two.",
+"8. Check build size in the SDK panel (Quest world limit 100 MB).",
+"",
+"## Performance - Quest cost, easiest first",
+"Findings from the shader/package code (no frame-time measurement exists;",
+"Unity compile, package import, VRChat upload and Quest frame time are",
+"unverified, and the baseline test of the pre-optimisation version is",
+"still pending - it has not yet been compiled in Unity or run on Quest,",
+"so the pre-edit snapshot is a rollback record, not a",
+"known-good Quest baseline):",
+"- Cost is transparent overdraw x procedural noise, not triangles. Core",
+"  build = 6 transparent water draws (pool, foam cone, sheet, 3 mist",
+"  shells), each shader one forward pass (noforwardadd, noshadow),",
+"  double-sided (Cull Off), ZWrite Off. Optional sheet shells are OFF in",
+"  the package; enabling both adds 2 draws over the same pixels.",
+"- Noise per fragment (each noise = 4 sin hashes; fbm = 3 noises):",
+"  sheet up to 18 noises in the lip crossfade band, 12 fall-only,",
+"  9 river-only; foam cone 9; pool 21; mist 6 per shell. Plus one baked",
+"  reflection-probe cubemap sample per water fragment whose reflection",
+"  blend is non-zero (skipped at exactly 0). No texture taps",
+"  (_MainTex is UV source only), no refraction, GrabPass or depth texture,",
+"  no particles. Normals are procedural perturbation, not a normal map.",
+"- Package geometry: sheet 7,840 tris, foam cone 48, pool 56, mist",
+"  72 x3. Demo cliff/skirt/ground/boulders are opaque preview scenery to",
+"  swap or delete; your own cliff cost is your mesh/material.",
+"- Audio/package bytes are storage and decode cost, not GPU fragment",
+"  cost. The 3 OGG loops dominate package size.",
+"Exact optimisations now in both shaders (default look unchanged, all",
+"existing properties/ranges/defaults preserved, and this pass added",
+"no half-precision conversion):",
+"river/fall noise only computed on the side of the lip in use; vertex",
+"shaping skipped at its exact defaults (0,0,0,1); probe sample skipped",
+"when its blend is exactly 0; foam/glint/ripple/mist work skipped at",
+"exact-zero amounts; repeated dot/abs/length values reused. A compiler",
+"may flatten some branches, so no frame-time gain is claimed.",
+"Opt-in cheaper look: \"Performance cheap noise\" toggle on each shader,",
+"OFF by default (= default look; the web preview shows toggle-off).",
+"Turning it on reuses one noise layer instead of computing another fbm",
+"(sheet streaks, foam churn warp, pool warp + normal noise, mist second",
+"layer). It changes the pattern - judge it in the headset. Set it per",
+"material: sheet, foam, pool and mist materials each have their own.",
+"Removal order if frame rate drops at the falls: optional sheet shells",
+"off first, then one mist cylinder, then shrink screen coverage (keep",
+"visitors back / falls out of full view at spawn). A mirror renders all",
+"the transparency again.",
+"",
+"## Symptom -> fix",
+"Dyed teal: bake probe (water hidden), Blend Probes + Anchor, raise",
+"  Reflection, pale base colours.",
+"Seam at lip: separate river strip or Lip Position wrong.",
+"River widened / squeezed by itself: shaping sliders raised on a",
+"  pre-shaped mesh - reset Lip Curve/Tube/Fall Spread 0, River Width 1.",
+"Grey ramp river: dish it, tuck edges into banks.",
+"Hard foam ring: lower Foam, widen Edge Fade. Hard pool rim: disc must",
+"  fill UV 0-1 (rim fade is radial in UV).",
+"Pool current runs into cliff: +V must point downstream - rotate UVs/disc.",
+"Solid dark shadow under falls: Cast Shadows OFF on every water renderer.",
+"Brighter with every light added: old download - re-download (one pass now).",
+"Invisible from behind / mist half missing: old download (double-sided now).",
+"Mist vertical seam: old download (noise wraps round the cylinder now),",
+"  or flat planes instead of cylinders.",
+"Reflection parallax wrong / probe tick does nothing: old download -",
+"  box projection is applied in the shader now; re-bake the probe.",
+"Jelly after ~14s: old download - time is wrapped in current shaders.",
+"Hole/slabs at base: contour skirt, delete interior geometry.",
+"Half foam/half pool: Mode exactly 0, 1 or 2.",
+"SDK audio warning / sound same volume everywhere: VRC Spatial Audio",
+"  Source missing, or Spatial Blend not 1, or Gain left at +10 dB.",
+"Frame drop at falls: overdraw - shells off first, then one mist shell.",
+"",
+"## Breakpoints",
+"Behind/through sheet: reads as curtain - barrier/rocks keep visitors front.",
+"Very wide falls: UV streaks stretch - split into two ribbons.",
+"Very tall falls: fake acceleration - break drop with a ledge.",
+"Other transparents nearby: queue order pool 2990 foam 3000 sheet 3010",
+"  mist 3020; keep glass/particles out of the pool area.",
+"Falls filling view: overdraw is the real Quest cost, not triangles.",
+"Probe box too small: reflection snaps at box edge - box covers falls+pool.",
+"",
+"Unity compile and Quest frame time not yet run - first compile is in your",
+"project. If Unity reports an error, keep the exact Console line; it",
+"names the file and line to fix.",
+"Audio licence: unverified - check the rights before redistributing or",
+"selling a world or package containing the three OGG clips.",
+""].join('\n');
+function download(name,text){var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},400);}
+document.getElementById('dlSheet').addEventListener('click',function(){download('WaterfallQuest.shader',SHEET_SHADER);});
+document.getElementById('dlFoam').addEventListener('click',function(){download('WaterfallFoamPoolQuest.shader',FOAM_POOL_SHADER);});
+document.getElementById('dlReadme').addEventListener('click',function(){download('README.md',README);});
+
+/* ---------- tick boxes (remembered on this device) ---------- */
+var KEY='waterfall-ticks-v4',boxes=[].slice.call(document.querySelectorAll('ol.steps input[type=checkbox]'));
+var saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'null');
+ if(!saved){var oldTicks=JSON.parse(localStorage.getItem('waterfall-ticks-v3')||'{}');saved={};
+  Object.keys(oldTicks).forEach(function(k){saved[+k+7]=oldTicks[k];});}}catch(e){saved={};}
+function refreshTicks(){var done=0;boxes.forEach(function(b,i){b.checked=!!saved[i];if(b.checked)done++;
+  b.closest('li').classList.toggle('done',b.checked);});
+  document.getElementById('progTxt').textContent=done+' / '+boxes.length;
+  document.getElementById('barFill').style.width=(boxes.length?done/boxes.length*100:0)+'%';}
+boxes.forEach(function(b,i){b.addEventListener('change',function(){saved[i]=b.checked;
+  try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}refreshTicks();});});
+document.getElementById('resetTicks').addEventListener('click',function(){saved={};
+  try{localStorage.removeItem(KEY);}catch(e){}refreshTicks();});
+refreshTicks();
+</script>
+<script>
+"use strict";
+/* Plain-language note under each preview slider: what it does, and the Unity
+   equivalent with its real range/default. Order matches the slider list. */
+(function(){
+var HINTS=[
+ 'How fast the water streaks down the fall. Unity: <strong>Flow Speed</strong> on Quest/Waterfall, range 0–3, default 1.1. Preview starts at 55% — that percentage is not a Unity value.',
+ 'How fast the pool current and ripples move away from the falls. Unity: <strong>Pool Speed</strong> on Quest/Waterfall Foam Pool (Mode 1), range 0–3, default 1.',
+ 'Width of the falling sheet in the preview. Unity has <strong>no width slider</strong> — the width comes from your ribbon mesh. <strong>River Width</strong> (0.5–2, default 1) only reshapes the river part of a straight, unshaped plane.',
+ 'How much the sheet bends and tubes over the lip in the preview. Unity: <strong>Lip Curve</strong>, range 0–2, <strong>default 0</strong> — leave it at 0 if your mesh is already bent to shape. The preview starts bent (55%) because its mesh is generated, so this one deliberately does not match the Unity default.',
+ 'Amount of white churn in the fall and at the impact. Unity: <strong>Foam Amount</strong> on both shaders, range 0–2, default 1.1.',
+ 'Density of the rising spray. Unity: <strong>Mist Amount</strong> on Quest/Waterfall Foam Pool (Mode 2), range 0–2, <strong>default 0.5</strong> for three shells because they stack. The preview starts at 80% so the mist is easy to see — expect to turn it down in Unity.',
+ 'Strength of the ripples spreading across the pool. Unity: <strong>Ripple Strength</strong> on Quest/Waterfall Foam Pool (Mode 1), range 0–2, default 0.8.',
+ 'How strongly the baked reflection of sky and cliff shows in the water. Unity: <strong>Reflection Strength</strong> on both shaders, range 0–2, default 1. Turning the probe tick off below shows the flat base colour you get with no probe.',
+ 'Water colour tint in the preview. Unity has <strong>no hue slider</strong> — use the <strong>Deep Colour</strong> and <strong>Shallow Colour</strong> pickers and keep them pale; the probe carries the colour. Note the preview re-tints its sky too — your Unity sky will not change.'
+];
+var ctls=document.querySelectorAll('#sliders .ctl');
+for(var i=0;i<ctls.length&&i<HINTS.length;i++){
+  var d=document.createElement('span');d.className='hint';d.innerHTML=HINTS[i];
+  ctls[i].appendChild(d);
+}
+})();
+/* Quick-apply steps and their Stage 0 Route A equivalents tick together.
+   Pairs are [quick index, Stage 0 index] in page order. */
+(function(){
+var boxes=document.querySelectorAll('ol.steps input[type=checkbox]');
+var PAIRS=[[0,7],[1,8],[2,11],[3,12],[4,13],[5,14],[6,15]];
+PAIRS.forEach(function(pair){
+  pair.forEach(function(idx,pos){
+    var other=boxes[pair[1-pos]];
+    boxes[idx].addEventListener('change',function(){
+      if(other.checked!==boxes[idx].checked){
+        other.checked=boxes[idx].checked;
+        other.dispatchEvent(new Event('change'));
+      }
+    });
+  });
+});
+})();
+</script>
+</body>
+</html>

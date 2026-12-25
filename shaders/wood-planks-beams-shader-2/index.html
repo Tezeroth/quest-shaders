@@ -1,0 +1,1567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Wood Planks &amp; Beams Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0a0b;--panel:#131314;--panel2:#17181a;--line:#2c2c2f;--line-strong:#3d3d41;
+--ink:#f2f2f0;--ink-dim:#a9a9a6;--ink-faint:#747471;--accent:#ff6a2a;--accent-bright:#ffa06e;--amber:#e8b34b;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:10px 14px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--ink);text-decoration:none;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em;-webkit-tap-highlight-color:transparent}
+.back-nav a:active{border-color:var(--accent);color:var(--accent)}
+.back-nav a .back-sub{color:var(--ink-dim);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px;line-height:1.7}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:linear-gradient(#8fa8b8,#c8cfc9 55%,#8f9484);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:380px;touch-action:none}
+@media(min-width:760px){canvas{height:60vh;min-height:330px}}
+#hint{margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#e8e6e1;background:rgba(16,17,20,.88);padding:8px 16px;text-align:center}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:18px 16px 0;font-weight:400;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #26272a;padding:2px 0}
+#controls summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--accent);min-height:40px;display:flex;align-items:center;list-style:none}
+#controls summary::-webkit-details-marker{display:none}
+#controls summary::after{content:"\25B8";margin-left:auto;color:var(--accent);font-size:15px;padding-left:12px}
+#controls details[open] summary::after{content:"\25BE"}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+input[type=range]{width:110px;accent-color:var(--accent);min-height:32px}
+select{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:6px 8px;font:inherit;font-size:12px;width:110px}
+@media(min-width:760px){.row{grid-template-columns:300px 220px 50px}input[type=range]{width:220px}select{width:220px}}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#240f02;font-weight:700;font-size:15px;padding:14px 16px;min-height:52px;border-radius:2px;text-align:center;border:0;cursor:pointer;font:inherit}
+.download-btn:active{filter:brightness(.9)}
+.dl-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dl-row button{flex:1 1 160px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;border-radius:2px;text-align:center;cursor:pointer}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+a{color:var(--accent-bright)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:34%}
+table.spec td{color:var(--ink-dim)}
+@media(max-width:640px){table.spec th,table.spec td{display:block;width:auto;border-bottom:0;padding:4px 0}table.spec tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}}
+dl{margin:0 0 12px}dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d8d5cf;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);line-height:1.6}
+.verify-btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+#verify-box{display:none;margin-top:10px}
+#verify-box.open{display:block}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(255,106,42,.09)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.quick-strip{max-width:880px;margin:12px auto 0;padding:0 16px}
+.quick-strip .box{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:13px 16px}
+.quick-strip p{margin:0 0 10px;font-size:14.5px}
+.quick-strip .links{display:flex;gap:8px;flex-wrap:wrap}
+.quick-strip .links a{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--ink);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.intro-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.intro-note b{color:var(--ink);font-weight:600}
+.group-desc{font-size:13px;color:var(--ink-dim);line-height:1.55;margin:0 0 6px;max-width:64ch}
+details.advanced{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 12px}
+details.advanced>summary{cursor:pointer;list-style:none;display:flex;align-items:flex-start;gap:12px;padding:14px 16px;min-height:44px}
+details.advanced>summary::-webkit-details-marker{display:none}
+details.advanced>summary::after{content:"\25B8";margin-left:auto;flex:0 0 auto;color:var(--accent);font-size:19px;line-height:1.2}
+details.advanced[open]>summary::after{content:"\25BE"}
+.summary-text{display:block;min-width:0}
+.summary-title{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);margin:0 0 5px}
+.summary-intro{display:block;font-size:13.5px;line-height:1.55;color:var(--ink-dim)}
+.advanced-body{padding:4px 16px 14px;border-top:1px solid var(--line)}
+.advanced-body h3:first-child{margin-top:10px}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.modal-back{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;align-items:center;justify-content:center;padding:20px}
+.modal-back.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:20px;max-width:420px;width:100%}
+.modal h3{margin:0 0 8px;font-size:15px;color:var(--ink)}
+.modal p{font-size:14px}
+.modal .mrow{display:flex;gap:8px;margin-top:14px}
+.modal .mrow button{flex:1;min-height:48px;border-radius:2px;font:inherit;font-size:14px;cursor:pointer}
+.modal .go{background:var(--accent);color:#240f02;font-weight:700;border:0}
+.modal .cancel{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong)}
+</style>
+</head>
+<body>
+<nav class="back-nav"><a href="../../quest-shaders/index.html">&larr; Quest Shaders <span class="back-sub">Back to main page</span></a></nav>
+<header>
+  <h1>Wood Planks &amp; Beams Shader</h1>
+  <div class="sub">VRCHAT SHADER 40 &middot; QUEST 3 (STANDALONE) &middot; UNITY 2022.3.22f1 &middot; BUILT-IN RP &middot; VRCHAT WORLDS SDK 3.10.6<br><b>BAKED PBR WOOD LIBRARY</b> &middot; 9 SPECIES &middot; FACE + SIDE + END GRAIN SETS &middot; 1K / 2K &middot; TRIPLANAR + UV TEXTURED SHADER</div>
+  <p class="lede">A <strong>baked PBR wood texture library</strong> for VRChat Quest worlds, generated on this page. Pick from <strong>nine real wood species</strong> &mdash; Oak, Dark Oak, Pine, Walnut, Ash, Mahogany, Teak, Weathered Barn Wood and Driftwood &mdash; each designed from photographs of the real timber, and bake seamless <strong>Albedo + Normal + PackedMap</strong> sets in three grains: <strong>face/plank grain</strong> for floors, walls and doors, <strong>side grain</strong> for the long faces of beams, and <strong>end grain</strong> for cut beam ends. Three seed variations and three finishes (Raw, Varnished, Weathered) per species, at 1024 or 2048. The included Unity shader is a <strong>textured</strong> PBR shader &mdash; UV sampling for surfaces, object-space triplanar sampling for beams &mdash; so the wood renders from filtered textures, never from a live procedural field. <strong>All textures are generated by this page&rsquo;s own procedural generator: original, no external assets.</strong></p>
+</header>
+<div class="quick-strip"><div class="box">
+  <p><strong>Quick apply &mdash; the short version:</strong> download <code>WoodPlanksBeamsQuest.zip</code> &rarr; unzip it, then drag the unzipped <code>WoodPlanksBeamsQuest</code> folder into your Unity <code>Assets</code> folder &rarr; drag a <strong>ready-made material</strong> &mdash; <code>Wood_Oak_Raw_V1</code> or <code>Wood_DarkOak_Raw_V1</code> (already in the folder, shader set and that look&rsquo;s textures assigned) straight onto your mesh (Part 1). Then pick your route: <strong>flat surface</strong> (floor, wall, door) &rarr; leave <strong>Triplanar</strong> at 0, set <strong>UV Scale</strong> (Part 2, step 2) and <strong>Plank Direction</strong> if the planks should run the other way. <strong>Real beam or post geometry</strong> &rarr; duplicate the material, set <strong>Layout</strong> to 1 and <strong>Grain Axis</strong> to the timber&rsquo;s long axis (Part 3). Any other species or variant: bake its sets in section 02 and assign those to a duplicate of the material instead (Part 4). Making a material by hand from the shader + PNGs still works too &mdash; it is the alternative route in Part 1.</p>
+  <div class="links"><a href="#download">Go to the download</a><a href="#quick-apply">Tick-by-tick steps</a></div>
+</div></div>
+<h2 class="section-label">Live preview &mdash; WebGL approximation, not a Quest render</h2>
+<p class="intro-note">A plank wall panel with a heavy beam across the top and a post at the right, so you can judge flat faces, corners and beam ends. Everything you see is rendered from the <b>baked texture sets</b> &mdash; the panel from the Face set, the beam and post from the Side and End sets via object-space triplanar sampling, exactly as the Unity shader does it. Drag to orbit and look at the beam&rsquo;s end faces and the top of the post: faces looking down the <b>Grain Axis</b> show the End set&rsquo;s concentric rings. The generator controls below re-bake the sets (debounced, a moment after you stop dragging), so the preview is also the proof of the bakes.</p>
+<div id="wrap" style="margin-top:12px"><canvas id="gl" aria-label="Live preview: procedural wood planks, a beam and a post"></canvas><p id="hint">Drag to orbit &middot; Pinch or scroll to zoom</p></div>
+<p class="intro-note"><b>What this preview is &mdash; and is not:</b> a <b>WebGL approximation in your browser</b> of the Unity textured shader, rendering <b>only from the baked sets</b> (Face, Side and End at 1024&times;1024, full mip chains, anisotropic filtering) &mdash; the procedural generator runs only to produce those sets, never per pixel in the render. What you see is exactly what the bakes give you, at the bake&rsquo;s resolution. It is <b>not a render from a Quest headset</b>, and it does not cast shadows &mdash; in Unity the material receives and casts shadows from your scene lights, and Unity&rsquo;s Standard PBS lighting replaces the single preview sun. Bump detail that minifies is converted into roughness in the sampler instead of being left to sparkle, which is what stops the grain shimmering at glancing angles. The preview renders only when something changes, so it stays light on a phone. <b>Unity compile and Quest frame time are unverified</b>; see the &ldquo;Quest standalone audit&rdquo; dropdown near the bottom.</p>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live preview can&rsquo;t run here. You can still download the shader below and use it in Unity 2022.3 &mdash; see the setup steps.</p>
+
+<h2 class="section-label">Species &amp; generator presets &mdash; click one to bake it in the preview</h2>
+<p class="intro-note">Ten ready-made generator setups: one per species, plus a flooring preset with the planks turned 90&deg;. Clicking one loads it into the <b>preview only</b>, resets the generator controls below to that preset&rsquo;s values, and re-bakes the preview&rsquo;s sets from them. These presets are generator recipes, not Unity material settings &mdash; in Unity you simply assign the baked PNGs for the species and variant you baked (section 02, Part 4).</p>
+<div class="presets" id="presets"></div>
+<h2 class="section-label">Generator controls &mdash; these shape the bakes</h2>
+<p class="intro-note">These sliders and dropdowns drive the <b>procedural generator</b> behind the bakes: change one and the preview re-bakes its Face, Side and End sets a moment later, so what you see is the new bake. Some of them <b>are</b> also Unity material properties with the same names and values &mdash; Plank Direction, Triplanar, Triplanar Space, Grain Axis and End Grain behave identically in the preview and in the Unity shader. The full Unity property list (Layout, Grain Axis, End Grain, Triplanar, Triplanar Space, Plank Direction, UV Scale, Tile Size, Relief, Roughness Multiplier, Variation Seed) is in the property reference dropdown near the bottom. The <b>Preview</b> group at the bottom (tiling check, viewer sun and the demo panel rotation) is preview-only. Tap a group heading to open or close it.</p>
+<div id="controls"></div>
+
+<div class="download-wrap" id="download">
+  <div class="download-card">
+    <h2><span class="n">01</span> Download &mdash; the ready-made Unity package</h2>
+    <p class="download-meta" style="margin:0 0 14px"><strong>Fast route &mdash; ready-made materials:</strong> the zip is a complete Unity package folder. Unzip it, drag the <code>WoodPlanksBeamsQuest</code> folder into your project&rsquo;s <code>Assets</code>, and two materials are already there &mdash; <code>Wood_Oak_Raw_V1</code> (shader set, all nine Oak textures assigned, properties at this page&rsquo;s default look) and <code>Wood_DarkOak_Raw_V1</code> (the same, pre-wired to the Dark Oak sets &mdash; the page&rsquo;s <em>Dark Oak Floor</em> preset). Drag one onto a mesh and it works. Every texture travels with its <code>.meta</code> file, so the Quest import settings (below) are applied for you on import. The two smaller buttons are the <strong>manual route</strong> pieces &mdash; the shader or README on its own, for re-downloading one file or for building a material by hand. Every download on this page asks for confirmation first.</p>
+    <button type="button" class="download-btn" id="dl-zip">Download WoodPlanksBeamsQuest.zip (ready-made materials + shader + Oak &amp; Dark Oak 1K sets)</button>
+    <div class="dl-row">
+      <button type="button" id="dl-shader">Download the .shader only</button>
+      <button type="button" id="dl-readme">Download README.txt only</button>
+    </div>
+    <ul class="download-contents" style="font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:12px 0 0;padding-left:22px">
+      <li><code>Wood_Oak_Raw_V1.mat</code> &mdash; the <strong>ready-made material</strong>: pre-wired to the shader and the Oak set, opening on the page&rsquo;s default look (surface route, Face set assigned; Side and End sets assigned too, so a duplicate switched to Layout 1 is beam-ready).</li>
+      <li><code>Wood_DarkOak_Raw_V1.mat</code> &mdash; a second <strong>ready-made material</strong>, pre-wired to the Dark Oak set: the page&rsquo;s <em>Dark Oak Floor</em> preset (Dark Oak species, Raw finish, Variation 1, roughness 0.55 baked into its PackedMaps &mdash; against Oak&rsquo;s 0.72). Same wiring, same routes; it is one click away in the preview&rsquo;s preset list and ships here as a material, because the shader itself is species-agnostic &mdash; species live in the baked sets.</li>
+      <li><code>Wood_DarkOak_Raw_V1_Face_*.png</code>, <code>Wood_DarkOak_Raw_V1_Side_*.png</code>, <code>Wood_DarkOak_Raw_V1_End_*.png</code> &mdash; the baked Dark Oak sets, same layout as Oak&rsquo;s: Albedo, Normal and PackedMap per grain, 1024&times;1024, seamless 2&nbsp;m tiles, each with its <code>.meta</code>.</li>
+      <li><code>WoodPlanksBeamsQuest.shader</code> &mdash; the textured PBR shader itself, <code>Quest/Wood Planks &amp; Beams</code> in Unity&rsquo;s shader menu.</li>
+      <li><code>Wood_Oak_Raw_V1_Face_*.png</code>, <code>Wood_Oak_Raw_V1_Side_*.png</code>, <code>Wood_Oak_Raw_V1_End_*.png</code> &mdash; the baked Oak sets: Albedo, Normal and <strong>PackedMap</strong> for each grain, 1024&times;1024, seamless 2&nbsp;m tiles. PackedMap is the Mochie layout &mdash; <strong>R = occlusion, G = roughness, B = black, A = height</strong> (the wood bakes carry no height map, so alpha is black and unused).</li>
+      <li><code>.meta</code> file for the shader, the material and every texture &mdash; stable GUIDs that cross-reference each other, with the Quest import settings baked in: <strong>Albedo</strong> sRGB on, ASTC 6&times;6, Aniso 4; <strong>Normal</strong> typed as Normal Map, ASTC 4&times;4; <strong>PackedMap</strong> sRGB <strong>off</strong>, mipmaps on, ASTC 6&times;6, Alpha Is Transparency off, Crunch off.</li>
+      <li><code>README.txt</code> &mdash; setup notes, both routes, the species and variant list, and the property guide.</li>
+    </ul>
+    <p class="download-meta"><strong>Built-in Render Pipeline only</strong> &mdash; not a URP/HDRP drop-in. Texture memory on Quest: the eighteen PNGs (Oak + Dark Oak looks) are about 17.5&nbsp;MB on disk in total; once Unity imports them for Quest, one grain set (3 maps at 1K) is roughly 1.5&ndash;3&nbsp;MB in ASTC with mips &mdash; assign only the sets a material actually uses. File sizes and SHA-256 hashes are behind the Verify button in the audit dropdown at the bottom. Next: the Quick apply steps directly below.</p>
+  </div>
+</div>
+
+<div class="download-wrap" id="bake">
+  <div class="download-card">
+    <h2><span class="n">02</span> Bake &amp; download library sets</h2>
+    <p class="download-meta" style="margin:0 0 14px">Bake the current generator settings &mdash; the species and control values set above &mdash; into the full library for that look: <strong>Face</strong>, <strong>Side</strong> and <strong>End</strong> grain, each as <strong>Albedo</strong>, <strong>Normal</strong> and <strong>PackedMap</strong> in the same Mochie layout as the package (red = occlusion, green = roughness, blue = black, alpha = black &mdash; no height in the wood bakes; metalness is 0 throughout), seamless <strong>2 m &times; 2 m</strong> tiles. Choose a <strong>finish</strong> (Raw, Varnished &mdash; deeper colour, lower roughness; Weathered &mdash; greyed and rougher) and a <strong>variation</strong> (a different generator seed: same species, different planks, knots and rings), then a resolution. With 9 species &times; 3 variations &times; 3 finishes, the page offers <strong>81 downloadable bundles</strong> (243 grain sets, 729 PNGs) &mdash; bake only the ones you need. The preview always bakes at 1024 for speed; the 2048 option applies to these downloads. Import and material steps are in Quick apply Part 4 below.</p>
+    <div class="dl-row" style="margin:0 0 10px">
+      <label style="flex:1 1 160px;font-size:13px;color:var(--ink-dim)">Finish<br>
+        <select id="bake-finish" style="width:100%;margin-top:4px"><option value="0">Raw</option><option value="1">Varnished</option><option value="2">Weathered</option></select></label>
+      <label style="flex:1 1 160px;font-size:13px;color:var(--ink-dim)">Variation (seed)<br>
+        <select id="bake-variant" style="width:100%;margin-top:4px"><option value="0">Variation 1</option><option value="1">Variation 2</option><option value="2">Variation 3</option></select></label>
+      <label style="flex:1 1 160px;font-size:13px;color:var(--ink-dim)">Resolution<br>
+        <select id="bake-res" style="width:100%;margin-top:4px"><option value="1024">1024 &times; 1024 (1K)</option><option value="2048">2048 &times; 2048 (2K)</option></select></label>
+    </div>
+    <button type="button" class="download-btn" id="dl-bake">Bake &amp; download the library sets (9 PNGs)</button>
+    <p class="download-meta" id="bake-status">Bake renders on this device when you confirm &mdash; 2048 takes longer and uses more memory; it takes a few seconds on a phone at 1024.</p>
+  </div>
+</div>
+
+<main>
+<section id="quick-apply">
+  <h2><span class="n">03</span> Quick apply &mdash; start here</h2>
+  <p>Assumes <strong>Unity 2022.3.22f1</strong> is open with your VRChat project (<strong>VRChat Worlds SDK 3.10.6</strong>), <strong>Built-in Render Pipeline</strong> (not URP/HDRP), targeting <strong>standalone Quest</strong>. Do <strong>Part 1 once</strong> (import + material). Then use <strong>one</strong> of the routes &mdash; each is a complete numbered sequence that restarts at Step 1:</p>
+  <ul>
+    <li><strong>Part 2 &mdash; plank surfaces:</strong> the wood is a <em>surface</em> on flat geometry &mdash; floors, walls, doors, cladding, decking. Uses the Face set. Use this unless a later part fits better.</li>
+    <li><strong>Part 3 &mdash; beams:</strong> the wood is <em>real geometry</em> &mdash; beams, posts, trusses, braces. Uses the Side and End sets, sampled in object space so grain follows each timber.</li>
+    <li><strong>Part 4 &mdash; bake more sets:</strong> any other species, variation or finish, baked on this page and assigned the same way.</li>
+  </ul>
+  <p>Tick each step off as you do it; ticks, progress and reset are saved on this device, separately for each part. Optional and advanced material is in the closed dropdown boxes after this section.</p>
+  <h3>Part 1 &mdash; import the package (do once)</h3>
+  <p>The fast route uses the <strong>ready-made material</strong> in the zip &mdash; no material setup at all. Steps 1&ndash;3 are the whole route. Steps 4&ndash;6 are the <strong>manual alternative</strong> (build a material from the shader + PNGs by hand), kept for anyone who wants a differently-named or differently-wired material.</p>
+  <ol class="step-checklist" data-group="part1">
+    <li><strong>Download and unzip.</strong> Download <code>WoodPlanksBeamsQuest.zip</code> from section 01 above and unzip it. You get a <code>WoodPlanksBeamsQuest</code> folder holding the shader, the README, two ready-made materials (<code>Wood_Oak_Raw_V1.mat</code> and <code>Wood_DarkOak_Raw_V1.mat</code>), eighteen PNGs (the Oak and Dark Oak looks, each as Face, Side and End sets &mdash; Albedo, Normal and PackedMap per set), and a <code>.meta</code> file for every one of them.</li>
+    <li><strong>Import into Unity.</strong> Drag the unzipped <code>WoodPlanksBeamsQuest</code> folder into your Unity project&rsquo;s <code>Assets</code> folder (Project window). Wait for it to compile, then check the Console shows no shader errors. Because the <code>.meta</code> files travel with the files, the import settings are already right: Normal PNGs import as Normal Maps, PackedMaps import with sRGB off and Quest ASTC compression, Albedos with sRGB on &mdash; nothing to set by hand.</li>
+    <li><strong>Use the ready-made material.</strong> Find <code>Wood_Oak_Raw_V1</code> in the Project window and drag it onto a mesh. It opens on this page&rsquo;s default look &mdash; Oak, Raw, surface route, Face set assigned, Tile Size 2 (the baked tiles cover 2&nbsp;m). The Side and End sets are assigned in the same material, so a duplicate switched to <strong>Layout 1</strong> is beam-ready (Part 3). For the dark-stained look, use <code>Wood_DarkOak_Raw_V1</code> instead &mdash; the same material pre-wired to the Dark Oak sets. <strong>Part 1 is done</strong> &mdash; go to Part 2 or Part 3.</li>
+    <li><strong>Manual alternative, step 1 &mdash; create a material.</strong> In the Project window, right-click &rarr; <strong>Create &rarr; Material</strong>. Name it for the wood and the job, e.g. <code>Wood_OakFloor</code>.</li>
+    <li><strong>Manual alternative, step 2 &mdash; set the shader.</strong> Select the material. At the top of the Inspector, click the <strong>Shader</strong> dropdown and choose <strong>Quest &rarr; Wood Planks &amp; Beams</strong>.</li>
+    <li><strong>Manual alternative, step 3 &mdash; assign the Face set.</strong> Drag <code>Wood_Oak_Raw_V1_Face_Albedo.png</code> into the <strong>Face/Plank Albedo</strong> slot, <code>Wood_Oak_Raw_V1_Face_Normal.png</code> into <strong>Face/Plank Normal</strong>, and <code>Wood_Oak_Raw_V1_Face_PackedMap.png</code> into <strong>Face/Plank PackedMap</strong>. The preview sphere should now show oak planks. Leave <strong>Tile Size at 2</strong>.</li>
+  </ol>
+  <h3>Part 2 &mdash; plank surfaces: floors, walls, doors (UV route, the surface default)</h3>
+  <p>Numbering restarts at 1. Repeat Part 2 for each extra surface, reusing the material from Part 1. The UV route is primary for surfaces: it is the cheapest route, and the plank layout follows the surface itself, so grain direction is whatever your UVs say it is &mdash; with the material&rsquo;s Plank Direction as the in-shader 90&deg; override (step 4).</p>
+  <ol class="step-checklist" data-group="part2">
+    <li><strong>Select the material</strong> from Part 1 and confirm in the Inspector that <strong>Triplanar is 0</strong> (the default) and <strong>Layout is 0 (Planks/Surfaces)</strong>, and that the three <strong>Face</strong> slots hold the Face set you want. If any is set differently, fix it now.</li>
+    <li><strong>Set UV Scale.</strong> UV Scale means: <em>how many metres of surface one full UV tile (0 to 1) covers</em>. Work it out from your mesh: a Unity <strong>Plane</strong> is 10&nbsp;m across with UVs 0&ndash;1, so set <strong>UV Scale 10</strong>. A wall mesh whose UVs run 0&ndash;1 across a 4&nbsp;m width: set <strong>UV Scale 4</strong>. A floor with UVs already in metres (some modelling tools export that way): set <strong>UV Scale 1</strong>. If the planks come out twice too big, halve UV Scale; twice too small, double it. (Tile Size stays 2 &mdash; it is the tile&rsquo;s real-world size, not a per-mesh setting.)</li>
+    <li><strong>Drag the material onto your floor, wall, door, cladding or decking mesh.</strong> The Face set appears at true scale, following the mesh&rsquo;s UVs.</li>
+    <li><strong>Check the grain direction &mdash; and fix it with Plank Direction.</strong> Grain runs along the plank length, which follows the <strong>U direction</strong> of the UVs. If the planks run across the surface instead of along it (the usual flooring case), set the material&rsquo;s <strong>Plank Direction to 1</strong>: the plank layout turns 90&deg; on the surface, in the shader &mdash; no re-unwrapping, no rotating the mesh. <strong>Plank Direction 0</strong> is along U, <strong>1</strong> is rotated 90&deg;, and the preview&rsquo;s Plank Direction control (Planks &amp; beams group) shows exactly the same turn before you bake. The page&rsquo;s <em>Floor &mdash; Planks Across (90&deg;)</em> preset is this setting applied to the default Oak floor.</li>
+    <li><strong>Moving surfaces are fine on this route.</strong> UVs move with the mesh, so doors, drawers and lifts keep their wood. (This is the opposite of the triplanar option in step 7.)</li>
+    <li><strong>One material copy per building, with a different variation.</strong> Duplicate the material per building and assign a different baked <strong>variation</strong> of the same species (Part 4) to each copy, so plank tones, joint stagger and knot placement differ from building to building.</li>
+    <li><strong>Optional &mdash; triplanar instead (sculpted or un-unwrapped surfaces only).</strong> If a surface has no usable UVs (a sculpted rock-face wall, a booleaned mass), duplicate the material, set <strong>Triplanar to 1</strong>, and drag it on: the same Face set is projected at true metres and wraps corners with no UVs at all. Then choose <strong>Triplanar Space</strong>: <strong>0 World</strong> (the default) anchors the pattern to the world &mdash; the object must stay <strong>static</strong>, because a moving mesh swims through the fixed pattern, and grain direction follows the world axes (along world X on front faces, along Z on side faces). <strong>1 Object</strong> pins the pattern to the object: it moves and rotates with the mesh, sampled from the object&rsquo;s own position, the way the beam route works. The preview proves the difference &mdash; set Triplanar on, then drag the <strong>Demo panel rotation</strong> slider (Preview group): in World space the planks stay put while the panel turns under them; in Object space they turn with the panel.</li>
+  </ol>
+  <h3>Part 3 &mdash; beams (structural timbers, object-space triplanar route)</h3>
+  <p>Numbering restarts at 1. Use a duplicate material for beams so the surface settings on your floors stay untouched. Beam mode works differently from Part 2, on purpose: <strong>beams sample the Side and End sets in object space</strong>, because world-space sampling follows the world axes &mdash; a rotated or diagonal beam would get grain running across it instead of along it.</p>
+  <ol class="step-checklist" data-group="part3">
+    <li><strong>Duplicate the material</strong> and name it for the beams, e.g. <code>Wood_OakBeams</code>.</li>
+    <li><strong>Set Layout to 1 (Beams).</strong> Beam mode always uses object-space triplanar sampling of the Side and End sets, whatever the Triplanar property says.</li>
+    <li><strong>Assign the Side and End sets.</strong> Drag the <code>_Side_Albedo</code>, <code>_Side_Normal</code> and <code>_Side_PackedMap</code> PNGs into the three <strong>Beam Side</strong> slots, and the <code>_End_Albedo</code>, <code>_End_Normal</code> and <code>_End_PackedMap</code> PNGs into the three <strong>Beam End</strong> slots. (The Face slots are not used by this material. In the ready-made material from Part 1 both sets are already assigned &mdash; skip this step.)</li>
+    <li><strong>Set Grain Axis to the timber&rsquo;s long axis in object space</strong> (0 = X, 1 = Y, 2 = Z). Plain-words version: Grain Axis answers &ldquo;which way does this object&rsquo;s length run, in its own local directions?&rdquo; Two concrete cases: a <strong>horizontal beam</strong> made by stretching a Unity cube sideways along its local X &rarr; set <strong>Grain Axis 0</strong>. A <strong>vertical post</strong> made by stretching a cube upward along its local Y &rarr; set <strong>Grain Axis 1</strong>. The side faces then sample long side grain along the timber, and the faces looking down the grain axis sample the <strong>End set</strong> &mdash; so the post&rsquo;s top and the beam&rsquo;s ends show growth rings. If you rotate the finished beam or post in the scene afterwards, do not change Grain Axis: it is about the object&rsquo;s own local axes, not the world&rsquo;s.</li>
+    <li><strong>Drag the beam material onto your beam, post and truss meshes.</strong> Grain follows each object when it rotates &mdash; a diagonal brace keeps grain along its length.</li>
+    <li><strong>Stretch freely.</strong> The shader multiplies object position by the world lengths of the object&rsquo;s transform axes, so a cube stretched into a beam shows <em>more</em> grain at true metre scale &mdash; never stretched grain. Each object also gets its own offset and rotation of the samples from a hash of its world position, so no two beams in a frame are identical; change the material&rsquo;s <strong>Variation Seed</strong> to re-roll every object&rsquo;s variation at once.</li>
+    <li><strong>Check the beam ends.</strong> Faces looking down the grain axis &mdash; the cut ends of the beam &mdash; show the End set&rsquo;s concentric rings. <strong>How the shader knows a face is an end:</strong> it compares the face&rsquo;s direction in object space with the Grain Axis &mdash; a face whose normal points mostly <em>along</em> the length axis is an end and gets the rings; a face across the axis gets long side grain; and <strong>Blend Sharpness</strong> sets the width of the band where the two roll into each other, so the change happens over the edge, not in a hard line. If an end shows side grain instead, the Grain Axis does not match that object&rsquo;s long axis; fix the axis, not the mesh. To turn end grain off entirely (ends show side grain too), set <strong>End Grain to 0</strong> &mdash; the preview&rsquo;s End grain toggle in the Projection group does the same thing. End grain is baked a touch rougher than side grain, as real cut ends drink more finish &mdash; the difference is deliberately subtle.</li>
+  </ol>
+  <h3>Part 4 &mdash; bake another species, variation or finish</h3>
+  <p>Numbering restarts at 1. Use this route for every look beyond the Oak set in the zip &mdash; the other eight species, Variations 2 and 3, the Varnished and Weathered finishes, and 2K resolution.</p>
+  <ol class="step-checklist" data-group="part4">
+    <li><strong>Set the look first.</strong> In the preview above, pick the species (preset buttons or the Wood type dropdown) and dial in the generator controls until the preview shows the look you want &mdash; the bake captures exactly what the preview shows.</li>
+    <li><strong>Choose finish, variation and resolution</strong> in section 02: <strong>Finish</strong> Raw / Varnished / Weathered, <strong>Variation</strong> 1 / 2 / 3, <strong>Resolution</strong> 1024 or 2048.</li>
+    <li><strong>Bake.</strong> Use the <strong>Bake &amp; download the library sets</strong> button in section 02 and confirm. You get nine PNGs named for the look, e.g. <code>Wood_Walnut_Varnished_V2_Face_Albedo.png</code> &mdash; Face, Side and End, each with Albedo, Normal and PackedMap, seamless 2&nbsp;m tiles.</li>
+    <li><strong>Import the PNGs</strong> into Unity <code>Assets</code>. Select the three <code>_Normal</code> PNGs and set their <strong>Texture Type</strong> to <strong>Normal Map</strong>, then Apply. Leave Albedo sRGB on and PackedMap sRGB <strong>off</strong>.</li>
+    <li><strong>Make the material.</strong> Duplicate any existing wood material (or repeat Part 1, steps 4&ndash;5) and assign the new set: <strong>Face</strong> PNGs to the Face slots for a surface material (then follow Part 2), or <strong>Side + End</strong> PNGs to the Beam slots for a beam material (then follow Part 3). Keep <strong>Tile Size at 2</strong>.</li>
+    <li><strong>Check the repeat.</strong> Every tile is seamless at 2&nbsp;m, but a big wall will still show the repeat rhythm at a glance. If it reads, switch that building to a different <strong>variation</strong> of the same species, or mix two variations on adjoining buildings. The preview&rsquo;s 2&times;2 tiling check (Preview group) shows the raw repeat before you bake.</li>
+  </ol>
+  <p><strong>Done?</strong> That is a working wood surface with the default settings. Open a dropdown below only if you need the wood-type reference, the route comparison, or the reference material.</p>
+</section>
+
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Reference: the nine wood types &mdash; what the photographs established</span><span class="summary-intro">Open this for how each wood type in the shader was designed from reference photographs of the real timber: grain structure, ring spacing and contrast, pores, knots and weathering.</span></span></summary>
+  <div class="advanced-body">
+  <p>The grain model was designed from photographs of real planks, beams and end grain, not from generic noise. What the photographs established, per type:</p>
+  <ul>
+    <li><strong>Oak</strong> &mdash; warm honey-brown; prominent open pores along the grain; distinctive pale <em>ray flecks</em> (medullary rays) showing as light streaks and smudges across the grain; wavy, flame-like figure where the cut crosses the rings; moderate ring contrast. In the shader: high pore strength, ray flecks on, moderate contrast.</li>
+    <li><strong>Dark Oak</strong> &mdash; the same oak under a dark stain: fumed and Jacobean-stained oak photographs show the identical pore structure and ray flecks under a deep walnut-brown colour, the figure still reading through the stain rather than being painted over. In the shader: Oak&rsquo;s grain model and settings with the palette darkened to stained-oak values.</li>
+    <li><strong>Pine</strong> &mdash; pale honey ground with strong, dark latewood bands; bold cathedral (arched) figure; and knots everywhere &mdash; large dark circular knots with grain swirling around them. In the shader: highest ring contrast, strongest cathedral figure, highest natural knot rate.</li>
+    <li><strong>Walnut</strong> &mdash; deep chocolate brown with lighter tan and amber streaks; long, flowing, wavy grain; few knots; a satin, polished look. In the shader: darkest palette, highest grain waviness, low knot rate.</li>
+    <li><strong>Ash</strong> &mdash; pale cream ground, but with bold, dark-tan ring lines forming strong cathedral and U-shaped figures; coarse open pores. In the shader: palest palette with high ring contrast and the coarsest pores.</li>
+    <li><strong>Mahogany</strong> &mdash; rich reddish brown to burgundy; interlocking grain that produces a <em>ribbon stripe</em> &mdash; alternating light/dark bands along the length that shift as the light moves; fine pores, few knots. In the shader: the ribbon term modulates the colour in bands along the grain.</li>
+    <li><strong>Teak</strong> &mdash; golden to honey brown; mostly straight grain with darker brown streaks; visible pores; an oily lustre. In the shader: straight, low-waviness grain, mid contrast, and a note in the README to lower Roughness for the sheen.</li>
+    <li><strong>Weathered Barn Wood</strong> &mdash; sun and rain strip the colour to desaturated silver-grey with brown undertones surviving in patches; the surface carries deep <em>checks and cracks running along the grain</em>, raised grain, knots and nail holes; rough, never glossy. In the shader: grey palette, the strongest crack term, high roughness.</li>
+    <li><strong>Driftwood</strong> &mdash; bleached pale silvery grey; the grain is <em>eroded and undulating</em> &mdash; soft earlywood worn away so the latewood lines stand in soft waves; fissures along the grain; worn smooth overall. In the shader: palest grey palette, highest waviness, medium cracks.</li>
+    <li><strong>Beams and end grain</strong> &mdash; beam photographs show end grain as clean concentric growth rings, sometimes with small radial checks, and side grain that is heavier and straighter than floorboards, with occasional checks along the length. That is why the Side set is generated with heavier, straighter grain than the Face set, and why the End set is a true ring pattern, not stretched side grain.</li>
+  </ul>
+  <p>The grain itself is a growth-ring field, not stripes and not noise: the ring pattern is the radial distance from a virtual log axis. On surfaces the axis is tilted slightly to the cut face, plainsawn-style, and the <strong>Pith Offset</strong> control sets how far the slice sits from the log&rsquo;s centre &mdash; near the pith the rings close into the cathedral arches the photographs show; far from it they straighten into quarter-sawn lines. The End set is generated by slicing the same field across the log axis, so the rings on a cut end are the same rings the side grain wraps around. Every ring hashes to its own latewood width and contrast, and colour, roughness and height all derive from that one field, so a bend in the grain lines up across every map. Knots disrupt the same field &mdash; the rings crowd and compress around a knot centre and recover past it &mdash; rather than being stamped on top.</p>
+  </div>
+</details>
+
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Reference: UV vs triplanar vs beams</span><span class="summary-intro">Open this if you are deciding between the UV route (the surface default), the optional triplanar route for sculpted surfaces, and the beam route. All three sample the same baked sets.</span></span></summary>
+  <div class="advanced-body">
+<table class="spec">
+    <tr><th></th><td><strong>UV route (surface default)</strong></td><td><strong>Triplanar (optional)</strong></td><td><strong>Beam route</strong></td></tr>
+    <tr><th>Best for</th><td>Flat surfaces with a usable unwrap: floors, walls, doors, cladding, decking. Moving surfaces too.</td><td>Sculpted or booleaned surfaces with no usable unwrap, static only.</td><td>Real timber geometry: beams, posts, trusses, braces &mdash; anything whose grain must follow the object.</td></tr>
+    <tr><th>Sets used</th><td>Face set.</td><td>Face set.</td><td>Side set on the long faces, End set on the faces looking down the Grain Axis.</td></tr>
+    <tr><th>Setup cost</th><td>Unwrap time per mesh; UV Scale set per mesh (Part 2, step 2).</td><td>None: drag the material on. True-metre plank size everywhere.</td><td>Set Grain Axis to the object&rsquo;s long axis (Part 3, step 4).</td></tr>
+    <tr><th>Shading cost</th><td>3 texture fetches per pixel. The cheapest route.</td><td>Up to 9 fetches (three projections &times; three maps), blended.</td><td>Up to 9 fetches, blended by the object-space normal.</td></tr>
+    <tr><th>Memory</th><td>One Face set per look: about 1.5&ndash;3 MB at 1K in ASTC with mips.</td><td>Same Face set &mdash; no extra memory.</td><td>Side + End sets: about 3&ndash;6 MB at 1K.</td></tr>
+    <tr><th>Watch out</th><td>Seams where islands meet; stretched UVs stretch planks. Grain direction is set by the UVs.</td><td>In World space (the default): moving meshes swim, and grain direction follows the world axes, not the surface. In Object space the pattern is pinned to the object instead.</td><td>Grain Axis must match each object&rsquo;s long axis, or the ends sample side grain. A frame of mixed orientations needs one material per orientation.</td></tr>
+  </table>
+  <p><strong>Why beams sample in object space:</strong> world-space sampling would make grain follow the world axes, so a rotated or diagonal beam gets grain across it; object space follows the object. The <strong>Grain Axis</strong> property names the object&rsquo;s long axis; the projections perpendicular to it sample the Side set (long grain), and the projection looking down it samples the End set (growth rings), blended by the object-space normal &mdash; which is how timber framing reads. Object position is compensated by the world lengths of the transform&rsquo;s axes, so a stretched cube shows more grain at true scale, never stretched grain, and each object&rsquo;s sample offset and rotation are hashed from its world position so no two beams in a frame match.</p>
+  <p><strong>Using more than one route</strong> is normal: UV on the floors and the moving door, triplanar on a sculpted wall, beam route on the frame. They can all share the same baked sets &mdash; memory is per set, not per route &mdash; and a building only needs its own sets when it uses a different species, variation or finish.</p>
+  </div>
+</details>
+
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Performance: texture fetches and memory</span><span class="summary-intro">Open this for what the textured shader actually costs per pixel, what the sets cost in memory, and what to trim first. No frame-time gain is claimed &mdash; no headset measurement has been run.</span></span></summary>
+  <div class="advanced-body">
+  <p><strong>Per-pixel cost (source audit).</strong> The shader evaluates no procedural field at render time: a pixel costs texture fetches and Standard PBS lighting. The UV route fetches <strong>3 textures</strong> (Face Albedo, Normal, PackedMap). The triplanar and beam routes fetch up to <strong>9</strong> (three projections &times; three maps) and blend; a flat face mostly pays for one projection&rsquo;s three fetches, corners pay all three. Normal perturbation uses a derivative-built tangent frame, so no tangent attribute is needed. There is no POM and no per-pixel loop anywhere in the shader.</p>
+  <p><strong>Why it does not shimmer.</strong> The sets are sampled with full mip chains and anisotropic filtering, so minified detail is averaged by the hardware instead of sparkling. The web preview adds the Toksvig-style compensation on top: as a pixel&rsquo;s texture footprint grows, it fades the sampled normal&rsquo;s strength and raises roughness by the variance being lost, which is what stops specular sparkle at glancing angles. The generator does the same thing while baking &mdash; each detail layer&rsquo;s bump fades by its screen footprint with a matching roughness payback &mdash; so the detail baked into the sets is already distance-honest.</p>
+  <p><strong>Texture memory.</strong> Per grain set (Albedo + Normal + PackedMap) at 1024: roughly 1.5&ndash;3 MB once Unity compresses to ASTC with mips (normal maps compress worst, ORM best). A full look (Face + Side + End) is about 4.5&ndash;9 MB at 1K and four times that at 2K. The zip&rsquo;s Oak and Dark Oak looks are the only ones you must ship; every extra species, variation or finish you bake and use adds its own sets, so count looks, not materials &mdash; materials sharing a set cost no extra memory.</p>
+  <p><strong>What to trim first</strong> if a wood-heavy scene costs too much on Quest: bake at 1024, not 2048 (2K is for hero surfaces near the player); prefer the UV route on large flat walls; raise Blend Sharpness so fewer corner fragments pay for a second projection; and reuse one variation across background buildings instead of baking a fresh one each time. Unity compile and Quest frame time are unverified &mdash; profile in headset with wood filling the view before shipping.</p>
+  </div>
+</details>
+
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Reference: every Inspector property explained</span><span class="summary-intro">Open this to look up what any single material setting does &mdash; the nine texture slots, layout, grain axis, tiling and relief. The look itself (species, grain, knots) is chosen in the generator before baking, not here.</span></span></summary>
+  <div class="advanced-body">
+<table class="spec">
+    <tr><th>Face/Plank Albedo, Normal, PackedMap</th><td>The Face set: plank/face grain. Used by the UV route and by surface triplanar. Assign all three from the same baked look (same species, finish and variation). PackedMap is one texture per set in the Mochie layout: R = occlusion, G = roughness, B black, A = height (unused by the wood bakes).</td></tr>
+    <tr><th>Beam Side Albedo, Normal, PackedMap</th><td>The Side set: long grain. Used by the beam route on the faces perpendicular to the Grain Axis.</td></tr>
+    <tr><th>Beam End Albedo, Normal, PackedMap</th><td>The End set: concentric growth rings. Used by the beam route on the faces looking down the Grain Axis.</td></tr>
+    <tr><th>Layout</th><td>0 Planks/Surfaces / 1 Beams. Beams ignore the Triplanar property and always sample in object space.</td></tr>
+    <tr><th>Grain Axis</th><td>Beam route only: the object&rsquo;s long axis in object space (0 X / 1 Y / 2 Z). The side projections run long grain along it; faces looking down it sample the End set.</td></tr>
+    <tr><th>End Grain</th><td>Beam route only. 1 (the default) = faces looking down the Grain Axis sample the End set; 0 = the end projection falls back to the Side set, so ends show long grain like the sides.</td></tr>
+    <tr><th>Triplanar</th><td>Surface routes only. 0 = UV route (the default); 1 = triplanar projection sampling of the Face set for sculpted, un-unwrapped surfaces.</td></tr>
+    <tr><th>Triplanar Space</th><td>Surface triplanar route only. 0 = World (the default): projections are built from world position, so the pattern is anchored to the world and moving meshes swim. 1 = Object: projections are built from the object&rsquo;s own position (true metres) and normals, so the pattern is pinned to the object and moves/rotates with it.</td></tr>
+    <tr><th>Plank Direction</th><td>Surface UV route only. 0 = planks run along the UV U direction; 1 = the plank layout is rotated 90&deg; on the surface (planks run along V). The flooring control &mdash; same property, same values, in the preview&rsquo;s Plank Direction control.</td></tr>
+    <tr><th>Blend Sharpness</th><td>How sharply the three projections blend at corners, on both triplanar routes &mdash; and, on beams, the width of the blend band where side grain rolls over into end grain. Higher = tighter corners and a narrower end band, fewer fragments paying for a second projection.</td></tr>
+    <tr><th>UV Scale</th><td>UV route only: how many metres of surface one full UV tile (0 to 1) covers. See Part 2, step 2.</td></tr>
+    <tr><th>Tile Size (m)</th><td>The real-world size the baked tiles cover: 2. Leave at 2 unless you baked tiles at a different size &mdash; every set this page makes is 2 m.</td></tr>
+    <tr><th>Relief Strength</th><td>Scales the sampled normal maps. 1 = as baked; lower flattens the relief, higher deepens it.</td></tr>
+    <tr><th>Roughness</th><td>A multiplier on the PackedMap&rsquo;s roughness (green) channel. Below 1 glosses the whole material (a varnished look without re-baking); above 1 roughens it.</td></tr>
+    <tr><th>Variation Seed</th><td>Beam route only: shifts the per-object sample offset and rotation hash. Change it to re-roll how every beam in the scene differs; it does not change the textures.</td></tr>
+  </table>
+  </div>
+</details>
+
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Quest standalone audit, limits and honest status</span><span class="summary-intro">Open this for what was checked for standalone Quest (shader target, variants, gated features, known limits) and, plainly, what has not been verified in Unity or on a headset.</span></span></summary>
+  <div class="advanced-body">
+<p>The shipped shader was audited for VRChat standalone Quest (Android, Built-in RP) compile risks, variants and instructions. What was checked and set:</p>
+  <ul>
+    <li><strong>Shader target 3.0, not 3.5.</strong> Everything used (texture sampling, derivatives for the tangent frame) is ES3.0-safe; target 3.5 can demand ES3.1 and silently fall back to plain Diffuse on an ES3.0-only path. If your material ever shows flat colour with no wood, that fallback is what happened &mdash; check the Console.</li>
+    <li><strong>No custom keywords, no variant explosion.</strong> Layout, Triplanar, Triplanar Space, Plank Direction, End Grain and Grain Axis are float uniforms, not <code>multi_compile</code>/<code>shader_feature</code> keywords, so the shader adds no variants of its own. The variants that exist are the standard surface-shader ones, which Unity and the VRChat build strip down to what your scene uses.</li>
+    <li><strong>No procedural field, no loops, no POM at render time.</strong> Every route samples the baked sets; the per-pixel work is texture fetches plus Standard PBS lighting. The generator that makes the sets lives on this page, not in the shader.</li>
+    <li><strong>Filtering does the anti-aliasing.</strong> The sets are seamless tiles designed for full mip chains and anisotropic filtering; minified detail is averaged by the hardware. Import the PNGs with mipmaps left on (the default) and let Unity compress them for Quest (ASTC) &mdash; turning mipmaps off brings the shimmer back.</li>
+    <li><strong>Kept deliberately:</strong> the meta pass (lightmap baking in VRChat worlds depends on it), and a dummy <code>_WoodUV</code> texture property that is never sampled &mdash; it exists only so the surface shader receives the mesh&rsquo;s UV0 channel for the UV route.</li>
+    <li><strong>Beam route samples in object space.</strong> Beam layout ignores the Triplanar property: projections are built from the object-space position and normal, object position is compensated by the world lengths of the transform axes (true metre scale under non-uniform stretch), and each object&rsquo;s sample offset and rotation are hashed from its world origin. Its known limit: the compensation assumes the stretch is along the object&rsquo;s own axes &mdash; an object both non-uniformly scaled <em>and</em> sheared by a rotated parent can drift from true scale.</li>
+    <li><strong>Repairs in this build (found by driving the page&rsquo;s own controls):</strong> the beam route&rsquo;s per-object variation hash was fract-based and amplified interpolation wobble of the seed varying into per-pixel random offsets, washing the beams&rsquo; grain out into speckle; it is now an integer-exact hash of the quantised seed, identical in the preview and the Unity shader, and the beams show side grain with ringed ends again. The section 02 PackedMap downloads were exported through a 2D canvas, whose premultiplied storage zeroed the AO and roughness channels along with the alpha; they are now read back from the drawing buffer and encoded as real PNGs, channel-verified. And the preview&rsquo;s panel-rotation proof control no longer rotates the fullscreen triangle used by the bake passes, which had left black wedges in the baked sets whenever a rebake ran while the panel was rotated.</li>
+    <li><strong>Known limits:</strong> on the surface triplanar route, grain direction follows the projection (along world X on front faces, along Z on side faces) and the pattern is world-anchored, so moving meshes swim &mdash; use the UV route for anything that moves. Texture resolution is fixed at bake time: a 1K tile stretched over a very large wall will soften, which is what the 2K bake option is for.</li>
+  </ul>
+  <p><strong>Plainly unverified:</strong> this audit is source-level. <strong>Unity 2022.3 compile and Quest 3 frame time have not been verified</strong> &mdash; no Unity or headset run sits behind these claims. Check the Console on import, confirm wood (not flat fallback colour) in the material preview and in a standalone build, and profile in headset with wood filling the view before shipping.</p>
+  <p style="margin-top:14px"><button type="button" class="verify-btn" id="verify-btn">Verify / File details</button></p>
+  <div id="verify-box">
+  <p class="verify">Downloads serve the exact files: <code>WoodPlanksBeamsQuest.zip</code>, 17,461,960 bytes, SHA-256 <code>1ee1dc67013c66557d943835dae9bbd69cf22941c7c48e15e7637259ff969c44</code>; shader 13,557 bytes, SHA-256 <code>f5341aaa19853014ebcc826211c8d6692659ce2618b25840db1d209bddd21fc9</code>; README 8,389 bytes, SHA-256 <code>56e41d675f7569de2e85bb1f5f2954608ff343444413b599355515694a743a3d</code>. The zip contains a <code>WoodPlanksBeamsQuest</code> folder (43 files): the shader, the README, the ready-made materials <code>Wood_Oak_Raw_V1.mat</code> and <code>Wood_DarkOak_Raw_V1.mat</code>, the eighteen Oak and Dark Oak 1K PNGs listed in section 01, and a <code>.meta</code> for each file &mdash; every GUID referenced by either material was checked against the shipped <code>.meta</code> files and resolves. The PackedMaps of both looks were verified channel by channel (R = occlusion, G = roughness &mdash; Dark Oak&rsquo;s G averages 0.56 against Oak&rsquo;s 0.75, matching their baked roughness values (0.55 and 0.72 before grain variation) &mdash; B = 0, A = 0), and the section 02 bake downloads produce the same layout from the same generator. The web preview renders from the same generator&rsquo;s bakes as the downloads, with a single preview sun instead of Unity&rsquo;s Standard PBS lighting (labelled above). <strong>Not verified: Unity 2022.3 compile, material import, and Quest 3 frame time.</strong></p>
+  </div>
+  </div>
+</details>
+
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Questions and troubleshooting</span><span class="summary-intro">Open this if the wood swims, the grain runs the wrong way, beam ends show side grain, knots will not go away, or you are unsure about URP, UVs or texture memory.</span></span></summary>
+  <div class="advanced-body">
+<dl>
+    <dt>Does it work in URP or HDRP?</dt>
+    <dd>No. It is a Built-in Render Pipeline surface shader for Unity 2022.3.22f1 / VRChat SDK 3.10.6. Conversion is possible but it is not a drop-in. (The baked PNG sets themselves are ordinary textures and work in any pipeline with any PBR shader.)</dd>
+    <dt>Do my meshes need UVs or tangents?</dt>
+    <dd>The UV route (surface default) needs a clean unwrap; tangents are never required &mdash; the shader builds its own tangent frame from the normal. The triplanar option and the beam route need neither UVs nor tangents.</dd>
+    <dt>The wood swims when my object moves.</dt>
+    <dd>That object is on the triplanar option, which is world-anchored. Set Triplanar to 0 &mdash; the UV route is the surface default precisely because it sticks to moving meshes.</dd>
+    <dt>The grain runs across my planks instead of along them.</dt>
+    <dd>On the UV route, set the material&rsquo;s <strong>Plank Direction</strong> to 1 &mdash; the plank layout turns 90&deg; in the shader (rotating the mesh&rsquo;s UVs by 90&deg; in your modelling tool also still works). On the triplanar route, grain follows the projection axes (along world X on front faces, along Z on side faces in World space) &mdash; that is one of the reasons the UV route is the surface default. On a beam, grain follows the Grain Axis: check Part 3, step 4.</dd>
+    <dt>My beam ends show side grain, not rings.</dt>
+    <dd>Beam ends sample the End set when the material is in Beam layout, <strong>End Grain</strong> is 1, the End PNGs are assigned, and <strong>Grain Axis</strong> matches the object&rsquo;s long axis in object space. A stretched cube beam is usually long along its local X (Grain Axis 0). If the axis is wrong, the end face gets a side projection instead &mdash; change the axis; the mesh does not need rotating, because the beam route is object-space.</dd>
+    <dt>There are knots where I do not want them.</dt>
+    <dd>Knots are baked into the sets. Re-bake the look with the generator&rsquo;s <strong>Knot Frequency</strong> lowered (or 0 for none) and assign the new set &mdash; or switch to another variation of the same species, whose knot placement differs.</dd>
+    <dt>The wood looks printed / every plank is the same.</dt>
+    <dd>Bake another <strong>variation</strong> of the species (section 02) and use it on the next building, and raise the generator&rsquo;s Per-Plank Tone Variation before baking if the planks within one set are too uniform. Identical planks are what real wood never does.</dd>
+    <dt>Barn wood looks too clean and brown.</dt>
+    <dd>Bake the <strong>Weathered</strong> finish, or raise the generator&rsquo;s Weathering toward 0.85 (the Barn Wood Wall preset) before baking: the grey and the checks both live in the bake.</dd>
+    <dt>The wood shimmers or sparkles at a distance in Unity.</dt>
+    <dd>Check the PNGs&rsquo; import settings: <strong>Generate Mip Maps</strong> must be on (it is by default) and the Normal PNGs&rsquo; Texture Type must be <strong>Normal Map</strong>. Mipmapped, anisotropically filtered sampling is what keeps baked detail steady; without mips the detail aliases exactly like a procedural shader would.</dd>
+    <dt>How much texture memory does it use?</dt>
+    <dd>About 1.5&ndash;3 MB per grain set (Albedo + Normal + PackedMap) at 1024 in ASTC with mips; a full look (Face + Side + End) is about 4.5&ndash;9 MB at 1K, four times that at 2K. Materials sharing a set cost no extra memory &mdash; see the Performance dropdown.</dd>
+</dl>
+  </div>
+</details>
+</main>
+
+<div class="modal-back" id="modal-back">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h3 id="modal-title">Are you sure you wish to download?</h3>
+    <p id="modal-text">Download WoodPlanksBeamsQuest.zip?</p>
+    <div class="mrow">
+      <button type="button" class="cancel" id="modal-cancel">Cancel</button>
+      <button type="button" class="go" id="modal-go">Download</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= state, controls, presets ================= */
+var DEFAULTS={woodType:0,layout:0,seed:7,
+plankScale:1,plankWidth:0.19,plankLength:1.6,stagger:0.5,gapWidth:0.004,gapDark:0.85,bevel:0.5,toneVar:0.5,
+grainContrast:1,ringSpacing:1,waviness:1,pore:0.6,knotFreq:0.35,knotSize:1,weathering:0,
+rough:0.72,roughVar:0.5,relief:1,
+triplanar:0,sharp:6,uvScale:1,endGrain:1,grainAxis:0,pith:0.45,plankDir:0,triSpace:0,panelRot:0,
+tileCheck:0,sunAz:35,sunEl:42};
+var state={};
+var dirty=true;
+function resetState(){for(var k in DEFAULTS)state[k]=DEFAULTS[k];}
+resetState();
+
+var WOODNAMES=["Oak","Pine","Walnut","Ash","Mahogany","Teak","Weathered Barn Wood","Driftwood","Dark Oak"];
+var GROUPS=[
+["Wood",[
+ ["woodType","Wood type","woodtype"],["layout","Layout","layout"],
+ ["seed","Variation seed","range",0,100,1]]],
+["Planks & beams",[
+ ["plankScale","Plank scale","range",0.25,4,0.05],
+ ["plankWidth","Plank / member width (m)","range",0.05,0.6,0.005],
+ ["plankLength","Plank / member length (m)","range",0.4,6,0.1],
+ ["stagger","Joint stagger","range",0,1,0.01],
+ ["gapWidth","Gap width (m)","range",0,0.03,0.001],
+ ["gapDark","Gap darkness","range",0,1,0.01],
+ ["bevel","Edge bevel","range",0,1,0.01],
+ ["toneVar","Per-plank tone variation","range",0,1,0.01],
+ ["plankDir","Plank direction — surfaces (0° along U, 90° rotated)","dirsel"]]],
+["Grain & knots",[
+ ["grainContrast","Grain contrast","range",0,2,0.01],
+ ["ringSpacing","Ring spacing","range",0.3,3,0.01],
+ ["waviness","Grain waviness","range",0,2,0.01],
+ ["pore","Pore strength","range",0,1,0.01],
+ ["pith","Pith offset — sawn figure (0 cathedral, 1 straight)","range",0,1,0.01],
+ ["knotFreq","Knot frequency (0 = none)","range",0,1,0.01],
+ ["knotSize","Knot size","range",0.2,2,0.01],
+ ["weathering","Weathering / greying","range",0,1,0.01]]],
+["Surface",[
+ ["rough","Roughness","range",0.05,1,0.01],
+ ["roughVar","Roughness variation (follows grain)","range",0,1,0.01],
+ ["relief","Relief strength (normal)","range",0,2,0.01]]],
+["Projection",[
+ ["triplanar","Triplanar (off = UV)","toggle"],
+ ["triSpace","Triplanar space (triplanar route only)","spacesel"],
+ ["sharp","Triplanar blend sharpness (also the beam end-grain blend band)","range",1,16,0.5],
+ ["uvScale","UV scale (UV route, metres per UV unit)","range",0.1,20,0.1],
+ ["grainAxis","Grain axis — beams (object long axis)","axis"],
+ ["endGrain","End grain on beam ends","toggle"]]],
+["Preview (preview only)",[
+ ["tileCheck","2x2 tiling check (flat view)","toggle"],
+ ["panelRot","Demo panel rotation — triplanar space proof (deg)","range",0,60,1],
+ ["sunAz","Viewer sun azimuth","range",-180,180,1],
+ ["sunEl","Viewer sun elevation","range",2,85,1]]]
+];
+
+var PRESETS=[
+["Oak Floor",{}],
+["Pine Cabin Wall",{woodType:1,plankWidth:0.22,plankLength:2.4,stagger:0.4,knotFreq:0.85,rough:0.8}],
+["Walnut Panelling",{woodType:2,plankWidth:0.28,plankLength:2.0,stagger:0.3,grainContrast:1.15,knotFreq:0.2,rough:0.55}],
+["Pale Ash Boards",{woodType:3,plankWidth:0.18,plankLength:1.8,knotFreq:0.25,rough:0.7}],
+["Mahogany Beams",{woodType:4,layout:1,plankWidth:0.30,plankLength:3.2,stagger:0,gapWidth:0.002,knotFreq:0.15,rough:0.5}],
+["Teak Deck",{woodType:5,plankWidth:0.14,plankLength:1.4,gapWidth:0.006,weathering:0.15,rough:0.6}],
+["Barn Wood Wall",{woodType:6,plankWidth:0.24,plankLength:2.2,stagger:0.35,weathering:0.85,knotFreq:0.6,rough:0.95,relief:1.2}],
+["Driftwood Panels",{woodType:7,plankWidth:0.26,plankLength:1.9,stagger:0.3,weathering:0.5,waviness:1.6,knotFreq:0.3,rough:0.85}],
+["Dark Oak Floor",{woodType:8,rough:0.55}],
+["Floor — Planks Across (90°)",{plankDir:1}]
+];
+
+var inputs={},controlsEl=document.getElementById("controls");
+GROUPS.forEach(function(g,gi){
+  var det=document.createElement("details"); if(gi<2)det.open=true;
+  var sum=document.createElement("summary"); sum.textContent=g[0]; det.appendChild(sum);
+  g[1].forEach(function(def){
+    var key=def[0],row=document.createElement("div"); row.className="row";
+    var lab=document.createElement("label"); lab.textContent=def[1]; lab.htmlFor="in-"+key;
+    var inp,val=document.createElement("span"); val.className="val";
+    if(def[2]==="woodtype"){inp=document.createElement("select");
+      WOODNAMES.forEach(function(n,i){var o=document.createElement("option");o.value=i;o.textContent=n;inp.appendChild(o);});}
+    else if(def[2]==="layout"){inp=document.createElement("select");
+      [["0","Planks"],["1","Beams"]].forEach(function(p){var o=document.createElement("option");o.value=p[0];o.textContent=p[1];inp.appendChild(o);});}
+    else if(def[2]==="axis"){inp=document.createElement("select");
+      [["0","X"],["1","Y"],["2","Z"]].forEach(function(p){var o=document.createElement("option");o.value=p[0];o.textContent=p[1];inp.appendChild(o);});}
+    else if(def[2]==="dirsel"){inp=document.createElement("select");
+      [["0","0° — along U"],["1","90° — rotated"]].forEach(function(p){var o=document.createElement("option");o.value=p[0];o.textContent=p[1];inp.appendChild(o);});}
+    else if(def[2]==="spacesel"){inp=document.createElement("select");
+      [["0","World"],["1","Object"]].forEach(function(p){var o=document.createElement("option");o.value=p[0];o.textContent=p[1];inp.appendChild(o);});}
+    else if(def[2]==="toggle"){inp=document.createElement("select");
+      [["1","On"],["0","Off"]].forEach(function(p){var o=document.createElement("option");o.value=p[0];o.textContent=p[1];inp.appendChild(o);});}
+    else{inp=document.createElement("input");inp.type="range";inp.min=def[3];inp.max=def[4];inp.step=def[5];}
+    inp.id="in-"+key;
+    inp.addEventListener("input",function(){
+      state[key]=parseFloat(inp.value);
+      val.textContent=fmt(state[key]); markCustom(); dirty=true;
+      if(key!=="sunAz"&&key!=="sunEl"&&key!=="tileCheck"&&key!=="panelRot"&&key!=="plankDir"&&key!=="triSpace"&&key!=="endGrain"&&typeof scheduleBake==="function")scheduleBake();
+    });
+    row.appendChild(lab);row.appendChild(inp);row.appendChild(val);det.appendChild(row);
+    inputs[key]={inp:inp,val:val,def:def};
+  });
+  controlsEl.appendChild(det);
+});
+function fmt(v){if(typeof v!=="number")return "";return (Math.abs(v)>=100)?v.toFixed(0):(Math.abs(v)>=10)?v.toFixed(1):(Math.abs(v)>=1)?v.toFixed(2):v.toFixed(3);}
+function syncUI(){
+  for(var k in inputs){var o=inputs[k];o.inp.value=state[k];o.val.textContent=fmt(state[k]);}
+}
+var presetBtns=[],presetsEl=document.getElementById("presets");
+PRESETS.forEach(function(p,i){
+  var b=document.createElement("button");b.type="button";b.textContent=p[0];
+  b.addEventListener("click",function(){applyPreset(i);});
+  presetsEl.appendChild(b);presetBtns.push(b);
+});
+function applyPreset(i){
+  resetState();var vals=PRESETS[i][1];
+  for(var k in vals)state[k]=vals[k];
+  presetBtns.forEach(function(b,j){b.classList.toggle("on",j===i);});
+  syncUI(); dirty=true;
+  if(typeof scheduleBake==="function")scheduleBake();
+}
+function markCustom(){presetBtns.forEach(function(b){b.classList.remove("on");});}
+applyPreset(0);
+
+/* ================= step tick boxes: per-group, saved on this device ================= */
+document.querySelectorAll("ol.step-checklist").forEach(function(ol){
+  var group=ol.getAttribute("data-group"),KEY="wood-planks-beams-ticks-"+group,
+      items=Array.prototype.slice.call(ol.children),saved=[];
+  try{saved=JSON.parse(localStorage.getItem(KEY)||"[]");}catch(e){saved=[];}
+  var prog=document.createElement("div");prog.className="step-progress";
+  prog.innerHTML='<span class="count"></span><span class="track"><span class="fill" style="display:block"></span></span><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks save on this device, separately for each part.</span>';
+  ol.parentNode.insertBefore(prog,ol);
+  var boxes=[];
+  function update(){
+    var done=boxes.filter(function(b){return b.checked;}).length;
+    prog.querySelector(".count").textContent=done+" / "+boxes.length+" done";
+    prog.querySelector(".fill").style.width=(boxes.length?done/boxes.length*100:0)+"%";
+    try{localStorage.setItem(KEY,JSON.stringify(boxes.map(function(b){return b.checked?1:0;})));}catch(e){}
+  }
+  items.forEach(function(li,idx){
+    var body=document.createElement("span");body.className="step-body";
+    while(li.firstChild)body.appendChild(li.firstChild);
+    var num=document.createElement("span");num.className="step-num";num.textContent=(idx+1)+".";
+    var tick=document.createElement("label");tick.className="step-tick";
+    tick.setAttribute("aria-label","Mark step "+(idx+1)+" done");
+    var box=document.createElement("input");box.type="checkbox";box.checked=!!saved[idx];
+    li.classList.toggle("done",box.checked);
+    box.addEventListener("change",function(){li.classList.toggle("done",box.checked);update();});
+    tick.appendChild(box);boxes.push(box);
+    li.classList.add("step-item");
+    li.appendChild(num);li.appendChild(tick);li.appendChild(body);
+  });
+  prog.querySelector(".step-reset").addEventListener("click",function(){
+    boxes.forEach(function(b){b.checked=false;});
+    items.forEach(function(li){li.classList.remove("done");});
+    update();
+  });
+  update();
+});
+
+/* ================= verify / file details ================= */
+document.getElementById("verify-btn").addEventListener("click",function(){
+  document.getElementById("verify-box").classList.toggle("open");
+});
+
+/* ================= download confirmation ================= */
+var pendingAction=null;
+var modalBack=document.getElementById("modal-back"),modalText=document.getElementById("modal-text");
+function askDownload(text,action){
+  modalText.textContent=text; pendingAction=action; modalBack.classList.add("open");
+}
+document.getElementById("modal-cancel").addEventListener("click",function(){modalBack.classList.remove("open");pendingAction=null;});
+modalBack.addEventListener("click",function(e){if(e.target===modalBack){modalBack.classList.remove("open");pendingAction=null;}});
+document.getElementById("modal-go").addEventListener("click",function(){
+  modalBack.classList.remove("open");
+  if(pendingAction){var a=pendingAction;pendingAction=null;a();}
+});
+function saveHref(href,name){
+  var a=document.createElement("a");a.href=href;a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+document.getElementById("dl-zip").addEventListener("click",function(){
+  askDownload("Download WoodPlanksBeamsQuest.zip (ready-made material + shader + README + Oak 1K texture sets)?",function(){
+    saveHref("assets/WoodPlanksBeamsQuest.zip","WoodPlanksBeamsQuest.zip");});
+});
+document.getElementById("dl-shader").addEventListener("click",function(){
+  askDownload("Download WoodPlanksBeamsQuest.shader only?",function(){
+    saveHref("assets/WoodPlanksBeamsQuest.shader","WoodPlanksBeamsQuest.shader");});
+});
+document.getElementById("dl-readme").addEventListener("click",function(){
+  askDownload("Download README.txt only?",function(){
+    saveHref("assets/README.txt","README.txt");});
+});
+</script>
+<script>
+"use strict";
+/* ================= WebGL2 preview ================= */
+var canvas=document.getElementById("gl");
+var gl=canvas.getContext("webgl2",{antialias:true,alpha:true});
+dirty=true;
+if(!gl){document.getElementById("fallback").style.display="block";canvas.style.display="none";}
+else{
+
+/* ---- GPU release lifecycle: shared state ----
+   Every GL resource the render loop, handlers and bake code use is
+   declared here in the shared scope and only ASSIGNED inside initGL()
+   below, so initGL() can be re-run on webglcontextrestored to rebuild
+   the whole preview after the context has been released. */
+var loseExt=gl.getExtension("WEBGL_lose_context");
+var contextLost=false;
+var rafId=null, loopRunning=false;
+var prog=null, vao=null, fsVao=null, fsBuf=null, bakeFBO=null;
+var U={};
+var anisoExt=null, maxAniso=1;
+var bakeTex=[];
+var vertCount=0;
+var BAKE_RES=1024;
+
+/* Wood-type table — identical values to the Unity shader's WoodTypeData. */
+var TYPES=[
+ {L:[0.72,0.55,0.32],B:[0.55,0.38,0.19],D:[0.34,0.21,0.10],p:[60,0.55,0.35,0.50],q:[0.70,0.80,0.00,0.05],k:0.35},
+ {L:[0.85,0.70,0.47],B:[0.72,0.54,0.30],D:[0.52,0.34,0.16],p:[45,0.75,0.30,0.90],q:[0.30,0.00,0.00,0.05],k:0.90},
+ {L:[0.42,0.32,0.20],B:[0.16,0.11,0.075],D:[0.07,0.05,0.04],p:[38,0.50,0.60,0.40],q:[0.35,0.00,0.15,0.00],k:0.25},
+ {L:[0.91,0.86,0.74],B:[0.85,0.78,0.61],D:[0.66,0.54,0.36],p:[50,0.65,0.25,0.85],q:[0.80,0.00,0.00,0.00],k:0.20},
+ {L:[0.55,0.26,0.16],B:[0.36,0.15,0.08],D:[0.20,0.08,0.045],p:[34,0.45,0.45,0.30],q:[0.40,0.10,0.90,0.00],k:0.15},
+ {L:[0.70,0.52,0.28],B:[0.55,0.38,0.16],D:[0.33,0.21,0.09],p:[42,0.60,0.30,0.35],q:[0.50,0.00,0.25,0.05],k:0.20},
+ {L:[0.60,0.56,0.51],B:[0.45,0.41,0.36],D:[0.26,0.24,0.22],p:[48,0.40,0.35,0.50],q:[0.60,0.20,0.00,0.90],k:0.60},
+ {L:[0.81,0.78,0.74],B:[0.70,0.66,0.61],D:[0.42,0.39,0.35],p:[40,0.35,0.80,0.30],q:[0.50,0.00,0.00,0.55],k:0.30},
+ {L:[0.40,0.28,0.155],B:[0.27,0.175,0.095],D:[0.15,0.095,0.05],p:[60,0.55,0.35,0.50],q:[0.70,0.80,0.00,0.05],k:0.35}
+];
+
+var VS=`#version 300 es
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNrm;
+layout(location=2) in vec2 aUvM;
+layout(location=3) in vec3 aObjPos;
+layout(location=4) in vec3 aObjNrm;
+layout(location=5) in float aObjSeed;
+layout(location=6) in float aBeam;
+layout(location=7) in vec3 aObjR;
+layout(location=8) in vec3 aObjU;
+layout(location=9) in vec3 aObjF;
+uniform mat4 uMVP;
+uniform float uPanelRot;
+out vec3 vWp; out vec3 vN; out vec2 vUvM;
+out vec3 vObjPos; out vec3 vObjNrm; out float vObjSeed; out float vBeam;
+out vec3 vObjR; out vec3 vObjU; out vec3 vObjF;
+void main(){
+  // Preview-only proof control: rotate the (non-beam) panel in its own
+  // plane so the Triplanar Space toggle can be judged - world-space
+  // projections stay fixed in the world while the panel turns under
+  // them; object-space projections turn with the panel (pinned).
+  // vObjPos/vObjNrm below stay in unrotated object space either way.
+  vec3 rp=aPos; vec3 rn=aNrm;
+  if(aBeam<0.5&&uPanelRot!=0.0){
+    float c=cos(uPanelRot), s=sin(uPanelRot);
+    vec2 ctr=vec2(0.0,1.3);
+    vec2 q=rp.xy-ctr; rp.xy=ctr+mat2(c,-s,s,c)*q;
+    vec2 qn=rn.xy; rn.xy=mat2(c,-s,s,c)*qn;
+  }
+  vWp=rp; vN=rn; vUvM=aUvM;
+  vObjPos=aObjPos; vObjNrm=aObjNrm; vObjSeed=aObjSeed; vBeam=aBeam;
+  vObjR=aObjR; vObjU=aObjU; vObjF=aObjF;
+  gl_Position=uMVP*vec4(rp,1.0);
+}`;
+
+var FS=`#version 300 es
+precision highp float;
+in vec3 vWp; in vec3 vN; in vec2 vUvM;
+in vec3 vObjPos; in vec3 vObjNrm; in float vObjSeed; in float vBeam;
+in vec3 vObjR; in vec3 vObjU; in vec3 vObjF;
+out vec4 fragOut;
+uniform vec3 uCamPos;
+uniform vec3 uSunDir;
+uniform float uFlat;      // 1 = flat face-on view (tiling check / bake)
+uniform float uFlatSpan;  // metres across the flat view
+uniform float uWrap;      // 1 = wrap layout to the bake tile
+uniform float uBakeMode;  // -1 off; 0-2 face albedo/normal/ORM, 3-5 end albedo/normal/ORM (side uses 0-2 with single-board uniforms)
+uniform float uFinish;    // bake finish remap: 0 raw, 1 varnished, 2 weathered
+uniform vec2 uRes;
+uniform vec3 uCLight; uniform vec3 uCBase; uniform vec3 uCDark;
+uniform vec4 uTP; uniform vec4 uTQ; uniform float uKnotBase;
+uniform float uLayout; uniform float uPlankScale; uniform float uPlankWidth; uniform float uPlankLength;
+uniform float uStagger; uniform float uGapWidth; uniform float uGapDark; uniform float uBevel;
+uniform float uToneVar; uniform float uGrainContrast; uniform float uRingSpacing; uniform float uWaviness;
+uniform float uPore; uniform float uKnotFreq; uniform float uKnotSize; uniform float uWeathering;
+uniform float uRoughness; uniform float uRoughVar; uniform float uRelief;
+uniform float uEndGrain; uniform float uTriplanar; uniform float uBlendSharp; uniform float uUVScale;
+uniform float uPlankDir; uniform float uTriSpace;
+uniform float uSeed; uniform float uGrainAxis; uniform float uPithOffset;
+uniform sampler2D uTexAlb; uniform sampler2D uTexNrm; uniform sampler2D uTexOrm;             // face/plank set
+uniform sampler2D uTexSideAlb; uniform sampler2D uTexSideNrm; uniform sampler2D uTexSideOrm; // beam side-grain set
+uniform sampler2D uTexEndAlb; uniform sampler2D uTexEndNrm; uniform sampler2D uTexEndOrm;    // beam end-grain set
+float gSeed;
+float hash12(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float vnoise(vec2 p){
+  vec2 i=floor(p), f=fract(p);
+  f=f*f*(3.0-2.0*f);
+  float a=hash12(i), b=hash12(i+vec2(1,0));
+  float c=hash12(i+vec2(0,1)), d=hash12(i+vec2(1,1));
+  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
+}
+struct WoodOut{ vec3 col; float rough; float height; float ao; };
+WoodOut evalWoodF(vec2 p, float rcOverride){
+  float SD=gSeed;
+  float beam=step(0.5,uLayout);
+  float W=max(uPlankWidth*mix(1.0,1.6,beam),0.02)/max(uPlankScale,0.05);
+  float L=max(uPlankLength*mix(1.0,2.0,beam),0.05)/max(uPlankScale,0.05);
+  float gap=uGapWidth/max(uPlankScale,0.05);
+  float rowW=W+gap, lenW=L+gap;
+  if(uWrap>0.5){
+    float rowsF=max(1.0, floor(2.0/rowW+0.5)); rowW=2.0/rowsF; W=rowW-gap;
+    float colsF=max(1.0, floor(2.0/lenW+0.5)); lenW=2.0/colsF; L=lenW-gap;
+    p=mod(p,2.0);
+  }
+  float row=floor(p.y/rowW);
+  float v=p.y-row*rowW;
+  float off=hash12(vec2(row,SD*1.7))*uStagger*L;
+  float colI=floor((p.x+off)/lenW);
+  float u=(p.x+off)-colI*lenW;
+  vec2 cell=vec2(row,colI);
+  float ph=hash12(cell+SD*3.1);
+  float ph2=hash12(cell*1.7+SD+40.0);
+  vec3 cLight=uCLight, cBase=uCBase, cDark=uCDark;
+  WoodOut o; o.col=vec3(0.0); o.rough=uRoughness; o.height=0.0; o.ao=1.0;
+  float inGap=clamp(step(W,v)+step(L,u),0.0,1.0);
+  float centre=(ph-0.5)*W*1.6;
+  float warp=(vnoise(vec2(p.x*3.0,p.y*30.0))-0.5)*uTP.z*uWaviness*0.012;
+  // Growth-ring field: radial distance from a virtual log axis. The axis is
+  // tilted slightly to the cut face (plainsawn) and offset from the pith by
+  // the Pith Offset control: near the pith the slice shows cathedral arches,
+  // far from it the rings straighten into quarter-sawn lines.
+  float pithDepth=mix(0.006,0.30,uPithOffset)*(0.65+0.7*ph);
+  float tilt=(ph2-0.5)*0.10*uTP.w+0.02*uTP.w;
+  float A=v-centre+warp*60.0;
+  float B=pithDepth+(u-L*0.5)*tilt;
+  float rc=sqrt(A*A+B*B)*uTP.x*uRingSpacing*mix(1.0,0.55,beam)+ph*7.0;
+  if(rcOverride>-0.5) rc=rcOverride;
+  float fwPre=fwidth(rc);
+  float kAmt=uKnotFreq*uKnotBase*2.0;
+  if(kAmt>0.001){
+    float kh=hash12(cell*2.3+SD+90.0);
+    if(kh<kAmt){
+      vec2 kc=vec2(L*(0.2+0.6*ph2), W*(0.25+0.5*ph));
+      vec2 kd2=vec2((u-kc.x)*0.35, v-kc.y);
+      float kdist=length(kd2)/max(uKnotSize,0.05);
+      rc+=0.09*exp(-kdist*3.5);
+      float core=smoothstep(0.055,0.02,kdist);
+      cLight=mix(cLight,cDark*0.5,core*0.85);
+      cBase=mix(cBase,cDark*0.45,core*0.9);
+      cDark=mix(cDark,cDark*0.35,core*0.5);
+      // Knot dip is bump too: fade it as the ring footprint grows (the
+      // matching roughness transfer happens with the ring transfer below).
+      o.height-=0.35*exp(-kdist*2.0)*(1.0-clamp(fwPre*1.6,0.0,1.0)*0.4);
+    }
+  }
+  // Per-ring variation: every ring index hashes to its own latewood width
+  // and contrast, so no two rings are identical. Latewood is a thin steep
+  // band at the ring boundary. Footprint fading: as the ring coordinate's
+  // screen footprint grows, ring colours blend toward their average and
+  // fine layers fade out - this is what stops shimmer at distance.
+  float ringIdx=floor(rc);
+  float rh1=hash12(vec2(ringIdx,gSeed*7.7));
+  float rh2=hash12(vec2(ringIdx+31.7,gSeed*3.3));
+  float wl=mix(0.10,0.32,rh1);
+  float lc=mix(0.65,1.2,rh2);
+  float g=fract(rc);
+  float fwR=clamp(fwidth(rc),0.0005,2.0);
+  float aaR=clamp(fwR*1.25,0.002,0.5);
+  float late=smoothstep(1.0-wl-aaR,1.0-aaR*0.25,g);
+  float avgFade=clamp(fwR*1.6,0.0,1.0);
+  vec3 colr=mix(cLight,cBase,smoothstep(0.0,0.65,g));
+  colr=mix(colr,cDark,late*uTP.y*uGrainContrast*lc);
+  colr*=0.96+0.045*sin(rc*44.0)*(1.0-avgFade);
+  float pore=vnoise(vec2(p.x*210.0,p.y*80.0));
+  float poreFade=clamp(1.0/(1.0+fwidth(p.x*300.0)*0.8),0.0,1.0);
+  colr*=1.0-uTQ.x*uPore*smoothstep(0.55,0.9,pore)*0.09*poreFade;
+  if(uTQ.y>0.01){
+    float ray=vnoise(vec2(p.x*26.0,p.y*95.0));
+    colr=mix(colr,cLight*1.12,uTQ.y*smoothstep(0.62,0.85,ray)*0.35);
+  }
+  if(uTQ.z>0.01){
+    float rib=sin(v*46.0+(vnoise(p*6.0)-0.5)*6.0);
+    colr*=1.0+uTQ.z*rib*0.07;
+  }
+  float crackAmt=max(uTQ.w*0.7,uWeathering)*step(0.01,uTQ.w+uWeathering);
+  float crackSeen=0.0;
+  if(crackAmt>0.01){
+    float cn=vnoise(vec2(p.x*5.0,p.y*150.0));
+    float crack=smoothstep(0.78,0.96,cn)*crackAmt;
+    crackSeen=crack;
+    colr*=1.0-crack*0.45;
+    // Crack relief fades with the ring footprint; its variance is paid
+    // into roughness below instead of sparkling.
+    o.height-=crack*0.5*(1.0-avgFade*0.75);
+  }
+  float tone=1.0+(ph-0.5)*uToneVar*0.55;
+  colr*=tone;
+  colr=mix(colr,cDark,(ph2-0.5)*uToneVar*0.18);
+  float lum=dot(colr,vec3(0.299,0.587,0.114));
+  colr=mix(colr,vec3(lum)*vec3(1.02,1.0,0.96),uWeathering*0.65);
+  vec3 ringAvg=mix(mix(cLight,cBase,0.45),cDark,wl*0.5*uTP.y*uGrainContrast);
+  colr=mix(colr,ringAvg,avgFade);
+  float edge=min(min(v,W-v),min(u,L-u));
+  float bevW=max(0.002+uBevel*0.010,0.0005);
+  float bev=smoothstep(0.0,bevW,edge);
+  // Toksvig-style bump-to-roughness transfer, ring layer: the ring
+  // boundary step is the strongest bump in this shader, so its height
+  // amplitude fades by the ring coordinate's own footprint (avgFade) -
+  // not just its colour - and the lost normal variance is converted to
+  // roughness below. Without this, minified ring normals sparkle under
+  // the sun no matter how much MSAA is applied to the geometry edges.
+  float ringH=(0.35*(1.0-late)+0.15*g)*(1.0-avgFade*0.9);
+  float h=(0.25+ringH)*bev;
+  h=mix(-1.0,h,1.0-inGap);
+  o.height+=h;
+  vec3 gapCol=cDark*(1.0-uGapDark*0.85);
+  o.col=mix(colr,gapCol,inGap);
+  o.ao=mix(0.55+0.45*bev,0.25,inGap);
+  float r=uRoughness+(late-0.5)*uRoughVar*0.25*(1.0-avgFade)+(pore-0.5)*uRoughVar*0.1*poreFade;
+  // Roughness receives what the bump gave up: ring variance (scaled by
+  // how much ring contrast there was to lose), pore variance as the
+  // speckle minifies (poreFade -> 0), and crack variance.
+  r+=avgFade*0.15*clamp(uTP.y*uGrainContrast,0.0,1.5);
+  r+=(1.0-poreFade)*0.06*uTQ.x*uPore;
+  r+=crackSeen*avgFade*0.15;
+  o.rough=mix(clamp(r,0.05,1.0),0.97,inGap);
+  return o;
+}
+WoodOut evalEndGrain(vec2 p, vec2 cellC){
+  float d=length(p-cellC);
+  float rc=d*uTP.x*uRingSpacing*0.8+hash12(cellC*13.7+gSeed)*9.0;
+  float g=fract(rc);
+  // Footprint fading, the same defence the face grain uses: soften the
+  // ring boundary by the ring coordinate's screen footprint and blend
+  // toward the ring average as rings fall below a pixel, so cut ends do
+  // not shimmer at distance or on glancing views.
+  float fwE=clamp(fwidth(rc),0.0005,2.0);
+  float aaE=clamp(fwE*1.25,0.002,0.5);
+  float avgFadeE=clamp(fwE*1.6,0.0,1.0);
+  float late=smoothstep(0.55-aaE,0.95,g);
+  vec3 colr=mix(uCLight,uCBase,smoothstep(0.0,0.6,g));
+  colr=mix(colr,uCDark,late*uTP.y*uGrainContrast);
+  vec3 ringAvgE=mix(uCBase,uCDark,0.35*uTP.y*uGrainContrast);
+  colr=mix(colr,ringAvgE,avgFadeE*0.9);
+  float checks=vnoise(p*90.0);
+  colr*=1.0-smoothstep(0.8,0.98,checks)*max(uTQ.w,uWeathering*0.5)*0.4*(1.0-avgFadeE);
+  WoodOut o; o.col=colr;
+  // Same Toksvig transfer on end grain: ring relief fades by its own
+  // footprint and the lost variance raises roughness.
+  o.rough=clamp(uRoughness+0.08+avgFadeE*0.25,0.05,1.0);
+  o.height=0.3+0.2*(1.0-late)*(1.0-avgFadeE*0.9); o.ao=0.95;
+  return o;
+}
+vec3 applyNormalMap(vec3 wp, vec3 n, vec2 uv, vec3 tsn);   // defined below
+// ---- Baked-set sampling (the render path: textures only) ----
+// The procedural field above is the GENERATOR: it is evaluated only into
+// the bake targets (flat path) and into the tiling check. Everything in
+// the 3D render path samples the baked sets below - face/plank grain for
+// surfaces, side grain + end grain for beams - with hardware mipmapping
+// and anisotropic filtering doing the minification.
+uint woodHashU(uint x){ x^=x>>16u; x*=0x7feb352du; x^=x>>15u; x*=0x846ca68bu; x^=x>>16u; return x; }
+struct SetSamp{ vec3 col; float rough; float ao; vec3 tsn; };
+SetSamp sampleSet(sampler2D alb, sampler2D nrm, sampler2D orm, vec2 uv){
+  SetSamp s;
+  s.col=pow(texture(alb,uv).rgb,vec3(2.2));   // bake stores display-encoded albedo, like the sRGB PNG
+  vec4 o=texture(orm,uv);
+  s.ao=o.r; s.rough=o.g;
+  s.tsn=texture(nrm,uv).xyz*2.0-1.0;
+  // Toksvig transfer: a plain averaged mip chain silently loses normal
+  // contrast. Estimate the sampled mip level from the UV footprint,
+  // fade the normal strength by it, and pay the lost variance (plus
+  // the filtering-shortened normal length) into roughness.
+  vec2 fuv=fwidth(uv)*1024.0;
+  float foot=max(fuv.x,fuv.y);
+  float mipL=clamp(log2(max(foot,1.0)),0.0,10.0);
+  float nFade=1.0/(1.0+mipL*0.9);
+  float varLost=clamp(1.0-length(s.tsn),0.0,1.0);
+  s.tsn.xy*=nFade;
+  // The payback is deliberately partial. Paying back ALL the lost
+  // variance (the old +0.30/+0.25 terms) pushed every finish toward
+  // roughness 1.0 as the footprint grew, which erased the difference
+  // between raw and varnished at any distance - half of the reported
+  // "roughness does nothing" fault. A quarter of it still damps the
+  // specular sparkle without flattening the gloss range.
+  s.rough=clamp(s.rough+(1.0-nFade)*0.08+varLost*0.06,0.05,1.0);
+  return s;
+}
+struct ShadeOut{ vec3 col; float rough; float ao; vec3 pn; };
+// Beam route: object-space triplanar SAMPLING of the baked sets. The
+// two side projections sample the Side set with grain along the Grain
+// Axis; the projection looking down the Grain Axis samples the End
+// set, so cut ends show rings. Per-object variety: the object's seed
+// picks a UV offset for all projections, a 0/90/180/270 rotation for
+// the end samples, and a 0/180 flip for the side samples (a 90-degree
+// turn would run the long grain across the beam). Object position is
+// in true metres, so texture density is constant under stretch.
+ShadeOut shadeBeam(vec3 wp, vec3 n){
+  vec3 m=vObjPos; vec3 on=normalize(vObjNrm);
+  float seed=vObjSeed;
+  // Per-object variation from an integer-exact hash of the quantised
+  // seed. The old fract-based hash12 amplified sub-ULP interpolation
+  // wobble of the seed varying into per-pixel random offsets - the
+  // speckle that washed all grain off the beams. Integer math is
+  // bit-identical on every fragment, so the whole object shares one
+  // offset/rotation/flip, as intended. The Unity shader matches.
+  uint si=uint(mod(floor(seed*4.0+0.5),65536.0));
+  float h1=float(woodHashU(si*4u+0u)&1023u)/1024.0;
+  float h2=float(woodHashU(si*4u+1u)&1023u)/1024.0;
+  float h3=float(woodHashU(si*4u+2u)&1023u)/1024.0;
+  float h4=float(woodHashU(si*4u+3u)&1023u)/1024.0;
+  vec2 off=vec2(h1,h2);
+  int rotK=int(h3*3.99);
+  int ax=int(uGrainAxis+0.5);
+  float along; vec2 crv; float o1; float o2;
+  if(ax==0){ along=m.x; crv=m.yz; o1=m.y; o2=m.z; }
+  else if(ax==1){ along=m.y; crv=m.xz; o1=m.x; o2=m.z; }
+  else { along=m.z; crv=m.xy; o1=m.x; o2=m.y; }
+  vec3 an=abs(on);
+  vec3 w=pow(an,vec3(uBlendSharp));
+  w/=max(w.x+w.y+w.z,1e-4);
+  float wax=(ax==0)?w.x:((ax==1)?w.y:w.z);
+  float wS1=(ax==0||ax==1)?w.z:w.y;   // faces looking along the second cross axis
+  float wS2=(ax==0)?w.y:w.x;          // faces looking along the first cross axis
+  vec2 ec=crv*0.5;
+  vec2 er=(rotK==0)?ec:((rotK==1)?vec2(-ec.y,ec.x):((rotK==2)?-ec:vec2(ec.y,-ec.x)));
+  vec2 uvE=er+0.5+(off-0.5)*0.3;
+  // End Grain toggle: on, faces looking down the Grain Axis sample
+  // the End set (growth rings); off, that projection falls back to
+  // the Side set, so ends show long grain like every other face.
+  SetSamp se;
+  if(uEndGrain>0.5){ se=sampleSet(uTexEndAlb,uTexEndNrm,uTexEndOrm,uvE); }
+  else { se=sampleSet(uTexSideAlb,uTexSideNrm,uTexSideOrm,uvE); }
+  vec2 uvS1=vec2(along,o1)*0.5+off;
+  vec2 uvS2=vec2(along,o2)*0.5+off;
+  if(h4>0.5){ uvS1=-uvS1; uvS2=-uvS2; }
+  SetSamp s1=sampleSet(uTexSideAlb,uTexSideNrm,uTexSideOrm,uvS1);
+  SetSamp s2=sampleSet(uTexSideAlb,uTexSideNrm,uTexSideOrm,uvS2);
+  vec3 axA=(ax==0)?vec3(1.0,0.0,0.0):((ax==1)?vec3(0.0,1.0,0.0):vec3(0.0,0.0,1.0));
+  vec3 axB=(ax==0)?vec3(0.0,1.0,0.0):vec3(1.0,0.0,0.0);
+  vec3 axC=(ax==0)?vec3(0.0,0.0,1.0):((ax==1)?vec3(0.0,0.0,1.0):vec3(0.0,1.0,0.0));
+  float sEnd=(ax==0)?sign(on.x):((ax==1)?sign(on.y):sign(on.z));
+  float s1s=(ax==0||ax==1)?sign(on.z):sign(on.y);
+  float s2s=(ax==0)?sign(on.y):sign(on.x);
+  vec3 nEnd=normalize(axB*se.tsn.x+axC*se.tsn.y+axA*(sEnd*se.tsn.z));
+  vec3 nS1=normalize(axA*s1.tsn.x+axB*s1.tsn.y+axC*(s1s*s1.tsn.z));
+  vec3 nS2=normalize(axA*s2.tsn.x+axC*s2.tsn.y+axB*(s2s*s2.tsn.z));
+  float wSum=max(wax+wS1+wS2,1e-4);
+  ShadeOut o;
+  o.col=(se.col*wax+s1.col*wS1+s2.col*wS2)/wSum;
+  o.rough=(se.rough*wax+s1.rough*wS1+s2.rough*wS2)/wSum;
+  o.ao=(se.ao*wax+s1.ao*wS1+s2.ao*wS2)/wSum;
+  vec3 nObj=normalize((nEnd*wax+nS1*wS1+nS2*wS2)/wSum);
+  o.pn=normalize(vObjR*nObj.x+vObjU*nObj.y+vObjF*nObj.z);
+  return o;
+}
+// Panel route: the Face set, by UV (default) or by world-space
+// triplanar sampling of the same set (Triplanar on).
+ShadeOut shadePanel(vec3 wp, vec3 n){
+  ShadeOut o;
+  if(uTriplanar>0.5){
+    // Triplanar Space: 0 World - projections built from the world
+    // position, pattern anchored to the world; 1 Object - projections
+    // built from the object's own position and normal, pattern pinned
+    // to the object. Only this projection code reads the toggle.
+    vec3 sp=wp; vec3 sn=n;
+    if(uTriSpace>0.5){ sp=vObjPos; sn=normalize(vObjNrm); }
+    vec3 an=abs(sn);
+    vec3 w=pow(an,vec3(uBlendSharp));
+    w/=max(w.x+w.y+w.z,1e-4);
+    SetSamp sx=sampleSet(uTexAlb,uTexNrm,uTexOrm,sp.zy*0.5);
+    SetSamp sy=sampleSet(uTexAlb,uTexNrm,uTexOrm,sp.xz*0.5);
+    SetSamp sz=sampleSet(uTexAlb,uTexNrm,uTexOrm,sp.xy*0.5);
+    o.col=sx.col*w.x+sy.col*w.y+sz.col*w.z;
+    o.rough=sx.rough*w.x+sy.rough*w.y+sz.rough*w.z;
+    o.ao=sx.ao*w.x+sy.ao*w.y+sz.ao*w.z;
+    vec3 nx=applyNormalMap(wp,n,sp.zy*0.5,sx.tsn);
+    vec3 ny=applyNormalMap(wp,n,sp.xz*0.5,sy.tsn);
+    vec3 nz=applyNormalMap(wp,n,sp.xy*0.5,sz.tsn);
+    o.pn=normalize(nx*w.x+ny*w.y+nz*w.z);
+    return o;
+  }
+  vec2 tuv=vUvM*uUVScale*0.5;   // tile covers 2 m
+  if(uPlankDir>0.5) tuv=tuv.yx;  // Plank Direction: 90-degree turn of the plank layout
+  SetSamp s=sampleSet(uTexAlb,uTexNrm,uTexOrm,tuv);
+  o.col=s.col; o.rough=s.rough; o.ao=s.ao;
+  o.pn=applyNormalMap(wp,n,tuv,s.tsn);
+  return o;
+}
+vec3 applyNormalMap(vec3 wp, vec3 n, vec2 uv, vec3 tsn){
+  // Tangent frame from screen-space derivatives of position and UV (the
+  // preview geometry carries no tangents). Falls back to an arbitrary
+  // frame where the UV derivatives degenerate.
+  vec3 dpx=dFdx(wp), dpy=dFdy(wp);
+  vec2 dtx=dFdx(uv), dty=dFdy(uv);
+  float det=dtx.x*dty.y-dtx.y*dty.x;
+  vec3 T,B;
+  if(abs(det)>1e-8){
+    T=(dpx*dty.y-dpy*dtx.y)/det;
+    B=(dpy*dtx.x-dpx*dty.x)/det;
+  }else{
+    vec3 a=abs(n.y)>0.9?vec3(1.0,0.0,0.0):vec3(0.0,1.0,0.0);
+    T=cross(a,n); B=cross(n,T);
+  }
+  T=normalize(T-n*dot(n,T));
+  B=normalize(B-n*dot(n,B)-T*dot(T,B));
+  return normalize(T*tsn.x+B*tsn.y+n*tsn.z);
+}
+vec3 perturbNormal(vec3 wp, vec3 n, float height, float strength){
+  vec3 dpx=dFdx(wp), dpy=dFdy(wp);
+  float dhx=dFdx(height), dhy=dFdy(height);
+  vec3 r1=cross(dpy,n), r2=cross(n,dpx);
+  float det=dot(dpx,r1);
+  dhx=clamp(dhx,-1.25,1.25); dhy=clamp(dhy,-1.25,1.25);
+  vec3 grad=sign(det)*(dhx*r1+dhy*r2);
+  return normalize(abs(det)*n-strength*grad);
+}
+void main(){
+  vec3 wp; vec3 n; WoodOut r;
+  if(uFlat>0.5){
+    vec2 p=(gl_FragCoord.xy/uRes)*uFlatSpan;
+    wp=vec3(p,0.0); n=vec3(0.0,0.0,1.0);
+    gSeed=uSeed;
+    float subMode=uBakeMode;
+    if(uBakeMode>2.5){
+      // End-grain bake: concentric rings centred in the tile.
+      r=evalEndGrain(p,vec2(uFlatSpan*0.5));
+      subMode=uBakeMode-3.0;
+    } else {
+      r=evalWoodF(p,-1.0);
+    }
+    vec3 pn=perturbNormal(wp,n,r.height,uRelief*0.06);
+    if(uBakeMode>-0.5){
+      // Finish remaps, applied to the baked values themselves:
+      // varnished deepens the colour and drops roughness; weathered
+      // greys toward silver and roughens.
+      if(uFinish>0.5&&uFinish<1.5){ r.col*=vec3(0.86,0.78,0.72); r.rough=clamp(r.rough*0.5,0.05,1.0); }
+      else if(uFinish>1.5){
+        float lumF=dot(r.col,vec3(0.299,0.587,0.114));
+        r.col=mix(r.col,vec3(lumF)*vec3(1.03,1.0,0.97),0.55);
+        r.rough=clamp(r.rough*1.15+0.05,0.05,1.0);
+      }
+      if(subMode<0.5){ fragOut=vec4(pow(r.col,vec3(0.4545)),1.0); }
+      else if(subMode<1.5){ fragOut=vec4(pn*0.5+0.5,1.0); }
+      else { fragOut=vec4(r.ao, r.rough, 0.0, 1.0); }
+      return;
+    }
+    vec3 L=normalize(uSunDir);
+    vec3 V=vec3(0.0,0.0,1.0);
+    float diff=max(dot(pn,L),0.0);
+    vec3 H=normalize(L+V);
+    float spec=pow(max(dot(pn,H),0.0),mix(90.0,6.0,r.rough))*(1.0-r.rough)*0.6;
+    vec3 col=r.col*(0.32+0.85*diff)*r.ao+spec*diff;
+    fragOut=vec4(pow(max(col,0.0),vec3(0.4545)),1.0);
+    return;
+  }
+  wp=vWp; n=normalize(vN);
+  // The render path samples baked sets only - the procedural field is
+  // never evaluated per pixel here. Beams use the Side + End sets via
+  // object-space triplanar sampling; the panel uses the Face set.
+  ShadeOut so;
+  if(vBeam>0.5){ so=shadeBeam(wp,n); } else { so=shadePanel(wp,n); }
+  r.col=so.col; r.rough=so.rough; r.ao=so.ao; r.height=0.0;
+  vec3 pn=so.pn;
+  vec3 L=normalize(uSunDir);
+  vec3 V=normalize(uCamPos-wp);
+  float diff=max(dot(pn,L),0.0);
+  // GGX specular from the sun plus a simple analytic environment
+  // (sky/ground gradient along the reflection vector), both under
+  // Schlick Fresnel. This replaces a lone Blinn-Phong lobe scaled by
+  // (1-rough): at the bakes' roughness values that lobe was a tiny,
+  // tight dot with no environment response at all, so raw, varnished
+  // and the roughness slider all read as the same matte - the other
+  // half of the reported fault. Gloss now lives in the tight GGX sun
+  // lobe AND in the broad Fresnel-weighted environment sheen, so the
+  // slider and the finishes separate across their whole range.
+  vec3 H=normalize(L+V);
+  float ndh=max(dot(pn,H),0.0), ndv=max(dot(pn,V),0.001), ndl=diff;
+  float a=max(r.rough*r.rough,0.008);
+  float a2=a*a;
+  float den=ndh*ndh*(a2-1.0)+1.0;
+  float gD=a2/(3.14159*den*den);
+  float gK=(r.rough+1.0)*(r.rough+1.0)*0.125;
+  float gG=(ndv/(ndv*(1.0-gK)+gK))*(ndl/max(ndl*(1.0-gK)+gK,1e-3));
+  float fres=0.04+0.96*pow(1.0-ndv,5.0);
+  float specSun=min(gD*gG*fres/(4.0*ndv*max(ndl,0.02)),6.0)*ndl;
+  vec3 R=reflect(-V,pn);
+  vec3 envCol=mix(vec3(0.36,0.30,0.24),vec3(0.62,0.68,0.72),smoothstep(-0.25,0.65,R.y));
+  envCol+=vec3(1.0,0.85,0.65)*pow(max(dot(R,L),0.0),24.0)*1.2;
+  float envAmt=fres*(1.0-r.rough*0.75);
+  vec3 col=r.col*(0.32+0.85*diff)*r.ao+(specSun*1.4+envCol*envAmt*0.55)*r.ao;
+  fragOut=vec4(pow(max(col,0.0),vec3(0.4545)),1.0);
+}`;
+
+/* ---- geometry: wall panel (surface) + beam + post (object-space) ---- */
+var POS=[],NRM=[],UVM=[],OBJP=[],OBJN=[],OBJS=[],BEAM=[],OBJR=[],OBJU=[],OBJF=[];
+function objSeedFor(x,y,z){var s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return (s-Math.floor(s))*61.0;}
+function pushVert(p,n,uvm,objp,objn,seed,beam,axR,axU,axF){
+  POS.push(p[0],p[1],p[2]); NRM.push(n[0],n[1],n[2]); UVM.push(uvm[0],uvm[1]);
+  OBJP.push(objp[0],objp[1],objp[2]); OBJN.push(objn[0],objn[1],objn[2]); OBJS.push(seed); BEAM.push(beam);
+  OBJR.push(axR[0],axR[1],axR[2]); OBJU.push(axU[0],axU[1],axU[2]); OBJF.push(axF[0],axF[1],axF[2]);
+}
+function uvMetres(p,n){
+  var an=[Math.abs(n[0]),Math.abs(n[1]),Math.abs(n[2])];
+  if(an[0]>=an[1]&&an[0]>=an[2])return [p[2],p[1]];
+  if(an[1]>=an[2])return [p[0],p[2]];
+  return [p[0],p[1]];
+}
+/* box built in local space (long axis X for beams), optionally rotated about
+   Z then translated. objPos/objNrm stay in local space. */
+function box(cx,cy,cz,sx,sy,sz,rotZ,beam,seed){
+  var hx=sx/2,hy=sy/2,hz=sz/2;
+  var faces=[
+    [[-hx,-hy,hz],[hx,-hy,hz],[hx,hy,hz],[-hx,hy,hz],[0,0,1]],
+    [[hx,-hy,-hz],[-hx,-hy,-hz],[-hx,hy,-hz],[hx,hy,-hz],[0,0,-1]],
+    [[hx,-hy,hz],[hx,-hy,-hz],[hx,hy,-hz],[hx,hy,hz],[1,0,0]],
+    [[-hx,-hy,-hz],[-hx,-hy,hz],[-hx,hy,hz],[-hx,hy,-hz],[-1,0,0]],
+    [[-hx,hy,hz],[hx,hy,hz],[hx,hy,-hz],[-hx,hy,-hz],[0,1,0]],
+    [[-hx,-hy,-hz],[hx,-hy,-hz],[hx,-hy,hz],[-hx,-hy,hz],[0,-1,0]]
+  ];
+  var c=Math.cos(rotZ),s=Math.sin(rotZ);
+  function xf(p){return [p[0]*c-p[1]*s+cx, p[0]*s+p[1]*c+cy, p[2]+cz];}
+  function xfn(n){return [n[0]*c-n[1]*s, n[0]*s+n[1]*c, n[2]];}
+  // World-space directions of the object's local axes (for turning an
+  // object-space sampled normal back into world space in the shader).
+  var axR=[c,s,0], axU=[-s,c,0], axF=[0,0,1];
+  faces.forEach(function(f){
+    var n=f[4],wn=xfn(n);
+    var idx=[0,1,2,0,2,3];
+    idx.forEach(function(i){
+      var lp=f[i],wp=xf(lp);
+      pushVert(wp,wn,uvMetres(wp,wn),lp,n,seed,beam,axR,axU,axF);
+    });
+  });
+}
+box(0,1.3,-0.45, 3.8,2.3,0.12, 0, 0, 0);                       // wall panel
+box(0,2.62,0.05, 4.0,0.30,0.34, 0, 1, objSeedFor(0,2.62,0.05)); // beam (long X)
+box(1.5,1.18,0.05, 2.36,0.28,0.32, -Math.PI/2, 1, objSeedFor(1.5,1.18,0.05)); // post (local long X, stood up)
+
+function makeBuf(data,loc,size){
+  var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0);
+}
+function compile(type,src){
+  var sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
+  if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)){console.warn(gl.getShaderInfoLog(sh));}
+  return sh;
+}
+function initGL(){
+prog=gl.createProgram();
+gl.attachShader(prog,compile(gl.VERTEX_SHADER,VS));
+gl.attachShader(prog,compile(gl.FRAGMENT_SHADER,FS));
+gl.linkProgram(prog);
+if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){console.warn(gl.getProgramInfoLog(prog));}
+gl.useProgram(prog);
+vao=gl.createVertexArray();gl.bindVertexArray(vao);
+makeBuf(POS,0,3);makeBuf(NRM,1,3);makeBuf(UVM,2,2);makeBuf(OBJP,3,3);makeBuf(OBJN,4,3);makeBuf(OBJS,5,1);makeBuf(BEAM,6,1);
+makeBuf(OBJR,7,3);makeBuf(OBJU,8,3);makeBuf(OBJF,9,3);
+vertCount=POS.length/3;
+["uMVP","uCamPos","uSunDir","uFlat","uFlatSpan","uWrap","uBakeMode","uRes","uCLight","uCBase","uCDark","uTP","uTQ","uKnotBase",
+"uLayout","uPlankScale","uPlankWidth","uPlankLength","uStagger","uGapWidth","uGapDark","uBevel","uToneVar","uGrainContrast",
+"uRingSpacing","uWaviness","uPore","uKnotFreq","uKnotSize","uWeathering","uRoughness","uRoughVar","uRelief","uEndGrain",
+"uTriplanar","uBlendSharp","uUVScale","uSeed","uGrainAxis","uPithOffset","uFinish","uPlankDir","uTriSpace","uPanelRot",
+"uTexAlb","uTexNrm","uTexOrm","uTexSideAlb","uTexSideNrm","uTexSideOrm","uTexEndAlb","uTexEndNrm","uTexEndOrm"].forEach(function(n){U[n]=gl.getUniformLocation(prog,n);});
+
+/* fullscreen triangle for flat view / bake */
+fsVao=gl.createVertexArray();gl.bindVertexArray(fsVao);
+fsBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,fsBuf);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1, 3,-1, -1,3]),gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+gl.bindVertexArray(vao);
+
+/* ---- baked texture library: the render path samples these only ----
+   Three seamless 2 m sets per species/variant, generated by the
+   procedural field into WebGL textures: Face (0-2), Side (3-5), End
+   (6-8), each Albedo + Normal + ORM at 1024x1024 with a full mip chain
+   and anisotropic filtering at the device maximum, capped at 8.
+   Memory: 9 x 1024x1024 RGBA8 = 36 MB, ~48 MB with mips. */
+anisoExt=gl.getExtension("EXT_texture_filter_anisotropic");
+maxAniso=1;
+if(anisoExt){maxAniso=Math.min(8,gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT));}
+bakeTex=[];
+for(var ti=0;ti<9;ti++){
+  var tx=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,tx);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,BAKE_RES,BAKE_RES,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  if(anisoExt)gl.texParameterf(gl.TEXTURE_2D,anisoExt.TEXTURE_MAX_ANISOTROPY_EXT,maxAniso);
+  bakeTex.push(tx);
+}
+gl.uniform1i(U.uTexAlb,0);gl.uniform1i(U.uTexNrm,1);gl.uniform1i(U.uTexOrm,2);
+gl.uniform1i(U.uTexSideAlb,3);gl.uniform1i(U.uTexSideNrm,4);gl.uniform1i(U.uTexSideOrm,5);
+gl.uniform1i(U.uTexEndAlb,6);gl.uniform1i(U.uTexEndNrm,7);gl.uniform1i(U.uTexEndOrm,8);
+bakeFBO=gl.createFramebuffer();
+  regenBake();
+}
+var bakeTimer=null, lastRegenMs=-1;
+/* Library variant state (bake card selects): finish 0 raw / 1 varnished
+   / 2 weathered; variation 0/1/2 shifts the generator seed; resolution
+   applies to downloads only - the preview always bakes at 1024. */
+var bakeFinish=0, bakeVariant=0, bakeRes=1024;
+function regenBake(){
+  if(contextLost)return;
+  var t0=performance.now();
+  // Unbind the library textures from every texture unit first: the
+  // frame loop leaves them bound for sampling, and drawing into a
+  // texture that is still bound to a unit this program references is a
+  // WebGL feedback loop - the draw is dropped or writes undefined
+  // (black) results. This only bites on regeneration, not on the
+  // load-time bake, which is why it has to be done explicitly here.
+  for(var u=0;u<9;u++){gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,null);}
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,bakeFBO);
+  gl.viewport(0,0,BAKE_RES,BAKE_RES);
+  gl.disable(gl.DEPTH_TEST);
+  setCommon();
+  // The bake draws through the fullscreen triangle, whose vertices the
+  // panel-rotation proof control would otherwise rotate in the vertex
+  // shader, leaving undrawn black wedges in every baked texture.
+  gl.uniform1f(U.uPanelRot,0);
+  // The fullscreen triangle is drawn in clip space: identity MVP. (At
+  // load time uMVP is still the zero matrix, which clips the whole
+  // triangle and leaves the textures black - this line is load-bearing.)
+  gl.uniformMatrix4fv(U.uMVP,false,[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  gl.uniform1f(U.uFlat,1);gl.uniform1f(U.uFlatSpan,2.0);gl.uniform1f(U.uWrap,1);
+  gl.uniform2f(U.uRes,BAKE_RES,BAKE_RES);
+  gl.uniform3f(U.uCamPos,0,0,5);
+  // Variation = generator seed shift; finish = bake-time remap.
+  gl.uniform1f(U.uSeed,state.seed+bakeVariant*17);
+  gl.uniform1f(U.uFinish,bakeFinish);
+  gl.bindVertexArray(fsVao);
+  function pass(texIdx,mode){
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,bakeTex[texIdx],0);
+    gl.uniform1f(U.uBakeMode,mode);
+    gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  var m;
+  for(m=0;m<3;m++)pass(m,m);                 // Face set (plank layout)
+  // Side set: the same field with the layout opened to a single board
+  // (one plank filling the tile, no gaps or joints) = long side grain.
+  gl.uniform1f(U.uLayout,0);gl.uniform1f(U.uPlankWidth,2.2);gl.uniform1f(U.uPlankLength,2.2);
+  gl.uniform1f(U.uGapWidth,0);gl.uniform1f(U.uStagger,0);
+  for(m=0;m<3;m++)pass(3+m,m);
+  setCommon();                                // restore generator uniforms
+  gl.uniform1f(U.uPanelRot,0);
+  gl.uniform1f(U.uSeed,state.seed+bakeVariant*17);
+  gl.uniform1f(U.uFinish,bakeFinish);
+  for(m=0;m<3;m++)pass(6+m,3+m);              // End set (ring tile)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  // Mip chains are generated only after the FBO is unbound, for the
+  // same feedback reason.
+  for(var m2=0;m2<9;m2++){
+    gl.bindTexture(gl.TEXTURE_2D,bakeTex[m2]);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  }
+  gl.bindVertexArray(vao);
+  lastRegenMs=performance.now()-t0;
+  if(window.console&&console.log)console.log("Wood preview: baked library regenerated in "+lastRegenMs.toFixed(1)+" ms (9 x "+BAKE_RES+"x"+BAKE_RES+" RGBA, aniso "+maxAniso+"x, ~48 MB with mips)");
+  dirty=true;
+}
+function scheduleBake(){
+  // Debounced regeneration: while a control is being dragged the
+  // preview keeps showing the previous bake; 280 ms after the last
+  // change the library is regenerated and the render updates. Nothing
+  // in the render path ever evaluates the field live.
+  dirty=true;
+  if(bakeTimer)clearTimeout(bakeTimer);
+  bakeTimer=setTimeout(function(){bakeTimer=null;regenBake();},280);
+}
+// This script is strict-mode, so the declaration above is block-scoped
+// to the WebGL else-block; the controls script calls it through window.
+window.scheduleBake=scheduleBake;
+initGL();
+
+/* ---- camera / orbit ---- */
+var yaw=-0.38,pitch=0.22,dist=4.6;
+function mvp(){
+  var aspect=canvas.width/Math.max(canvas.height,1);
+  // Depth planes tightened to the actual scene bounds, recomputed from
+  // the orbit distance each frame: the scene sits within ~2.5 m of the
+  // target, so near = dist-3.2 keeps a 0.7 m safety margin and far =
+  // dist+9 always covers it. This replaces a fixed near 0.1 / far 60
+  // (a 600:1 ratio); the dynamic pair runs at roughly 3:1 to 45:1,
+  // which is what stops depth fighting where the beam and post pass
+  // close in front of the panel (their faces sit 1-27 cm apart - no
+  // coincident or coplanar faces exist in this scene).
+  var f=1/Math.tan(0.42),near=Math.max(0.25,dist-3.2),far=dist+9.0;
+  var P=[f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0];
+  var cx=Math.cos(pitch),sx=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw);
+  var eye=[dist*cx*sy+0, 1.35+dist*sx, dist*cx*cy-0.1];
+  var tgt=[0,1.3,-0.1];
+  var fw=[tgt[0]-eye[0],tgt[1]-eye[1],tgt[2]-eye[2]];
+  var fl=Math.hypot(fw[0],fw[1],fw[2]);fw=[fw[0]/fl,fw[1]/fl,fw[2]/fl];
+  var rt=[fw[2]*0-fw[1]*0+fw[2]*1*0,0,0]; // cross(fw, up) computed properly below
+  rt=[fw[1]*0-fw[2]*1, fw[2]*0-fw[0]*0, fw[0]*1-fw[1]*0];
+  var rl=Math.hypot(rt[0],rt[1],rt[2])||1;rt=[rt[0]/rl,rt[1]/rl,rt[2]/rl];
+  var up=[rt[1]*fw[2]-rt[2]*fw[1], rt[2]*fw[0]-rt[0]*fw[2], rt[0]*fw[1]-rt[1]*fw[0]];
+  var V=[rt[0],up[0],-fw[0],0, rt[1],up[1],-fw[1],0, rt[2],up[2],-fw[2],0,
+         -(rt[0]*eye[0]+rt[1]*eye[1]+rt[2]*eye[2]),
+         -(up[0]*eye[0]+up[1]*eye[1]+up[2]*eye[2]),
+         (fw[0]*eye[0]+fw[1]*eye[1]+fw[2]*eye[2]),1];
+  var M=new Array(16).fill(0);
+  for(var r=0;r<4;r++)for(var c2=0;c2<4;c2++){var sum=0;for(var k=0;k<4;k++)sum+=P[k*4+r]*V[c2*4+k];M[c2*4+r]=sum;}
+  return {m:M,eye:eye};
+}
+var dragging=false,prev=null,lastPinch=0;
+canvas.addEventListener("pointerdown",function(e){dragging=true;prev=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointermove",function(e){
+  if(!dragging||!prev)return;
+  yaw+=(e.clientX-prev[0])*0.006; pitch=Math.max(-0.2,Math.min(1.2,pitch+(e.clientY-prev[1])*0.005));
+  prev=[e.clientX,e.clientY]; dirty=true;
+});
+canvas.addEventListener("pointerup",function(){dragging=false;prev=null;});
+canvas.addEventListener("pointercancel",function(){dragging=false;prev=null;});
+canvas.addEventListener("touchmove",function(e){
+  if(e.touches.length===2){
+    var dx=e.touches[0].clientX-e.touches[1].clientX, dy=e.touches[0].clientY-e.touches[1].clientY;
+    var d=Math.hypot(dx,dy);
+    if(lastPinch>0)dist=Math.max(2.2,Math.min(10,dist*lastPinch/d));
+    lastPinch=d; dirty=true; e.preventDefault();
+  }
+},{passive:false});
+canvas.addEventListener("touchend",function(){lastPinch=0;});
+canvas.addEventListener("wheel",function(e){dist=Math.max(2.2,Math.min(10,dist*(1+Math.sign(e.deltaY)*0.08)));dirty=true;e.preventDefault();},{passive:false});
+
+function setCommon(){
+  var t=TYPES[state.woodType|0];
+  gl.uniform3fv(U.uCLight,t.L);gl.uniform3fv(U.uCBase,t.B);gl.uniform3fv(U.uCDark,t.D);
+  gl.uniform4fv(U.uTP,t.p);gl.uniform4fv(U.uTQ,t.q);gl.uniform1f(U.uKnotBase,t.k);
+  gl.uniform1f(U.uLayout,state.layout);gl.uniform1f(U.uPlankScale,state.plankScale);
+  gl.uniform1f(U.uPlankWidth,state.plankWidth);gl.uniform1f(U.uPlankLength,state.plankLength);
+  gl.uniform1f(U.uStagger,state.stagger);gl.uniform1f(U.uGapWidth,state.gapWidth);
+  gl.uniform1f(U.uGapDark,state.gapDark);gl.uniform1f(U.uBevel,state.bevel);
+  gl.uniform1f(U.uToneVar,state.toneVar);gl.uniform1f(U.uGrainContrast,state.grainContrast);
+  gl.uniform1f(U.uRingSpacing,state.ringSpacing);gl.uniform1f(U.uWaviness,state.waviness);
+  gl.uniform1f(U.uPore,state.pore);gl.uniform1f(U.uKnotFreq,state.knotFreq);
+  gl.uniform1f(U.uKnotSize,state.knotSize);gl.uniform1f(U.uWeathering,state.weathering);
+  gl.uniform1f(U.uRoughness,state.rough);gl.uniform1f(U.uRoughVar,state.roughVar);
+  gl.uniform1f(U.uRelief,state.relief);gl.uniform1f(U.uEndGrain,state.endGrain);
+  gl.uniform1f(U.uTriplanar,state.triplanar);gl.uniform1f(U.uBlendSharp,state.sharp);
+  gl.uniform1f(U.uUVScale,state.uvScale);gl.uniform1f(U.uSeed,state.seed);
+  gl.uniform1f(U.uGrainAxis,state.grainAxis);
+  gl.uniform1f(U.uPlankDir,state.plankDir);
+  gl.uniform1f(U.uTriSpace,state.triSpace);
+  gl.uniform1f(U.uPanelRot,state.panelRot*Math.PI/180);
+  gl.uniform1f(U.uPithOffset,state.pith);
+  var az=state.sunAz*Math.PI/180, el=state.sunEl*Math.PI/180;
+  gl.uniform3f(U.uSunDir,Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el));
+}
+function resize(){
+  var w=canvas.clientWidth,h=canvas.clientHeight;
+  if(!w||!h)return;
+  var phone=(window.innerWidth<760);
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  var tw=Math.round(w*dpr),th=Math.round(h*dpr);
+  // Pixel budget: 1.6M on phone, 5M on desktop. A 390px-wide phone in
+  // portrait renders 780x~810 (~0.63M px) at DPR 2 and ~1.28M in
+  // landscape, so the phone budget never forces a downscale - the canvas
+  // always renders at full DPR-2 display size. That is affordable here
+  // because one wood evaluation is only 2-3 value-noise calls with no
+  // loops and no POM (Brick weight class or lighter), the WebGL2 MSAA
+  // resolve is tile-based on phone GPUs, and the preview only redraws
+  // when something changes rather than animating continuously.
+  var maxPx=phone?1600000:5000000;
+  var px=tw*th;
+  if(px>maxPx){var s=Math.sqrt(maxPx/px);tw=Math.round(tw*s);th=Math.round(th*s);}
+  if(canvas.width!==tw||canvas.height!==th){canvas.width=tw;canvas.height=th;dirty=true;}
+}
+function startLoop(){
+  if(loopRunning||contextLost)return;
+  loopRunning=true;
+  rafId=requestAnimationFrame(frame);
+}
+function stopLoop(){
+  loopRunning=false;
+  if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}
+}
+function frame(){
+  if(!loopRunning)return;
+  rafId=requestAnimationFrame(frame);
+  resize();
+  if(!dirty)return;
+  dirty=false;
+  gl.viewport(0,0,canvas.width,canvas.height);
+  gl.clearColor(0,0,0,0);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  setCommon();
+  gl.uniform1f(U.uBakeMode,-1);
+  gl.uniform2f(U.uRes,canvas.width,canvas.height);
+  if(state.tileCheck>0.5){
+    gl.uniformMatrix4fv(U.uMVP,false,[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+    gl.uniform1f(U.uPanelRot,0);
+    gl.uniform1f(U.uFlat,1);gl.uniform1f(U.uFlatSpan,4.0);gl.uniform1f(U.uWrap,1);
+    gl.uniform3f(U.uCamPos,0,0,5);
+    gl.bindVertexArray(fsVao);
+    gl.disableVertexAttribArray(1);gl.disableVertexAttribArray(2);gl.disableVertexAttribArray(3);
+    gl.disableVertexAttribArray(4);gl.disableVertexAttribArray(5);gl.disableVertexAttribArray(6);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.bindVertexArray(vao);
+  }else{
+    gl.uniform1f(U.uFlat,0);gl.uniform1f(U.uWrap,0);
+    for(var bu=0;bu<9;bu++){gl.activeTexture(gl.TEXTURE0+bu);gl.bindTexture(gl.TEXTURE_2D,bakeTex[bu]);}
+    gl.activeTexture(gl.TEXTURE0);
+    var v=mvp();
+    gl.uniformMatrix4fv(U.uMVP,false,v.m);
+    gl.uniform3fv(U.uCamPos,v.eye);
+    gl.drawArrays(gl.TRIANGLES,0,vertCount);
+  }
+}
+startLoop();
+
+/* ---- GPU release rule: stop when hidden, release the context when
+   the page is left, restore and rebuild cleanly on return ---- */
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden){stopLoop();}
+  else if(!contextLost){dirty=true;startLoop();}
+});
+window.addEventListener("pagehide",function(){
+  stopLoop();
+  if(loseExt){contextLost=true;loseExt.loseContext();}
+});
+window.addEventListener("pageshow",function(e){
+  if(!e.persisted)return;
+  if(contextLost){
+    if(loseExt){
+      if(typeof loseExt.restoreContext==="function")loseExt.restoreContext();
+      else if(typeof loseExt.forceContextRestore==="function")loseExt.forceContextRestore();
+    }
+  }else{
+    dirty=true;
+    if(!document.hidden)startLoop();
+  }
+});
+canvas.addEventListener("webglcontextlost",function(e){
+  e.preventDefault();
+  contextLost=true;
+  stopLoop();
+});
+canvas.addEventListener("webglcontextrestored",function(){
+  contextLost=false;
+  initGL();
+  dirty=true;
+  if(!document.hidden)startLoop();
+});
+
+/* ================= bake & download the library sets ================= */
+var FINISHNAMES=["Raw","Varnished","Weathered"];
+/* PNG encoding for the PackedMap downloads. A 2D canvas cannot carry
+   these files: its storage is premultiplied, so writing alpha 0 (the
+   Mochie layout's empty height channel) destroys the R and G channels
+   on export - the old canvas round-trip shipped PackedMaps with AO and
+   roughness zeroed out. The PackedMap path therefore reads the pixels
+   back with readPixels and encodes a real PNG here: CRC32 + zlib
+   (CompressionStream where available, stored blocks as fallback). */
+var CRC_TABLE=null;
+function crc32(bytes){
+  if(!CRC_TABLE){CRC_TABLE=new Uint32Array(256);
+    for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);CRC_TABLE[n]=c>>>0;}}
+  var crc=0xFFFFFFFF;
+  for(var i=0;i<bytes.length;i++)crc=CRC_TABLE[(crc^bytes[i])&255]^(crc>>>8);
+  return (crc^0xFFFFFFFF)>>>0;
+}
+function pngChunk(type,data){
+  var out=new Uint8Array(12+data.length),dv=new DataView(out.buffer);
+  dv.setUint32(0,data.length);
+  for(var i=0;i<4;i++)out[4+i]=type.charCodeAt(i);
+  out.set(data,8);
+  var cd=new Uint8Array(4+data.length);cd.set(out.subarray(4,8),0);cd.set(data,4);
+  dv.setUint32(8+data.length,crc32(cd));
+  return out;
+}
+function deflateStored(data){
+  var blocks=Math.max(1,Math.ceil(data.length/65535));
+  var out=new Uint8Array(data.length+blocks*5+6),o=0,pos=0;
+  out[o++]=0x78;out[o++]=0x01;
+  while(pos<data.length||blocks===1&&pos===0){
+    var len=Math.min(65535,data.length-pos),last=(pos+len>=data.length)?1:0;
+    out[o++]=last;out[o++]=len&255;out[o++]=(len>>8)&255;
+    out[o++]=(~len)&255;out[o++]=((~len)>>8)&255;
+    out.set(data.subarray(pos,pos+len),o);o+=len;pos+=len;
+    if(data.length===0)break;
+  }
+  var a=1,b=0;
+  for(var j=0;j<data.length;j++){a=(a+data[j])%65521;b=(b+a)%65521;}
+  out[o++]=(b>>8)&255;out[o++]=b&255;out[o++]=(a>>8)&255;out[o++]=a&255;
+  return out.subarray(0,o);
+}
+async function deflateZlib(data){
+  if(window.CompressionStream){
+    try{
+      var stream=new Blob([data]).stream().pipeThrough(new CompressionStream("deflate"));
+      var buf=await new Response(stream).arrayBuffer();
+      return new Uint8Array(buf);
+    }catch(e){/* fall through to stored blocks */}
+  }
+  return deflateStored(data);
+}
+async function encodePNG(rgba,S){
+  var raw=new Uint8Array(S*(S*4+1));
+  for(var y=0;y<S;y++){raw[y*(S*4+1)]=0;raw.set(rgba.subarray(y*S*4,(y+1)*S*4),y*(S*4+1)+1);}
+  var idat=await deflateZlib(raw);
+  var ihdr=new Uint8Array(13),dv=new DataView(ihdr.buffer);
+  dv.setUint32(0,S);dv.setUint32(4,S);ihdr[8]=8;ihdr[9]=6;
+  var sig=new Uint8Array([137,80,78,71,13,10,26,10]);
+  return new Blob([sig,pngChunk("IHDR",ihdr),pngChunk("IDAT",idat),pngChunk("IEND",new Uint8Array(0))],{type:"image/png"});
+}
+async function bakeOne(mode,S,side){
+  var oldW=canvas.width,oldH=canvas.height;
+  canvas.width=S;canvas.height=S;
+  gl.viewport(0,0,S,S);
+  gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  setCommon();
+  gl.uniform1f(U.uPanelRot,0);
+  gl.uniformMatrix4fv(U.uMVP,false,[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  gl.uniform1f(U.uFlat,1);gl.uniform1f(U.uFlatSpan,2.0);gl.uniform1f(U.uWrap,1);
+  gl.uniform1f(U.uSeed,state.seed+bakeVariant*17);
+  gl.uniform1f(U.uFinish,bakeFinish);
+  if(side){
+    gl.uniform1f(U.uLayout,0);gl.uniform1f(U.uPlankWidth,2.2);gl.uniform1f(U.uPlankLength,2.2);
+    gl.uniform1f(U.uGapWidth,0);gl.uniform1f(U.uStagger,0);
+  }
+  gl.uniform1f(U.uBakeMode,mode);gl.uniform2f(U.uRes,S,S);
+  gl.uniform3f(U.uCamPos,0,0,5);
+  gl.bindVertexArray(fsVao);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  if(((mode%3)+3)%3===2){
+    // PackedMap download: read the pixels straight from the drawing
+    // buffer and encode a real PNG (see encodePNG above) - the Mochie
+    // layout (R = AO, G = roughness, B black, A black: the wood bakes
+    // carry no height map) survives intact, which a 2D canvas export
+    // cannot do. readPixels row 0 is the framebuffer's bottom row,
+    // which is the PNG's top row under the same flip the canvas path
+    // below applies, so rows copy across directly.
+    var px=new Uint8Array(S*S*4);
+    gl.readPixels(0,0,S,S,gl.RGBA,gl.UNSIGNED_BYTE,px);
+    var rgba=new Uint8Array(S*S*4);
+    for(var pi=0;pi<px.length;pi+=4){
+      rgba[pi]=px[pi];rgba[pi+1]=px[pi+1];rgba[pi+2]=0;rgba[pi+3]=0;
+    }
+    var blob=await encodePNG(rgba,S);
+    gl.bindVertexArray(vao);
+    canvas.width=oldW;canvas.height=oldH;
+    dirty=true;
+    return URL.createObjectURL(blob);
+  }
+  // Flip vertically so the PNG matches Unity's UV convention (v up) and the
+  // normal map's green channel points the way Unity expects.
+  var flip=document.createElement("canvas");flip.width=S;flip.height=S;
+  var fx=flip.getContext("2d");
+  fx.translate(0,S);fx.scale(1,-1);fx.drawImage(canvas,0,0);
+  var url=flip.toDataURL("image/png");
+  gl.bindVertexArray(vao);
+  canvas.width=oldW;canvas.height=oldH;
+  dirty=true;
+  return url;
+}
+var bfSel=document.getElementById("bake-finish"),bvSel=document.getElementById("bake-variant"),brSel=document.getElementById("bake-res");
+if(bfSel)bfSel.addEventListener("change",function(){bakeFinish=parseInt(bfSel.value,10);scheduleBake();});
+if(bvSel)bvSel.addEventListener("change",function(){bakeVariant=parseInt(bvSel.value,10);scheduleBake();});
+if(brSel)brSel.addEventListener("change",function(){bakeRes=parseInt(brSel.value,10);});
+document.getElementById("dl-bake").addEventListener("click",function(){
+  var sp=WOODNAMES[state.woodType|0].replace(/ /g,"");
+  var tag=sp+"_"+FINISHNAMES[bakeFinish]+"_V"+(bakeVariant+1);
+  askDownload("Bake and download the "+tag+" library sets (Face, Side and End grain - 9 PNGs at "+bakeRes+"x"+bakeRes+", 2 m tiles)?",function(){
+    var st=document.getElementById("bake-status");
+    st.textContent="Baking on this device...";
+    setTimeout(async function(){
+      try{
+        var kinds=[["Face",0,false],["Side",0,true],["End",3,false]];
+        var maps=["Albedo","Normal","PackedMap"];
+        for(var k=0;k<3;k++){
+          for(var i=0;i<3;i++){
+            var url=await bakeOne(kinds[k][1]+i,bakeRes,kinds[k][2]);
+            var a=document.createElement("a");a.href=url;
+            a.download="Wood_"+tag+"_"+kinds[k][0]+"_"+maps[i]+".png";
+            document.body.appendChild(a);a.click();a.remove();
+            if(url.indexOf("blob:")===0)setTimeout(function(u){URL.revokeObjectURL(u);},4000,url);
+          }
+        }
+        st.textContent="Bake done: 9 PNGs downloaded ("+tag+", Face + Side + End, "+bakeRes+"x"+bakeRes+", 2 m tiles, seamless wrap). Import steps are in Quick apply Part 4.";
+      }catch(e){
+        st.textContent="Bake failed on this device ("+e.message+"). The shader download above is unaffected.";
+      }
+    },30);
+  });
+});
+}
+</script>
+</body>
+</html>

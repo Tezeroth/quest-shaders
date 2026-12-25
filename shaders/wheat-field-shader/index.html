@@ -1,0 +1,1012 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Wheat Field Shader — Quest / VRChat</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0a08;--panel:#14120e;--panel2:#1a1712;--line:#2e2a20;--line-strong:#423b2c;--ink:#f2efe6;--ink-dim:#b0a894;--ink-faint:#7d7663;--accent:#d9a441;--accent-bright:#f0c96a;--amber:#e8b34b;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 14px;background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em;-webkit-tap-highlight-color:transparent}
+.back-nav a:active{background:#33270f;border-color:var(--accent)}
+.back-nav a:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+.back-nav .back-sub{color:var(--ink-dim);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:66ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#a8c4d8;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none;background:#a8c4d8}
+@media(min-width:760px){canvas{height:62vh;min-height:420px}}
+#glStatus{display:none;background:#2a1f08;color:#f6ecd4;border-top:1px solid var(--accent);padding:12px 14px;font-size:14px;line-height:1.5}
+.hint{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;letter-spacing:.1em;color:var(--ink-dim);background:var(--panel);padding:7px 12px;text-align:center}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2a1f08;color:#f0dfba;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#d8cfb4}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button:active{background:#33270f;border-color:var(--accent)}
+.presets button.on{border-color:var(--accent);color:var(--accent-bright)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);border-top:1px solid #2a2519;padding:12px 0 2px;margin:10px 0 0}
+#controls .grid{display:grid;grid-template-columns:1fr;gap:2px 18px}
+@media(min-width:700px){#controls .grid{grid-template-columns:1fr 1fr}}
+.ctl{display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0;min-height:36px}
+.ctl label{flex:0 0 46%;color:#d8d0ba;line-height:1.35}
+.ctl label .prop{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;color:var(--ink-faint)}
+.ctl input[type=range]{flex:1;min-width:0;accent-color:var(--accent);min-height:32px}
+.ctl input[type=color]{width:44px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+.ctl .val{flex:0 0 42px;text-align:right;color:var(--ink-dim);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
+.ctl.toggle label{flex:1 1 auto;display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer}
+.ctl.toggle input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);cursor:pointer;flex:0 0 auto}
+.bigslider{max-width:880px;margin:0 auto;padding:12px 16px 2px}
+.bigslider label{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-bright);margin-bottom:6px}
+.bigslider input[type=range]{width:100%;height:36px;accent-color:var(--accent);cursor:pointer}
+.bigslider-scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-faint);font-family:ui-monospace,Menlo,Consolas,monospace}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#2a1c04;font-weight:700;font-size:15px;text-decoration:none;padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn.secondary{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);margin-top:10px}
+.download-btn:active{filter:brightness(.9)}
+.download-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#ddd6c4;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#ddd6c4;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:44%}
+table.spec td{color:var(--ink-dim)}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(217,164,65,.08)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-body strong{color:var(--ink-dim)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);flex:1 1 100%}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.step-reset:active{background:#33270f;border-color:var(--accent)}
+.step-reset:focus-visible,.step-tick input[type=checkbox]:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+#download,#quick-apply{scroll-margin-top:12px}
+.start-strip{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:14px 16px;margin:14px 0 2px}
+.start-strip .start-title{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-bright);display:block;margin-bottom:6px}
+.start-strip p{margin:0 0 10px;font-size:14px}
+.start-links{display:flex;gap:8px;flex-wrap:wrap}
+.start-links a{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.start-links a:active{background:#33270f;border-color:var(--accent)}
+.start-links a:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+.preview-head{max-width:880px;margin:0 auto;padding:14px 16px 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.preview-head h2{border-top:0;padding-top:0;margin:0;font-size:13px}
+.preview-badge{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#2a1c04;background:var(--amber);padding:4px 8px;border-radius:2px}
+.preview-note{max-width:880px;margin:0 auto;padding:10px 16px 0;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.preview-note b{color:var(--ink);font-weight:600}
+.preset-note,.controls-intro{max-width:880px;margin:0 auto;padding:6px 16px 0;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.preset-note b,.controls-intro b{color:var(--ink);font-weight:600}
+.controls-head{max-width:880px;margin:0 auto;padding:16px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.mismatch-flag{background:#241d0d;border:1px solid #6b5518;color:#f0d9a0;padding:10px 12px;margin:10px 0 0;font-size:13.5px;line-height:1.55}
+.mismatch-flag b{color:#ffe9b0}
+.file-guide{margin:0 0 14px;padding-left:20px;font-size:14px;color:#ddd6c4;line-height:1.6}
+.file-guide li{margin-bottom:7px}
+details.advanced{background:var(--panel);border:1px solid var(--line-strong);margin:12px 0;padding:0}
+details.advanced>summary{cursor:pointer;list-style:none;display:flex;align-items:flex-start;gap:14px;padding:15px 16px;min-height:44px;-webkit-tap-highlight-color:transparent}
+details.advanced>summary::-webkit-details-marker{display:none}
+details.advanced>summary::after{content:"\25B8";margin-left:auto;flex:0 0 auto;color:var(--accent-bright);font-size:21px;line-height:1.15}
+details.advanced[open]>summary::after{content:"\25BE"}
+details.advanced>summary:focus-visible{outline:2px solid var(--accent-bright);outline-offset:-2px}
+.summary-text{display:block;min-width:0}
+.summary-title{display:block;font-size:15.5px;font-weight:700;color:var(--ink);margin:0 0 4px;line-height:1.35}
+.summary-intro{display:block;font-size:13.5px;line-height:1.55;color:var(--ink-dim);font-weight:400}
+.advanced-body{padding:14px 16px 8px;border-top:1px solid var(--line)}
+.advanced-body>h3:first-child{margin-top:2px}
+.advanced-wrap{max-width:880px;margin:10px auto 0;padding:0 16px}
+.advanced-wrap .viewer-note{padding:0}
+@media(max-width:560px){
+  details.advanced>summary{padding:14px 13px}
+  .advanced-body{padding:12px 13px 6px}
+  table.spec th{width:38%}
+  .start-links a{flex:1 1 100%;justify-content:center}
+}
+</style>
+</head>
+<body>
+<nav class="back-nav" aria-label="Back to main page"><a href="../../quest-shaders/index.html">&larr; Quest Shaders <span class="back-sub">Back to main page</span></a></nav>
+<header>
+<h1>Wheat Field Shader</h1>
+<div class="sub">UNITY 2022.3.22f1 &middot; BUILT-IN RP &middot; VRCHAT WORLDS SDK 3.10.6 &middot; STANDALONE QUEST &middot; <b>THIN-RECTANGLE STALKS</b> &middot; CLOUD SHADOWS LINE UP WITH GRASS + GROUND &middot; NO TEXTURE, NO ALPHA TEST</div>
+<p class="lede">A wheat field of <strong>thin-rectangle stalks</strong> &mdash; narrow stem, wider seed head, pointed tip, <strong>8 triangles each</strong>, no texture and no alpha test &mdash; bending in <strong>broad, soft travelling gusts</strong> &mdash; wind reworked to flow like the grass preview, wide coherent waves instead of a harsh zigzag chop &mdash; with <strong>dry/green patch colours</strong> and <strong>cloud shadows flowing over the whole field</strong> (in this preview the cloud shadow is evaluated per pixel, like the grass preview, so it drifts smoothly across the stalks instead of sitting static on them). The cloud maths is intended to match Grass &amp; Foliage Wind and Textured Grass Ground, so at matching scale, speed, darkness, coverage and direction the same shadows should line up over ground, blades and wheat (exact conditions in Quick apply step B7; the wheat evaluates cloud shadow per vertex, so its edges interpolate across stalk vertices). <strong>Drag the preview</strong> to look across the field; try <strong>Storm Wind</strong> and <strong>Still Evening</strong> for the two ends of the wind range.</p>
+<div class="start-strip">
+<span class="start-title">Start here &mdash; quick apply</span>
+<p>Most people only need <strong>Route A</strong>: download the files in <strong>section 01</strong>, then follow <strong>Quick apply (section 02)</strong> &mdash; Part A once, then Part B. In plain terms: the <strong>generator builds the stalk mesh</strong> for you, the <strong>wheat material goes on that generated mesh</strong>, and a <strong>separate ground plane underneath</strong> keeps your normal ground material. <code>WheatFieldGenerator.cs</code> is <strong>editor-only C#</strong> and must go in <code>Assets/Editor/</code> &mdash; it runs in the Unity editor to build the field and is not part of the uploaded world. Other routes and advanced settings are in the closed dropdown boxes after Quick apply; open one only if you need it.</p>
+<div class="start-links"><a href="#download">01 &mdash; Download the 3 files</a><a href="#quick-apply">02 &mdash; Quick apply steps</a></div>
+</div>
+</header>
+<div class="preview-head"><h2>Live preview</h2><span class="preview-badge">WebGL approximation &mdash; not a Quest render</span></div>
+<div id="wrap"><canvas id="gl"></canvas><div id="glStatus" role="status" aria-live="polite"></div><div class="hint">DRAG TO LOOK &middot; SCROLL / PINCH TO ZOOM</div></div>
+<p id="fallback"><strong>WebGL isn&rsquo;t available on this device</strong>, so the live wheat preview can&rsquo;t run here. You can still download the Unity shader and generator below and use them in Unity 2022.3.22f1 &mdash; see <strong>Quick apply in section 02</strong>.</p>
+<p class="preview-note"><b>What this preview is &mdash; and is not:</b> it is a <b>WebGL approximation in your browser</b>, not a render from a Quest headset, and the sky, sun and ground colour are preview scenery only. <b>A visual check of this version is still pending</b>, and the shader and generator are <b>unverified in Unity 2022.3.22f1 and on standalone Quest</b> &mdash; not yet compiled in Unity or frame-time tested on a headset. Check the Unity Console after import and judge density by your own Quest frame time.</p>
+<div class="section-label">Presets &mdash; preview only</div>
+<div class="presets" id="presets"></div>
+<p class="preset-note">Tap a preset to set the preview sliders to a starting look. <b>Each preset first resets every preview control to its default</b> (including Wheat density back to 0.5 and all three feature toggles on), <b>then applies only the values listed for that preset</b> in the preset-values dropdown &mdash; it is not a partial change on top of your current sliders: <b>Golden Ripe</b> = the default ripe gold field, <b>Straw Pale</b> = pale bleached straw, <b>Ripe Green</b> = green unripe wheat, <b>Dry Summer</b> = strong dry/green patch contrast, <b>Storm Wind</b> = strong wind, gusts and cloud shadow, <b>Still Evening</b> = light wind and strong head backlight, <b>Cloud Shadows</b> = darker, larger drifting cloud shadows. <b>Presets change this preview only</b> &mdash; they do not change the downloaded files or your Unity material. To use a look in Unity, read the numbers off the sliders and copy them into the same-named material properties by hand (exact preset values are also in a dropdown after Quick apply).</p>
+<div class="controls-head">Preview controls &mdash; sliders change the preview only</div>
+<p class="controls-intro">Every slider, colour and toggle below changes <b>this preview only</b>. Nothing here edits the downloaded shader, the generator, or your Unity material &mdash; copy the numbers into Unity by hand if you want the same look there. Each control is labelled with what it does and its Unity Inspector property name; ranges and defaults match the Inspector except where flagged.</p>
+<div class="bigslider"><label for="wheatDensity">Wheat density (preview only) &mdash; <span id="densityReadout">half of the baked stalks shown</span></label><input type="range" id="wheatDensity" min="0" max="1" step="0.005" value="0.5"><div class="bigslider-scale"><span>none</span><span>sparse</span><span>starting point (50%)</span><span>dense</span><span>maximum baked in</span></div>
+<p class="viewer-note" style="padding:6px 0 0"><b>How density works, plainly:</b> the maximum number of stalks is <b>baked into the mesh</b> when it is generated. This slider shows a fraction of that baked maximum &mdash; the preview bakes in <b>twice</b> its starting density (<span id="densityCap">30,000 stalks on desktop, 16,000 on small-screen phones</span>; at maximum a low-end phone may run slowly, which is why the slider starts at half), so you can slide up to far denser than the starting view. That cap is the preview only. In Unity the same rule applies: the <b>generator&rsquo;s stalk counts set the maximum baked in</b> (default ring set 14,900 stalks), and the <b>material Wheat density slider only thins below that maximum live &mdash; it cannot add stalks beyond what was generated</b>. To go denser than your current mesh, regenerate with higher generator counts.</p></div>
+<div style="max-width:880px;margin:0 auto;padding:0 16px"><p class="mismatch-flag"><b>Preview-vs-Unity mismatches to know:</b> (1) this preview starts at Wheat density <b>0.5</b> because it bakes in twice its starting density; in Unity the material default is <b>1</b> (every stalk the generator baked in) &mdash; do not copy the preview density number into Unity, translate by stalk count. (2) Preview colours are picked by eye in sRGB; Unity colour properties are linear values, so copy slider numbers exactly but set Unity colours by eye against your scene. All other preview slider ranges and defaults match the Unity Inspector properties. (3) The preview sun, ambient light, sky, ground colour and fog are fixed preview scenery; in Unity the wheat takes the scene directional light, ambient and fog, so brightness will differ. (4) Preview feature toggles are live uniform branches, not compiled keyword variants &mdash; in Unity, toggling off removes that code from the variant. (5) The preview evaluates cloud shadow <b>per pixel on the wheat and the ground</b> (the same formula and defaults, like the grass preview), so in the preview the shadows flow smoothly across the stalks; the Unity wheat evaluates patch and cloud <b>per vertex</b> for Quest cost, so in Unity the same shadows drift at the same speed but their edges interpolate between stalk vertices and read coarser &mdash; and any ground tint/shadow there comes from the separate ground material.</p></div>
+<div id="controls"></div>
+<div class="advanced-wrap"><details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">Preview details &mdash; what matches Unity, what does not</span><span class="summary-intro">Open this if you want the exact mapping between the preview controls and the Unity Inspector properties, including preview stalk counts versus Unity counts. You do not need it to apply the wheat.</span></span></summary>
+<div class="advanced-body"><p class="viewer-note"><b>Viewer notes:</b> the preview mirrors the Unity shader&rsquo;s maths &mdash; the same softened gust field and flutter (broad coherent waves, gentle bend profile, neighbour-coherent flutter; the identical formula is in the downloadable shader), base-to-head colour gradient, patch noise and world-XZ cloud-shadow projection, with the cloud shadow evaluated per pixel in the preview so it flows across the stalks like the grass preview (per vertex in Unity, see the mismatch flag above), on a ring field modelled on the generator&rsquo;s LOD rings (dense stalks near, sparser bigger stalks far; preview ring proportions and radial falloff are approximations, not the generator&rsquo;s exact counts or sampling; the preview ground also shows patch tint and cloud shadows, which in Unity come from your separate ground material &mdash; pair with Textured Grass Ground at matching cloud settings). <b>Preview counts:</b> <span id="previewCounts">30,000 stalks baked on desktop / 16,000 on small phones, half shown at the starting density</span>. <b>Unity counts:</b> the generator default ring set bakes 14,900 stalks total; the material density default shows all of them. Slider values map 1:1 to the Inspector properties in the download <b>except Wheat density</b> (above) and <b>colours</b> (set by eye in Unity). Every material property is live in this preview, including the three keyword toggles (cloud shadows, patch colours, head backlight); there are no Inspector-only material properties. Generator settings (stalk counts, ring radii, heights, widths, seed) exist only in the Unity generator window &mdash; they are not material properties and have no preview sliders. The preview pauses when scrolled off-screen, caps its pixel ratio, reduces stalk counts on small screens, and rebuilds itself if the browser drops the WebGL context. The sky, sun and ground colour are preview scenery only.</p></div></details></div>
+<div class="download-wrap" id="download"><div class="download-card">
+<h2><span class="n">01</span> Download &mdash; 3 files</h2>
+<p>Download all three. Where each one goes:</p>
+<ul class="file-guide">
+<li><code>WheatFieldQuest.shader</code> &mdash; the wheat shader. Put it anywhere inside your Unity <strong>Assets</strong> folder. In Unity its shader name is <code>Quest/Wheat Field</code>.</li>
+<li><code>WheatFieldGenerator.cs</code> &mdash; the generator that builds the stalk mesh (LOD ring set or square patch). It is <strong>editor-only C#</strong>: it must go in <code>Assets/Editor/</code>, runs only inside the Unity editor, and is not included in the uploaded world. Outside an Editor folder it breaks VRChat world builds.</li>
+<li><code>README.md</code> &mdash; the same setup steps as a text file, for reference. Do not import it into Unity; you do not need it if you follow this page.</li>
+</ul>
+<p>No textures are needed for wheat.</p>
+<a class="download-btn" href="assets/WheatFieldQuest.shader" download="WheatFieldQuest.shader">Download WheatFieldQuest.shader</a>
+<a class="download-btn secondary" href="assets/WheatFieldGenerator.cs" download="WheatFieldGenerator.cs">Download WheatFieldGenerator.cs &mdash; ring + patch generator (Editor script)</a>
+<a class="download-btn secondary" href="assets/README.md" download="README.md">Download README.md &mdash; the same steps, as a text file</a>
+<p class="download-meta">Exact files: <code>WheatFieldQuest.shader</code> 26,584 bytes, SHA-256 <code>777bfce6bc3f440e17e7d79212f19daef0c610d55df0c995735f28a0de4a4cf1</code>; <code>WheatFieldGenerator.cs</code> 19,589 bytes, SHA-256 <code>f996d88091e55cd79f954d052205fc4c50ff2a716d510e4f73fa601b990be1c4</code> (matches the recorded earlier-version hash in the Performance dropdown, if comparing against an earlier download); <code>README.md</code> 11,148 bytes, SHA-256 <code>e3b9bd4df78b3bef06bf3c53df9268bbbf8a816fda74434c00fc0dd391360cde</code>.</p>
+<p class="download-meta"><strong>Target, plainly:</strong> VRChat only, Unity <strong>2022.3.22f1</strong>, <strong>Built-in Render Pipeline</strong>, VRChat Worlds SDK <strong>3.10.6</strong>, <strong>standalone Quest</strong>. Not Unity 6, not URP, and these downloads are not interchangeable with any future AltspaceVR version. Unity compile, generator execution, VRChat upload and Quest frame time are unverified &mdash; test in Unity and on a standalone Quest before relying on it.</p>
+</div></div>
+<main>
+<section id="quick-apply">
+<h2><span class="n">02</span> Quick apply &mdash; Route A (LOD ring set)</h2>
+<p>Tick each step off as you go &mdash; ticks are saved on this device, so you can leave and come back. <strong>Part A is done once</strong> per project. <strong>Part B</strong> generates and places the field; its numbering restarts at 1. Route B (square patch) is in the first dropdown after this section, also numbered from 1.</p>
+<div class="step-progress"><span class="count" id="tickCount">0 of 22 steps ticked (17 Quick apply + 5 Route B)</span><span class="track"><span class="fill" id="tickFill" style="display:block"></span></span><button type="button" class="step-reset" id="tickReset">Reset ticks</button><span class="saved">Ticks save automatically on this device/browser.</span></div>
+<h3>Part A &mdash; prerequisites (once)</h3>
+<ol class="step-checklist">
+<li class="step-item"><span class="step-num">1.</span><label class="step-tick"><input type="checkbox" data-tick="a1" aria-label="Mark Part A step 1 done"></label><div class="step-body">Confirm the project is <strong>Unity 2022.3.22f1</strong>, <strong>Built-in Render Pipeline</strong>, <strong>VRChat Worlds SDK 3.10.6</strong>, building for <strong>standalone Quest</strong> (Android). This shader is not for Unity 6 or URP.</div></li>
+<li class="step-item"><span class="step-num">2.</span><label class="step-tick"><input type="checkbox" data-tick="a2" aria-label="Mark Part A step 2 done"></label><div class="step-body">Download the <strong>3 files</strong> in section 01 above.</div></li>
+<li class="step-item"><span class="step-num">3.</span><label class="step-tick"><input type="checkbox" data-tick="a3" aria-label="Mark Part A step 3 done"></label><div class="step-body">Copy <code>WheatFieldQuest.shader</code> into your Unity <strong>Assets</strong> folder (any subfolder).</div></li>
+<li class="step-item"><span class="step-num">4.</span><label class="step-tick"><input type="checkbox" data-tick="a4" aria-label="Mark Part A step 4 done"></label><div class="step-body">Copy <code>WheatFieldGenerator.cs</code> into <code>Assets/Editor/</code> exactly (create the <strong>Editor</strong> folder inside Assets if it does not exist). Editor-only: it builds the field in the editor and does not run in or upload with the world.</div></li>
+<li class="step-item"><span class="step-num">5.</span><label class="step-tick"><input type="checkbox" data-tick="a5" aria-label="Mark Part A step 5 done"></label><div class="step-body">Wait for Unity to compile, then check the <strong>Console</strong> for errors naming either file. Fix any error before going on &mdash; pink wheat later means a shader compile error was missed here.</div></li>
+<li class="step-item"><span class="step-num">6.</span><label class="step-tick"><input type="checkbox" data-tick="a6" aria-label="Mark Part A step 6 done"></label><div class="step-body">Create the wheat material: right-click in the Project window &gt; <strong>Create &gt; Material</strong>, name it e.g. <code>WheatField</code>, select it, and in the Inspector set its <strong>Shader</strong> dropdown to <code>Quest/Wheat Field</code> exactly.</div></li>
+<li class="step-item"><span class="step-num">7.</span><label class="step-tick"><input type="checkbox" data-tick="a7" aria-label="Mark Part A step 7 done"></label><div class="step-body">Make sure there is a <strong>ground plane underneath</strong> where the field will sit, with its own normal ground material &mdash; pair with <strong>Textured Grass Ground</strong> (<code>Quest/Textured Grass Ground</code>) if you have it. The ground keeps its normal material; the wheat material goes only on the generated stalk meshes, never on the ground.</div></li>
+</ol>
+<h3>Part B &mdash; generate, place, tune, upload</h3>
+<ol class="step-checklist">
+<li class="step-item"><span class="step-num">1.</span><label class="step-tick"><input type="checkbox" data-tick="b1" aria-label="Mark Part B step 1 done"></label><div class="step-body">Open the generator: menu <strong>Quest &gt; Wheat Field Generator</strong>.</div></li>
+<li class="step-item"><span class="step-num">2.</span><label class="step-tick"><input type="checkbox" data-tick="b2" aria-label="Mark Part B step 2 done"></label><div class="step-body">Assign your <code>WheatField</code> material to the generator&rsquo;s <strong>Wheat material</strong> slot, so every generated chunk gets it automatically.</div></li>
+<li class="step-item"><span class="step-num">3.</span><label class="step-tick"><input type="checkbox" data-tick="b3" aria-label="Mark Part B step 3 done"></label><div class="step-body">Leave the <strong>Route A defaults</strong> for a first test (near ring 9,000 stalks to 12&nbsp;m, mid 4,500 to 30&nbsp;m, far 1,400 to 50&nbsp;m) and click <strong>Generate LOD ring set (Route A)</strong>. The Console reports the stalk and triangle count.</div></li>
+<li class="step-item"><span class="step-num">4.</span><label class="step-tick"><input type="checkbox" data-tick="b4" aria-label="Mark Part B step 4 done"></label><div class="step-body">Select the generated <strong>Wheat Field (rings)</strong> parent and position it at <strong>ground level</strong> where the player stands. Roots are baked at local Y&nbsp;=&nbsp;0 and the field is flat &mdash; it does not follow sloped terrain, so keep the ground under it flat or accept stalks floating/sinking on slopes.</div></li>
+<li class="step-item"><span class="step-num">5.</span><label class="step-tick"><input type="checkbox" data-tick="b5" aria-label="Mark Part B step 5 done"></label><div class="step-body">Check the chunks in the Hierarchy: each <strong>Wheat chunk</strong> should already carry the <code>WheatField</code> material (exact shader name <code>Quest/Wheat Field</code>). If a chunk has no material, assign <code>WheatField</code> to it by hand.</div></li>
+<li class="step-item"><span class="step-num">6.</span><label class="step-tick"><input type="checkbox" data-tick="b6" aria-label="Mark Part B step 6 done"></label><div class="step-body">Pick a <strong>preset</strong>: Golden Ripe is the shader default, so a new material already matches it. For another look, set the material properties from the preset-values dropdown below (or read the numbers off the preview sliders and copy them in; set colours by eye).</div></li>
+<li class="step-item"><span class="step-num">7.</span><label class="step-tick"><input type="checkbox" data-tick="b7" aria-label="Mark Part B step 7 done"></label><div class="step-body"><strong>Tune wind and cloud so they line up:</strong> set <code>_WindDirection</code>, <code>_CloudScale</code>, <code>_CloudSpeed</code>, <code>_CloudDarkness</code> and <code>_CloudCoverage</code> to the <strong>same values</strong> on the wheat material, the blade-grass material and the ground material; on the ground also set <code>_CloudDirection</code> equal to the wind direction and <code>_CloudSoftness</code> to <strong>0.18</strong>. Then the same cloud shadows should drift together over ground, blades and wheat. Note the wheat (and blade grass) evaluate cloud shadow <strong>per vertex</strong>, so shadow edges on stalks interpolate between stalk vertices; a ground material evaluating per pixel can show a sharper edge at the same settings &mdash; that edge difference alone does not mean the settings mismatch.</div></li>
+<li class="step-item"><span class="step-num">8.</span><label class="step-tick"><input type="checkbox" data-tick="b8" aria-label="Mark Part B step 8 done"></label><div class="step-body">Press <strong>Play</strong> in the editor and look across the field: stalks should bend from the base in travelling gusts, heads moving most, nothing stretching through the ground. Adjust wind strength/stiffness and patch colours to taste.</div></li>
+<li class="step-item"><span class="step-num">9.</span><label class="step-tick"><input type="checkbox" data-tick="b9" aria-label="Mark Part B step 9 done"></label><div class="step-body"><strong>Upload route:</strong> build and upload through the <strong>VRChat SDK control panel</strong> as usual, Android/Quest target. The generator script stays in the editor; the generated chunk meshes (saved under <code>Assets/WheatFields/</code> if that toggle is on), the material and the chunk GameObjects upload with the world.</div></li>
+<li class="step-item"><span class="step-num">10.</span><label class="step-tick"><input type="checkbox" data-tick="b10" aria-label="Mark Part B step 10 done"></label><div class="step-body">Test on a <strong>standalone Quest</strong> and judge frame time with people present, not in an empty world. If frame time is bad, regenerate with lower stalk counts first (see the Quest cost dropdown) &mdash; the density slider alone does not cut submitted vertices.</div></li>
+</ol>
+<div class="callout"><span class="tag">Bake-down vs procedural, plainly</span>
+<p><strong>Baked into the mesh</strong> by the generator: stalk count, positions, heights, lean, facing and the stem/head width profile. That is what uploads, and it is why density has a baked maximum. <strong>Procedural in the shader</strong> every frame: wind bend, gusts, flutter, patch colours, cloud shadows, gradient and backlight &mdash; nothing to bake or rebake when you change them, but they cost vertex maths per stalk per eye. Turning a keyword toggle off (cloud / patches / backlight) removes that code from the compiled variant entirely; a slider at exactly zero keeps the code in the variant but now skips the guarded maths at runtime (exact-zero guards, see the Performance dropdown).</p></div>
+</section>
+
+<details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">Route B &mdash; square patch, and sector/chunk guidance</span><span class="summary-intro">Open this for a bounded rectangular field instead of rings, and for how the sector chunks, draw calls and culling work. Numbering restarts at 1.</span></span></summary>
+<div class="advanced-body">
+<p>Route B builds one bounded square field &mdash; beside a path, a garden plot, or several patches placed by hand. Part A above still applies once.</p>
+<ol class="step-checklist">
+<li class="step-item"><span class="step-num">1.</span><label class="step-tick"><input type="checkbox" data-tick="r1" aria-label="Mark Route B step 1 done"></label><div class="step-body">Open <strong>Quest &gt; Wheat Field Generator</strong> and assign the <code>WheatField</code> material (<code>Quest/Wheat Field</code>) to the <strong>Wheat material</strong> slot.</div></li>
+<li class="step-item"><span class="step-num">2.</span><label class="step-tick"><input type="checkbox" data-tick="r2" aria-label="Mark Route B step 2 done"></label><div class="step-body">Under <strong>Route B</strong>, set patch size and stalk count (defaults 20&nbsp;m, 6,000 stalks = 48,000 triangles) and the culling cell size.</div></li>
+<li class="step-item"><span class="step-num">3.</span><label class="step-tick"><input type="checkbox" data-tick="r3" aria-label="Mark Route B step 3 done"></label><div class="step-body">Click <strong>Generate square patch (Route B)</strong>.</div></li>
+<li class="step-item"><span class="step-num">4.</span><label class="step-tick"><input type="checkbox" data-tick="r4" aria-label="Mark Route B step 4 done"></label><div class="step-body">Position the <strong>Wheat Field (patch)</strong> parent at ground level over your ground plane. Duplicate the parent to place more patches; each copy is its own set of chunk draw calls.</div></li>
+<li class="step-item"><span class="step-num">5.</span><label class="step-tick"><input type="checkbox" data-tick="r5" aria-label="Mark Route B step 5 done"></label><div class="step-body">Set preset, wind and cloud values exactly as in Part B steps 6&ndash;7, then upload and Quest-test as in Part B steps 9&ndash;10.</div></li>
+</ol>
+<h3>Sectors and chunks, plainly</h3>
+<p>Stalks are merged into <strong>sector chunks</strong> (rings: 8 near / 12 mid / 8 far sectors; patch: grid cells), one GameObject and <strong>one draw call per chunk</strong>, so Unity frustum-culls whole chunks behind the camera &mdash; roughly half the ring set is drawn at once. Chunks split automatically at 6,000 stalks to stay inside 16-bit indices. Chunk bounds are padded (generator <strong>Bounds padding</strong>, default 1&nbsp;m) because GPU wind bend does not update CPU bounds; without padding, bent stalks would pop at screen edges. Keep visible wheat draw calls in the low tens; if you place many patches, that count adds up even when triangle count is fine.</p>
+</div></details>
+
+<details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">Preset values &mdash; exact numbers to copy into Unity</span><span class="summary-intro">Open this for the exact material values behind each preview preset. Golden Ripe is the shader default; only values that differ from it are listed per preset.</span></span></summary>
+<div class="advanced-body">
+<p>Colours are described by look, not numbers &mdash; set Unity colours by eye against your scene (preview colours are sRGB, Unity colour properties are linear). Every number below copies exactly. <strong>Preset behaviour, exactly:</strong> tapping a preset resets all preview controls to defaults first (density 0.5 in the preview, toggles on), then applies only the values listed for that preset; values not listed are at their defaults. To reproduce a preset in Unity, start from a new material at shader defaults (density 1 there), then set the listed values.</p>
+<table class="spec">
+<tr><th>Golden Ripe (default)</th><td>All shader defaults: density 1, colour variation 0.35, gradient curve 1.2, head start 0.68, head blend 0.12, backlight 0.5, patch scale 0.045, patch contrast 1.2, patch blend 0.55, patch balance 0.5, wind direction 35, wind strength 0.28, gust speed 3.5, gust scale 0.08, gust amount 0.75, stiffness 0.45, flutter 0.02 / 7, cloud scale 0.035, cloud speed 1.6, cloud darkness 0.45, cloud coverage 0.5, fade 40&ndash;60&nbsp;m, colour shift 0, stalk height/width and head width scales 1, size variation 0.25, height variation 0.4, thickness variation 0.4, all three feature toggles on. Golden base/tip/head, dry-gold and green patches.</td></tr>
+<tr><th>Straw Pale</th><td>Pale bleached base/tip/head and patch-dry colours; colour variation 0.25, patch blend 0.35, patch balance 0.65, backlight 0.65. Wind and cloud as default.</td></tr>
+<tr><th>Ripe Green</th><td>Green base/tip/head colours, patch-dry shifted yellow-green and patch-green deepened; patch blend 0.45, patch balance 0.3, backlight 0.4. Wind and cloud as default.</td></tr>
+<tr><th>Dry Summer</th><td>Patch contrast 2.2, patch blend 0.85, patch scale 0.06, patch balance 0.55, colour variation 0.45, cloud coverage 0.35, cloud darkness 0.35.</td></tr>
+<tr><th>Storm Wind</th><td>Wind strength 0.85, gust speed 7, gust amount 1, stiffness 0.2, flutter 0.06 / 11, cloud speed 3.2, cloud darkness 0.65, cloud coverage 0.7, backlight 0.15.</td></tr>
+<tr><th>Still Evening</th><td>Wind strength 0.08, gust speed 1.6, gust amount 0.4, stiffness 0.6, flutter 0.008 / 5, backlight 1.4, cloud speed 0.8, cloud darkness 0.3, cloud coverage 0.4.</td></tr>
+<tr><th>Cloud Shadows</th><td>Cloud scale 0.02, cloud speed 2.2, cloud darkness 0.8, cloud coverage 0.65. Everything else as default. Match these cloud values on grass and ground too, or the shadows will not line up.</td></tr>
+</table>
+</div></details>
+
+<details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">All controls &mdash; every Unity property, range and default</span><span class="summary-intro">Open this for the full property table. Every property here is live in the preview above; generator settings are listed separately because they are not material properties.</span></span></summary>
+<div class="advanced-body">
+<div id="controlsTable"></div>
+<h3>Generator settings (Unity editor only, no preview sliders)</h3>
+<table class="spec">
+<tr><th>Min / max stalk height</th><td>0.75&nbsp;m / 1.15&nbsp;m default; min slider 0.2&ndash;2.5&nbsp;m, max slider 0.2&ndash;3&nbsp;m. Baked per stalk.</td></tr>
+<tr><th>Stem width / head width</th><td>0.016&nbsp;m / 0.06&nbsp;m full width default. Baked into the strip profile; material width scales multiply from there.</td></tr>
+<tr><th>Random lean</th><td>0.18 default (fraction of height), baked curve per stalk.</td></tr>
+<tr><th>Random seed</th><td>12345 default; same seed and settings regenerate the same field.</td></tr>
+<tr><th>Ring radii / counts</th><td>Near 12&nbsp;m / 9,000, mid 30&nbsp;m / 4,500, far 50&nbsp;m / 1,400 default. Mid stalks baked 1.15&times; taller, 1.5&times; wider; far 1.3&times; taller, 2.4&times; wider (clump illusion).</td></tr>
+<tr><th>Radial density falloff</th><td>1 default: density falls toward each ring&rsquo;s outer edge so ring boundaries blend.</td></tr>
+<tr><th>Patch size / count / cell</th><td>20&nbsp;m / 6,000 stalks / 10&nbsp;m cells default (Route B).</td></tr>
+<tr><th>Save meshes as assets</th><td>On default: chunk meshes saved under <code>Assets/WheatFields/</code> so they upload with the world.</td></tr>
+<tr><th>Bounds padding</th><td>1&nbsp;m default; stops wind-bent stalks popping at screen edges.</td></tr>
+</table>
+</div></details>
+
+<details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">Performance &mdash; optimisation audit findings and what changed</span><span class="summary-intro">Open this for the cost-driver audit of the actual shader and generator code, findings first, then the exact-zero/reuse changes made in the optimisation pass. No frame-time gain is claimed, and a baseline visual check of this version is still pending.</span></span></summary>
+<div class="advanced-body">
+<h3>Findings first &mdash; where the cost actually is</h3>
+<ul>
+<li><strong>Submitted vertices dominate.</strong> Each stalk is still a <strong>5-row thin-rectangle strip: 10 vertices, 8 triangles</strong> (narrow stem, wider seed head, pointed tip). Default ring set bakes <strong>14,900 stalks = 149,000 vertices / 119,200 triangles</strong>, roughly half drawn at once after sector culling, vertex-shaded <strong>twice for stereo</strong> and again for a full mirror. Density thinning and the distance fade collapse stalks early &mdash; saving fill and most vertex maths &mdash; but their vertices are still submitted; <strong>regenerating with lower generator counts is the only way to cut submitted vertices</strong>.</li>
+<li><strong>Patch + cloud noise is the biggest vertex ALU item.</strong> Dry/green patches and cloud shadows each run a <strong>2-octave value noise per kept vertex (8 hash evaluations each, 16 total with both on and their blend/darkness above zero)</strong>, plus smoothsteps. The cloud maths is intended to match Grass &amp; Foliage Wind and Textured Grass Ground (this shader uses the same hash, noise, 0.65/0.35 octave mix, coverage threshold and 0.18 softness) so shadows line up at matching settings &mdash; it was <strong>not</strong> changed in the optimisation pass. The wheat evaluates it <strong>per vertex</strong>, so edges interpolate across stalk vertices and may differ from a per-pixel ground edge. Cloud drift direction on the wheat comes from <code>_WindDirection</code>; <code>_CloudDirection</code> is a <strong>ground-material property</strong>, not a wheat property &mdash; set the ground&rsquo;s <code>_CloudDirection</code> equal to the wind direction and its <code>_CloudSoftness</code> to 0.18. Both noises are <strong>keyword-gated</strong>: toggling cloud or patches off removes that code from the compiled variant, which is a real saving; in an earlier version a slider at zero still ran the noise; the current exact-zero guards skip it (below).</li>
+<li><strong>Wind/gust maths:</strong> <strong>Up to 3 <code>sin</code> per non-root vertex</strong> (2 for the travelling gust bands, 1 for flutter, when both wind strength and flutter are above zero, as at the defaults); root vertices (2 of every 10) skip wind entirely. The gust field was reworked after a visual check found the old wind harsh with a zigzag in it: the cross-wind modulation is now broad and slow (0.55&times; gust scale, 0.55&nbsp;rad, instead of 3.1&times; and 1.7&nbsp;rad, which chopped neighbouring stalks into opposing rows), the wave is smoothstep-shaped with a gentler contrast range (gust 0.55&ndash;1.5 at full amount instead of 0.25&ndash;2.0), bend follows a smoothstep height profile so the stem arcs and the head rides as a block instead of folding at the tip rows, and flutter is slower, head-weighted and coherent across neighbouring stalks instead of per-stalk random shiver. Same <code>sin</code> count, a few extra multiplies; no noise hash in the gust field. The identical formula runs in this preview and in the downloadable shader, so slider values still copy across 1:1. Separately, the <strong>preview</strong> now evaluates cloud shadow per pixel (like the grass preview) so the shadows visibly flow across the stalks; the Unity shader still evaluates cloud per vertex for Quest cost &mdash; same formula, speed and alignment, coarser edges in Unity.</li>
+<li><strong>Backlight:</strong> one view-vector <code>normalize</code> plus a cube per non-root vertex when the keyword is on and the amount is above zero. Root vertices are skipped: their contribution is multiplied by height-factor squared and is therefore exactly zero.</li>
+<li><strong>Colour and lighting</strong> (gradient, head blend, per-stalk variation, ambient + directional wrap term) are a handful of lerps/multiplies per vertex. Uniform-only terms (wind direction trig, light term) are written per-vertex in source; the compiler may or may not hoist them &mdash; not measured.</li>
+<li><strong>Fragment cost is already minimal:</strong> interpolated vertex colour plus fog. <strong>No texture, no alpha test, no transparency/cutout</strong>, opaque queue, <code>ZWrite On</code>, double-sided (<code>Cull Off</code>, needed for thin strips seen from behind). Overdraw is ordinary opaque overlap of thin stalks: fragments are cheap, but many small/sub-pixel triangles at distance still cost rasterisation &mdash; the 40&ndash;60&nbsp;m distance fade and far-ring clump stalks are the mitigation.</li>
+<li><strong>Generator cost is editor-only.</strong> <code>WheatFieldGenerator.cs</code> lives in <code>Assets/Editor/</code>, runs only in the Unity editor, and is not uploaded &mdash; zero runtime CPU. Runtime cost is the generated meshes: <strong>LOD rings</strong> (near/mid/far, sparser but bigger clump stalks far out) split into <strong>sector chunks</strong> (8/12/8 = 28 chunks before splitting) or the <strong>square patch</strong> split into grid-cell chunks, <strong>one draw call per visible chunk</strong>, chunks split at 6,000 stalks for 16-bit indices, bounds padded 1&nbsp;m for wind bend (slightly weaker culling, no screen-edge pop). No normals or UVs are stored, keeping vertex data small (position + tangent + colour only).</li>
+<li><strong>Precision:</strong> vertex maths is full <code>float</code>; the only lower-precision type is the pre-existing fragment <code>fixed4</code> return. <strong>No half precision was added and nothing was blanket-converted</strong> in the optimisation pass.</li>
+</ul>
+<h3>What the optimisation pass changed &mdash; exact-zero and reuse only</h3>
+<p>Default look and behaviour, <strong>all 39 existing properties with their ranges and defaults</strong>, the <strong>7 presets</strong>, base/tip/head colours, wind strength/speed/direction/gust/bend, and the existing cloud/patch/backlight keyword gates are unchanged. Existing toggles were <strong>not</strong> keyword-converted or renamed, so saved materials keep working. The only shader changes are output-identical guards and reuse:</p>
+<ul>
+<li><strong>Exact-zero early-outs:</strong> patch noise skipped when <code>_PatchBlend</code> is exactly 0; cloud noise skipped when <code>_CloudDarkness</code> is exactly 0 (cloud factor is then exactly 1, alignment maths untouched); backlight <code>normalize</code> skipped when <code>_BacklightAmount</code> is 0 or on root vertices; gust <code>sin</code> set skipped when <code>_WindStrength</code> is 0 and flutter <code>sin</code> when <code>_FlutterAmount</code> is 0; colour-variation and size/height/thickness hash work skipped when the matching variation is 0; hue-shift trig was already skipped at its 0 default. At the defaults none of these guards alter the output &mdash; they only stop paying for maths whose result is identically zero/no-op when you turn a slider fully down.</li>
+<li><strong>Reuse / earlier early-out:</strong> wind-direction trig and per-stalk phase now compute <strong>after</strong> the collapsed-stalk keep test, so thinned/faded stalks skip them too; the cross-wind direction and gust time term are computed once instead of twice; the gradient curve computes only the branch it uses; height-factor squared is computed once for the gradient cube. The compiler may already have done some of this &mdash; <strong>no frame-time gain is claimed</strong> for any of it.</li>
+<li><strong>No new Performance toggle was added.</strong> The existing cloud/patch/backlight keyword toggles are already the clearly labelled opt-in cheaper routes (off = code removed from the variant, at a visible quality cost). A cheaper cloud-noise toggle would break shadow alignment with grass and ground, and adding properties before a baseline visual check would move the target &mdash; so none was added.</li>
+<li><strong>Generator unchanged:</strong> <code>WheatFieldGenerator.cs</code> matches the recorded earlier-version size and SHA-256 (19,589 bytes, section 01), so anyone comparing against an earlier download should find the generator file identical. The preview behaviour is unchanged too: the guards are output-identical, so the preview-vs-Unity mapping and mismatch labels above still stand.</li>
+</ul>
+<h3>Earlier versions and baseline, plainly</h3>
+<p>If an earlier version of this page or its downloads was recorded before the optimisation pass, the recorded sizes and hashes were: <code>index.html</code> 82,583 bytes, SHA-256 <code>68e0838b385402accc95d6ca44dd9c9d8734824af4e0ebaae3760df5983b2b7a</code>; <code>WheatFieldQuest.shader</code> 22,333 bytes, SHA-256 <code>34302256dcca5424cf6b87409540266f73e7c42d34e3bf33f7686fc8f85e3209</code>; <code>WheatFieldGenerator.cs</code> 19,589 bytes, SHA-256 <code>f996d88091e55cd79f954d052205fc4c50ff2a716d510e4f73fa601b990be1c4</code>; <code>README.md</code> 6,550 bytes, SHA-256 <code>d79d317828913d47799423e53c23cacd15cd694edca23e6854d13e56a6ff702e</code>. <strong>No baseline visual check is recorded for this version</strong>, so there is no established baseline look to diff against: if the field looks wrong when first checked, establish that baseline first rather than assuming the optimisation pass caused it, since its changes are output-identical at defaults by construction. Current download sizes/hashes are in section 01. Unity compile, generator execution, VRChat upload and Quest frame time remain <strong>unverified</strong>.</p>
+</div></details>
+
+<details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">Quest cost, budgets, LOD and distance fade</span><span class="summary-intro">Open this for triangle/draw-call budgets, what each gated feature costs, and the order to cut things if Quest frame time is bad.</span></span></summary>
+<div class="advanced-body">
+<p><strong>Cost shape:</strong> 8 triangles and 10 vertices per stalk; colour, patch, cloud and lighting computed once per vertex; fragment shader only interpolates and applies fog. No texture, no alpha test, no transparency, no realtime shadow casting or receiving. Stereo vertex-shades every stalk <strong>twice</strong> (once per eye) and a <strong>full mirror doubles world rendering again</strong> &mdash; keep mirrors off by default or exclude wheat from the mirror&rsquo;s Reflect Layers.</p>
+<p><strong>Budgets, plainly:</strong> VRChat guidance is <strong>~250,000 triangles for the whole Quest world, including avatars</strong> (<a href="https://creators.vrchat.com/platforms/android/quest-content-optimization/">VRChat Quest content optimisation</a>). The default ring set bakes <strong>14,900 stalks = 119,200 triangles</strong>, roughly half visible at once after sector culling and before the 40&ndash;60&nbsp;m distance fade &mdash; a derived estimate, <strong>not a headset measurement</strong>. Android worlds are also capped at <strong>100&nbsp;MB download</strong>. Comfortable visible wheat is roughly <strong>6k&ndash;10k stalks on Quest 2, 10k&ndash;16k on Quest 3</strong> alongside a normal world and avatars; treat those as starting points to verify on your headset, not guarantees.</p>
+<p><strong>Gated features and their cost:</strong> cloud shadows and patch colours each add a 2-octave value-noise evaluation per vertex; head backlight adds a view-vector normalise and a cube per non-root vertex (amount above zero). All three are <strong>keyword toggles</strong> &mdash; off removes the code from the compiled variant, which is a real saving; a darkness/blend/amount slider at exactly zero keeps the code in the variant but skips the guarded noise/normalise at runtime (see the Performance dropdown). Vertex maths is <strong>full float precision</strong>; no half precision was added (the fragment return is the pre-existing <code>fixed4</code>). Collapsed stalks (density thinning, distance fade) early-out before gust/patch/cloud/colour maths, but their vertices are still submitted &mdash; <strong>regenerating at lower counts is the only way to cut submitted vertices</strong>.</p>
+<p><strong>LOD / distance fade guidance:</strong> the ring set is the LOD system &mdash; dense real stalks near, sparser bigger clump-stalks far, radial falloff blending the boundaries, then the material distance fade (<code>_FadeStart</code> 40&nbsp;m, <code>_FadeEnd</code> 60&nbsp;m default) thins and shrinks stalks out before the far edge so the field does not end in a hard line; ground colour and cloud shadow carry the horizon beyond. If players walk the field, centre the rings where they spend time; a field they only look at from one spot can pull the far ring in and spend the count near.</p>
+<p><strong>If frame time is bad, cut in this order:</strong> (1) regenerate with lower stalk counts, (2) pull ring radii / fade distances in, (3) turn off patch colours, then cloud shadows, then backlight, (4) reduce visible chunk count (fewer patches, bigger cells). Density slider last &mdash; it saves fill, not submitted vertices.</p>
+</div></details>
+
+<details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">Limits and troubleshooting</span><span class="summary-intro">Open this if the wheat is pink, floating, missing its shadows or patches, ending abruptly, or not lining up with the ground and blades.</span></span></summary>
+<div class="advanced-body">
+<h3>Limits, honestly</h3>
+<ul>
+<li><strong>Flat field only.</strong> Roots are baked at local Y&nbsp;=&nbsp;0; the generator does not scatter over sloped terrain. On slopes, stalks will float or sink.</li>
+<li><strong>Seed heads are suggested, not modelled:</strong> strip width profile plus head colour gradient. Close up, a head is a flat tapered rectangle &mdash; it reads as wheat at field distance, not as individual grains in the hand.</li>
+<li><strong>Lighting:</strong> main directional light + scene ambient + cloud shadow + baked tint. Point/spot lights, lightmaps and light probes do not affect the wheat; match it to your baked world through scene ambient and stalk colours.</li>
+<li><strong>No realtime shadows:</strong> wheat casts none and receives none. Cloud shadow is the moving shadow system.</li>
+<li><strong>Sync:</strong> gusts and cloud drift run off each client&rsquo;s own clock; players do not see them in the same place at the same moment. Normal for shader wind; do not build gameplay on gust position.</li>
+<li><strong>Density ceiling is baked:</strong> the material slider thins only. Denser means regenerating.</li>
+</ul>
+<h3>Troubleshooting</h3>
+<ul>
+<li><strong>Pink wheat:</strong> shader compile error &mdash; read the Console error naming the line. There is deliberately no fallback shader hiding it.</li>
+<li><strong>No cloud shadows / patches / backlight:</strong> select the material and toggle the feature off and on once in the Inspector so Unity writes the keyword, then check the related values are not zero.</li>
+<li><strong>Wheat floating or sunk:</strong> move the generated parent so local Y&nbsp;=&nbsp;0 sits at ground level.</li>
+<li><strong>Field ends abruptly:</strong> raise far ring radius/count, or pull <code>_FadeStart</code>/<code>_FadeEnd</code> in so stalks thin out before the edge.</li>
+<li><strong>Cloud shadows do not line up with ground/blades:</strong> match <code>_CloudScale</code>, <code>_CloudSpeed</code>, <code>_CloudDarkness</code>, <code>_CloudCoverage</code> exactly on all three materials, wind/cloud direction equal, ground <code>_CloudSoftness</code> 0.18.</li>
+<li><strong>Stalks pop at screen edges when wind bends them:</strong> regenerate with higher generator Bounds padding.</li>
+<li><strong>Generator menu missing:</strong> <code>WheatFieldGenerator.cs</code> is not in an <code>Editor</code> folder, or it has a compile error &mdash; check its location and the Console.</li>
+<li><strong>Frame time bad on Quest:</strong> follow the cut order in the Quest cost dropdown; regenerate lower first.</li>
+</ul>
+</div></details>
+
+<details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">Verification status &mdash; what has and has not been checked</span><span class="summary-intro">Open this for exactly what was verified for this page and what remains unverified, including the pending visual check.</span></span></summary>
+<div class="advanced-body">
+<ul>
+<li><strong>Visual check: recheck pending.</strong> The previous version was checked and its wind was found too harsh with a zigzag in it and its cloud shadows too static-looking; the wind was softened in both preview and download and the preview cloud shadow made to flow per pixel (Performance dropdown). This reworked version has not yet been rechecked. The optimisation pass (Performance dropdown) used only output-identical exact-zero/reuse changes; if an earlier version was recorded, its sizes/SHA-256 are listed in the Performance dropdown, and no frame-time gain is claimed.</li>
+<li><strong>Unity compile: unverified.</strong> The shader and generator have not been compiled in Unity 2022.3.22f1, and the generator has not been executed. Check the Console after import.</li>
+<li><strong>VRChat upload: unverified.</strong> Not uploaded through VRChat Worlds SDK 3.10.6.</li>
+<li><strong>Quest frame time: unverified.</strong> No standalone Quest measurement exists; every count/budget figure on this page is a derived estimate, to be checked on a standalone Quest.</li>
+<li><strong>Cloud alignment:</strong> the cloud maths in the download is intended to match Grass &amp; Foliage Wind and Textured Grass Ground (same hash, noise, octave mix, coverage threshold and 0.18 softness in this shader), so matching settings should line shadows up, allowing for per-vertex edges on the wheat &mdash; not yet confirmed side by side in Unity.</li>
+<li><strong>Preview:</strong> WebGL approximation checked in the browser at phone and desktop sizes; it is not a Unity or Quest render, and preview colours/counts differ from Unity as flagged at the controls.</li>
+</ul>
+</div></details>
+
+<p class="verify">Wheat Field Shader &mdash; VRChat only, Unity 2022.3.22f1, Built-in Render Pipeline, VRChat Worlds SDK 3.10.6, standalone Quest. Not Unity 6, not URP; downloads not interchangeable with any future AltspaceVR version. Visual check pending; Unity compile, generator execution, VRChat upload and Quest frame time unverified.</p>
+</main>
+<script>
+(function(){
+"use strict";
+/* ---------- control definitions: single source for sliders + table ---------- */
+var GROUPS=[
+ {name:"Features (keyword gated in Unity)",controls:[
+  {id:"useCloud",label:"Cloud shadows on",prop:"_UseCloudShadow",type:"toggle",def:1,note:"Off removes cloud code from the compiled variant"},
+  {id:"usePatch",label:"Dry/green patch colours on",prop:"_UsePatches",type:"toggle",def:1,note:"Off removes patch noise from the compiled variant"},
+  {id:"useBacklight",label:"Head backlight on",prop:"_UseBacklight",type:"toggle",def:1,note:"Off removes backlight maths from the compiled variant"}]},
+ {name:"Stalk colour",controls:[
+  {id:"baseColor",label:"Stalk base colour",prop:"_BaseColor",type:"color",def:"#6b4a1a"},
+  {id:"tipColor",label:"Stalk tip colour",prop:"_TipColor",type:"color",def:"#d29a3a"},
+  {id:"headColor",label:"Seed head colour",prop:"_HeadColor",type:"color",def:"#e0aa42"},
+  {id:"colourVariation",label:"Per-stalk colour variation",prop:"_ColourVariation",min:0,max:1,step:0.01,def:0.35},
+  {id:"gradientCurve",label:"Base-to-tip gradient curve",prop:"_GradientCurve",min:0.3,max:3,step:0.05,def:1.2},
+  {id:"headStart",label:"Head start (height where head colour begins)",prop:"_HeadStart",min:0.4,max:0.95,step:0.01,def:0.68},
+  {id:"headBlend",label:"Head blend width",prop:"_HeadBlend",min:0.01,max:0.4,step:0.01,def:0.12},
+  {id:"hueShift",label:"Colour shift (sweep all colours)",prop:"_HueShift",min:0,max:1,step:0.001,def:0},
+  {id:"backlight",label:"Head backlight (sun through heads)",prop:"_BacklightAmount",min:0,max:2,step:0.05,def:0.5}]},
+ {name:"Patch colours",controls:[
+  {id:"patchDry",label:"Patch dry colour",prop:"_PatchDryColor",type:"color",def:"#e0bc66"},
+  {id:"patchGreen",label:"Patch green colour",prop:"_PatchGreenColor",type:"color",def:"#6b7d33"},
+  {id:"patchScale",label:"Patch scale (features per metre)",prop:"_PatchScale",min:0.005,max:0.5,step:0.001,def:0.045},
+  {id:"patchContrast",label:"Patch contrast",prop:"_PatchContrast",min:0,max:3,step:0.05,def:1.2},
+  {id:"patchBlend",label:"Patch blend strength",prop:"_PatchBlend",min:0,max:1,step:0.01,def:0.55},
+  {id:"patchBalance",label:"Patch balance (0 = mostly green, 1 = mostly dry)",prop:"_PatchBalance",min:0,max:1,step:0.01,def:0.5}]},
+ {name:"Wind",controls:[
+  {id:"windDirection",label:"Wind direction (degrees, 0 = +X, 90 = +Z, match blade grass)",prop:"_WindDirection",min:0,max:360,step:1,def:35},
+  {id:"windStrength",label:"Wind strength (base metres of tip bend)",prop:"_WindStrength",min:0,max:1.5,step:0.01,def:0.28},
+  {id:"gustSpeed",label:"Gust speed (m/s across field)",prop:"_GustSpeed",min:0,max:12,step:0.1,def:3.5},
+  {id:"gustScale",label:"Gust scale (waves per metre)",prop:"_GustScale",min:0.01,max:1,step:0.005,def:0.08},
+  {id:"gustAmount",label:"Gust amount (0 = steady wind)",prop:"_GustAmount",min:0,max:1,step:0.01,def:0.75},
+  {id:"stiffness",label:"Stalk stiffness",prop:"_StalkStiffness",min:0,max:1,step:0.01,def:0.45},
+  {id:"flutterAmount",label:"Flutter amount (per-stalk shiver)",prop:"_FlutterAmount",min:0,max:0.2,step:0.001,def:0.02},
+  {id:"flutterSpeed",label:"Flutter speed",prop:"_FlutterSpeed",min:0,max:20,step:0.5,def:7}]},
+ {name:"Stalk shape and random variation",controls:[
+  {id:"stalkHeight",label:"Stalk height scale",prop:"_StalkHeight",min:0.2,max:3,step:0.05,def:1},
+  {id:"stalkWidth",label:"Stalk width scale",prop:"_StalkWidth",min:0.2,max:3,step:0.05,def:1},
+  {id:"headWidth",label:"Seed head width scale",prop:"_HeadWidth",min:0.2,max:3,step:0.05,def:1},
+  {id:"sizeVariation",label:"Random size variation (per stalk)",prop:"_SizeVariation",min:0,max:1,step:0.01,def:0.25},
+  {id:"heightVariation",label:"Random height variation (per stalk)",prop:"_HeightVariation",min:0,max:1,step:0.01,def:0.4},
+  {id:"thicknessVariation",label:"Random thickness variation (per stalk)",prop:"_ThicknessVariation",min:0,max:1,step:0.01,def:0.4}]},
+ {name:"Cloud shadows (match blade grass and ground)",controls:[
+  {id:"cloudScale",label:"Cloud scale (features per metre, match grass/ground)",prop:"_CloudScale",min:0.005,max:0.5,step:0.001,def:0.035},
+  {id:"cloudSpeed",label:"Cloud drift speed (m/s, match grass/ground)",prop:"_CloudSpeed",min:0,max:10,step:0.1,def:1.6},
+  {id:"cloudDarkness",label:"Cloud shadow darkness (match grass/ground)",prop:"_CloudDarkness",min:0,max:0.9,step:0.01,def:0.45},
+  {id:"cloudCoverage",label:"Cloud coverage (match grass/ground)",prop:"_CloudCoverage",min:0,max:1,step:0.01,def:0.5}]},
+ {name:"Distance fade",controls:[
+  {id:"fadeStart",label:"Distance fade start (m)",prop:"_FadeStart",min:1,max:200,step:1,def:40},
+  {id:"fadeEnd",label:"Distance fade end (m, stalks gone)",prop:"_FadeEnd",min:2,max:300,step:1,def:60}]}
+];
+var state={density:0.5};
+var inputs={};
+GROUPS.forEach(function(g){g.controls.forEach(function(c){state[c.id]=c.def;});});
+
+var PRESETS=[
+ {name:"Golden Ripe",values:{}},
+ {name:"Straw Pale",values:{baseColor:"#8a6f3a",tipColor:"#e3cf9a",headColor:"#ecd9a8",patchDry:"#e8d5a0",colourVariation:0.25,patchBlend:0.35,patchBalance:0.65,backlight:0.65}},
+ {name:"Ripe Green",values:{baseColor:"#3d5a1e",tipColor:"#7da33e",headColor:"#93b34c",patchDry:"#a8b45c",patchGreen:"#46682a",patchBlend:0.45,patchBalance:0.3,backlight:0.4}},
+ {name:"Dry Summer",values:{patchContrast:2.2,patchBlend:0.85,patchScale:0.06,patchBalance:0.55,colourVariation:0.45,cloudCoverage:0.35,cloudDarkness:0.35}},
+ {name:"Storm Wind",values:{windStrength:0.85,gustSpeed:7,gustAmount:1,stiffness:0.2,flutterAmount:0.06,flutterSpeed:11,cloudSpeed:3.2,cloudDarkness:0.65,cloudCoverage:0.7,backlight:0.15}},
+ {name:"Still Evening",values:{windStrength:0.08,gustSpeed:1.6,gustAmount:0.4,stiffness:0.6,flutterAmount:0.008,flutterSpeed:5,backlight:1.4,cloudSpeed:0.8,cloudDarkness:0.3,cloudCoverage:0.4}},
+ {name:"Cloud Shadows",values:{cloudScale:0.02,cloudSpeed:2.2,cloudDarkness:0.8,cloudCoverage:0.65}}
+];
+function defaults(){var d={density:0.5};GROUPS.forEach(function(g){g.controls.forEach(function(c){d[c.id]=c.def;});});return d;}
+
+/* ---------- build controls UI ---------- */
+var controlsEl=document.getElementById("controls");
+function fmt(v){return (Math.round(v*1000)/1000).toString();}
+GROUPS.forEach(function(g){
+ var h=document.createElement("h2");h.textContent=g.name;controlsEl.appendChild(h);
+ var grid=document.createElement("div");grid.className="grid";controlsEl.appendChild(grid);
+ g.controls.forEach(function(c){
+  var row=document.createElement("div");row.className="ctl"+(c.type==="toggle"?" toggle":"");
+  if(c.type==="toggle"){
+   var lab=document.createElement("label");
+   var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!c.def;cb.id="ctl-"+c.id;
+   lab.appendChild(cb);
+   var span=document.createElement("span");span.innerHTML=c.label+'<span class="prop">'+c.prop+' &middot; Unity default on</span>';
+   lab.appendChild(span);row.appendChild(lab);
+   cb.addEventListener("change",function(){state[c.id]=cb.checked?1:0;clearPreset();});
+   inputs[c.id]=cb;
+  }else if(c.type==="color"){
+   var lab2=document.createElement("label");lab2.htmlFor="ctl-"+c.id;
+   lab2.innerHTML=c.label+'<span class="prop">'+c.prop+' &middot; set by eye in Unity</span>';
+   var col=document.createElement("input");col.type="color";col.value=c.def;col.id="ctl-"+c.id;
+   var val=document.createElement("span");val.className="val";val.textContent=c.def;
+   row.appendChild(lab2);row.appendChild(col);row.appendChild(val);
+   col.addEventListener("input",function(){state[c.id]=col.value;val.textContent=col.value;clearPreset();});
+   inputs[c.id]=col;inputs[c.id+"Val"]=val;
+  }else{
+   var lab3=document.createElement("label");lab3.htmlFor="ctl-"+c.id;
+   lab3.innerHTML=c.label+'<span class="prop">'+c.prop+' &middot; '+c.min+'&ndash;'+c.max+' &middot; default '+c.def+'</span>';
+   var rng=document.createElement("input");rng.type="range";rng.min=c.min;rng.max=c.max;rng.step=c.step;rng.value=c.def;rng.id="ctl-"+c.id;
+   var val2=document.createElement("span");val2.className="val";val2.textContent=fmt(c.def);
+   row.appendChild(lab3);row.appendChild(rng);row.appendChild(val2);
+   rng.addEventListener("input",function(){state[c.id]=parseFloat(rng.value);val2.textContent=fmt(state[c.id]);clearPreset();});
+   inputs[c.id]=rng;inputs[c.id+"Val"]=val2;
+  }
+  grid.appendChild(row);
+ });
+});
+function syncInputs(){
+ GROUPS.forEach(function(g){g.controls.forEach(function(c){
+  var el=inputs[c.id];if(!el)return;
+  if(c.type==="toggle")el.checked=!!state[c.id];
+  else{el.value=state[c.id];var v=inputs[c.id+"Val"];if(v)v.textContent=(c.type==="color")?state[c.id]:fmt(state[c.id]);}
+ });});
+ var d=document.getElementById("wheatDensity");d.value=state.density;updateDensityReadout();
+}
+var presetBtns=[];
+function clearPreset(){presetBtns.forEach(function(b){b.classList.remove("on");});}
+var presetsEl=document.getElementById("presets");
+PRESETS.forEach(function(p,i){
+ var b=document.createElement("button");b.type="button";b.textContent=p.name;
+ if(i===0)b.classList.add("on");
+ b.addEventListener("click",function(){
+  var d=defaults();Object.keys(p.values).forEach(function(k){d[k]=p.values[k];});
+  state=d;syncInputs();clearPreset();b.classList.add("on");
+ });
+ presetsEl.appendChild(b);presetBtns.push(b);
+});
+var densityEl=document.getElementById("wheatDensity");
+function updateDensityReadout(){
+ var pct=Math.round(state.density*100);
+ document.getElementById("densityReadout").textContent=pct+"% of the baked stalks shown";
+}
+densityEl.addEventListener("input",function(){state.density=parseFloat(densityEl.value);updateDensityReadout();clearPreset();});
+updateDensityReadout();
+
+/* ---------- all-controls table from same definitions ---------- */
+(function(){
+ var html='<table class="spec"><tr><th>Wheat density (_WheatDensity)</th><td>Range 0&ndash;1, Unity default 1 (preview starts 0.5, flagged at the slider). Fraction of baked stalks shown; thins only, never adds.</td></tr>';
+ GROUPS.forEach(function(g){g.controls.forEach(function(c){
+  var range=c.type==="toggle"?"Keyword toggle, default on":(c.type==="color"?"Colour, set by eye in Unity (linear values)":"Range "+c.min+"&ndash;"+c.max+", default "+c.def);
+  html+="<tr><th>"+c.label+" ("+c.prop+")</th><td>"+range+(c.note?". "+c.note:"")+".</td></tr>";
+ });});
+ html+="</table>";
+ document.getElementById("controlsTable").innerHTML=html;
+})();
+
+/* ---------- tick boxes with persistence ---------- */
+(function(){
+ var KEY="wheat-field-shader-ticks-v1";
+ var boxes=Array.prototype.slice.call(document.querySelectorAll("input[data-tick]"));
+ var saved={};
+ try{saved=JSON.parse(window.localStorage.getItem(KEY)||"{}");}catch(e){saved={};}
+ function refresh(){
+  var done=0;
+  boxes.forEach(function(b){
+   var li=b.closest(".step-item");if(li)li.classList.toggle("done",b.checked);
+   if(b.checked)done++;
+  });
+  document.getElementById("tickCount").textContent=done+" of "+boxes.length+" steps ticked (17 Quick apply + 5 Route B)";
+  document.getElementById("tickFill").style.width=(boxes.length?Math.round(done/boxes.length*100):0)+"%";
+ }
+ function persist(){
+  var out={};boxes.forEach(function(b){if(b.checked)out[b.getAttribute("data-tick")]=1;});
+  try{window.localStorage.setItem(KEY,JSON.stringify(out));}catch(e){}
+ }
+ boxes.forEach(function(b){
+  b.checked=!!saved[b.getAttribute("data-tick")];
+  b.addEventListener("change",function(){persist();refresh();});
+ });
+ document.getElementById("tickReset").addEventListener("click",function(){
+  boxes.forEach(function(b){b.checked=false;});persist();refresh();
+ });
+ refresh();
+})();
+
+/* ---------- WebGL preview ---------- */
+var canvas=document.getElementById("gl");
+var smallScreen=Math.min(window.innerWidth,window.innerHeight)<600||window.innerWidth<760;
+var BAKED=smallScreen?16000:30000;
+document.getElementById("densityCap").textContent=smallScreen?"16,000 stalks on this small-screen device (30,000 on desktop)":"30,000 stalks on desktop (16,000 on small-screen phones)";
+document.getElementById("previewCounts").textContent=BAKED.toLocaleString("en-GB")+" stalks baked on this device, half shown at the starting density (30,000 desktop / 16,000 small phones)";
+
+var gl=null;
+try{gl=canvas.getContext("webgl",{antialias:true,alpha:false})||canvas.getContext("experimental-webgl",{antialias:true});}catch(e){gl=null;}
+if(!gl){
+ document.getElementById("fallback").style.display="block";
+ canvas.style.display="none";
+}else{
+ /* defer geometry build + shader compile past DOMContentLoaded so the
+    page itself loads first, especially on low-end phones */
+ requestAnimationFrame(function(){initGL();});
+}
+function hexRGB(hex){
+ var n=parseInt(hex.slice(1),16);
+ return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255];
+}
+function initGL(){
+ var statusEl=document.getElementById("glStatus");
+ function compile(type,src){
+  var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){throw new Error(gl.getShaderInfoLog(s));}
+  return s;
+ }
+ function program(vs,fs){
+  var p=gl.createProgram();
+  gl.attachShader(p,compile(gl.VERTEX_SHADER,vs));
+  gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)){throw new Error(gl.getProgramInfoLog(p));}
+  return p;
+ }
+ var noiseGLSL=[
+  "float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}",
+  "float vnoise(vec2 p){vec2 i=floor(p);vec2 f=fract(p);vec2 u=f*f*(3.0-2.0*f);",
+  "float a=hash21(i);float b=hash21(i+vec2(1.0,0.0));float c=hash21(i+vec2(0.0,1.0));float d=hash21(i+vec2(1.0,1.0));",
+  "return mix(mix(a,b,u.x),mix(c,d,u.x),u.y);}",
+  "float cloudShadow(vec2 worldXZ,vec2 windDir,float t,float scale,float speed,float darkness,float coverage){",
+  "vec2 p=worldXZ*scale-windDir*(t*speed*scale);",
+  "float n=vnoise(p)*0.65+vnoise(p*2.13+17.7)*0.35;",
+  "float threshold=1.0-coverage;",
+  "float cover=smoothstep(threshold-0.18,threshold+0.18,n);",
+  "return 1.0-cover*darkness;}"
+ ].join("\n");
+ var fsPrecision=(gl.getShaderPrecisionFormat&&gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT).precision>0)?"highp":"mediump";
+ var wheatVS=[
+  "attribute vec3 position;attribute vec3 aData;attribute vec4 aTangent;",
+  "uniform mat4 uMVP;uniform vec3 uCam;uniform float uTime;",
+  "uniform float uDensity,uColourVariation,uGradientCurve,uHeadStart,uHeadBlend,uHueShift,uBacklight;",
+  "uniform vec3 uBase,uTip,uHead,uPatchDry,uPatchGreen;",
+  "uniform float uPatchScale,uPatchContrast,uPatchBlend,uPatchBalance;",
+  "uniform float uWindDirection,uWindStrength,uGustSpeed,uGustScale,uGustAmount,uStiffness,uFlutterAmount,uFlutterSpeed;",
+  "uniform float uStalkHeight,uStalkWidth,uHeadWidth,uSizeVariation,uHeightVariation,uThicknessVariation;",
+  "uniform float uCloudScale,uCloudSpeed,uCloudDarkness,uCloudCoverage,uFadeStart,uFadeEnd;",
+  "uniform float uUseCloud,uUsePatch,uUseBacklight;",
+  "varying vec3 vCol;varying float vFog;varying vec3 vWorld;",
+  noiseGLSL,
+  "vec3 hueShift(vec3 col,float shift){float angle=shift*6.2831853;vec3 k=vec3(0.57735);float c=cos(angle);",
+  "return col*c+cross(k,col)*sin(angle)+k*dot(k,col)*(1.0-c);}",
+  "void main(){",
+  "float hf=clamp(aData.x,0.0,1.0);float variation=aData.y;float phase=aData.z*6.2831853;",
+  "float ang=radians(uWindDirection);vec2 windDir=vec2(cos(ang),sin(ang));",
+  "vec3 worldPos=position;",
+  "float camDist=distance(worldPos,uCam);",
+  "float fadeT=clamp((camDist-uFadeStart)/max(uFadeEnd-uFadeStart,0.001),0.0,1.0);",
+  "float densityHash=fract(dot(aData.yz,vec2(17.13,29.71))+3.7);",
+  "float keep=step(densityHash,uDensity)*step(fadeT,variation*0.999+0.001);",
+  "if(keep<0.5){gl_Position=vec4(2.0,2.0,2.0,1.0);vCol=vec3(0.0);vFog=0.0;vWorld=vec3(0.0);return;}",
+  "float sizeHash=fract(dot(aData.yz,vec2(41.31,13.97))+9.1);",
+  "float heightHash=fract(dot(aData.yz,vec2(23.71,51.43))+5.3);",
+  "float thickHash=fract(dot(aData.yz,vec2(59.17,7.89))+1.9);",
+  "float sizeScale=1.0+(sizeHash-0.5)*uSizeVariation;",
+  "float heightScale=sizeScale*(1.0+(heightHash-0.5)*1.2*uHeightVariation);",
+  "float thickScale=sizeScale*(1.0+(thickHash-0.5)*1.4*uThicknessVariation);",
+  "float shrink=1.0-fadeT*0.6;",
+  "float heightMul=mix(1.0,shrink,hf)*uStalkHeight*heightScale;",
+  "worldPos.y*=heightMul;",
+  "float headFactor=smoothstep(uHeadStart,uHeadStart+uHeadBlend,hf);",
+  "float widthMul=uStalkWidth*thickScale*shrink*mix(1.0,uHeadWidth,headFactor);",
+  "worldPos+=aTangent.xyz*(aTangent.w*(widthMul-1.0));",
+  "if(hf>0.001){",
+  "float gustPhase=dot(worldPos.xz,windDir)*uGustScale-uTime*uGustSpeed*uGustScale;",
+  "float crossPhase=dot(worldPos.xz,vec2(-windDir.y,windDir.x))*uGustScale*0.55-uTime*uGustSpeed*uGustScale*0.35;",
+  "float gustWave=0.5+0.5*sin(gustPhase*6.2831853+0.55*sin(crossPhase*6.2831853));",
+  "gustWave=gustWave*gustWave*(3.0-2.0*gustWave);",
+  "float gust=mix(1.0,0.55+0.95*gustWave,uGustAmount);",
+  "float bendProfile=hf*hf*(3.0-2.0*hf);",
+  "float bend=uWindStrength*gust*mix(1.0,0.25,uStiffness)*bendProfile;",
+  "float flutter=sin(uTime*uFlutterSpeed*0.6+phase*0.35+worldPos.x*0.35+worldPos.z*0.27)*uFlutterAmount*hf*hf;",
+  "worldPos.xz+=windDir*bend+vec2(-windDir.y,windDir.x)*flutter;",
+  "worldPos.y-=bend*bend*0.35*bendProfile;}",
+  "vWorld=worldPos;",
+  "gl_Position=uMVP*vec4(worldPos,1.0);",
+  "float bright=1.0-(1.0-hf)*(1.0-hf);float dark=hf*hf*hf;",
+  "float grad=(uGradientCurve<1.0)?mix(bright,hf,uGradientCurve):mix(hf,dark,(uGradientCurve-1.0)*0.5);",
+  "vec3 col=mix(uBase,uTip,grad);",
+  "vec3 headCol=uHead*(0.82+0.36*hf);",
+  "col=mix(col,headCol,headFactor);",
+  "float varAmt=(variation-0.5)*uColourVariation;",
+  "vec3 varMul=(1.0+varAmt*0.7)*mix(vec3(1.0),vec3(1.18,1.05,0.55),clamp(varAmt,0.0,1.0)*0.8);",
+  "col*=varMul;",
+  "if(uUsePatch>0.5){",
+  "vec2 pp=worldPos.xz*uPatchScale+31.7;",
+  "float pn=vnoise(pp)*0.65+vnoise(pp*2.13+17.7)*0.35;",
+  "float pt=clamp((pn-0.5)*uPatchContrast+0.5,0.0,1.0);",
+  "float dryF=smoothstep(uPatchBalance-0.25,uPatchBalance+0.25,pt);",
+  "vec3 patchCol=mix(uPatchGreen,uPatchDry,dryF)*(0.62+0.55*hf);",
+  "col=mix(col,patchCol,uPatchBlend*(0.35+0.65*hf));}",
+  "if(uHueShift>0.001)col=hueShift(col,uHueShift);",
+  "vec3 lightDir=normalize(vec3(-0.45,0.75,-0.35));",
+  "float ndl=clamp((lightDir.y+0.65)/1.65,0.0,1.0);",
+  "vec3 lighting=vec3(0.42,0.46,0.50)+vec3(1.05,0.98,0.86)*ndl;",
+  "if(uUseBacklight>0.5){",
+  "vec3 viewDir=normalize(uCam-worldPos);",
+  "float backDot=clamp(dot(viewDir,-lightDir),0.0,1.0);",
+  "float back=backDot*backDot*backDot;",
+  "col+=uHead*back*uBacklight*0.35*hf*hf;}",
+  "vCol=col*lighting;",
+  "vFog=clamp((camDist-55.0)/160.0,0.0,1.0);",
+  "}"
+ ].join("\n");
+ var wheatFS=[
+  "precision "+fsPrecision+" float;varying vec3 vCol;varying float vFog;varying vec3 vWorld;",
+  "uniform float uTime,uWindDirection,uCloudScale,uCloudSpeed,uCloudDarkness,uCloudCoverage,uUseCloud;",
+  noiseGLSL,
+  "void main(){vec3 col=vCol;",
+  "if(uUseCloud>0.5){float ang=radians(uWindDirection);vec2 windDir=vec2(cos(ang),sin(ang));",
+  "col*=cloudShadow(vWorld.xz,windDir,uTime,uCloudScale,uCloudSpeed,uCloudDarkness,uCloudCoverage);}",
+  "vec3 fogCol=vec3(0.72,0.79,0.84);",
+  "gl_FragColor=vec4(mix(col,fogCol,vFog),1.0);}"
+ ].join("\n");
+ var groundVS=[
+  "attribute vec3 position;uniform mat4 uMVP;varying vec3 vWorld;",
+  "void main(){vWorld=position;gl_Position=uMVP*vec4(position,1.0);}"
+ ].join("\n");
+ var groundFS=[
+  "precision "+fsPrecision+" float;varying vec3 vWorld;",
+  "uniform float uTime,uWindDirection,uCloudScale,uCloudSpeed,uCloudDarkness,uCloudCoverage,uUseCloud;",
+  "uniform float uPatchScale,uPatchContrast,uPatchBlend,uPatchBalance,uUsePatch;",
+  "uniform vec3 uPatchDry,uPatchGreen,uCam;",
+  noiseGLSL,
+  "void main(){",
+  "float dist=length(vWorld.xz);",
+  "vec3 base=mix(vec3(0.44,0.37,0.18),vec3(0.62,0.52,0.26),clamp(dist/60.0,0.0,1.0));",
+  "float detail=vnoise(vWorld.xz*2.7)*0.5+vnoise(vWorld.xz*9.1+4.7)*0.5;",
+  "base*=0.82+0.36*detail;",
+  "if(uUsePatch>0.5){",
+  "vec2 pp=vWorld.xz*uPatchScale+31.7;",
+  "float pn=vnoise(pp)*0.65+vnoise(pp*2.13+17.7)*0.35;",
+  "float pt=clamp((pn-0.5)*uPatchContrast+0.5,0.0,1.0);",
+  "float dryF=smoothstep(uPatchBalance-0.25,uPatchBalance+0.25,pt);",
+  "vec3 patchCol=mix(uPatchGreen,uPatchDry,dryF)*0.72;",
+  "base=mix(base,patchCol,uPatchBlend*0.55);}",
+  "float cloud=1.0;",
+  "if(uUseCloud>0.5){float ang=radians(uWindDirection);vec2 windDir=vec2(cos(ang),sin(ang));",
+  "cloud=cloudShadow(vWorld.xz,windDir,uTime,uCloudScale,uCloudSpeed,uCloudDarkness,uCloudCoverage);}",
+  "vec3 col=base*vec3(1.02,0.99,0.90)*cloud;",
+  "float camDist=distance(vWorld,uCam);",
+  "float fog=clamp((camDist-55.0)/160.0,0.0,1.0);",
+  "col=mix(col,vec3(0.72,0.79,0.84),fog);",
+  "gl_FragColor=vec4(col,1.0);}"
+ ].join("\n");
+ var skyVS=[
+  "attribute vec3 position;uniform mat4 uMVP;varying vec3 vDir;",
+  "void main(){vDir=position;vec4 p=uMVP*vec4(position,1.0);gl_Position=p.xyww;}"
+ ].join("\n");
+ var skyFS=[
+  "precision mediump float;varying vec3 vDir;",
+  "void main(){vec3 d=normalize(vDir);",
+  "float h=clamp(d.y,0.0,1.0);",
+  "vec3 col=mix(vec3(0.80,0.85,0.88),vec3(0.36,0.55,0.78),pow(h,0.55));",
+  "vec3 sunDir=normalize(vec3(-0.45,0.75,-0.35));",
+  "float s=clamp(dot(d,sunDir),0.0,1.0);",
+  "col+=vec3(1.0,0.92,0.72)*(pow(s,220.0)*0.9+pow(s,8.0)*0.12);",
+  "gl_FragColor=vec4(col,1.0);}"
+ ].join("\n");
+
+ var wheatProg,groundProg,skyProg;
+ try{
+  wheatProg=program(wheatVS,wheatFS);
+  groundProg=program(groundVS,groundFS);
+  skyProg=program(skyVS,skyFS);
+ }catch(e){
+  statusEl.style.display="block";
+  statusEl.textContent="Preview shader failed to compile on this device. The downloads and instructions below are unaffected.";
+  return;
+ }
+
+ /* stalk geometry: rings like the generator */
+ function buildStalks(total){
+  var rings=[
+   {inner:0,outer:12,frac:0.56,hScale:1,wScale:1},
+   {inner:12,outer:30,frac:0.30,hScale:1.15,wScale:1.5},
+   {inner:30,outer:50,frac:0.14,hScale:1.3,wScale:2.4}];
+  var rowH=[0,0.5,0.68,0.86,1];
+  var rowF=[0,0,0.55,1,0.08];
+  var pos=new Float32Array(total*10*3);
+  var dat=new Float32Array(total*10*3);
+  var tan=new Float32Array(total*10*4);
+  var idx=new Uint32Array(total*24);
+  var seed=12345;
+  function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
+  var stalk=0;
+  rings.forEach(function(ring,ri){
+   var count=(ri===rings.length-1)?total-stalk:Math.round(total*ring.frac);
+   for(var i=0;i<count;i++,stalk++){
+    var u=rnd();
+    var t=Math.sqrt(u)*0.35+Math.pow(u,2.5)*0.65;
+    var radius=ring.inner+(ring.outer-ring.inner)*t;
+    var angle=rnd()*Math.PI*2;
+    var rx=Math.cos(angle)*radius,rz=Math.sin(angle)*radius;
+    var height=(0.75+rnd()*0.4)*ring.hScale;
+    var facing=rnd()*Math.PI*2;
+    var rightX=Math.cos(facing),rightZ=Math.sin(facing);
+    var leanA=rnd()*Math.PI*2,leanD=rnd()*0.18*height;
+    var leanX=Math.cos(leanA)*leanD,leanZ=Math.sin(leanA)*leanD;
+    var variation=rnd(),phase=rnd();
+    var stemHalf=0.008*ring.wScale,headHalf=0.03*ring.wScale;
+    var vb=stalk*10;
+    for(var row=0;row<5;row++){
+     var hf=rowH[row];
+     var half=Math.max(stemHalf,headHalf*rowF[row]);
+     var cx=rx+leanX*hf*hf,cz=rz+leanZ*hf*hf,cy=hf*height;
+     for(var side=0;side<2;side++){
+      var sgn=side===0?-1:1;
+      var vi=vb+row*2+side;
+      pos[vi*3]=cx+rightX*half*sgn;pos[vi*3+1]=cy;pos[vi*3+2]=cz+rightZ*half*sgn;
+      dat[vi*3]=hf;dat[vi*3+1]=variation;dat[vi*3+2]=phase;
+      tan[vi*4]=rightX;tan[vi*4+1]=0;tan[vi*4+2]=rightZ;tan[vi*4+3]=half*sgn;
+     }
+    }
+    var ib=stalk*24;
+    for(var r2=0;r2<4;r2++){
+     var a=vb+r2*2;
+     idx[ib+r2*6]=a;idx[ib+r2*6+1]=a+1;idx[ib+r2*6+2]=a+2;
+     idx[ib+r2*6+3]=a+1;idx[ib+r2*6+4]=a+3;idx[ib+r2*6+5]=a+2;
+    }
+   }
+  });
+  return {pos:pos,dat:dat,tan:tan,idx:idx,count:total};
+ }
+ var geo=buildStalks(BAKED);
+ function buffer(data,target){
+  var b=gl.createBuffer();gl.bindBuffer(target,b);
+  gl.bufferData(target,data,gl.STATIC_DRAW);return b;
+ }
+ var ext=gl.getExtension("OES_element_index_uint");
+ var posBuf,datBuf,tanBuf,idxBuf,groundBuf,groundIdx,skyBuf,skyIdx;
+ function buildBuffers(){
+  posBuf=buffer(geo.pos,gl.ARRAY_BUFFER);
+  datBuf=buffer(geo.dat,gl.ARRAY_BUFFER);
+  tanBuf=buffer(geo.tan,gl.ARRAY_BUFFER);
+  idxBuf=buffer(geo.idx,gl.ELEMENT_ARRAY_BUFFER);
+  /* ground disc */
+  var seg=64,gp=[],gi=[];
+  gp.push(0,0,0);
+  for(var i=0;i<=seg;i++){var a=i/seg*Math.PI*2;gp.push(Math.cos(a)*320,0,Math.sin(a)*320);}
+  for(var j=1;j<=seg;j++){gi.push(0,j,j+1);}
+  groundBuf=buffer(new Float32Array(gp),gl.ARRAY_BUFFER);
+  groundIdx=buffer(new Uint16Array(gi),gl.ELEMENT_ARRAY_BUFFER);
+  /* sky sphere (inverted, drawn with depth func LEQUAL at far plane) */
+  var sp=[],si=[],lat=12,lon=24;
+  for(var y=0;y<=lat;y++){var phi=y/lat*Math.PI;
+   for(var x=0;x<=lon;x++){var th=x/lon*Math.PI*2;
+    sp.push(Math.sin(phi)*Math.cos(th),Math.cos(phi),Math.sin(phi)*Math.sin(th));}}
+  for(var y2=0;y2<lat;y2++)for(var x2=0;x2<lon;x2++){
+   var a2=y2*(lon+1)+x2,b2=a2+lon+1;
+   si.push(a2,b2,a2+1,b2,b2+1,a2+1);}
+  skyBuf=buffer(new Float32Array(sp),gl.ARRAY_BUFFER);
+  skyIdx=buffer(new Uint16Array(si),gl.ELEMENT_ARRAY_BUFFER);
+ }
+ buildBuffers();
+ /* GPU release rule: when the page is left (pagehide) the WebGL context is
+    released outright via WEBGL_lose_context; on a back/forward-cache return
+    (pageshow, persisted) it is restored and the contextrestored handler
+    reinitialises everything. While the page is hidden the loop is stopped
+    entirely (see the visibilitychange handler near the loop below). */
+ var loseExt=gl.getExtension("WEBGL_lose_context");
+ var contextLost=false;
+ canvas.addEventListener("webglcontextlost",function(e){e.preventDefault();contextLost=true;running=false;stopLoop();});
+ canvas.addEventListener("webglcontextrestored",function(){
+  try{
+   ext=gl.getExtension("OES_element_index_uint");
+   wheatProg=program(wheatVS,wheatFS);groundProg=program(groundVS,groundFS);skyProg=program(skyVS,skyFS);
+   refreshUniforms();
+   buildBuffers();contextLost=false;running=true;startLoop();
+  }catch(err){
+   statusEl.style.display="block";
+   statusEl.textContent="Preview context was lost and could not be restored. Reload the page to see the preview again; downloads and instructions below are unaffected.";
+  }
+ });
+
+ /* camera + orbit */
+ var yaw=0.6,pitch=0.10,dist=11;
+ var pointers={};
+ canvas.addEventListener("pointerdown",function(e){pointers[e.pointerId]={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener("pointerup",function(e){delete pointers[e.pointerId];});
+ canvas.addEventListener("pointercancel",function(e){delete pointers[e.pointerId];});
+ canvas.addEventListener("pointermove",function(e){
+  var p=pointers[e.pointerId];if(!p)return;
+  var ids=Object.keys(pointers);
+  if(ids.length===1){
+   yaw-=(e.clientX-p.x)*0.005;
+   pitch+=(e.clientY-p.y)*0.004;
+   pitch=Math.max(-0.05,Math.min(1.1,pitch));
+  }
+  p.x=e.clientX;p.y=e.clientY;
+  if(ids.length===2){
+   var a=pointers[ids[0]],b=pointers[ids[1]];
+   var d=Math.hypot(a.x-b.x,a.y-b.y);
+   if(canvas._pinch){dist*=canvas._pinch/Math.max(d,1);dist=Math.max(3,Math.min(45,dist));}
+   canvas._pinch=d;
+  }else canvas._pinch=null;
+ });
+ canvas.addEventListener("wheel",function(e){
+  e.preventDefault();
+  dist*=Math.exp(e.deltaY*0.001);dist=Math.max(3,Math.min(45,dist));
+ },{passive:false});
+
+ function perspective(fov,aspect,near,far){
+  var f=1/Math.tan(fov/2),nf=1/(near-far);
+  return [f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0];
+ }
+ function lookAt(eye,center,up){
+  var z=norm(sub(eye,center)),x=norm(cross(up,z)),y=cross(z,x);
+  return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+   -dot(x,eye),-dot(y,eye),-dot(z,eye),1];
+ }
+ function sub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+ function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+ function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+ function norm(a){var l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];}
+ function multiply(a,b){
+  var o=new Array(16);
+  for(var c=0;c<4;c++)for(var r=0;r<4;r++){
+   o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+  }
+  return o;
+ }
+ function uniformLocs(p,names){
+  var o={};names.forEach(function(n){o[n]=gl.getUniformLocation(p,n);});return o;
+ }
+ var wheatU,groundU,skyU;
+ function refreshUniforms(){
+  wheatU=uniformLocs(wheatProg,["uMVP","uCam","uTime","uDensity","uColourVariation","uGradientCurve","uHeadStart","uHeadBlend","uHueShift","uBacklight","uBase","uTip","uHead","uPatchDry","uPatchGreen","uPatchScale","uPatchContrast","uPatchBlend","uPatchBalance","uWindDirection","uWindStrength","uGustSpeed","uGustScale","uGustAmount","uStiffness","uFlutterAmount","uFlutterSpeed","uStalkHeight","uStalkWidth","uHeadWidth","uSizeVariation","uHeightVariation","uThicknessVariation","uCloudScale","uCloudSpeed","uCloudDarkness","uCloudCoverage","uFadeStart","uFadeEnd","uUseCloud","uUsePatch","uUseBacklight"]);
+  groundU=uniformLocs(groundProg,["uMVP","uTime","uWindDirection","uCloudScale","uCloudSpeed","uCloudDarkness","uCloudCoverage","uUseCloud","uPatchScale","uPatchContrast","uPatchBlend","uPatchBalance","uUsePatch","uPatchDry","uPatchGreen","uCam"]);
+  skyU=uniformLocs(skyProg,["uMVP"]);
+ }
+ refreshUniforms();
+
+ var visible=true,running=true,startTime=performance.now();
+ if("IntersectionObserver" in window){
+  new IntersectionObserver(function(entries){visible=entries[0].isIntersecting;},{threshold:0.02}).observe(canvas);
+ }
+ /* Render-loop control for the GPU release rule: startLoop never stacks a
+    second loop, stopLoop cancels the pending frame outright. */
+ var rafId=null;
+ function startLoop(){if(rafId===null&&running&&!contextLost){rafId=requestAnimationFrame(frame);}}
+ function stopLoop(){if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}}
+ document.addEventListener("visibilitychange",function(){
+  if(document.hidden){stopLoop();}
+  else{startLoop();}
+ });
+ window.addEventListener("pagehide",function(){
+  stopLoop();
+  if(loseExt){try{loseExt.loseContext();}catch(e){}}
+ });
+ window.addEventListener("pageshow",function(e){
+  if(e.persisted&&contextLost&&loseExt){
+   try{
+    if(loseExt.restoreContext){loseExt.restoreContext();}
+    else if(loseExt.forceContextRestore){loseExt.forceContextRestore();}
+    else if(canvas.forceContextRestore){canvas.forceContextRestore();}
+   }catch(err){}
+  }
+ });
+ function resize(){
+  var dpr=Math.min(window.devicePixelRatio||1,smallScreen?1.25:1.5);
+  var w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  gl.viewport(0,0,canvas.width,canvas.height);
+ }
+ var lastDraw=0;
+ function frame(now){
+  rafId=null;
+  if(!running||document.hidden)return;
+  rafId=requestAnimationFrame(frame);
+  if(!visible)return;
+  if(now-lastDraw<1000/30)return; /* 30fps preview cap: halves preview cost on low-end phones, motion stays smooth */
+  lastDraw=now;
+  resize();
+  var t=((now-startTime)/1000)%3600; /* wrap hourly so cloud hash / gust sin keep precision on long views */
+  var aspect=canvas.width/Math.max(canvas.height,1);
+  var eye=[Math.sin(yaw)*Math.cos(pitch)*dist,0.9+Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist];
+  var view=lookAt(eye,[0,0.85,0],[0,1,0]);
+  var proj=perspective(0.96,aspect,0.1,600);
+  var mvp=multiply(proj,view);
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0.66,0.75,0.82,1);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  /* sky */
+  gl.useProgram(skyProg);
+  gl.depthMask(false);gl.depthFunc(gl.LEQUAL);
+  var skyView=view.slice();skyView[12]=0;skyView[13]=0;skyView[14]=0;
+  gl.uniformMatrix4fv(skyU.uMVP,false,multiply(proj,skyView));
+  var skyPos=gl.getAttribLocation(skyProg,"position");
+  gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);
+  gl.enableVertexAttribArray(skyPos);gl.vertexAttribPointer(skyPos,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,skyIdx);
+  gl.drawElements(gl.TRIANGLES,12*24*6,gl.UNSIGNED_SHORT,0);
+  gl.disableVertexAttribArray(skyPos);
+  gl.depthMask(true);gl.depthFunc(gl.LESS);
+  /* ground */
+  gl.useProgram(groundProg);
+  gl.uniformMatrix4fv(groundU.uMVP,false,mvp);
+  gl.uniform1f(groundU.uTime,t);
+  gl.uniform1f(groundU.uWindDirection,state.windDirection);
+  gl.uniform1f(groundU.uCloudScale,state.cloudScale);
+  gl.uniform1f(groundU.uCloudSpeed,state.cloudSpeed);
+  gl.uniform1f(groundU.uCloudDarkness,state.cloudDarkness);
+  gl.uniform1f(groundU.uCloudCoverage,state.cloudCoverage);
+  gl.uniform1f(groundU.uUseCloud,state.useCloud);
+  gl.uniform1f(groundU.uPatchScale,state.patchScale);
+  gl.uniform1f(groundU.uPatchContrast,state.patchContrast);
+  gl.uniform1f(groundU.uPatchBlend,state.patchBlend);
+  gl.uniform1f(groundU.uPatchBalance,state.patchBalance);
+  gl.uniform1f(groundU.uUsePatch,state.usePatch);
+  gl.uniform3fv(groundU.uPatchDry,hexRGB(state.patchDry));
+  gl.uniform3fv(groundU.uPatchGreen,hexRGB(state.patchGreen));
+  gl.uniform3fv(groundU.uCam,eye);
+  var gPos=gl.getAttribLocation(groundProg,"position");
+  gl.bindBuffer(gl.ARRAY_BUFFER,groundBuf);
+  gl.enableVertexAttribArray(gPos);gl.vertexAttribPointer(gPos,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,groundIdx);
+  gl.drawElements(gl.TRIANGLES,64*3,gl.UNSIGNED_SHORT,0);
+  gl.disableVertexAttribArray(gPos);
+  /* wheat */
+  gl.useProgram(wheatProg);
+  gl.uniformMatrix4fv(wheatU.uMVP,false,mvp);
+  gl.uniform3fv(wheatU.uCam,eye);
+  gl.uniform1f(wheatU.uTime,t);
+  gl.uniform1f(wheatU.uDensity,state.density);
+  gl.uniform1f(wheatU.uColourVariation,state.colourVariation);
+  gl.uniform1f(wheatU.uGradientCurve,state.gradientCurve);
+  gl.uniform1f(wheatU.uHeadStart,state.headStart);
+  gl.uniform1f(wheatU.uHeadBlend,state.headBlend);
+  gl.uniform1f(wheatU.uHueShift,state.hueShift);
+  gl.uniform1f(wheatU.uBacklight,state.backlight);
+  gl.uniform3fv(wheatU.uBase,hexRGB(state.baseColor));
+  gl.uniform3fv(wheatU.uTip,hexRGB(state.tipColor));
+  gl.uniform3fv(wheatU.uHead,hexRGB(state.headColor));
+  gl.uniform3fv(wheatU.uPatchDry,hexRGB(state.patchDry));
+  gl.uniform3fv(wheatU.uPatchGreen,hexRGB(state.patchGreen));
+  gl.uniform1f(wheatU.uPatchScale,state.patchScale);
+  gl.uniform1f(wheatU.uPatchContrast,state.patchContrast);
+  gl.uniform1f(wheatU.uPatchBlend,state.patchBlend);
+  gl.uniform1f(wheatU.uPatchBalance,state.patchBalance);
+  gl.uniform1f(wheatU.uWindDirection,state.windDirection);
+  gl.uniform1f(wheatU.uWindStrength,state.windStrength);
+  gl.uniform1f(wheatU.uGustSpeed,state.gustSpeed);
+  gl.uniform1f(wheatU.uGustScale,state.gustScale);
+  gl.uniform1f(wheatU.uGustAmount,state.gustAmount);
+  gl.uniform1f(wheatU.uStiffness,state.stiffness);
+  gl.uniform1f(wheatU.uFlutterAmount,state.flutterAmount);
+  gl.uniform1f(wheatU.uFlutterSpeed,state.flutterSpeed);
+  gl.uniform1f(wheatU.uStalkHeight,state.stalkHeight);
+  gl.uniform1f(wheatU.uStalkWidth,state.stalkWidth);
+  gl.uniform1f(wheatU.uHeadWidth,state.headWidth);
+  gl.uniform1f(wheatU.uSizeVariation,state.sizeVariation);
+  gl.uniform1f(wheatU.uHeightVariation,state.heightVariation);
+  gl.uniform1f(wheatU.uThicknessVariation,state.thicknessVariation);
+  gl.uniform1f(wheatU.uCloudScale,state.cloudScale);
+  gl.uniform1f(wheatU.uCloudSpeed,state.cloudSpeed);
+  gl.uniform1f(wheatU.uCloudDarkness,state.cloudDarkness);
+  gl.uniform1f(wheatU.uCloudCoverage,state.cloudCoverage);
+  gl.uniform1f(wheatU.uFadeStart,state.fadeStart);
+  gl.uniform1f(wheatU.uFadeEnd,state.fadeEnd);
+  gl.uniform1f(wheatU.uUseCloud,state.useCloud);
+  gl.uniform1f(wheatU.uUsePatch,state.usePatch);
+  gl.uniform1f(wheatU.uUseBacklight,state.useBacklight);
+  var pLoc=gl.getAttribLocation(wheatProg,"position");
+  var dLoc=gl.getAttribLocation(wheatProg,"aData");
+  var tLoc=gl.getAttribLocation(wheatProg,"aTangent");
+  gl.bindBuffer(gl.ARRAY_BUFFER,posBuf);
+  gl.enableVertexAttribArray(pLoc);gl.vertexAttribPointer(pLoc,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,datBuf);
+  gl.enableVertexAttribArray(dLoc);gl.vertexAttribPointer(dLoc,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,tanBuf);
+  gl.enableVertexAttribArray(tLoc);gl.vertexAttribPointer(tLoc,4,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idxBuf);
+  gl.drawElements(gl.TRIANGLES,geo.count*24,ext?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0);
+  gl.disableVertexAttribArray(pLoc);
+  gl.disableVertexAttribArray(dLoc);
+  gl.disableVertexAttribArray(tLoc);
+ }
+ startLoop();
+}
+})();
+</script>
+</body>
+</html>
