@@ -1,0 +1,1097 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Wallpaper Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0a0b;--panel:#131314;--panel2:#17181a;--line:#2c2c2f;--line-strong:#3d3d41;
+--ink:#f2f2f0;--ink-dim:#a9a9a6;--ink-faint:#747471;--accent:#ff6a2a;--accent-bright:#ffa06e;--amber:#e8b34b;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:10px 14px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--ink);text-decoration:none;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em;-webkit-tap-highlight-color:transparent}
+.back-nav a:active{border-color:var(--accent);color:var(--accent)}
+.back-nav a .back-sub{color:var(--ink-dim);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px;line-height:1.7}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:linear-gradient(#8fb0c4,#c3d2d8 55%,#9aa39b);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none}
+@media(min-width:760px){canvas{height:62vh;min-height:330px}}
+#hint{margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#e8e6e1;background:rgba(16,17,20,.88);padding:8px 16px;text-align:center}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+#ctxNotice{display:none;margin:0;padding:10px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55;text-align:center}
+.section-label{max-width:880px;margin:0 auto;padding:18px 16px 0;font-weight:400;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.presets{max-width:880px;margin:0 auto;padding:6px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent)}
+.pgroup{border-top:1px solid #26272a}
+.pgroup summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;padding:11px 0;cursor:pointer;color:var(--ink);min-height:44px;display:flex;align-items:center;list-style:none}
+.pgroup summary::-webkit-details-marker{display:none}
+.pgroup summary::after{content:"\25B8";margin-left:auto;color:var(--accent);font-size:15px;padding-left:12px}
+.pgroup[open ] summary::after{content:"\25BE"}
+.pgroup summary .cnt{color:var(--ink-faint);letter-spacing:.06em;margin-left:10px;text-transform:none}
+.pbtns{display:flex;gap:8px;flex-wrap:wrap;padding:2px 0 12px}
+.scheme-row{display:flex;gap:10px;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.scheme-cell{flex:1 1 0;min-width:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim)}
+.scheme-cell select{width:100%;margin-top:6px;background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 8px;font:inherit;font-size:13px;min-height:44px;text-transform:none;letter-spacing:0}
+.view-btns{display:inline-flex;gap:6px;flex-wrap:wrap;vertical-align:middle}
+.view-btns button.on{border-color:var(--accent);color:var(--accent)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #26272a;padding:2px 0}
+#controls summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--accent);min-height:40px;display:flex;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+input[type=range]{width:110px;accent-color:var(--accent);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+select{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:6px 8px;font:inherit;font-size:12px;width:110px}
+@media(min-width:760px){.row{grid-template-columns:300px 220px 50px}input[type=range]{width:220px}input[type=color]{width:220px}select{width:220px}}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#240f02;font-weight:700;font-size:15px;text-decoration:none;padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.dl-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dl-row a{flex:1 1 160px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;border-radius:2px;text-align:center}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+a{color:var(--accent-bright)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:34%}
+table.spec td{color:var(--ink-dim)}
+table.spec td:first-of-type{width:33%}
+@media(max-width:640px){table.spec th,table.spec td{display:block;width:auto;border-bottom:0;padding:4px 0}table.spec tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}}
+dl{margin:0 0 12px}dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d8d5cf;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(255,106,42,.09)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.quick-strip{max-width:880px;margin:12px auto 0;padding:0 16px}
+.quick-strip .box{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:13px 16px}
+.quick-strip p{margin:0 0 10px;font-size:14.5px}
+.quick-strip .links{display:flex;gap:8px;flex-wrap:wrap}
+.quick-strip .links a{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--ink);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.intro-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.intro-note b{color:var(--ink);font-weight:600}
+#controls summary{list-style:none}
+#controls summary::-webkit-details-marker{display:none}
+#controls summary::after{content:"\25B8";margin-left:auto;color:var(--accent);font-size:15px;padding-left:12px}
+#controls details[open] summary::after{content:"\25BE"}
+.group-desc{font-size:13px;color:var(--ink-dim);line-height:1.55;margin:0 0 6px;max-width:64ch}
+details.advanced{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 12px}
+details.advanced>summary{cursor:pointer;list-style:none;display:flex;align-items:flex-start;gap:12px;padding:14px 16px;min-height:44px}
+details.advanced>summary::-webkit-details-marker{display:none}
+details.advanced>summary::after{content:"\25B8";margin-left:auto;flex:0 0 auto;color:var(--accent);font-size:19px;line-height:1.2}
+details.advanced[open]>summary::after{content:"\25BE"}
+.summary-text{display:block;min-width:0}
+.summary-title{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);margin:0 0 5px}
+.summary-intro{display:block;font-size:13.5px;line-height:1.55;color:var(--ink-dim)}
+.advanced-body{padding:4px 16px 14px;border-top:1px solid var(--line)}
+.advanced-body h3:first-child{margin-top:10px}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.download-contents{margin:12px 0 0}
+#modalBack{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;align-items:center;justify-content:center;padding:20px}
+#modalBack.open{display:flex}
+.modalBox{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:20px;max-width:440px;width:100%}
+.modalBox h3{margin:0 0 8px}
+.modalRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.modalRow button{flex:1 1 140px;min-height:48px;padding:12px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;cursor:pointer}
+.modalRow button.go{background:var(--accent);color:#240f02;font-weight:700;border-color:var(--accent)}
+</style>
+</head>
+<body>
+<nav class="back-nav"><a href="../../quest-shaders/index.html">&larr; Quest Shaders <span class="back-sub">Back to main page</span></a></nav>
+<header>
+<h1>Wallpaper</h1>
+<div class="sub">VRCHAT SHADER &middot; QUEST 3 (STANDALONE) &middot; UNITY 2022.3.22f1 &middot; BUILT-IN RP &middot; VRCHAT WORLDS SDK 3.10.6<br><b>BAKED PBR WALLPAPER</b> &middot; 30 TEXTURE SETS &middot; PALETTE TINTING &middot; UV + TRIPLANAR &middot; PASTE SEAMS &middot; FULLY OPAQUE</div>
+<p class="lede">Real wallpaper for VRChat Quest worlds, built to the same standard as Plaster &amp; Painted Wall: <strong>baked PBR texture sets with proper normal maps and roughness variation</strong>, not flat printed colour. Thirty sets — Regency stripe, fine stripe, classic damask, embossed paintable, flock damask, grasscloth, a plain paper, Art Deco scallop, geometric trellis, quatrefoil, floral sprig, polka spot, tartan check, Backrooms yellow, chevron, Moorish star, vine trail, Greek key, harlequin diamond, botanical leaf, bamboo, Moroccan tile, Art Nouveau flow, mid-century atomic, paisley, honeycomb, seigaiha waves, peacock feather, brocade and a linen weave — each authored as height first, so the relief is real: embossed damask stands proud, flock swallows light at roughness 1.0, and foil lives only in thin metallic pinstripes and crest lines. Every set&rsquo;s normal and roughness maps also carry <strong>baked paper micro-detail — pore pits and fibre at real paper scale</strong> — so the surface stays textured at close range and the sheen breaks up unevenly under a raking light, never one flat matte. <strong>Plainly:</strong> every pattern is original procedural work made for this shader (vector-drawn motifs, parametric stripes, checks and weave) — no third-party texture files, so the sets are clean to use in a world you sell. Colour comes from a <strong>palette map</strong>: ground, motif and accent tint separately in the Inspector, so one set becomes a whole range of colourways — each pattern below ships with one default colourway, and twelve shared colour schemes in the dropdown recolour any of them. A built-in <strong>53 cm paste-seam system</strong> and an ageing system (stains, fading, bottom grime) make walls read as actually papered — from posh foil damask to a knackered rental stripe.</p>
+</header>
+<div class="quick-strip"><div class="box">
+<p><strong>Quick apply — the short version:</strong> pick a pattern and colours above, then use the <strong>Download just this pattern</strong> button beside the dropdowns &rarr; unzip into your Unity project's <code>Assets</code> folder, keeping all the files together &rarr; <strong>drag the ready-made material onto your wall</strong>. Done — the material is already wired to the shader and the pattern's textures, with your colours and settings saved in it and the Quest import settings baked into its files. Want all thirty patterns instead? The two library zips are in section 01, with the manual route in section 02.</p>
+<div class="links"><a href="#download">Go to the download</a><a href="#quick-apply">Tick-by-tick steps</a><a href="#bake">Bake-down tool</a></div>
+</div></div>
+<h2 class="section-label">Live preview — WebGL approximation, not a Quest render</h2>
+<p class="intro-note">A room corner — two papered walls, skirting and floor — because flat single-wall previews hide the flaws that matter: corner behaviour, seams and scale against a real room. The preview samples <b>the same thirty texture sets the download contains</b> and runs the same palette, seam and ageing maths as the Unity shader. Only the selected pattern&rsquo;s three maps load up front (about 2 MB, not the whole 50 MB library); picking another pattern loads its maps on selection, and the wall stays lit on the current colours while they arrive — it never sits black waiting for textures. Use the <b>Grazing light</b> button under Viewer sun to rake light across the embossed set — that is the honest test of a wallpaper normal map. <b>Pinch or scroll to zoom right in</b>: at closest range you can see the baked paper pores and fibre in the normal map and the patchy sheen in the roughness. The <b>3×3 tiling view</b> and <b>flat colour only</b> buttons below the controls are preview-only checks.</p>
+<div id="wrap" style="margin-top:12px"><canvas id="gl" aria-label="Live preview: wallpapered room corner with two walls, skirting and floor"></canvas><p id="hint">Drag to orbit &middot; Pinch or scroll to zoom</p><p id="ctxNotice" role="status">Preview graphics were reset by the GPU &mdash; restoring&hellip;</p></div>
+<p class="intro-note"><b>What this preview is — and is not:</b> a <b>WebGL approximation in your browser</b> sampling the shipped textures with the same palette remap, seam, ageing and roughness logic as the Unity shader. It is <b>not a Quest render</b> and casts no shadows; in Unity the material receives scene lighting, lightmaps and light probes. Preview triplanar uses the dominant-axis projection per fragment (the Unity shader blends all contributing axes), so corners look marginally softer here. Floor and skirting are preview scenery with a plain preview-only finish. <b>Unity compile and Quest frame time are unverified.</b></p>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live preview can&rsquo;t run here. You can still download the shader and textures below and use them in Unity 2022.3.</p>
+<h2 class="section-label">Pattern &amp; colour scheme — two dropdowns</h2>
+<p class="intro-note"><b>Pattern first, colour second.</b> Pick a pattern from the left dropdown — each pattern loads with its own best colourway as its default look. Then, if you want a different colour direction, pick a <b>Colour Scheme</b> from the right dropdown: the schemes are shared, so any scheme can sit on any pattern. These are only starting points — <b>you can change every colour yourself</b> with the Ground / Motif / Accent tint controls under Preview controls below, and in Unity with the same three tint colours. Selections load into the <b>preview only</b>; in Unity, set the same values by hand — every pattern&rsquo;s default colourway is listed in <code>README.txt</code> in the download and in the Reference dropdown below.</p>
+<div class="scheme-row">
+  <label class="scheme-cell">Pattern
+    <select id="patternSel" aria-label="Pattern"></select>
+  </label>
+  <label class="scheme-cell">Colour Scheme
+    <select id="schemeSel" aria-label="Colour scheme"></select>
+  </label>
+</div>
+<div class="scheme-row" style="padding-top:2px">
+  <div style="flex:1 1 0;min-width:0">
+    <a class="download-btn single-dl-btn" href="#" style="margin-top:0">Download just this pattern</a>
+    <p class="download-meta" style="margin-top:8px">One small zip (≈1.6–2.4 MB) built on the spot from your current selection: this pattern's textures, the shader, and a <strong>ready-made material</strong> with the colours and settings above already saved in it. Unzip into <code>Assets</code>, drag the material onto your wall. The whole thirty-pattern library is in section 01 below.</p>
+  </div>
+</div>
+<h2 class="section-label">Preview controls — same settings as the Unity Inspector</h2>
+<p class="intro-note">These controls <b>change this preview only</b>. Names, ranges and defaults match the Unity shader properties of the same name. Tap a group heading to open or close it.</p>
+<div id="controls"></div>
+<p class="viewer-note"><b>View:</b> <span class="view-btns"><button class="step-reset on" id="viewLit" type="button">Lit</button><button class="step-reset" id="viewNrm" type="button">Normal map</button><button class="step-reset" id="viewRgh" type="button">Roughness map</button></span> — switch to <b>Normal map</b> to inspect the selected set&rsquo;s actual normal map (pattern relief plus the baked paper pores), and <b>Roughness map</b> to see its roughness variation (dark = smoother and shinier, bright = matte) — that uneven sheen is what stops a wall reading as a flat picture. <b>Preview-only checks:</b> <button class="step-reset" id="tilesBtn" type="button">3×3 tiling view</button> <button class="step-reset" id="flatBtn" type="button">Flat colour only (no relief)</button> — the tiling view shows the current set repeated three by three so you can hunt for seams and repetition; flat colour shows the palette with no normal or roughness, so you can see exactly what the relief is doing. None of these view modes or checks exist in the Unity shader.</p>
+<div class="download-wrap" id="download">
+  <div class="download-card">
+    <h2><span class="n">01</span> Download</h2>
+    <h3 style="margin-top:2px">Just this pattern — ready-made material</h3>
+    <p class="download-meta" style="margin:0 0 12px">The button builds a zip on the spot for the pattern, colour scheme and settings currently selected above — nothing is pre-packed. Inside: a <strong>ready-made material</strong> wired to the shader and this pattern's textures with your colours saved in it, the shader, the pattern's palette albedo and normal maps, one <strong>packed data map</strong> in the Mochie layout (R = AO, G = roughness, B = reserved black, A = height), the shared macro ageing map, and a short README. Every file carries its <code>.meta</code> with the Quest import settings baked in, so there is nothing to set by hand: unzip into <code>Assets</code>, drag the material onto your wall.</p>
+    <a class="download-btn single-dl-btn" href="#">Download just this pattern</a>
+    <p class="download-meta" id="singleStatus">Nothing downloaded yet this visit. The package is generated in this page when you click — the packed map is channel-merged here from the set's own data maps.</p>
+    <h3>Or take the whole library</h3>
+    <p class="download-meta" style="margin:0 0 12px">All thirty sets ship as two zips (one combined file would be too large to publish). Each part holds the shader, a README with every pattern's default colourway and the shared colour schemes, that part's texture sets as separate palette / normal / ORM maps, and the shared <code>macro.png</code>. The shader file is identical in both parts; for all thirty sets, download both and merge the two <code>textures</code> folders. Materials are made by hand on this route — section 02 has the steps.</p>
+    <div class="dl-row" style="margin-top:0">
+      <a href="#" data-dl="assets/Wallpaper_Patterns_Part1.zip" data-name="Wallpaper_Patterns_Part1.zip (24.8 MB — Classics &amp; Heritage, 14 sets)">Part 1 — Classics &amp; Heritage (24.8 MB, 14 sets)</a>
+      <a href="#" data-dl="assets/Wallpaper_Patterns_Part2.zip" data-name="Wallpaper_Patterns_Part2.zip (25.1 MB — Geometric, World &amp; Nature, 16 sets)">Part 2 — Geometric, World &amp; Nature (25.1 MB, 16 sets)</a>
+    </div>
+    <a class="download-btn" href="#" id="wholeLibBtn" style="margin-top:10px">Download the whole library — 49.9 MB total (2 files)</a>
+    <div class="dl-row">
+      <a href="#" data-dl="assets/WallpaperQuest.shader" data-name="WallpaperQuest.shader only (library version)">Library shader only (.shader)</a>
+      <a href="#" data-dl="assets/README.txt" data-name="README.txt only">Library README.txt only</a>
+    </div>
+    <ul class="download-contents">
+      <li><strong>Part 1 — Classics &amp; Heritage:</strong> Regency Stripe, Fine Stripe, Tartan, Chevron, Classic Damask, Embossed, Flock, Brocade, Paisley, Grasscloth, Plain, Linen, Art Deco, Trellis.</li>
+      <li><strong>Part 2 — Geometric, World &amp; Nature:</strong> Quatrefoil, Polka, Harlequin, Honeycomb, Greek Key, Moorish, Moroccan, Seigaiha, Atomic, Backrooms, Floral, Vine, Botanical, Bamboo, Art Nouveau, Peacock.</li>
+    </ul>
+    <p class="download-meta">Every download on this page asks for confirmation first, so nothing starts by accident on a phone. <strong>Texture memory on Quest:</strong> one set is ≈ <strong>1.5–1.8 MB</strong> once compressed to ASTC, and a world build only carries the sets your materials actually use. <strong>Built-in Render Pipeline only</strong> — not a URP/HDRP drop-in.</p>
+  </div>
+</div>
+<main>
+<section id="quick-apply">
+  <h2><span class="n">02</span> Quick apply — start here</h2>
+  <p>Assumes <strong>Unity 2022.3.22f1</strong> open with your VRChat project (<strong>VRChat Worlds SDK 3.10.6</strong>), <strong>Built-in Render Pipeline</strong>, targeting <strong>standalone Quest</strong>. Start with the <strong>fast route</strong> — it is the whole job for one pattern. The <strong>manual route</strong> below it is the alternative for the whole library. Then use <strong>one</strong> of the two mapping routes: <strong>Route A (UV, default — the right route for patterned and striped paper)</strong> or <strong>Route B (triplanar — plain and embossed sets only)</strong> — each route restarts at Step 1. Tick each step off as you do it; the counter is for this visit only and resets when the page reloads.</p>
+  <h3>Fast route — single-pattern package, ready-made material (do once per pattern)</h3>
+  <ol class="step-checklist" data-group="fast">
+    <li><strong>Pick the look on this page.</strong> Choose the pattern and colour scheme in the dropdowns, then set any tint colours and other controls to the look you want — the package saves the page's current values into the material.</li>
+    <li><strong>Download just this pattern.</strong> Use the button beside the dropdowns or in section 01, and confirm. You get one zip (≈1.6–2.4 MB) named after the pattern, holding 13 files: the ready-made material, the shader, four textures (palette albedo, normal, packed data map, shared macro) — each with its <code>.meta</code> — and a README.</li>
+    <li><strong>Unzip into Assets, keeping all 13 files together.</strong> Unzip into your project's <code>Assets</code> folder (or drag the unzipped folder into <code>Assets</code>). The <code>.mat</code> and <code>.meta</code> files find each other by ID, and the Quest import settings travel inside the texture <code>.meta</code> files — there is nothing to set by hand. Wait for import to finish and check the Console shows no shader errors.</li>
+    <li><strong>Drag the material onto your wall.</strong> The material (named <code>Wallpaper_&lt;pattern&gt;</code>) is already wired to the shader and textures and opens on the look you picked. The tile size is already the set's true size. All that remains is the mapping route below — Route A for patterned paper.</li>
+  </ol>
+  <h3>Manual route — whole library from a part-zip (import, set texture types, make the material)</h3>
+  <ol class="step-checklist" data-group="part1">
+    <li><strong>Download and unzip.</strong> Download the part that holds your pattern from section 01 and unzip it: <strong>Part 1 — Classics &amp; Heritage</strong> holds regency, fine, tartan, chevron, damask, embossed, flock, brocade, paisley, grasscloth, plain, linen, deco and trellis; <strong>Part 2 — Geometric, World &amp; Nature</strong> holds quatrefoil, polka, harlequin, honeycomb, greekkey, moorish, moroccan, seigaiha, atomic, backrooms, floral, vine, botanical, bamboo, nouveau and peacock. You get the shader, <code>README.txt</code> and a <code>textures</code> folder (Part 1: 43 files, Part 2: 49 files, each including the shared <code>macro.png</code>). The shader file is identical in both parts — for all thirty sets, download both parts and merge the two <code>textures</code> folders into one.</li>
+    <li><strong>Import into Unity.</strong> Drag the unzipped folder into the Project window's <code>Assets</code> folder. Wait for import to finish and check the Console shows no shader errors.</li>
+    <li><strong>Set the normal maps.</strong> Select every <code>*_normal.png</code> file you downloaded (14 in Part 1, 16 in Part 2) in the Project window. In the Inspector set <strong>Texture Type = Normal map</strong>, <strong>Wrap Mode = Repeat</strong>, then click <strong>Apply</strong>.</li>
+    <li><strong>Set the palette albedo maps.</strong> Select every <code>*_albedo.png</code> file you downloaded. Set <strong>Texture Type = Default</strong> and <strong>untick sRGB (Color Texture)</strong> — the palette map is data, not a colour photo, and sRGB corrupts the tint maths. <strong>Wrap Mode = Repeat</strong>. Click <strong>Apply</strong>.</li>
+    <li><strong>Set the ORM maps and the macro map.</strong> Select every <code>*_orm.png</code> file you downloaded and <code>macro.png</code>. <strong>Texture Type = Default</strong>, <strong>sRGB unticked</strong> (linear data), <strong>Wrap Mode = Repeat</strong>. Click <strong>Apply</strong>.</li>
+    <li><strong>Set the Android (Quest) texture size.</strong> With the textures still selected, open the <strong>Android</strong> platform tab in the texture Inspector, tick <strong>Override for Android</strong>, set <strong>Max Size = 1024</strong> and <strong>Format = ASTC 6×6</strong> (ASTC 8×8 is fine for the ORM maps). Click <strong>Apply</strong>.</li>
+    <li><strong>Create the material.</strong> Right-click in the Project window → <strong>Create → Material</strong>. Name it after the look, for example <code>Wallpaper_Damask_Sage</code>.</li>
+    <li><strong>Set the shader.</strong> Select the material. At the top of the Inspector, set the <strong>Shader</strong> dropdown to <strong>Quest → Wallpaper PBR</strong>.</li>
+    <li><strong>Assign one set.</strong> Drag <code>damask_albedo</code> into <strong>Palette Albedo</strong>, <code>damask_normal</code> into <strong>Normal Map</strong> and <code>damask_orm</code> into <strong>ORM</strong>. Drag <code>macro.png</code> into <strong>Macro Ageing Map</strong> — every wallpaper material needs it. The material preview should show a sage-and-cream damask (the default tints).</li>
+    <li><strong>Set the tile size.</strong> Set <strong>Tile Size (cm)</strong> to the set's true size from the README table: <strong>106</strong> for most sets; <strong>53</strong> for <code>fine</code>, <code>deco</code>, <code>polka</code>, <code>backrooms</code>, <code>chevron</code>, <code>greekkey</code>, <code>bamboo</code>, <code>honeycomb</code> and <code>seigaiha</code>.</li>
+    <li><strong>Pick a starting look.</strong> Set the three tint colours and the other values from your pattern's default colourway in <code>README.txt</code> (also in the Reference dropdown below), or keep the shader defaults: Age 0.15, Paste Seams 0.7, Foil Intensity 1.</li>
+  </ol>
+  <h3>Route A — UV: drag onto a UV'd wall (default route)</h3>
+  <p>Numbering restarts at 1. Repeat Route A for each wall, reusing the material from the fast route or the manual route. This is the route for stripes, damask and flock — drops stay vertical and the pattern stays at true scale.</p>
+  <ol class="step-checklist" data-group="routeA">
+    <li><strong>Confirm UV is selected.</strong> Select the material and check <strong>Triplanar (1) / UV (0)</strong> is set to <strong>0</strong>. This is the default.</li>
+    <li><strong>Check the wall's UVs.</strong> The wall mesh needs UV 0–1 spanning the wall face without stretching (a Unity Plane, a ProBuilder face, or a Blender unwrap all qualify). Seams will show where UV islands meet — hide them at corners and behind furniture.</li>
+    <li><strong>Set UV Scale.</strong> Set <strong>UV Scale</strong> to the pattern metres that UV 0–1 spans on that wall: a 4 m wide wall unwrapped across UV 0–1 → <strong>UV Scale 4</strong>. With Tile Size 106 cm that gives just under four pattern tiles across the wall, at true real-world scale.</li>
+    <li><strong>Drag the material onto the wall.</strong> The paper now sticks to the mesh and moves with it.</li>
+    <li><strong>Check the scale against a doorway.</strong> A standard door is about 2 m tall, so a 106 cm tile should stack roughly twice up a door's height, and paste seams should land every 53 cm — about two per metre of wall width. Adjust <strong>UV Scale</strong> until they do.</li>
+    <li><strong>Feature wall + plain walls.</strong> For the classic one-patterned-wall room, duplicate the material, swap its three set maps to <code>grasscloth</code> or <code>plain</code>, keep the Ground Colour close to the patterned wall's ground, and put the plain version on the other three walls.</li>
+  </ol>
+  <h3>Route B — triplanar: plain and embossed sets on un-UV'd geometry</h3>
+  <p>Numbering restarts at 1. Use this route only for the <code>plain</code>, <code>grasscloth</code> and <code>embossed</code> sets. On striped or damask sets the side-wall projection rotates the motif and ghosts at corners — real paper never does that, and the preview will show you exactly how it fails if you try it.</p>
+  <ol class="step-checklist" data-group="routeB">
+    <li><strong>Switch the material to triplanar.</strong> Select the material and set <strong>Triplanar (1) / UV (0)</strong> to <strong>1</strong>.</li>
+    <li><strong>Drag the material onto your wall, building or object.</strong> The pattern is sized in real metres from world position (<strong>Tile Size (cm)</strong>) and wraps corners, curves and top faces. No UVs or tangents are needed.</li>
+    <li><strong>Keep the object static.</strong> Triplanar is world-anchored, so a moving mesh swims through the pattern. For anything that moves, use Route A instead.</li>
+    <li><strong>Tune the blend if a corner looks soft.</strong> Raise <strong>Triplanar Blend Sharpness</strong> (default 6) for a tighter corner transition; lower it if a curved surface shows a hard seam line.</li>
+  </ol>
+  <p><strong>Done?</strong> That is a working papered wall. The dropdowns below cover the route trade-off in full, the palette and seam systems, Quest cost and every property — open one only if you need it.</p>
+</section>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">UV vs triplanar — where each route works and fails for wallpaper</span><span class="summary-intro">Open this before choosing a route: wallpaper is directional in a way plaster is not, and triplanar gets patterns actively wrong. The preview lets you switch routes and watch it happen.</span></span></summary>
+  <div class="advanced-body">
+  <table class="spec">
+    <tr><th></th><td><strong>UV (default)</strong></td><td><strong>Triplanar</strong></td></tr>
+    <tr><th>Best for</th><td>Every patterned and striped set; any wall with a sane unwrap; moving objects; the cheapest shading.</td><td>Un-UV'd blockout and merged room shells, with the plain, grasscloth and embossed sets only.</td></tr>
+    <tr><th>Pattern direction</th><td>Correct everywhere: drops vertical, stripes plumb, half-drop aligned.</td><td>Decided by the dominant axis — the same material shows the motif rotated 90° on an adjoining wall, and stripes can run horizontal. Real rooms never look like this.</td></tr>
+    <tr><th>Corners</th><td>Pattern wraps a corner only if the UVs are authored continuous around it; otherwise it restarts — which is also what real paper does when it is cut into a corner.</td><td>Blend band at corners ghosts both projections over each other.</td></tr>
+    <tr><th>Shading cost</th><td>5 texture samples per pixel (palette, normal, ORM, macro ageing, lightmap).</td><td>About 11 samples per pixel — every map sampled three times. Fine for one blockout room, wrong as a whole-world default.</td></tr>
+    <tr><th>Setup cost</th><td>An unwrap per mesh and UV Scale set per wall size.</td><td>None: drag the material on. Real-metre tile size everywhere.</td></tr>
+  </table>
+  <p><strong>The rule printed in the README:</strong> triplanar — plain &amp; embossed only. Patterned &amp; striped — UV. Try the damask on triplanar in the preview and orbit to the side wall: the motif turns sideways. That failure is shown deliberately, not hidden.</p>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Reference: the thirty sets, palette tinting, seams and ageing</span><span class="summary-intro">Open this for what each set contains, how the palette map decides colour, why the paste seams matter more than any other single feature, and what the Age slider actually changes. Every set's normal map also carries baked paper pore and fibre micro-detail, and its roughness map carries matching pore-scale and patchy variation — that uneven sheen under a raking light is what keeps a wall from reading as a flat picture. Use the preview's Normal map and Roughness map view modes to inspect both directly.</span></span></summary>
+  <div class="advanced-body">
+  <p>Every set was authored <strong>height first</strong>: a grayscale height field per pattern (bevelled damask motif, strand profile for grasscloth, almost-flat print for the stripes), converted to a tangent-space normal map with a wrap-safe Sobel gradient, with relief AO baked from the same height. The ORM green channel is a <strong>real roughness map, never a constant</strong>: matte paper ≈ 0.88–0.95, satin bands and printed motifs ≈ 0.55, mica hairlines ≈ 0.42, foil lines 0.30–0.35 with the metallic mask at 1 <em>on those lines only</em>, flock motif at 1.0 against a 0.58 satin ground — that contrast is the whole flock effect, because Built-in RP has no velvet sheen lobe.</p>
+  <table class="spec">
+    <tr><th>regency</th><td>Regency Stripe — broad two-tone bands with gold foil pinstripes at the band edges. 106 cm tile holding two 53 cm stripe periods. Roughness splits per band: matte ground, satin band, smooth metallic pinstripe.</td></tr>
+    <tr><th>fine</th><td>Fine Stripe / Ticking — narrow alternating bands with a hairline accent, 53 cm tile. The small-room and bedroom staple; mica sheen is a roughness dip, not metal.</td></tr>
+    <tr><th>damask</th><td>Classic Damask — mirrored medallion motif in a half-drop lattice baked into the 106 cm tile (two drops wide, alternate drops shifted half a repeat, exactly as a real 53/26 label reads). Satin motif on matte ground; foil crest lines in the metallic mask.</td></tr>
+    <tr><th>embossed</th><td>Embossed Paintable — the same damask motif as deep blown-vinyl relief in a single tintable colour, anaglypta-style. The normal map is the product here; ship it at Normal Strength 1.5–2 under a raking light.</td></tr>
+    <tr><th>flock</th><td>Flock Damask — the damask motif as raised fibre: motif roughness 1.0 with fine fibre noise in the normal, against a smoother satin ground. Deep colourways (crimson, emerald) read as cut velvet.</td></tr>
+    <tr><th>grasscloth</th><td>Grasscloth Plain — horizontal woven strands with per-strand tone shift and fibre flecks. The plain companion for feature-wall rooms; its panel seams are part of the character, and the seam system supplies them.</td></tr>
+    <tr><th>plain</th><td>Paper / Plaster Plain — low-contrast mottle, tintable. Doubles as the under-layer look behind peel decals and as the quiet half of a pattern + plain room.</td></tr>
+    <tr><th>deco</th><td>Art Deco Scallop — overlapping fan/scale arcs with radiating ribs; the inner arc is a foil line in the metallic mask. 53 cm tile.</td></tr>
+    <tr><th>trellis</th><td>Geometric Trellis — diamond lattice lines over a plain ground, accent studs at the crossings. 106 cm tile, 26.5 cm diamonds.</td></tr>
+    <tr><th>quatrefoil</th><td>Quatrefoil — Moroccan quatrefoil lattice outlines with a centre dot, in a half-offset lattice. 106 cm tile.</td></tr>
+    <tr><th>floral</th><td>Floral Sprig — an original trailing sprig: wavy stem, veined leaves and simple five-petal flowers, half-drop. 106 cm tile.</td></tr>
+    <tr><th>polka</th><td>Polka Spot — softly domed spots on a staggered 13 cm grid. 53 cm tile.</td></tr>
+    <tr><th>tartan</th><td>Tartan Check — woven check with a fine thread weave in the normal map; warp and weft bands blend where they cross, like cloth. 106 cm tile, one full check.</td></tr>
+    <tr><th>backrooms</th><td>Backrooms Yellow — an original retro pattern in the liminal-space style: columns of small diamonds with pinstripe dividers, made to be run yellowed with the Age, Stain and Fade up. 53 cm tile.</td></tr>
+    <tr><th>chevron</th><td>Chevron — zigzag bands with a fine accent line in each band and a groove at the band joins. 53 cm tile.</td></tr>
+    <tr><th>moorish</th><td>Moorish Star — eight-point stars (two overlaid squares) in an offset lattice, with an outline ring and centre dot. 106 cm tile.</td></tr>
+    <tr><th>vine</th><td>Vine Trail — a climbing vine distinct from the sprig: a thicker wavy stem, larger leaves, tendril curls and berry clusters. 106 cm tile.</td></tr>
+    <tr><th>greekkey</th><td>Greek Key — a spiral meander unit linked into continuous columns, drawn as a raised printed line. 53 cm tile.</td></tr>
+    <tr><th>harlequin</th><td>Harlequin Diamond — alternating diamonds in the motif and accent layers over the ground, each with a shallow dome. 106 cm tile.</td></tr>
+    <tr><th>botanical</th><td>Botanical Leaf — large scattered leaves at varied angles with centre veins, plus small berry dots. 106 cm tile.</td></tr>
+    <tr><th>bamboo</th><td>Bamboo — vertical stalks with a rounded culm profile, node rings as the accent, and long leaves crossing the stalks. 53 cm tile.</td></tr>
+    <tr><th>moroccan</th><td>Moroccan Tile — a dense small eight-point star grid with diamond accents in the gaps, like a tiled wall rendered as paper. 106 cm tile.</td></tr>
+    <tr><th>nouveau</th><td>Art Nouveau Flow — a wide-swaying whiplash stem, long leaves and a three-petal flower head. 106 cm tile.</td></tr>
+    <tr><th>atomic</th><td>Mid-Century Atomic — starbursts and crescent boomerangs with a small dot, scattered on a plain ground. 106 cm tile.</td></tr>
+    <tr><th>paisley</th><td>Paisley — original boteh teardrops with a bent tip, an inner outline ring and a centre dot, alternating direction. 106 cm tile.</td></tr>
+    <tr><th>honeycomb</th><td>Honeycomb — a true hexagonal cell lattice with raised cell walls and shallow cell domes. 53 cm tile.</td></tr>
+    <tr><th>seigaiha</th><td>Seigaiha Waves — concentric fan arcs in alternating bands, the Japanese wave pattern. 53 cm tile.</td></tr>
+    <tr><th>peacock</th><td>Peacock Feather — stylised feather eyes: concentric ellipses with barb streaks; the outer ring carries a little foil in the metallic mask. 106 cm tile.</td></tr>
+    <tr><th>brocade</th><td>Brocade — a dense small quatrefoil woven like fabric, with a satin motif (roughness ≈ 0.45) against a matte ground. 106 cm tile.</td></tr>
+    <tr><th>linen</th><td>Linen Weave — a fine plain-weave cloth texture: over-under thread checker carried mainly by the normal map. The quietest set; the close-up weave is the point. 106 cm tile.</td></tr>
+  </table>
+  <h3>Palette tinting — what tints and what must not</h3>
+  <p>The albedo file is a <strong>palette map</strong>: red channel = ground areas, green = motif, blue = accent/foil lines, with the surface's value variation baked into the weights. The shader builds colour as <code>R×Ground + G×Motif + B×Accent</code>. Tinting therefore recolours each layer while <strong>keeping the motif-versus-ground value contrast</strong> — a single multiply over a finished colour albedo would grey the foil and muddy the accents. The normal map, the roughness relationships and the metallic mask never tint: changing Ground Colour cannot turn paper into foil. One honest consequence: because the palette map is data, it must be imported with <strong>sRGB unticked</strong> (manual route, step 4).</p>
+  <h3>Paste seams — the 53 cm system</h3>
+  <p>Real wallpaper shows a butt seam every roll width: a hairline shadow, a slight per-drop tint step where one drop was hung a fraction differently. The shader draws exactly that from the wall's horizontal position — a darkened band about 4 mm wide every 53 cm, plus a per-drop tint step from a hash of the drop index — controlled by <strong>Paste Seams</strong> (default 0.7). It is the cheapest feature in the shader and does more for "that wall is papered, not printed" than any other: it also explains the tiling to the eye, so the pattern repeat reads as separate drops instead of one repeating texture.</p>
+  <h3>Ageing — and why peeling is not in the shader</h3>
+  <p>One shared <strong>macro ageing map</strong> (stain / fade / grime channels) is sampled on a ~4 m period that deliberately does not divide the pattern period, so ageing never repeats in step with the motif. <strong>Age</strong> drives all of it together — stains darken warm and go slightly smoother (damp paper does), fading desaturates, grime lifts roughness and darkens AO — because ageing that only darkens colour looks like a filter. <strong>Bottom Grime</strong> adds the rising band at skirting height. <strong>Peeling, tears and curled flaps are not in the tiling shader on purpose:</strong> a tiling peel repeats every 1.06 m and reads as a print of peeling. Place peel decals and curled-flap meshes by hand where the damage belongs, with the <code>plain</code> set or a high Age value behind them as the under-layer.</p>
+  <h3>Each pattern&rsquo;s default colourway (same in the preview, the README and here)</h3>
+  <p>Values read as <strong>Ground / Motif / Accent · Foil · Age</strong>. One colourway per pattern — its best look. Everything else is yours to change with the three tint colours.</p>
+  <table class="spec">
+    <tr><th>Pattern</th><td><strong>Set</strong></td><td><strong>Ground / Motif / Accent · Foil · Age</strong></td></tr>
+    <tr><th>Regency Stripe</th><td>regency</td><td>#6E1F24 / #E3D3AC / #D4AF37 · 1.0 · 0.10</td></tr>
+    <tr><th>Fine Stripe / Ticking</th><td>fine</td><td>#C8CDD2 / #7C93A8 / #B08D3C · 0 · 0.08</td></tr>
+    <tr><th>Classic Damask</th><td>damask</td><td>#4A1420 / #7E2434 / #D4AF37 · 1.0 · 0.10</td></tr>
+    <tr><th>Embossed Paintable</th><td>embossed</td><td>#A8B39A all · 0 · 0.10 · Normal 1.6</td></tr>
+    <tr><th>Flock Damask</th><td>flock</td><td>#232A3D / #7A1220 / #232A3D · 0 · 0.12</td></tr>
+    <tr><th>Grasscloth Plain</th><td>grasscloth</td><td>#C2B28F / #A08C62 / #C2B28F · 0 · 0.15</td></tr>
+    <tr><th>Paper / Plaster Plain</th><td>plain</td><td>#E9E2D0 / #D8CFB4 / #E9E2D0 · 0 · 0.10</td></tr>
+    <tr><th>Art Deco Scallop</th><td>deco</td><td>#2B3A42 / #D8D2BE / #C9A227 · 1.0 · 0.08</td></tr>
+    <tr><th>Geometric Trellis</th><td>trellis</td><td>#EDE8DA / #33523F / #B08D3C · 0 · 0.10</td></tr>
+    <tr><th>Quatrefoil</th><td>quatrefoil</td><td>#C08552 / #F0E3CC / #7A3B26 · 0 · 0.12</td></tr>
+    <tr><th>Floral Sprig</th><td>floral</td><td>#F0EAD8 / #71855C / #C26E7E · 0 · 0.08</td></tr>
+    <tr><th>Polka Spot</th><td>polka</td><td>#F2EDE2 / #B03A3A / #D9B36A · 0 · 0.06</td></tr>
+    <tr><th>Tartan Check</th><td>tartan</td><td>#7A2A2E / #2E4038 / #D9B36A · 0 · 0.12</td></tr>
+    <tr><th>Backrooms Yellow</th><td>backrooms</td><td>#D9B84A / #B8942F / #8F6F1F · 0 · 0.55 · Stain 1.3, Fade 0.7, Grime 0.3</td></tr>
+    <tr><th>Chevron</th><td>chevron</td><td>#EDE8DA / #40635C / #B08D3C · 0 · 0.08</td></tr>
+    <tr><th>Moorish Star</th><td>moorish</td><td>#E3DCC6 / #1F4E4E / #B08D3C · 0.4 · 0.10</td></tr>
+    <tr><th>Vine Trail</th><td>vine</td><td>#F0EEDF / #5F7A48 / #9A4A3A · 0 · 0.10</td></tr>
+    <tr><th>Greek Key</th><td>greekkey</td><td>#EDE6D2 / #2A5A8A / #B08D3C · 0.2 · 0.10</td></tr>
+    <tr><th>Harlequin Diamond</th><td>harlequin</td><td>#2E2A38 / #A03A4A / #3F7A6A · 0 · 0.08</td></tr>
+    <tr><th>Botanical Leaf</th><td>botanical</td><td>#F0F0E2 / #3F6A3A / #7A9A4A · 0 · 0.08</td></tr>
+    <tr><th>Bamboo</th><td>bamboo</td><td>#E4DCC0 / #7A8A4A / #4A6A35 · 0 · 0.10</td></tr>
+    <tr><th>Moroccan Tile</th><td>moroccan</td><td>#EFE9D8 / #24507A / #C96A32 · 0.2 · 0.12</td></tr>
+    <tr><th>Art Nouveau Flow</th><td>nouveau</td><td>#E9E2CE / #5A6A8A / #8A4A6A · 0 · 0.10</td></tr>
+    <tr><th>Mid-Century Atomic</th><td>atomic</td><td>#3A4A4E / #D97A3C / #7AB0A8 · 0 · 0.06</td></tr>
+    <tr><th>Paisley</th><td>paisley</td><td>#5A1F2E / #C96A32 / #D9B36A · 0.3 · 0.12</td></tr>
+    <tr><th>Honeycomb</th><td>honeycomb</td><td>#F0E3BC / #D9A83C / #8A5A1F · 0.3 · 0.08</td></tr>
+    <tr><th>Seigaiha Waves</th><td>seigaiha</td><td>#EDEAE0 / #2A4A7A / #7AA0C9 · 0 · 0.08</td></tr>
+    <tr><th>Peacock Feather</th><td>peacock</td><td>#17383E / #2A7A6A / #C9A227 · 0.6 · 0.08</td></tr>
+    <tr><th>Brocade</th><td>brocade</td><td>#6E1F24 / #C9A86A / #E3D3AC · 0.5 · 0.12</td></tr>
+    <tr><th>Linen Weave</th><td>linen</td><td>#CFC8AE / #A8A184 / #8A8262 · 0 · 0.12</td></tr>
+  </table>
+  <h3>Shared colour schemes (the Colour Scheme dropdown)</h3>
+  <p>Twelve schemes that can sit on <strong>any</strong> pattern — they set the three tints and Foil only, leaving the pattern and its ageing alone.</p>
+  <table class="spec">
+    <tr><th>Heritage Green</th><td colspan="2">#44543C / #D8D2BE / #C9A227 · Foil 0.4</td></tr>
+    <tr><th>Peacock Blue</th><td colspan="2">#1F3A52 / #7AB0A8 / #D4AF37 · Foil 0.6</td></tr>
+    <tr><th>Burgundy &amp; Gold</th><td colspan="2">#4A1420 / #7E2434 / #D4AF37 · Foil 1.0</td></tr>
+    <tr><th>Terracotta &amp; Cream</th><td colspan="2">#B0663F / #F0E3CC / #7A3B26 · Foil 0</td></tr>
+    <tr><th>Mustard &amp; Charcoal</th><td colspan="2">#3A3A3E / #D9A83C / #EDE6D4 · Foil 0</td></tr>
+    <tr><th>Teal &amp; Brass</th><td colspan="2">#14524E / #9AC4BC / #B08D3C · Foil 0.5</td></tr>
+    <tr><th>Blush &amp; Rose</th><td colspan="2">#E4D0C8 / #B06A7A / #8A6D4B · Foil 0</td></tr>
+    <tr><th>Navy &amp; Sky</th><td colspan="2">#232E42 / #7C93B8 / #C9A227 · Foil 0.4</td></tr>
+    <tr><th>Forest &amp; Rust</th><td colspan="2">#2E4038 / #A85A32 / #D9B36A · Foil 0</td></tr>
+    <tr><th>Cream &amp; Sage</th><td colspan="2">#E9E2D0 / #97A48C / #B08D3C · Foil 0.2</td></tr>
+    <tr><th>Charcoal &amp; Silver</th><td colspan="2">#2E2E33 / #55555E / #C0C4CC · Foil 1.0</td></tr>
+    <tr><th>Backrooms Yellowed</th><td colspan="2">#D9B84A / #B8942F / #8F6F1F · Foil 0</td></tr>
+  </table>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Performance: where the cost is and what to turn down first</span><span class="summary-intro">Open this if wallpapered walls cost too much frame time on Quest: the sample-count maths per route, and why there is deliberately no parallax in this shader.</span></span></summary>
+  <div class="advanced-body">
+  <p>Cost is texture sampling, counted plainly. <strong>UV route: 5 samples per pixel</strong> — palette, normal, ORM, the shared macro ageing map, and the VRChat lightmap. <strong>Triplanar: about 11</strong>, because every set map is sampled three times and blended. Walls are the worst case for fragment cost — they fill a large part of the view at conversational distance — so the UV route at 5 samples is the Quest default this product is designed around, at roughly 1.5–1.8 MB of texture memory per set.</p>
+  <ul>
+    <li><strong>No parallax / POM, deliberately.</strong> Wallpaper relief is 0.1–3 mm over a 106 cm tile. POM would march 8–32 extra height samples per pixel to buy self-occlusion that is invisible beyond arm's length, and its silhouette stays flat anyway. The normal maps carry the relief at every distance that matters; the embossed set under a raking light is the proof.</li>
+    <li><strong>Turn down in this order:</strong> (1) keep big flat walls on the UV route; (2) set Age to exactly 0 on walls that must look new — the macro sample is skipped by a uniform branch; (3) drop Android Max Size to 512 for background rooms; (4) bake finished walls down to a single set (section 03) — a baked set can even run in Unity's Standard shader; (5) import only the sets the world uses.</li>
+    <li><strong>Foil is not a cost problem</strong> — it is a mask read from a channel already sampled. The risk with foil is visual, not performance: in a world with no reflection probe, large metallic areas go black. Foil here is confined to pinstripes and crest lines, and <strong>Foil Intensity</strong> caps it per material.</li>
+    <li><strong>No half precision</strong> is used for world position or UV maths; texture data is standard texture precision as imported.</li>
+  </ul>
+  <p><strong>Honest status:</strong> these counts are sample accounting from reading the shader source, cross-checked against published Quest 3 / Adreno guidance. <strong>No Quest frame-time measurement has been run</strong> — profile in headset with a papered wall filling the view before shipping.</p>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Reference: every Inspector property explained</span><span class="summary-intro">Open this to look up any single material setting — the three tints, tile size in centimetres, foil, ageing, seams, grime and the route controls.</span></span></summary>
+  <div class="advanced-body">
+  <table class="spec">
+    <tr><th>Ground / Motif / Accent Colour</th><td>The three palette tints. Final colour = palette R × Ground + G × Motif + B × Accent. Accent colours the foil lines and crest detail; on plain sets it is barely used — set it equal to Ground.</td></tr>
+    <tr><th>Tile Size (cm)</th><td>Centimetres covered by one texture tile. True sizes: 106 for most sets; 53 for Fine Stripe, Art Deco Scallop, Polka Spot, Backrooms Yellow, Chevron, Greek Key, Bamboo, Honeycomb and Seigaiha Waves — the full per-set table is in the README. Safe range about 0.5×–2×; below that the texel density collapses, above it motifs go soft. Never scale non-uniformly on stripes or damask.</td></tr>
+    <tr><th>Normal Strength</th><td>Scales the set's normal map. Default 1.2. Embossed wants 1.5–2; printed stripes sit near 0.8–1 (their relief is paper grain only, as it should be).</td></tr>
+    <tr><th>Roughness Scale</th><td>Multiplies the ORM roughness channel. Default 1. Keep paper matte: even at 0.7 the satin bands stay the smoothest thing on the wall, as they should.</td></tr>
+    <tr><th>Foil Intensity</th><td>Scales the metallic mask (ORM blue). 1 = full foil on the masked lines only. Drop to 0.5–0.8 in worlds with no reflection probe so the foil reads as bright ink instead of mirror.</td></tr>
+    <tr><th>Age</th><td>Master ageing 0–1 across stains, fade, grime and roughness together. 0.1–0.2 reads lived-in; the default is 0.15 because a perfectly clean wall reads as CG. 0.8+ is the knackered look.</td></tr>
+    <tr><th>Stain Strength / Fade</th><td>Ageing sub-controls: stain darkness/warmth, and how far fading desaturates toward grey.</td></tr>
+    <tr><th>Paste Seams</th><td>Strength of the 53 cm butt-seam system: seam shadow band plus per-drop tint step. Default 0.7. Turn it up on grasscloth, where panel seams are part of the real material's character.</td></tr>
+    <tr><th>Bottom Grime / Grime Height</th><td>A dark damp-and-splash band rising from world y = 0 (your floor) up to Grime Height metres (default 0.35), textured by the macro map's grime channel. Assumes the floor sits at y = 0.</td></tr>
+    <tr><th>Triplanar (1) / UV (0)</th><td>Mapping route. 0 = mesh UVs (default; patterns, stripes, moving objects). 1 = world-space triplanar (static un-UV'd geometry; plain and embossed sets only).</td></tr>
+    <tr><th>Blend Sharpness</th><td>Triplanar axis blend tightness at corners. Default 6.</td></tr>
+    <tr><th>UV Scale</th><td>UV route only: pattern metres spanned by UV 0–1 before tiling. See Route A step 3.</td></tr>
+  </table>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Quest standalone audit, limits and honest status</span><span class="summary-intro">Open this for what was checked for standalone Quest and, plainly, what has not been verified in Unity or on a headset.</span></span></summary>
+  <div class="advanced-body">
+  <ul>
+    <li><strong>Shader target 3.0</strong>, Built-in surface shader, <strong>fully opaque</strong>: no transparency, no GrabPass, no scene-colour or depth texture use — all safe for standalone Quest. Custom shaders are permitted in VRChat <em>worlds</em> on Quest (the VRChat/Mobile-only restriction applies to avatars, not worlds).</li>
+    <li><strong>No custom keywords or variants</strong> of its own: the mapping route and the Age gate are float uniforms, so the variant count stays at Unity Standard's normal set and builders never touch a keyword toggle.</li>
+    <li><strong>Texture budget:</strong> one set at 1024 ≈ 1.5–1.8 MB in ASTC 6×6/8×8 with mipmaps; all thirty sets ≈ 45–54 MB. Both sit comfortably inside Quest world budgets; the cost to watch is fragment sampling on large triplanar walls, covered in the Performance dropdown.</li>
+    <li><strong>Scale discipline:</strong> a real roll is 10.05 m × 53 cm and common repeats are 26.5, 32, 53 and 64 cm — the canonical 106 cm tile is exactly two roll widths, so tiling, half-drop and seam placement all fall out of the real dimensions instead of an arbitrary texture size.</li>
+    <li><strong>Known limits:</strong> flock's velvet feel is an approximation (roughness contrast — Built-in RP has no sheen lobe), and mica/pearlescent sparkle likewise. Foil needs something to reflect: with no reflection probe in the world it reads as bright ink, which is why Foil Intensity exists. The preview's triplanar is a dominant-axis approximation; the Unity shader blends axes. Bottom Grime assumes the floor is at world y = 0.</li>
+    <li><strong>Licence:</strong> all thirty sets and the macro map are original procedural work generated for this product — no third-party texture files are included, so there is nothing to attribute and no redistribution restriction on the sets.</li>
+  </ul>
+  <p><strong>Plainly unverified:</strong> Unity 2022.3 compile, VRChat upload and Quest 3 frame time have <strong>not</strong> been run. Check the Console on import, confirm the material preview shows patterned paper (not flat colour — if it is flat, the palette map's sRGB was left on), and profile in headset before shipping a world with it.</p>
+  <p class="verify"><button class="step-reset" id="verifyBtn" type="button">Verify / file details</button></p>
+  <p class="verify" id="verifyNote" hidden>Downloads serve the exact files: <code>Wallpaper_Patterns_Part1.zip</code>, 24,821,438 bytes, SHA-256 <code>40eb463a155571207132383e59723e69d2b2ee0338850fc39f6eb8e7d708b57b</code>; <code>Wallpaper_Patterns_Part2.zip</code>, 25,058,053 bytes, SHA-256 <code>4f89176789e50da91c633a7db77f4f6dd8d04019e167a10932e9fc7d20af8e91</code>; shader 7,552 bytes, SHA-256 <code>9ab4aa9dd360af178a6def80684450676ad6a62e4b0a9f7bd5fd3bfeeff8ca9a</code>; README 12,464 bytes, SHA-256 <code>a5cad350c4de3d3b68c6cae74f9ebf49a4a2644694f4a0b572bbcb8b436df2be</code>. Each zip contains the shader, the README, the shared <code>macro.png</code> and its part's texture sets as listed in section 01 (Part 1: 14 sets / 43 texture files; Part 2: 16 sets / 49 texture files). Preview and bake verified in-browser at phone size, including grazing-angle relief, closest-zoom pore detail, the Normal and Roughness view modes and the 3×3 tiling view. <strong>Not verified: Unity compile and Quest frame time.</strong></p>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Questions and troubleshooting</span><span class="summary-intro">Open this if the wall looks flat, the colours are wrong, stripes lean, or you are unsure about URP, foil or texture memory.</span></span></summary>
+  <div class="advanced-body">
+  <dl>
+    <dt>Does it work in URP or HDRP?</dt><dd>No. Built-in Render Pipeline surface shader for Unity 2022.3.22f1 / VRChat SDK 3.10.6. A baked set (section 03) can be used in other pipelines' standard materials — the bake outputs a finished colour map, a normal map and an ORM; note Standard/Lit read roughness from a smoothness channel, so expect to set roughness by hand there.</dd>
+    <dt>The material preview is flat colour with no pattern.</dt><dd>The palette albedo was almost certainly imported with <strong>sRGB ticked</strong> — the palette weights get gamma-warped and the tints collapse. Untick sRGB on every <code>*_albedo.png</code> (manual route, step 4). The same symptom appears if the normal map's Texture Type is left at Default instead of Normal map — relief vanishes.</dd>
+    <dt>The wall looks shiny or metallic all over.</dt><dd>Check the ORM maps have <strong>sRGB unticked</strong> (manual route, step 5). sRGB ORM corrupts roughness and can drop it across the whole wall. Foil should only ever appear on pinstripes and crest lines — if the whole wall glints, the wrong file is in the ORM slot.</dd>
+    <dt>My stripes lean or the damask is the wrong size.</dt><dd>UV Scale and Tile Size work together: UV Scale is the metres your UV 0–1 spans, Tile Size is the centimetres per tile. A leaning stripe means the wall's UVs are rotated or sheared — fix the unwrap, not the material. Never fix scale with non-uniform tiling on a patterned set.</dd>
+    <dt>The motif turns sideways on one wall.</dt><dd>That material is on the triplanar route. Patterns and stripes belong on UV (Route A) — triplanar decides direction by dominant axis, which is exactly the failure you are seeing. It is labelled plain &amp; embossed only for this reason.</dd>
+    <dt>The pattern swims when my object moves.</dt><dd>Triplanar is world-anchored. Use Route A (UV) for anything that moves.</dd>
+    <dt>Can I have peeling paper?</dt><dd>Yes — as geometry, not as a shader layer. Place peel/tear decals (alpha-tested) and a few curled-flap meshes where the damage belongs, with the <code>plain</code> set or a high Age value on the wall behind them. A peel baked into the tiling texture would repeat every 1.06 m and read as a print of peeling.</dd>
+    <dt>Texture memory is tight in my world.</dt><dd>Import only the sets you use, drop background rooms to 512 on the Android tab, and bake finished walls down (section 03) — one baked set is ≈ 1.5–1.8 MB whatever the settings were.</dd>
+  </dl>
+  </div>
+</details>
+</section>
+</main>
+<div class="download-wrap" id="bake">
+  <div class="download-card">
+    <h2><span class="n">03</span> Bake-down — turn the current look into one finished texture set</h2>
+    <p class="download-meta" style="margin:0 0 12px">Bakes exactly what the preview controls are set to right now — set, three tints, tile size, normal strength, foil, age, stains and seams — into a single finished PBR set: <code>baked_albedo.png</code> (a real colour map this time, sRGB on in Unity), <code>baked_normal.png</code>, <code>baked_orm.png</code>. The bake asks for confirmation first, then downloads the three PNGs one after another. Use the baked set on the <strong>UV route</strong> for the cheapest possible wall, or in Unity's Standard shader; keep the layered palette material when you still want to recolour. Note the bake flattens the palette: a baked set can no longer be re-tinted per layer.</p>
+    <div class="row" style="max-width:520px"><label for="bakeRes">Bake resolution</label>
+    <select id="bakeRes"><option value="512">512 × 512</option><option value="1024" selected>1024 × 1024</option><option value="2048">2048 × 2048</option></select><span class="val">PNG ×3</span></div>
+    <div class="dl-row"><a href="#" id="bakeBtn">Bake current settings &amp; download 3 PNGs</a></div>
+    <p class="download-meta" id="bakeStatus">Nothing baked yet this visit.</p>
+  </div>
+</div>
+
+<div id="modalBack"><div class="modalBox"><h3 id="modalTitle">Confirm download</h3><p id="modalText" style="font-size:14px;color:var(--ink-dim);margin:0"></p><div class="modalRow"><button id="modalCancel" type="button">Cancel</button><button id="modalGo" class="go" type="button">Download</button></div></div></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+/* ---------- state ---------- */
+var SETS=['regency','fine','damask','embossed','flock','grasscloth','plain','deco','trellis','quatrefoil','floral','polka','tartan','backrooms','chevron','moorish','vine','greekkey','harlequin','botanical','bamboo','moroccan','nouveau','atomic','paisley','honeycomb','seigaiha','peacock','brocade','linen'];
+var SET_TILE={regency:106,fine:53,damask:106,embossed:106,flock:106,grasscloth:106,plain:106,deco:53,trellis:106,quatrefoil:106,floral:106,polka:53,tartan:106,backrooms:53,chevron:53,moorish:106,vine:106,greekkey:53,harlequin:106,botanical:106,bamboo:53,moroccan:106,nouveau:106,atomic:106,paisley:106,honeycomb:53,seigaiha:53,peacock:106,brocade:106,linen:106};
+var SET_NAMES={regency:'Regency Stripe',fine:'Fine Stripe / Ticking',damask:'Classic Damask',embossed:'Embossed Paintable',flock:'Flock Damask',grasscloth:'Grasscloth Plain',plain:'Paper / Plaster Plain',deco:'Art Deco Scallop',trellis:'Geometric Trellis',quatrefoil:'Quatrefoil',floral:'Floral Sprig',polka:'Polka Spot',tartan:'Tartan Check',backrooms:'Backrooms Yellow',chevron:'Chevron',moorish:'Moorish Star',vine:'Vine Trail',greekkey:'Greek Key',harlequin:'Harlequin Diamond',botanical:'Botanical Leaf',bamboo:'Bamboo',moroccan:'Moroccan Tile',nouveau:'Art Nouveau Flow',atomic:'Mid-Century Atomic',paisley:'Paisley',honeycomb:'Honeycomb',seigaiha:'Seigaiha Waves',peacock:'Peacock Feather',brocade:'Brocade',linen:'Linen Weave'};
+var S={set:'damask',ground:'#4a1420',motif:'#7e2434',accent:'#d4af37',tile:106,normal:1.2,rough:1.0,foil:1.0,age:0.10,stain:1.0,fade:0.5,seam:0.7,grime:0,grimeH:0.35,tri:0,blend:6,uvscale:4.0,sunAz:50,sunEl:38,flat:0,viewMode:0,view:0};
+var BASE={normal:1.2,stain:1.0,fade:0.5,grime:0};
+/* Each pattern's one default colourway — its best look. Values match README.txt. */
+var PATTERN_DEFAULTS={
+ regency:{ground:'#6e1f24',motif:'#e3d3ac',accent:'#d4af37',foil:1,age:0.10},
+ fine:{ground:'#c8cdd2',motif:'#7c93a8',accent:'#b08d3c',foil:0,age:0.08},
+ damask:{ground:'#4a1420',motif:'#7e2434',accent:'#d4af37',foil:1,age:0.10},
+ embossed:{ground:'#a8b39a',motif:'#a8b39a',accent:'#a8b39a',foil:0,age:0.10,normal:1.6},
+ flock:{ground:'#232a3d',motif:'#7a1220',accent:'#232a3d',foil:0,age:0.12},
+ grasscloth:{ground:'#c2b28f',motif:'#a08c62',accent:'#c2b28f',foil:0,age:0.15},
+ plain:{ground:'#e9e2d0',motif:'#d8cfb4',accent:'#e9e2d0',foil:0,age:0.10},
+ deco:{ground:'#2b3a42',motif:'#d8d2be',accent:'#c9a227',foil:1,age:0.08},
+ trellis:{ground:'#ede8da',motif:'#33523f',accent:'#b08d3c',foil:0,age:0.10},
+ quatrefoil:{ground:'#c08552',motif:'#f0e3cc',accent:'#7a3b26',foil:0,age:0.12},
+ floral:{ground:'#f0ead8',motif:'#71855c',accent:'#c26e7e',foil:0,age:0.08},
+ polka:{ground:'#f2ede2',motif:'#b03a3a',accent:'#d9b36a',foil:0,age:0.06},
+ tartan:{ground:'#7a2a2e',motif:'#2e4038',accent:'#d9b36a',foil:0,age:0.12},
+ backrooms:{ground:'#d9b84a',motif:'#b8942f',accent:'#8f6f1f',foil:0,age:0.55,stain:1.3,fade:0.7,grime:0.3},
+ chevron:{ground:'#ede8da',motif:'#40635c',accent:'#b08d3c',foil:0,age:0.08},
+ moorish:{ground:'#e3dcc6',motif:'#1f4e4e',accent:'#b08d3c',foil:0.4,age:0.10},
+ vine:{ground:'#f0eedf',motif:'#5f7a48',accent:'#9a4a3a',foil:0,age:0.10},
+ greekkey:{ground:'#ede6d2',motif:'#2a5a8a',accent:'#b08d3c',foil:0.2,age:0.10},
+ harlequin:{ground:'#2e2a38',motif:'#a03a4a',accent:'#3f7a6a',foil:0,age:0.08},
+ botanical:{ground:'#f0f0e2',motif:'#3f6a3a',accent:'#7a9a4a',foil:0,age:0.08},
+ bamboo:{ground:'#e4dcc0',motif:'#7a8a4a',accent:'#4a6a35',foil:0,age:0.10},
+ moroccan:{ground:'#efe9d8',motif:'#24507a',accent:'#c96a32',foil:0.2,age:0.12},
+ nouveau:{ground:'#e9e2ce',motif:'#5a6a8a',accent:'#8a4a6a',foil:0,age:0.10},
+ atomic:{ground:'#3a4a4e',motif:'#d97a3c',accent:'#7ab0a8',foil:0,age:0.06},
+ paisley:{ground:'#5a1f2e',motif:'#c96a32',accent:'#d9b36a',foil:0.3,age:0.12},
+ honeycomb:{ground:'#f0e3bc',motif:'#d9a83c',accent:'#8a5a1f',foil:0.3,age:0.08},
+ seigaiha:{ground:'#edeae0',motif:'#2a4a7a',accent:'#7aa0c9',foil:0,age:0.08},
+ peacock:{ground:'#17383e',motif:'#2a7a6a',accent:'#c9a227',foil:0.6,age:0.08},
+ brocade:{ground:'#6e1f24',motif:'#c9a86a',accent:'#e3d3ac',foil:0.5,age:0.12},
+ linen:{ground:'#cfc8ae',motif:'#a8a184',accent:'#8a8262',foil:0,age:0.12}};
+/* Shared colour schemes — any scheme can sit on any pattern (tints + foil only). */
+var SCHEMES=[
+ {n:'Heritage Green',ground:'#44543c',motif:'#d8d2be',accent:'#c9a227',foil:0.4},
+ {n:'Peacock Blue',ground:'#1f3a52',motif:'#7ab0a8',accent:'#d4af37',foil:0.6},
+ {n:'Burgundy & Gold',ground:'#4a1420',motif:'#7e2434',accent:'#d4af37',foil:1},
+ {n:'Terracotta & Cream',ground:'#b0663f',motif:'#f0e3cc',accent:'#7a3b26',foil:0},
+ {n:'Mustard & Charcoal',ground:'#3a3a3e',motif:'#d9a83c',accent:'#ede6d4',foil:0},
+ {n:'Teal & Brass',ground:'#14524e',motif:'#9ac4bc',accent:'#b08d3c',foil:0.5},
+ {n:'Blush & Rose',ground:'#e4d0c8',motif:'#b06a7a',accent:'#8a6d4b',foil:0},
+ {n:'Navy & Sky',ground:'#232e42',motif:'#7c93b8',accent:'#c9a227',foil:0.4},
+ {n:'Forest & Rust',ground:'#2e4038',motif:'#a85a32',accent:'#d9b36a',foil:0},
+ {n:'Cream & Sage',ground:'#e9e2d0',motif:'#97a48c',accent:'#b08d3c',foil:0.2},
+ {n:'Charcoal & Silver',ground:'#2e2e33',motif:'#55555e',accent:'#c0c4cc',foil:1},
+ {n:'Backrooms Yellowed',ground:'#d9b84a',motif:'#b8942f',accent:'#8f6f1f',foil:0}];
+/* ---------- pattern & colour-scheme dropdowns ---------- */
+var patternSel=$('patternSel'),schemeSel=$('schemeSel');
+SETS.forEach(function(s){var op=document.createElement('option');op.value=s;op.textContent=SET_NAMES[s];patternSel.appendChild(op);});
+var dOp=document.createElement('option');dOp.value='default';dOp.textContent="Pattern's own colourway";schemeSel.appendChild(dOp);
+SCHEMES.forEach(function(sc,i){var op=document.createElement('option');op.value=''+i;op.textContent=sc.n;schemeSel.appendChild(op);});
+patternSel.value=S.set;schemeSel.value='default';
+function applyPattern(set){S.set=set;S.tile=SET_TILE[set];Object.keys(BASE).forEach(function(k){S[k]=BASE[k];});var d=PATTERN_DEFAULTS[set];Object.keys(d).forEach(function(k){S[k]=d[k];});schemeSel.value='default';syncControls();if(gl)loadSet(set);drawSoon();}
+patternSel.addEventListener('change',function(){applyPattern(patternSel.value);});
+schemeSel.addEventListener('change',function(){if(schemeSel.value==='default'){var d=PATTERN_DEFAULTS[S.set];['ground','motif','accent','foil'].forEach(function(k){if(d[k]!==undefined)S[k]=d[k];});}
+ else{var sc=SCHEMES[parseInt(schemeSel.value,10)];S.ground=sc.ground;S.motif=sc.motif;S.accent=sc.accent;S.foil=sc.foil;}
+ syncControls();drawSoon();});
+/* ---------- controls UI ---------- */
+var GROUPS=[
+ {t:'Texture set & mapping',open:true,rows:[
+  {k:'tri',label:'Mapping route',type:'select',opts:[['0','UV (mesh UVs)'],['1','Triplanar (plain & embossed only)']]},
+  {k:'tile',label:'Tile Size (cm per tile)',min:40,max:212,step:1,fmt:'{v} cm'},
+  {k:'blend',label:'Triplanar Blend Sharpness',min:1,max:16,step:0.5},
+  {k:'uvscale',label:'UV Scale (m per UV 0–1)',min:0.5,max:10,step:0.1,fmt:'{v} m'}]},
+ {t:'Surface — relief, roughness & foil',open:true,rows:[
+  {k:'normal',label:'Normal Strength',min:0,max:3,step:0.05},
+  {k:'rough',label:'Roughness Scale',min:0.3,max:1.5,step:0.05},
+  {k:'foil',label:'Foil Intensity',min:0,max:1,step:0.05}]},
+ {t:'Colours — palette tints (make your own colourways)',open:true,desc:'The Colour Scheme dropdown is only a starting point. These three tints are the real colour controls: set any Ground, Motif and Accent colours you like and the pattern recolours live — in Unity the same three tint colours do the same job on the material.',rows:[
+  {k:'ground',label:'Ground Colour',type:'color'},
+  {k:'motif',label:'Motif Colour',type:'color'},
+  {k:'accent',label:'Accent / Foil Colour',type:'color'}]},
+ {t:'Ageing & seams',open:true,rows:[
+  {k:'age',label:'Age',min:0,max:1,step:0.01},
+  {k:'stain',label:'Stain Strength',min:0,max:2,step:0.05},
+  {k:'fade',label:'Fade / Desaturate',min:0,max:1,step:0.01},
+  {k:'seam',label:'Paste Seams (53 cm drops)',min:0,max:1,step:0.01},
+  {k:'grime',label:'Bottom Grime',min:0,max:1,step:0.01},
+  {k:'grimeH',label:'Grime Height (m)',min:0.05,max:0.9,step:0.05,fmt:'{v} m'}]},
+ {t:'Viewer sun — preview only',open:true,rows:[
+  {k:'sunAz',label:'Sun Azimuth',min:-90,max:90,step:1,fmt:'{v}°'},
+  {k:'sunEl',label:'Sun Elevation',min:5,max:85,step:1,fmt:'{v}°'}]}];
+var inputs={};
+var cwrap=$('controls');
+GROUPS.forEach(function(g){
+ var d=document.createElement('details');if(g.open)d.open=true;
+ var sm=document.createElement('summary');sm.textContent=g.t;d.appendChild(sm);
+ if(g.desc){var gd=document.createElement('p');gd.className='group-desc';gd.textContent=g.desc;d.appendChild(gd);}
+ g.rows.forEach(function(r){
+  var row=document.createElement('div');row.className='row';
+  var lb=document.createElement('label');lb.textContent=r.label;lb.htmlFor='in_'+r.k;row.appendChild(lb);
+  var inp;
+  if(r.type==='select'){inp=document.createElement('select');r.opts.forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];inp.appendChild(op);});}
+  else if(r.type==='color'){inp=document.createElement('input');inp.type='color';}
+  else{inp=document.createElement('input');inp.type='range';inp.min=r.min;inp.max=r.max;inp.step=r.step;}
+  inp.id='in_'+r.k;row.appendChild(inp);
+  var val=document.createElement('span');val.className='val';row.appendChild(val);
+  inputs[r.k]={inp:inp,val:val,row:r};
+  inp.addEventListener('input',function(){
+   if(r.k==='set'){S.set=inp.value;S.tile=SET_TILE[S.set];var t=inputs.tile;if(t){t.inp.value=S.tile;showVal(t.row);}}
+   else if(r.type==='color')S[r.k]=inp.value;
+   else if(r.type==='select')S[r.k]=parseFloat(inp.value);
+   else S[r.k]=parseFloat(inp.value);
+   showVal(r);drawSoon();});
+  d.appendChild(row);});
+ if(g.t.indexOf('Viewer sun')===0){
+  var br=document.createElement('div');br.className='dl-row';
+  var b1=document.createElement('a');b1.href='#';b1.textContent='Grazing light (relief check)';b1.addEventListener('click',function(e){e.preventDefault();S.sunAz=78;S.sunEl=14;syncControls();drawSoon();});
+  var b2=document.createElement('a');b2.href='#';b2.textContent='Head-on light';b2.addEventListener('click',function(e){e.preventDefault();S.sunAz=10;S.sunEl=60;syncControls();drawSoon();});
+  br.appendChild(b1);br.appendChild(b2);d.appendChild(br);}
+ cwrap.appendChild(d);});
+function showVal(r){var e=inputs[r.k];if(!e)return;if(r.type==='color'||r.type==='select'){e.val.textContent='';return;}
+ var v=S[r.k];e.val.textContent=r.fmt?r.fmt.replace('{v}',(+v).toFixed(r.step<0.1?2:1)):(''+(+v).toFixed(r.step<0.1?2:1));}
+function syncControls(){Object.keys(inputs).forEach(function(k){var e=inputs[k];e.inp.value=S[k];showVal(e.row);});}
+syncControls();
+/* ---------- preview-only check buttons ---------- */
+$('tilesBtn').addEventListener('click',function(){S.viewMode=S.viewMode?0:1;this.style.borderColor=S.viewMode?'var(--accent)':'';this.textContent=S.viewMode?'Back to room view':'3×3 tiling view';drawSoon();});
+$('flatBtn').addEventListener('click',function(){S.flat=S.flat?0:1;this.style.borderColor=S.flat?'var(--accent)':'';drawSoon();});
+/* ---------- view modes: Lit / Normal / Roughness ---------- */
+var viewBtns=[$('viewLit'),$('viewNrm'),$('viewRgh')];
+function setView(m){S.view=m;viewBtns.forEach(function(b,i){b.className='step-reset'+(i===m?' on':'');});drawSoon();}
+viewBtns[0].addEventListener('click',function(){setView(0);});
+viewBtns[1].addEventListener('click',function(){setView(1);});
+viewBtns[2].addEventListener('click',function(){setView(2);});
+/* ---------- download confirmation modal ---------- */
+var pending=null;
+var back=$('modalBack');
+function openModal(text,fn){$('modalText').textContent=text;pending=fn;back.className='open';}
+function closeModal(){back.className='';pending=null;}
+$('modalCancel').addEventListener('click',closeModal);
+back.addEventListener('click',function(e){if(e.target===back)closeModal();});
+$('modalGo').addEventListener('click',function(){var f=pending;closeModal();if(f)f();});
+function doDownload(href,name){var a=document.createElement('a');a.href=href;a.download=name||'';document.body.appendChild(a);a.click();a.remove();}
+Array.prototype.forEach.call(document.querySelectorAll('[data-dl]'),function(el){
+ el.addEventListener('click',function(e){e.preventDefault();var href=el.getAttribute('data-dl'),name=el.getAttribute('data-name');
+  openModal('Download '+name+'? Nothing has downloaded yet — this confirmation is here so a stray tap on your phone cannot start a download.',function(){doDownload(href,name.split(' ')[0]);});});});
+/* ---------- verify toggle ---------- */
+$('verifyBtn').addEventListener('click',function(){var n=$('verifyNote');n.hidden=!n.hidden;});
+/* ---------- single-pattern package: built in the page at click time ----------
+   One zip for the currently selected set: palette albedo + normal as shipped,
+   a PackedMap channel-merged here from the set's ORM (Mochie layout:
+   R = AO, G = Roughness not inverted, B = black/reserved, A = Height —
+   wallpaper has no height source, so A is flat black and the packed shader
+   variant pins metalness to 0 and never reads .b), the shared macro map,
+   a packed-reading variant of the shader, a ready-made .mat holding the
+   page's current values, and .meta files whose GUIDs come from the fixed
+   table below so the .mat and .meta files always agree. */
+var SHADER_GUID='3a4cfac7eaf001cd91bdcb22273acdd5',MACRO_GUID='1b005b461c5367591136e295643054fa';
+var SET_GUIDS={"regency":{"a":"3601e4c548d40f8b46fe3e75f3e47e6b","n":"1f9b7b02fdc246392cf858e1979baa3b","p":"1c010a83ff45b6726523aa53f35b7035","m":"bff859faf4cb8f1de7bfbcc69db69a78"},"fine":{"a":"c446c0d0847684c62d7f9678040a5422","n":"d32181853248fcebce806d6bca76d9cb","p":"9c899f331b6f9e363219c828d7000496","m":"6b4b6f9db8eb9392b2c62e497c5b61e7"},"damask":{"a":"f58964fb6d508ef28f8e5da009d14057","n":"52db458402b1cb994c8e704cd97ff27b","p":"3149e4be899869886ed52c212795ad29","m":"e889cdcd4a9dbe891eccd6a1a0ac0dce"},"embossed":{"a":"3ef2bbd5a4fa09d6fdd9554a5fc04329","n":"7d1946735c2e9f5a29eef9fda1146d60","p":"7074b60eef45ebe9aaa9b1ab3ce195f4","m":"96fb0e465752c10a6c6d1efa616d9b9c"},"flock":{"a":"94349ebda3a68a7fe6b9cc7805b4728e","n":"65d603ab82089d45b1638fdb521faabe","p":"5e8b867294403f60b4bd06b01885355b","m":"a57a521bded888eb4cbf030df15b4eb0"},"grasscloth":{"a":"51ad71528f9d686351e7dcbf01f15076","n":"5cf66d2b341b143c214ffaad7e35ba9b","p":"109bf5e48ca7694742d14f010893b6f6","m":"6993e102ac37c904b6f6831b1130d419"},"plain":{"a":"bd905106bbbbe1c419c6b1feb02346cf","n":"e597ca91561d8a8cb2751fce1871cb25","p":"63fc29a18389d0bff9c087af361787a4","m":"ea8e65a28369ea2c929abca8c19178bc"},"deco":{"a":"f968515b8016d3336be19b35d49621a0","n":"d4ce38791e1da3da9182b76122adac59","p":"71b4ad391f4c5bef4c0104cf0dfe372c","m":"fd1cbf8fd01f291c41667e808014b2d2"},"trellis":{"a":"7cb34c7b4438fe1b156c93de9d532784","n":"81fd26bc9a1daa3bcf2413848d19476e","p":"e9d09cb7cf39b5e5109280cba3407020","m":"a366986431ecc722868936060d09c826"},"quatrefoil":{"a":"824b7de2afe4373fa97b5b5444f29f17","n":"6f72785c98ed39fbd8b29f99fce320a8","p":"b893f2e005834f009824a17facfa073e","m":"56d940c430a23fc9a5e297694e9faba1"},"floral":{"a":"32aa2f95a2d2b323696c2ba31c6c7183","n":"2df1da0bd75bb3d6a21ad422dd590d8e","p":"f335611d99555d43be73a565f9cc0203","m":"23ee2c1ceadf49266afce4a404627291"},"polka":{"a":"839900cf8b840885db4720cfa28130b0","n":"1d34d59298665596860173f81f6e42ca","p":"7da8aed774c636dd5b1fbab1bf16107b","m":"3792ff81477eb153acedea4991c7e9b2"},"tartan":{"a":"c6b5eb2c84ecf407147f44cf54a0159e","n":"eec3b066cde470d58481d9adfcfd4671","p":"e25a9aea5bf4b1b1f5f91484b2cb9efe","m":"d83dab2a088479685f5a07fd14a85b04"},"backrooms":{"a":"3b7275ce01bd44579bc4d3fde1e4ffda","n":"efdc86be7ab5a50d0634b977f7b1ceaa","p":"0fa4e6c5ad8310ab44d250646006b4ca","m":"d79b1fc7591509024ab44463301dcf5a"},"chevron":{"a":"17d0dd96e01443851478063f05efc750","n":"c99c0ed953b229551d1a59af7029b2a5","p":"73b374ffb48d2d759e8f0503eff235f2","m":"fc25ad2b7711c31eefad0e3ff7f0cc85"},"moorish":{"a":"43e79ed42e4f690fa535992cc06e2f43","n":"b128e7b402dd04cdf9e92f1b01e19364","p":"7d91502bf0dd41e9d9693ff5c27f78fb","m":"9eecb5eafefb9feab222a31b9e7e6ee5"},"vine":{"a":"4931b3ad4866edd5177c261634d0c3d2","n":"9326dd004a8a292176637c58e0dd7d0e","p":"46402d2306b68bd77be168d3abed0e61","m":"b53be3c14248b487f728a85848dd37fc"},"greekkey":{"a":"ba4f806910a884f7809604379acb2e38","n":"68c2cdf09ab65bcf7246d16f77af49a9","p":"68a3bbf4458f0a2c04fd24b9783ced86","m":"e5ebaf039e4a95a4a84cc6cdad5b752e"},"harlequin":{"a":"aa9191b62283f4ac11ec8ddc730285d2","n":"22c94d4b7c3d4e0b7f1790dc8dec0609","p":"16b7112ed10aa7ed9d42c837f1248943","m":"0e2138c65989f22e3cc3eddb83053689"},"botanical":{"a":"5fe9a22791316b00ed49629795fee9f5","n":"f5a8cda3cf6580a47861cbc8fd46a4a9","p":"2a68fa5e4aa769bc604bc0fc4cc96f95","m":"920878da5a9c59fcf0386956360a2950"},"bamboo":{"a":"8e92d08a8e5d51906bf18518352cfd96","n":"561bbb0a345e9b1cf053200e41dd4343","p":"ffed65081a2f9e08eba5f6b3a262087d","m":"fa3fdd32c280fa04b7279929fd8ae08c"},"moroccan":{"a":"34e1f2e5fadfae15bf3b8cbf1da89eeb","n":"c336abb590de6e629620d5f9928d928b","p":"ea6c6f87a4840b0957066b1639f0dc71","m":"6c0066682dbad8c8e08ab86167214315"},"nouveau":{"a":"69f4f803229be729e4992c689824b7cb","n":"902b3e7dec9386e145943cb8432b625e","p":"18b748a487d227bb2124b3efe4318966","m":"047f8b83b729c24430242b2fa172a0be"},"atomic":{"a":"6001fac65c3d4e691d945f577c8d690e","n":"e02348745d4f02301ac4b14c99b2de94","p":"f007b750de95a1cbe768e16b7fcb13f1","m":"d9eda5f5c7846ca1959f8a6504e6db00"},"paisley":{"a":"8f025e7076ed1d2e938e9350a9895951","n":"612dc0049f7a927a7aee49bdc0918b56","p":"325d5c4037a324185ecd655dcfcf5d3c","m":"dfd4c912cab576f69c8c5f48ddcfdb2e"},"honeycomb":{"a":"12bec370a21bb3e018209c9e8e64c86c","n":"0aa41bccd0580ade70d677884f3c97fb","p":"3808ee52b8d050b89f0464dc99f981c5","m":"50ec8c3841d03adc8e2dcde12e9a2267"},"seigaiha":{"a":"91e936c28e1483ef4f7909ec0c8a091f","n":"34f04d03f983c78071d58f98e1638de2","p":"7512e4cbc6e29805b8914e2ef852ecc4","m":"1de170d8f704f9431dbd8bd6f5e03f9b"},"peacock":{"a":"ed8fc8d5167227edc02ba9a7e47d7c2f","n":"f2255d0f983ca7eebd1b0f08febe4f8b","p":"eda5d6e3dbeb6021ed906d0ed745edc6","m":"db2cdbb55ed3a309701dc557260556e2"},"brocade":{"a":"d9a28d35177b5e15813a164f66ad3320","n":"34ac6ffd2408c9022d8964b8422be3cd","p":"0b565cc1ba58fc4796963e276b17ab0b","m":"bcca13fa2d78e2b9e326959de410be28"},"linen":{"a":"3177aef21ba9a18cec00151298b079b2","n":"b6ba7451206e66a9ef7d47c3be8b3efd","p":"4db75fa818bae1bfcc20197a1ec87c8b","m":"a1ca9a019ca2721e3173f0039fc657b1"}};
+var CRC_TABLE=null;
+function crc32(bytes){if(!CRC_TABLE){CRC_TABLE=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);CRC_TABLE[n]=c>>>0;}}
+ var crc=0xFFFFFFFF;for(var i=0;i<bytes.length;i++)crc=CRC_TABLE[(crc^bytes[i])&0xFF]^(crc>>>8);return (crc^0xFFFFFFFF)>>>0;}
+function fetchBuf(url){return fetch(url).then(function(r){if(!r.ok)throw new Error('could not load '+url+' (HTTP '+r.status+')');return r.arrayBuffer();}).then(function(b){return new Uint8Array(b);});}
+function fetchTxt(url){return fetch(url).then(function(r){if(!r.ok)throw new Error('could not load '+url+' (HTTP '+r.status+')');return r.text();});}
+var TE=new TextEncoder();
+function txtBytes(s){return TE.encode(s);}
+/* --- minimal PNG encoder (RGBA8) with per-row filter choice + deflate --- */
+function pngChunk(type,data){var len=new Uint8Array(4);new DataView(len.buffer).setUint32(0,data.length);
+ var td=new Uint8Array(4+data.length);for(var i=0;i<4;i++)td[i]=type.charCodeAt(i);td.set(data,4);
+ var crcB=new Uint8Array(4);new DataView(crcB.buffer).setUint32(0,crc32(td));
+ var out=new Uint8Array(12+data.length);out.set(len,0);out.set(td,4);out.set(crcB,8+data.length);return out;}
+function adler32(data){var a=1,b=0;for(var i=0;i<data.length;i++){a=(a+data[i])%65521;b=(b+a)%65521;}return ((b<<16)|a)>>>0;}
+function zlibStored(data){var blocks=Math.max(1,Math.ceil(data.length/65535));var out=new Uint8Array(2+data.length+blocks*5+4);var o=0;out[o++]=0x78;out[o++]=0x01;
+ for(var b=0;b<blocks;b++){var start=b*65535,take=Math.min(65535,data.length-start);out[o++]=(b===blocks-1)?1:0;out[o++]=take&0xFF;out[o++]=(take>>8)&0xFF;var nl=(~take)&0xFFFF;out[o++]=nl&0xFF;out[o++]=(nl>>8)&0xFF;out.set(data.subarray(start,start+take),o);o+=take;}
+ new DataView(out.buffer).setUint32(o,adler32(data));return out;}
+function deflateZlib(data){if(window.CompressionStream){try{var cs=new CompressionStream('deflate');var stream=new Blob([data]).stream().pipeThrough(cs);return new Response(stream).arrayBuffer().then(function(b){return new Uint8Array(b);}).catch(function(){return zlibStored(data);});}catch(e){return Promise.resolve(zlibStored(data));}}
+ return Promise.resolve(zlibStored(data));}
+function encodePNG(w,h,rgba){var stride=w*4;var raw=new Uint8Array(h*(stride+1));var prev=new Uint8Array(stride);
+ for(var y=0;y<h;y++){var row=rgba.subarray(y*stride,(y+1)*stride);var base=y*(stride+1);
+  var best=null,bestScore=Infinity,bestType=0;
+  for(var t=0;t<3;t++){var cand=new Uint8Array(stride);var score=0;
+   for(var i=0;i<stride;i++){var v;if(t===0)v=row[i];else if(t===1)v=(row[i]-(i>=4?row[i-4]:0))&0xFF;else v=(row[i]-prev[i])&0xFF;cand[i]=v;score+=(v<128?v:256-v);if(score>=bestScore)break;}
+   if(score<bestScore){bestScore=score;best=cand;bestType=t;}}
+  raw[base]=bestType;raw.set(best,base+1);prev.set(row);}
+ return deflateZlib(raw).then(function(idat){var ihdr=new Uint8Array(13);var dv=new DataView(ihdr.buffer);dv.setUint32(0,w);dv.setUint32(4,h);ihdr[8]=8;ihdr[9]=6;
+  var sig=new Uint8Array([137,80,78,71,13,10,26,10]);var c1=pngChunk('IHDR',ihdr),c2=pngChunk('IDAT',idat),c3=pngChunk('IEND',new Uint8Array(0));
+  var out=new Uint8Array(sig.length+c1.length+c2.length+c3.length);var o=0;[sig,c1,c2,c3].forEach(function(c){out.set(c,o);o+=c.length;});return out;});}
+/* --- PackedMap: R = ORM.r (AO), G = ORM.g (roughness), B = 0, A = 0 (no height source) --- */
+function buildPackedPNG(set){return fetch('assets/textures/'+set+'_orm.png').then(function(r){if(!r.ok)throw new Error('could not load the set data map (HTTP '+r.status+')');return r.blob();}).then(function(blob){
+ return new Promise(function(resolve,reject){var url=URL.createObjectURL(blob);var img=new Image();
+  img.onload=function(){URL.revokeObjectURL(url);resolve(img);};
+  img.onerror=function(){URL.revokeObjectURL(url);reject(new Error('the set data map could not be decoded'));};
+  img.src=url;});}).then(function(img){var w=img.naturalWidth,h=img.naturalHeight;
+ var cv=document.createElement('canvas');cv.width=w;cv.height=h;var cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0);
+ var src=cx.getImageData(0,0,w,h).data;var out=new Uint8Array(w*h*4);
+ for(var i=0;i<src.length;i+=4){out[i]=src[i];out[i+1]=src[i+1];out[i+2]=0;out[i+3]=0;}
+ return encodePNG(w,h,out);});}
+/* --- packed-reading shader variant, derived from the shipped shader --- */
+function packedShader(src){function rep(from,to){if(src.indexOf(from)<0)throw new Error('shader variant step failed — the shipped shader has changed');src=src.split(from).join(to);}
+ rep('_ORM ("ORM (R=AO G=Roughness B=Metallic)", 2D) = "white" {}','_PackedMap ("Packed Map (R=AO G=Roughness B=Metallic reserved A=Height) - set sRGB OFF", 2D) = "white" {}');
+ rep('sampler2D _MainTex, _BumpMap, _ORM, _MacroTex;','sampler2D _MainTex, _BumpMap, _PackedMap, _MacroTex;');
+ rep('tex2D(_ORM,','tex2D(_PackedMap,');
+ rep('float metal = orm.b * _FoilIntensity;','float metal = 0.0; // Mochie packed layout: metalness pinned to 0; _PackedMap.b is reserved and unread, _PackedMap.a (height) is unused by this shader');
+ if(src.indexOf('_ORM')>=0||src.indexOf('_PackedMap')<0)throw new Error('shader variant check failed');
+ return '// Single-pattern package variant of WallpaperQuest.shader: identical properties and controls,\n// except the data maps are read from one _PackedMap in the Mochie layout\n// (R = AO, G = Roughness, B = metallic reserved/black, A = Height unused here).\n'+src;}
+/* --- .meta builders (Unity 2022.3 TextureImporter, Quest settings baked in) --- */
+function texMeta(guid,srgb,texType,androidFormat,aniso){return ['fileFormatVersion: 2','guid: '+guid,'TextureImporter:','  internalIDToNameTable: []','  externalObjects: {}','  serializedVersion: 12','  mipmaps:','    mipMapMode: 0','    enableMipMap: 1','    sRGBTexture: '+srgb,'    linearTexture: 0','    fadeOut: 0','    borderMipMap: 0','    mipMapsPreserveCoverage: 0','    alphaTestReferenceValue: 0.5','    mipMapFadeDistanceStart: 1','    mipMapFadeDistanceEnd: 3','  bumpmap:','    convertToNormalMap: 0','    externalNormalMap: 0','    heightScale: 0.25','    normalMapFilter: 0','    flipGreenChannel: 0','  isReadable: 0','  streamingMipmaps: 0','  streamingMipmapsPriority: 0','  vTOnly: 0','  ignoreMipmapLimit: 0','  grayScaleToAlpha: 0','  generateCubemap: 6','  cubemapConvolution: 0','  seamlessCubemap: 0','  textureFormat: 1','  maxTextureSize: 1024','  textureSettings:','    serializedVersion: 2','    filterMode: 2','    aniso: '+aniso,'    mipBias: 0','    wrapU: 1','    wrapV: 1','    wrapW: 1','  nPOTScale: 0','  lightmap: 0','  compressionQuality: 50','  spriteMode: 0','  spriteExtrude: 1','  spriteMeshType: 1','  alignment: 0','  spritePivot: {x: 0.5, y: 0.5}','  spritePixelsToUnits: 100','  spriteBorder: {x: 0, y: 0, z: 0, w: 0}','  spriteGenerateFallbackPhysicsShape: 1','  alphaUsage: 1','  alphaIsTransparency: 0','  spriteTessellationDetail: -1','  textureType: '+texType,'  textureShape: 1','  singleChannelComponent: 0','  flipbookRows: 1','  flipbookColumns: 1','  maxTextureSizeSet: 0','  compressionQualitySet: 0','  textureFormatSet: 0','  ignorePngGamma: 0','  applyGammaDecoding: 0','  swizzle: 50462976','  cookieLightType: 0','  platformSettings:','  - serializedVersion: 3','    buildTarget: DefaultTexturePlatform','    maxTextureSize: 1024','    resizeAlgorithm: 0','    textureFormat: -1','    textureCompression: 1','    compressionQuality: 50','    crunchedCompression: 0','    allowsAlphaSplitting: 0','    overridden: 0','    ignorePlatformSupport: 0','    androidETC2FallbackOverride: 0','    forceMaximumCompressionQuality_B6H: 0','  - serializedVersion: 3','    buildTarget: Android','    maxTextureSize: 1024','    resizeAlgorithm: 0','    textureFormat: '+androidFormat,'    textureCompression: 1','    compressionQuality: 100','    crunchedCompression: 0','    allowsAlphaSplitting: 0','    overridden: 1','    ignorePlatformSupport: 0','    androidETC2FallbackOverride: 0','    forceMaximumCompressionQuality_B6H: 0','  spriteSheet:','    serializedVersion: 2','    sprites: []','    outline: []','    physicsShape: []','    bones: []','    spriteID: 5e97eb03825dee720800000000000000','    internalID: 0','    vertices: []','    indices:','    edges: []','    weights: []','  userData: ','  assetBundleName: ','  assetBundleVariant: ',''].join('\n');}
+function shaderMeta(guid){return ['fileFormatVersion: 2','guid: '+guid,'ShaderImporter:','  externalObjects: {}','  defaultTextures: []','  nonModifiableTextures: []','  userData: ','  assetBundleName: ','  assetBundleVariant: ',''].join('\n');}
+function matMeta(guid){return ['fileFormatVersion: 2','guid: '+guid,'NativeFormatImporter:','  externalObjects: {}','  mainObjectFileID: 2100000','  userData: ','  assetBundleName: ','  assetBundleVariant: ',''].join('\n');}
+/* --- .mat builder: current page values, colours stored linear (as Unity saves them) --- */
+function yf(v){return ''+(Math.round(v*100000)/100000);}
+function srgbLin(hex){function f(c){c=c/255;return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);}
+ return [f(parseInt(hex.slice(1,3),16)),f(parseInt(hex.slice(3,5),16)),f(parseInt(hex.slice(5,7),16))];}
+function buildMat(name,g,snap){function tex(n,guid){return ['    - '+n+':','        m_Texture: {fileID: 2800000, guid: '+guid+', type: 3}','        m_Scale: {x: 1, y: 1}','        m_Offset: {x: 0, y: 0}'];}
+ function col(n,hex){var c=srgbLin(hex);return '    - '+n+': {r: '+yf(c[0])+', g: '+yf(c[1])+', b: '+yf(c[2])+', a: 1}';}
+ var L=['%YAML 1.1','%TAG !u! tag:unity3d.com,2011:','--- !u!21 &2100000','Material:','  serializedVersion: 8','  m_ObjectHideFlags: 0','  m_CorrespondingSourceObject: {fileID: 0}','  m_PrefabInstance: {fileID: 0}','  m_PrefabAsset: {fileID: 0}','  m_Name: '+name,'  m_Shader: {fileID: 4800000, guid: '+SHADER_GUID+', type: 3}','  m_Parent: {fileID: 0}','  m_ModifiedSerializedProperties: 0','  m_ValidKeywords: []','  m_InvalidKeywords: []','  m_LightmapFlags: 4','  m_EnableInstancingVariants: 0','  m_DoubleSidedGI: 0','  m_CustomRenderQueue: -1','  stringTagMap: {}','  disabledShaderPasses: []','  m_SavedProperties:','    serializedVersion: 3','    m_TexEnvs:'];
+ tex('_MainTex',g.a).forEach(function(x){L.push(x);});tex('_BumpMap',g.n).forEach(function(x){L.push(x);});tex('_PackedMap',g.p).forEach(function(x){L.push(x);});tex('_MacroTex',MACRO_GUID).forEach(function(x){L.push(x);});
+ L.push('    m_Ints: []');L.push('    m_Floats:');
+ [['_TileSizeCm',snap.tile],['_NormalStrength',snap.normal],['_RoughnessScale',snap.rough],['_FoilIntensity',snap.foil],['_Age',snap.age],['_StainStrength',snap.stain],['_Fade',snap.fade],['_SeamStrength',snap.seam],['_BottomGrime',snap.grime],['_GrimeHeight',snap.grimeH],['_Triplanar',snap.tri],['_BlendSharpness',snap.blend],['_UVScale',snap.uvscale],['_Glossiness',0],['_Metallic',0]].forEach(function(p){L.push('    - '+p[0]+': '+yf(p[1]));});
+ L.push('    m_Colors:');L.push(col('_GroundColor',snap.ground));L.push(col('_MotifColor',snap.motif));L.push(col('_AccentColor',snap.accent));
+ return L.join('\n')+'\n';}
+/* --- package README --- */
+function buildSingleREADME(set,scheme,snap){var nm=SET_NAMES[set];var L=[
+ 'WALLPAPER — SINGLE-PATTERN PACKAGE: '+nm.toUpperCase(),
+ 'Pattern: '+nm+' (set "'+set+'") · Colour scheme: '+scheme,
+ 'Unity 2022.3.22f1 · Built-in Render Pipeline · VRChat Worlds SDK 3.10.6 · standalone Quest 3',
+ 'Shader menu name in Unity: Quest → Wallpaper PBR',
+ '',
+ 'CONTENTS (13 files — keep them together in one folder)',
+ '  Wallpaper_'+set+'.mat        READY-MADE MATERIAL — pre-wired to the shader and',
+ '                                this set\u2019s textures, opening on the look below',
+ '  Wallpaper_'+set+'.mat.meta   the material\u2019s Unity ID file',
+ '  WallpaperQuest.shader         the shader (packed-map variant — see PACKED MAP)',
+ '  WallpaperQuest.shader.meta    the shader\u2019s Unity ID file',
+ '  '+set+'_albedo.png        palette map (R = ground, G = motif, B = accent)',
+ '  '+set+'_normal.png        tangent-space normal map, OpenGL Y+',
+ '  '+set+'_packed.png        packed data map, Mochie layout (table below)',
+ '  macro.png                     shared ageing map (assign to every wallpaper material)',
+ '  (each texture also has its .png.meta with its ID and Quest import settings)',
+ '  README.txt                    this file',
+ '',
+ 'READY-MADE MATERIAL — THE FAST ROUTE',
+ '  1. Unzip this package INTO your project\u2019s Assets folder (or drag the whole',
+ '     unzipped folder into Assets). KEEP ALL 13 FILES TOGETHER — the .mat and',
+ '     .meta files find each other by ID, and the Quest import settings travel',
+ '     inside the texture .meta files, so there is nothing to set by hand.',
+ '  2. Drag the Wallpaper_'+set+' material onto a UV\u2019d wall. Done.',
+ '  The material opens on the look chosen on the web page:',
+ '     Ground / Motif / Accent   '+snap.ground.toUpperCase()+' / '+snap.motif.toUpperCase()+' / '+snap.accent.toUpperCase()+' (saved in the material as linear values, as Unity stores them)',
+ '     Tile Size                 '+yf(snap.tile)+' cm (this set\u2019s true tile size)',
+ '     Normal Strength           '+yf(snap.normal),
+ '     Roughness Scale           '+yf(snap.rough),
+ '     Age / Stain / Fade        '+yf(snap.age)+' / '+yf(snap.stain)+' / '+yf(snap.fade),
+ '     Paste Seams               '+yf(snap.seam),
+ '     Bottom Grime / Height     '+yf(snap.grime)+' / '+yf(snap.grimeH)+' m',
+ '     Mapping                   '+(snap.tri>0.5?'Triplanar':'UV')+' · UV Scale '+yf(snap.uvscale)+' m · Blend Sharpness '+yf(snap.blend),
+ '  UV route is the right route for patterned and striped paper: drops stay',
+ '  vertical and the pattern stays at true scale. UV Scale is the pattern metres',
+ '  your wall\u2019s UV 0–1 spans (a 4 m wall unwrapped across 0–1 → UV Scale 4).',
+ '  Triplanar is for plain and embossed sets on un-UV\u2019d geometry only.',
+ '',
+ 'PACKED MAP — MOCHIE LAYOUT (the optimal Quest data format)',
+ '  '+set+'_packed.png carries the set\u2019s data in ONE texture:',
+ '     R = Ambient Occlusion   (from the set\u2019s AO data)',
+ '     G = Roughness           (from the set\u2019s roughness data, NOT inverted;',
+ '                              the shader multiplies it by Roughness Scale)',
+ '     B = Metallic            (solid black — reserved. Wallpaper metalness is 0',
+ '                              and the shader never reads this channel. The old',
+ '                              separate ORM map\u2019s foil mask is not carried: foil',
+ '                              lines still read through their low roughness.)',
+ '     A = Height              (solid black — this set has no height source and',
+ '                              the shader does no displacement; channel reserved)',
+ '  The included shader is the packed-reading variant: one _PackedMap sampler',
+ '  (AO = .r, Roughness = .g), metalness pinned to 0, .b unread. Every other',
+ '  property keeps the same name, range and default as the library shader.',
+ '  Foil Intensity ('+yf(snap.foil)+' above) is saved in the material and kept as a',
+ '  property for parity, but with metalness pinned to 0 it has no effect in',
+ '  this variant.',
+ '',
+ 'IMPORT SETTINGS (already baked into the .meta files — listed so you can check)',
+ '  '+set+'_albedo.png : Default, sRGB UNTICKED (the palette map is data),',
+ '     Wrap Repeat, Android ASTC 6×6, Max Size 1024, mipmaps on',
+ '  '+set+'_normal.png : Texture Type = Normal map, Wrap Repeat,',
+ '     Android ASTC 6×6, Max Size 1024, mipmaps on',
+ '  '+set+'_packed.png : Default, sRGB OFF, Wrap Repeat, Android ASTC 6×6,',
+ '     Max Size 1024, mipmaps ON, Alpha Is Transparency OFF, Crunch OFF',
+ '  macro.png            : Default, sRGB UNTICKED, Wrap Repeat,',
+ '     Android ASTC 8×8, Max Size 1024, mipmaps on',
+ '',
+ 'MANUAL ROUTE (if you ever want it): create a material, set its shader to',
+ 'Quest → Wallpaper PBR, assign the albedo to Palette Albedo, the normal to',
+ 'Normal Map, the packed map to Packed Map and macro.png to Macro Ageing Map,',
+ 'then set the values listed above.',
+ '',
+ 'HONEST STATUS: authored to the Unity 2022.3.22f1 file format. This package',
+ 'was generated in the web page and has NOT been imported into Unity by the',
+ 'publisher — your first import is the check. If Unity reports a missing',
+ 'shader or texture reference, the files were separated: keep all 13 together.',
+ ''];
+ return L.join('\n');}
+/* --- store-mode zip writer (PNGs are already compressed) --- */
+function zipStore(files){var parts=[],central=[],offset=0;
+ files.forEach(function(f){var nameB=txtBytes(f.name);var crc=crc32(f.data);var size=f.data.length;
+  var lh=new Uint8Array(30);var dv=new DataView(lh.buffer);
+  dv.setUint32(0,0x04034b50,true);dv.setUint16(4,20,true);dv.setUint16(6,0,true);dv.setUint16(8,0,true);
+  dv.setUint16(10,24576,true);dv.setUint16(12,23961,true);dv.setUint32(14,crc,true);dv.setUint32(18,size,true);dv.setUint32(22,size,true);
+  dv.setUint16(26,nameB.length,true);dv.setUint16(28,0,true);
+  parts.push(lh,nameB,f.data);
+  var ch=new Uint8Array(46);var cv=new DataView(ch.buffer);
+  cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0,true);cv.setUint16(10,0,true);
+  cv.setUint16(12,24576,true);cv.setUint16(14,23961,true);cv.setUint32(16,crc,true);cv.setUint32(20,size,true);cv.setUint32(24,size,true);
+  cv.setUint16(28,nameB.length,true);cv.setUint32(42,offset,true);
+  central.push(ch,nameB);offset+=30+nameB.length+size;});
+ var cdSize=0;central.forEach(function(c){cdSize+=c.length;});
+ var eo=new Uint8Array(22);var ev=new DataView(eo.buffer);
+ ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);ev.setUint32(12,cdSize,true);ev.setUint32(16,offset,true);
+ var all=parts.concat(central);all.push(eo);return new Blob(all,{type:'application/zip'});}
+/* --- assemble the package from the page's current state --- */
+function schemeLabelNow(){return schemeSel.value==='default'?"Pattern's own colourway":SCHEMES[parseInt(schemeSel.value,10)].n;}
+function buildSinglePackage(){var set=S.set;var g=SET_GUIDS[set];var snap={};Object.keys(S).forEach(function(k){snap[k]=S[k];});
+ var scheme=schemeLabelNow();var slug=schemeSel.value==='default'?'own-colourway':SCHEMES[parseInt(schemeSel.value,10)].n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+ var matName='Wallpaper_'+set;
+ return Promise.all([fetchBuf('assets/textures/'+set+'_albedo.png'),fetchBuf('assets/textures/'+set+'_normal.png'),fetchBuf('assets/textures/macro.png'),fetchTxt('assets/WallpaperQuest.shader'),buildPackedPNG(set)]).then(function(r){
+  var shaderTxt=packedShader(r[3]);
+  var files=[
+   {name:matName+'.mat',data:txtBytes(buildMat(matName,g,snap))},
+   {name:matName+'.mat.meta',data:txtBytes(matMeta(g.m))},
+   {name:'WallpaperQuest.shader',data:txtBytes(shaderTxt)},
+   {name:'WallpaperQuest.shader.meta',data:txtBytes(shaderMeta(SHADER_GUID))},
+   {name:set+'_albedo.png',data:r[0]},
+   {name:set+'_albedo.png.meta',data:txtBytes(texMeta(g.a,0,0,50,4))},
+   {name:set+'_normal.png',data:r[1]},
+   {name:set+'_normal.png.meta',data:txtBytes(texMeta(g.n,0,1,50,4))},
+   {name:set+'_packed.png',data:r[4]},
+   {name:set+'_packed.png.meta',data:txtBytes(texMeta(g.p,0,0,50,4))},
+   {name:'macro.png',data:r[2]},
+   {name:'macro.png.meta',data:txtBytes(texMeta(MACRO_GUID,0,0,51,2))},
+   {name:'README.txt',data:txtBytes(buildSingleREADME(set,scheme,snap))}];
+  var blob=zipStore(files);
+  return {blob:blob,filename:'Wallpaper_'+set+'_'+slug+'.zip',size:blob.size,set:set,scheme:scheme,snap:snap,files:files.map(function(f){return f.name;})};});}
+window.WP_single={build:buildSinglePackage};
+/* --- single-pattern buttons: label follows the selection --- */
+function syncSingleLabel(){var t='Download '+SET_NAMES[S.set]+' — '+schemeLabelNow();Array.prototype.forEach.call(document.querySelectorAll('.single-dl-btn'),function(b){b.textContent=t;});}
+patternSel.addEventListener('change',syncSingleLabel);
+schemeSel.addEventListener('change',syncSingleLabel);
+syncSingleLabel();
+Array.prototype.forEach.call(document.querySelectorAll('.single-dl-btn'),function(btn){
+ btn.addEventListener('click',function(e){e.preventDefault();
+  openModal('Download '+SET_NAMES[S.set]+' — '+schemeLabelNow()+'? The page builds a zip (≈1.6–2.4 MB) holding the ready-made material set to the pattern, colours and settings currently selected. Nothing has downloaded yet.',function(){
+   var st=$('singleStatus');if(st)st.textContent='Building the package for '+SET_NAMES[S.set]+'…';
+   buildSinglePackage().then(function(pkg){var u=URL.createObjectURL(pkg.blob);doDownload(u,pkg.filename);setTimeout(function(){URL.revokeObjectURL(u);},4000);
+    if(st)st.textContent='Downloaded '+pkg.filename+' ('+(pkg.size/1048576).toFixed(2)+' MB, '+pkg.files.length+' files) — '+SET_NAMES[pkg.set]+', '+pkg.scheme+'. Unzip into Assets keeping the files together, then drag Wallpaper_'+pkg.set+'.mat onto your wall.';})
+   .catch(function(err){if(st)st.textContent='The package could not be built: '+err.message;});});});});
+/* --- whole library: both part-zips from one click --- */
+$('wholeLibBtn').addEventListener('click',function(e){e.preventDefault();
+ openModal('Download the whole library? This starts BOTH part-zips one after the other — Part 1 (24.8 MB) then Part 2 (25.1 MB): 49.9 MB total, 2 files. Nothing has downloaded yet.',function(){
+  doDownload('assets/Wallpaper_Patterns_Part1.zip','Wallpaper_Patterns_Part1.zip');
+  setTimeout(function(){doDownload('assets/Wallpaper_Patterns_Part2.zip','Wallpaper_Patterns_Part2.zip');},800);});});
+/* ---------- step checklists (this visit only) ---------- */
+Array.prototype.forEach.call(document.querySelectorAll('ol.step-checklist'),function(ol){
+ var items=Array.prototype.slice.call(ol.children);
+ var prog=document.createElement('div');prog.className='step-progress';
+ prog.innerHTML='<span class="count"></span><span class="track"><span class="fill" style="display:block"></span></span><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are kept for this visit only and reset when the page reloads.</span>';
+ ol.parentNode.insertBefore(prog,ol);
+ var count=prog.querySelector('.count'),fill=prog.querySelector('.fill');
+ function upd(){var done=items.filter(function(li){return li.classList.contains('done');}).length;count.textContent=done+' / '+items.length+' done';fill.style.width=(items.length?done/items.length*100:0)+'%';}
+ items.forEach(function(li,i){
+  var body=li.innerHTML;li.innerHTML='';
+  var num=document.createElement('span');num.className='step-num';num.textContent=(i+1)+'.';li.appendChild(num);
+  var lab=document.createElement('label');lab.className='step-tick';var cb=document.createElement('input');cb.type='checkbox';lab.appendChild(cb);li.appendChild(lab);
+  var bd=document.createElement('span');bd.className='step-body';bd.innerHTML=body;li.appendChild(bd);
+  cb.addEventListener('change',function(){li.classList.toggle('done',cb.checked);upd();});});
+ prog.querySelector('.step-reset').addEventListener('click',function(){items.forEach(function(li){li.classList.remove('done');var cb=li.querySelector('input[type=checkbox]');if(cb)cb.checked=false;});upd();});
+ upd();});
+/* ---------- WebGL preview + bake ---------- */
+var canvas=$('gl');
+var gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true});
+var glErr='';
+if(!gl){$('fallback').style.display='block';}
+/* ---------- GPU release rule: lifecycle state ---------- */
+var loseExt=gl?gl.getExtension('WEBGL_lose_context'):null;
+var contextLost=false,pageVisible=!document.hidden,inView=true,rafId=null;
+var VS=['#version 300 es',
+'layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec2 uv;',
+'uniform mat4 M,VP;uniform float tileM,viewMode,bakeMode;',
+'out vec3 WP,OP,WN,ON;out vec2 UV;',
+'void main(){OP=p;ON=n;UV=uv;',
+' vec3 rp=(viewMode>0.5)?vec3(p.x*tileM,p.y*tileM,0.0):p;',
+' vec4 w=M*vec4(rp,1.0);WP=w.xyz;WN=mat3(M)*n;',
+' if(bakeMode>0.5){gl_Position=vec4(p.x*2.0-1.0,p.y*2.0-1.0,0.0,1.0);WP=vec3(p.xy,0.0);}',
+' else gl_Position=VP*w;}'].join('\n');
+var FS=['#version 300 es',
+'precision highp float;',
+'uniform sampler2D tA;uniform sampler2D tN;uniform sampler2D tO;uniform sampler2D tMac;',
+'uniform vec3 ground,motif,accent,lightDir,eye;',
+'uniform float tileM,nStr,rScale,foil,age,stain,fade,seam,grime,grimeH,tri,uvsc,flatM,bake,viewMode,viewM;',
+'in vec3 WP,OP,WN,ON;in vec2 UV;out vec4 O;',
+'float hash1(float n){return fract(sin(n*127.1)*43758.5453);}',
+'float saturate(float x){return clamp(x,0.0,1.0);}',
+'void main(){',
+' vec3 gnO=normalize(ON);vec3 an=abs(gnO);',
+' vec2 puv;float wallU;float wallV=OP.y;vec2 muv;',
+' if(bake>0.5){puv=UV;wallU=UV.x*tileM;wallV=99.0;muv=UV*tileM*0.25;}',
+' else if(viewMode>0.5){puv=OP.xy;wallU=OP.x*tileM;wallV=99.0;muv=OP.xy*tileM*0.25;}',
+' else if(tri>0.5){',
+'  vec2 pr=(an.x>an.y&&an.x>an.z)?OP.zy:(an.y>an.z)?OP.xz:OP.xy;',
+'  puv=pr/tileM;muv=pr*0.25;',
+'  wallU=(an.x>an.y&&an.x>an.z)?OP.z:OP.x;}',
+' else {puv=UV*(uvsc/tileM);wallU=UV.x*uvsc;muv=UV*uvsc*0.25;}',
+' vec3 pal=texture(tA,puv).rgb;',
+' vec3 tn=texture(tN,puv).rgb*2.0-1.0;',
+' vec3 orm=texture(tO,puv).rgb;',
+' vec3 mac=texture(tMac,muv).rgb;',
+' vec3 col=pal.r*ground+pal.g*motif+pal.b*accent;',
+' float rough=orm.g*rScale;float ao=orm.r;float metal=orm.b*foil;',
+' if(seam>0.001){float drop=wallU/0.53;float f=fract(drop);float dE=min(f,1.0-f)*0.53;',
+'  float band=1.0-smoothstep(0.0,0.004,dE);',
+'  col*=1.0-band*0.22*seam;ao*=1.0-band*0.25*seam;',
+'  col*=mix(1.0,0.97+0.06*hash1(floor(drop)),seam);}',
+' if(age>0.001){float st=saturate(mac.r*age*stain);',
+'  col*=mix(vec3(1.0),vec3(0.60,0.50,0.36),st*0.55);rough=saturate(rough-st*0.12);',
+'  float lum=dot(col,vec3(0.333));',
+'  col=mix(col,vec3(lum)*1.06,saturate(age*fade*mac.g)*0.65);',
+'  rough=saturate(rough+age*mac.b*0.08);ao*=1.0-age*mac.b*0.22;}',
+' if(grime>0.001&&wallV<90.0){float g=(1.0-saturate(wallV/max(grimeH,0.01)))*grime;',
+'  g*=0.45+0.55*mac.b;col*=1.0-g*0.38;rough=saturate(rough+g*0.10);ao*=1.0-g*0.20;}',
+' if(viewM>0.5&&viewM<1.5&&bake<0.5){O=vec4(tn*0.5+0.5,1.0);return;}',
+' if(viewM>1.5&&bake<0.5){O=vec4(vec3(clamp(rough,0.0,1.0)),1.0);return;}',
+' tn=normalize(vec3(tn.xy*nStr,tn.z));',
+' if(bake>1.5&&bake<2.5){O=vec4(tn*0.5+0.5,1.0);return;}',
+' if(bake>2.5){O=vec4(ao,clamp(rough,0.0,1.0),metal,1.0);return;}',
+' if(bake>0.5){O=vec4(pow(max(col,vec3(0.0)),vec3(0.4545)),1.0);return;}',
+' if(flatM>0.5){O=vec4(pow(max(col,vec3(0.0)),vec3(0.4545)),1.0);return;}',
+' vec3 gn=normalize(WN);',
+' vec3 q0=dFdx(WP),q1=dFdy(WP);vec2 s0=dFdx(puv),s1=dFdy(puv);',
+' vec3 T=normalize(q0*s1.t-q1*s0.t+vec3(1e-6));',
+' vec3 B=normalize(-q0*s1.s+q1*s0.s+vec3(1e-6));',
+' if(dot(cross(T,B),gn)<0.0)B=-B;',
+' vec3 N=normalize(T*tn.x+B*tn.y+gn*tn.z);',
+' vec3 V=normalize(eye-WP);vec3 Ld=normalize(lightDir);vec3 H=normalize(Ld+V);',
+' float rgh=clamp(rough,0.05,1.0);float dif=max(dot(N,Ld),0.0);',
+' float sp=pow(max(dot(N,H),0.0),mix(120.0,10.0,rgh))*(1.0-rgh*0.85)*mix(0.35,1.2,metal);',
+' vec3 spc=mix(vec3(1.0,0.98,0.94),col,metal);',
+' vec3 c=col*(1.0-metal*0.85)*(0.34+0.85*dif)*ao+spc*sp*dif*ao;',
+' O=vec4(pow(max(c,vec3(0.0)),vec3(0.4545)),1.0);}'].join('\n');
+var SVS=['#version 300 es',
+'layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=3) in vec3 c;',
+'uniform mat4 M,VP;out vec3 WN;out vec3 C;out vec3 WP;',
+'void main(){vec4 w=M*vec4(p,1.0);WP=w.xyz;WN=mat3(M)*n;C=c;gl_Position=VP*w;}'].join('\n');
+var SFS=['#version 300 es',
+'precision highp float;uniform vec3 lightDir;in vec3 WN;in vec3 C;in vec3 WP;out vec4 O;',
+'void main(){vec3 N=normalize(WN);float d=max(dot(N,normalize(lightDir)),0.0);',
+' vec3 c=C*(0.34+0.85*d);O=vec4(pow(max(c,vec3(0.0)),vec3(0.4545)),1.0);}'].join('\n');
+function sh(t,src){var s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){glErr+=' shader:'+gl.getShaderInfoLog(s);}return s;}
+var prog=null,uni={},sprog=null,suni={};
+function linkProg(vs,fs,names){var pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);
+ if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){glErr+=' link:'+gl.getProgramInfoLog(pr);}
+ var u={};names.forEach(function(n){u[n]=gl.getUniformLocation(pr,n);});return {pr:pr,u:u};}
+/* ---------- texture loading: selected set only, never a black wall ----------
+   The old build allocated three 30-layer texture arrays up front (~500 MB of
+   GPU texture memory with mipmaps) and started all 91 PNG downloads at once.
+   Until a set's ORM layer arrived its AO sampled as 0, which multiplies the
+   whole wall to pure black — and tint/pattern changes multiply black too, so
+   on a slow connection, or a GPU that refused the array allocation, the
+   preview stayed black and unresponsive for good. Now only the selected
+   set's three maps load (~2 MB), each map is bound the moment it arrives,
+   and every texture starts as a lit 1x1 fallback so the wall is never black
+   and the tint controls respond from the first frame. */
+var texA=null,texN=null,texO=null,texMac=null;
+var texCache={},loadToken=0;
+function makeTex(r,g,b){
+ var t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([r,g,b,255]));
+ return t;}
+function uploadTex(img){
+ var t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
+ return t;}
+function bindTextures(){
+ if(!texA)return;
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texA);
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texN);
+ gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,texO);
+ gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,texMac);
+ gl.activeTexture(gl.TEXTURE0);}
+function loadSet(name){
+ var token=++loadToken;
+ var cached=texCache[name];
+ if(cached){texA=cached.a;texN=cached.n;texO=cached.o;drawSoon();return;}
+ var got={},left=3;
+ ['albedo','normal','orm'].forEach(function(kind){
+  var img=new Image();
+  img.onload=function(){
+   var t=uploadTex(img);got[kind]=t;
+   if(token===loadToken){
+    if(kind==='albedo')texA=t;else if(kind==='normal')texN=t;else texO=t;}
+   if(--left===0)texCache[name]={a:got.albedo||makeTex(255,0,0),n:got.normal||makeTex(128,128,255),o:got.orm||makeTex(255,235,0)};
+   drawSoon();};
+  img.onerror=function(){glErr+=' img:'+name+'_'+kind;if(--left===0)texCache[name]={a:got.albedo||makeTex(255,0,0),n:got.normal||makeTex(128,128,255),o:got.orm||makeTex(255,235,0)};drawSoon();};
+  img.src='assets/textures/'+name+'_'+kind+'.png';});}
+function texSingle(src){
+ var t=makeTex(0,0,0);
+ var img=new Image();img.onload=function(){texMac=uploadTex(img);drawSoon();};
+ img.onerror=function(){glErr+=' img:macro';};
+ img.src=src;return t;}
+/* geometry: room coords, floor y=0, back wall z=0, left wall x=-3 */
+var wallVerts=[];
+function quad(arr,a,b,c,d,n,uvs){var ps=[a,b,c,a,c,d];var order=[0,1,2,0,2,3];for(var i=0;i<6;i++){var p=ps[i],q=uvs[order[i]];arr.push(p[0],p[1],p[2],n[0],n[1],n[2],q[0],q[1]);}}
+quad(wallVerts,[-3,0,0],[3,0,0],[3,2.7,0],[-3,2.7,0],[0,0,1],[[0,0],[1.5,0],[1.5,0.675],[0,0.675]]);
+quad(wallVerts,[-3,0,3],[-3,0,0],[-3,2.7,0],[-3,2.7,3],[1,0,0],[[0.75,0],[0,0],[0,0.675],[0.75,0.675]]);
+var tileVerts=[];
+quad(tileVerts,[0,0,0],[3,0,0],[3,3,0],[0,3,0],[0,0,1],[[0,0],[3,0],[3,3],[0,3]]);
+var bakeVerts=[];
+quad(bakeVerts,[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[[0,0],[1,0],[1,1],[0,1]]);
+var scenVerts=[];
+function squad(a,b,c,d,n,col){var ps=[a,b,c,a,c,d];for(var i=0;i<6;i++){var p=ps[i];scenVerts.push(p[0],p[1],p[2],n[0],n[1],n[2],col[0],col[1],col[2]);}}
+var FLOOR=[0.16,0.12,0.09],SKIRT=[0.55,0.53,0.49];
+squad([-3,0,4.5],[3,0,4.5],[3,0,0],[-3,0,0],[0,1,0],FLOOR);
+squad([-3,0,0.014],[3,0,0.014],[3,0.1,0.014],[-3,0.1,0.014],[0,0,1],SKIRT);
+squad([-3,0.1,0.014],[3,0.1,0.014],[3,0.1,0],[-3,0.1,0],[0,1,0],SKIRT);
+squad([-2.986,0,3],[-2.986,0,0],[-2.986,0.1,0],[-2.986,0.1,3],[1,0,0],SKIRT);
+squad([-2.986,0.1,3],[-2.986,0.1,0],[-3,0.1,0],[-3,0.1,3],[0,1,0],SKIRT);
+var yaw=0.35,pitch=0.06,dist=5.4,need=false;
+function mat4mul(a,b){var o=new Array(16);for(var c=0;c<4;c++)for(var r=0;r<4;r++){o[c*4+r]=0;for(var k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];}return o;}
+function persp(f,asp,n,fa){var t=1/Math.tan(f/2);return [t/asp,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0];}
+function model(){var cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ var ry=[cy,0,-sy,0,0,1,0,0,sy,0,cy,0,0,0,0,1];var rx=[1,0,0,0,0,cp,sp,0,0,-sp,cp,0,0,0,0,1];
+ return mat4mul(ry,rx);}
+function hex(c){return [parseInt(c.slice(1,3),16)/255,parseInt(c.slice(3,5),16)/255,parseInt(c.slice(5,7),16)/255];}
+function lin(c){return c.map(function(x){return Math.pow(x,2.2);});}
+function sunDir(){var az=S.sunAz*Math.PI/180,el=S.sunEl*Math.PI/180;return [Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)];}
+function setCommon(bakeMode){
+ gl.uniform3fv(uni.ground,lin(hex(S.ground)));gl.uniform3fv(uni.motif,lin(hex(S.motif)));gl.uniform3fv(uni.accent,lin(hex(S.accent)));
+ gl.uniform1f(uni.tileM,S.tile/100);gl.uniform1f(uni.nStr,S.normal);gl.uniform1f(uni.rScale,S.rough);
+ gl.uniform1f(uni.foil,S.foil);gl.uniform1f(uni.age,S.age);gl.uniform1f(uni.stain,S.stain);gl.uniform1f(uni.fade,S.fade);
+ gl.uniform1f(uni.seam,S.seam);gl.uniform1f(uni.grime,S.grime);gl.uniform1f(uni.grimeH,S.grimeH);
+ gl.uniform1f(uni.tri,S.tri);gl.uniform1f(uni.uvsc,S.uvscale);gl.uniform1f(uni.flatM,S.flat);
+ gl.uniform1f(uni.viewMode,S.viewMode);gl.uniform1f(uni.viewM,S.view);gl.uniform1f(uni.bake,bakeMode);
+ gl.uniform3fv(uni.lightDir,sunDir());}
+var vaos={};
+function makeVao(verts,stride,attrs){
+ var vao=gl.createVertexArray();gl.bindVertexArray(vao);
+ var vbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
+ attrs.forEach(function(a){gl.enableVertexAttribArray(a[0]);gl.vertexAttribPointer(a[0],a[1],gl.FLOAT,false,stride,a[2]);});
+ return {vao:vao,count:verts.length/(stride/4)};}
+function setupGL(){
+ var r1=linkProg(VS,FS,['M','VP','ground','motif','accent','lightDir','eye','tileM','nStr','rScale','foil','age','stain','fade','seam','grime','grimeH','tri','uvsc','flatM','bake','viewMode','viewM','tA','tN','tO','tMac']);
+ prog=r1.pr;uni=r1.u;
+ var r2=linkProg(SVS,SFS,['M','VP','lightDir']);sprog=r2.pr;suni=r2.u;
+ gl.useProgram(prog);gl.uniform1i(uni.tA,0);gl.uniform1i(uni.tN,1);gl.uniform1i(uni.tO,2);gl.uniform1i(uni.tMac,3);
+ vaos.wall=makeVao(wallVerts,32,[[0,3,0],[1,3,12],[2,2,24]]);
+ vaos.tile=makeVao(tileVerts,32,[[0,3,0],[1,3,12],[2,2,24]]);
+ vaos.bake=makeVao(bakeVerts,32,[[0,3,0],[1,3,12],[2,2,24]]);
+ vaos.scen=makeVao(scenVerts,36,[[0,3,0],[1,3,12],[3,3,24]]);
+ gl.enable(gl.DEPTH_TEST);
+ texA=makeTex(255,0,0);texN=makeTex(128,128,255);texO=makeTex(255,235,0);
+ texMac=texSingle('assets/textures/macro.png');
+ loadSet(S.set);
+ var e=gl.getError();if(e)glErr+=' gl:'+e;
+ if(glErr){var f=$('fallback');f.style.display='block';f.textContent='Preview problem: '+glErr;}}
+function sizeCanvas(){var dpr=Math.min(window.devicePixelRatio||1,1.5);var W=Math.round(canvas.clientWidth*dpr),H=Math.round(canvas.clientHeight*dpr);if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}}
+function draw(){if(!gl||!prog||contextLost)return;need=false;sizeCanvas();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);
+ gl.clearColor(0.13,0.14,0.15,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ var M=model();var cy=(S.viewMode?1.5*(S.tile/100):1.35);
+ var P=persp(0.85,canvas.width/canvas.height,0.05,50);var T=[1,0,0,0,0,1,0,0,0,0,1,0,0,-cy,-dist,1];
+ var VP=mat4mul(P,mat4mul(T,M));
+ gl.useProgram(prog);bindTextures();setCommon(0);
+ gl.uniformMatrix4fv(uni.M,false,M);gl.uniformMatrix4fv(uni.VP,false,VP);
+ gl.uniform3fv(uni.eye,[0,cy,dist]);
+ gl.uniform1f(uni.bakeMode||gl.getUniformLocation(prog,'bakeMode'),0);
+ if(S.viewMode){gl.bindVertexArray(vaos.tile.vao);gl.drawArrays(gl.TRIANGLES,0,vaos.tile.count);}
+ else{
+  gl.bindVertexArray(vaos.wall.vao);gl.drawArrays(gl.TRIANGLES,0,vaos.wall.count);
+  gl.useProgram(sprog);gl.uniformMatrix4fv(suni.M,false,M);gl.uniformMatrix4fv(suni.VP,false,VP);gl.uniform3fv(suni.lightDir,sunDir());
+  gl.bindVertexArray(vaos.scen.vao);gl.drawArrays(gl.TRIANGLES,0,vaos.scen.count);}}
+function drawSoon(){if(contextLost||!pageVisible){need=false;return;}if(!need){need=true;rafId=requestAnimationFrame(function(){rafId=null;if(need&&!contextLost&&pageVisible)draw();});}}
+if(gl){setupGL();}
+var drag=null,pinch=null;var ptrs={};
+function ptrDist(){var ks=Object.keys(ptrs);if(ks.length<2)return 0;var a=ptrs[ks[0]],b=ptrs[ks[1]];return Math.hypot(a.x-b.x,a.y-b.y);}
+canvas.addEventListener('pointerdown',function(e){ptrs[e.pointerId]={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);
+ if(Object.keys(ptrs).length===2){pinch={d:ptrDist(),dist:dist};drag=null;}
+ else{drag={x:e.clientX,y:e.clientY};}});
+canvas.addEventListener('pointermove',function(e){if(!ptrs[e.pointerId])return;ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
+ if(pinch&&Object.keys(ptrs).length>=2){var nd=ptrDist();if(nd>4&&pinch.d>4){dist=Math.max(0.55,Math.min(9,pinch.dist*pinch.d/nd));}drawSoon();return;}
+ if(!drag)return;yaw+=(e.clientX-drag.x)*0.008;pitch=Math.max(-0.6,Math.min(0.7,pitch+(e.clientY-drag.y)*0.006));drag={x:e.clientX,y:e.clientY};drawSoon();});
+function ptrEnd(e){delete ptrs[e.pointerId];if(Object.keys(ptrs).length<2)pinch=null;if(Object.keys(ptrs).length===0)drag=null;else{var ks=Object.keys(ptrs);drag={x:ptrs[ks[0]].x,y:ptrs[ks[0]].y};}}
+canvas.addEventListener('pointerup',ptrEnd);
+canvas.addEventListener('pointercancel',ptrEnd);
+canvas.addEventListener('wheel',function(e){e.preventDefault();dist=Math.max(0.55,Math.min(9,dist+e.deltaY*0.005));drawSoon();},{passive:false});
+window.addEventListener('resize',drawSoon);
+if(gl)drawSoon();
+/* ---------- GPU release rule: pause when hidden/off-screen, release on leave, restore on return ---------- */
+document.addEventListener('visibilitychange',function(){
+ pageVisible=!document.hidden;
+ if(!pageVisible){need=false;if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}}
+ else drawSoon();});
+/* No IntersectionObserver gate on redraws: draws are event-driven and cheap,
+   and gating them on visibility left the canvas stuck on its first (empty)
+   frame whenever the observer state and texture arrivals fell out of step. */
+canvas.addEventListener('webglcontextlost',function(e){e.preventDefault();contextLost=true;need=false;if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}var n=$('ctxNotice');if(n)n.style.display='block';},false);
+canvas.addEventListener('webglcontextrestored',function(){
+ contextLost=false;glErr='';var n=$('ctxNotice');if(n)n.style.display='none';
+ if(!gl)return;
+ /* Restore sequence (same manner as the Dry Stone page): re-upload the maps,
+    force a real resize back to the canvas's layout size, then redraw.
+    The previous handler set canvas.width=1 / canvas.height=1 and relied on
+    draw()'s incidental sizeCanvas() to grow the buffer back — the size did
+    return, but the maps never did: texCache survived the loss, so the
+    loadSet() inside setupGL() rebound texture objects created in the dead
+    context. Those sample as black in the restored context (ORM reads AO 0,
+    which multiplies the walls to black) while the untextured floor and
+    skirting render normally — a dark, patternless preview that never
+    recovers. Clearing the cache forces loadSet() to fetch and re-upload
+    every map in the new context, and each arrival calls drawSoon() again. */
+ texCache={};loadToken++;
+ loseExt=gl.getExtension('WEBGL_lose_context')||loseExt;
+ var dpr=Math.min(window.devicePixelRatio||1,1.5);
+ var W=Math.round(canvas.clientWidth*dpr),H=Math.round(canvas.clientHeight*dpr);
+ if(W>0&&H>0){canvas.width=W;canvas.height=H;}
+ setupGL();
+ drawSoon();},false);
+window.addEventListener('pagehide',function(){
+ need=false;if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}
+ if(loseExt){try{loseExt.loseContext();}catch(err){}}});
+window.addEventListener('pageshow',function(e){
+ if(!e.persisted)return;
+ if(contextLost&&loseExt){
+  try{
+   if(typeof loseExt.restoreContext==='function')loseExt.restoreContext();
+   else if(typeof loseExt.forceContextRestore==='function')loseExt.forceContextRestore();
+  }catch(err){}
+ }else if(!contextLost){drawSoon();}});
+/* ---------- bake ---------- */
+function bakeOne(mode,res){
+ var fb=gl.createFramebuffer();var tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,res,res,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+ gl.viewport(0,0,res,res);gl.disable(gl.DEPTH_TEST);
+ gl.useProgram(prog);bindTextures();setCommon(mode);
+ gl.uniform1f(gl.getUniformLocation(prog,'bakeMode'),1);
+ var I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+ gl.uniformMatrix4fv(uni.M,false,I);gl.uniformMatrix4fv(uni.VP,false,I);
+ gl.uniform3fv(uni.eye,[0,0,5]);
+ gl.bindVertexArray(vaos.bake.vao);gl.drawArrays(gl.TRIANGLES,0,vaos.bake.count);
+ gl.uniform1f(gl.getUniformLocation(prog,'bakeMode'),0);
+ var px=new Uint8Array(res*res*4);gl.readPixels(0,0,res,res,gl.RGBA,gl.UNSIGNED_BYTE,px);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.enable(gl.DEPTH_TEST);gl.deleteFramebuffer(fb);gl.deleteTexture(tex);
+ var c=document.createElement('canvas');c.width=res;c.height=res;var ctx=c.getContext('2d');var id=ctx.createImageData(res,res);
+ for(var y=0;y<res;y++){var src=(res-1-y)*res*4;id.data.set(px.subarray(src,src+res*4),y*res*4);}
+ ctx.putImageData(id,0,0);return c;}
+$('bakeBtn').addEventListener('click',function(e){e.preventDefault();if(!gl){$('bakeStatus').textContent='WebGL2 is not available on this device, so the bake cannot run here.';return;}
+ var res=parseInt($('bakeRes').value,10);
+ openModal('Bake the current preview settings at '+res+' × '+res+' and download 3 PNGs (baked_albedo.png, baked_normal.png, baked_orm.png)? Nothing has downloaded yet.',function(){
+  try{
+   var names=['baked_albedo.png','baked_normal.png','baked_orm.png'];
+   for(var m=1;m<=3;m++){var c=bakeOne(m,res);(function(cc,nm){cc.toBlob(function(b){var u=URL.createObjectURL(b);doDownload(u,nm);setTimeout(function(){URL.revokeObjectURL(u);},4000);},'image/png');})(c,names[m-1]);}
+   $('bakeStatus').textContent='Baked at '+res+' × '+res+' with the current settings and downloaded 3 PNGs. Import baked_albedo with sRGB ticked (it is a finished colour map), baked_normal as Normal map, baked_orm with sRGB unticked, then use the set on the UV route.';
+   drawSoon();
+  }catch(err){$('bakeStatus').textContent='Bake failed on this device: '+err.message;}});
+ });
+})();
+</script>
+</body>
+</html>

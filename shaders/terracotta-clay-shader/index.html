@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Terracotta &amp; Clay Shader</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root{
+        --bg:#f6f1ea; --panel:#fffdf9; --ink:#2b211a; --muted:#6f5d4f;
+        --line:#ddd0c0; --accent:#a34d24; --accent-ink:#ffffff;
+        --chip:#efe6d8; --ok:#3d6b35; --warn:#8a5a13;
+        --code-bg:#efe7da; --shadow:0 1px 3px rgba(60,35,15,.12);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#171310; --panel:#211a15; --ink:#ece1d3; --muted:#b3a08c;
+          --line:#3d2f24; --accent:#d97c46; --accent-ink:#1d130b;
+          --chip:#2c2119; --ok:#9cc48f; --warn:#e0aa4e;
+          --code-bg:#2a2019; --shadow:0 1px 3px rgba(0,0,0,.5);
+        }
+      }
+      *{ box-sizing:border-box; }
+      html{ -webkit-text-size-adjust:100%; }
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+        line-height:1.55; font-size:16px;
+      }
+      main{ max-width:1180px; margin:0 auto; padding:20px 16px 48px; }
+      h1,h2,h3{ font-family:Georgia,"Times New Roman",serif; font-weight:600; line-height:1.2; }
+      h1{ font-size:clamp(1.6rem,4.5vw,2.4rem); margin:4px 0 6px; }
+      h2{ font-size:1.35rem; margin:0 0 10px; }
+      h2 .n{ color:var(--accent); font-family:"Avenir Next","Segoe UI",system-ui,sans-serif; font-size:.8rem; font-weight:700; letter-spacing:.08em; margin-right:.5em; vertical-align:.18em; }
+      h3{ font-size:1.05rem; margin:18px 0 6px; }
+      p{ margin:8px 0; }
+      .sub{ color:var(--muted); margin:0 0 4px; font-size:.98rem; }
+      .target{ display:inline-block; background:var(--chip); border:1px solid var(--line); border-radius:999px; padding:3px 12px; font-size:.85rem; margin:6px 6px 0 0; }
+      section{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px 18px 14px; margin:18px 0; box-shadow:var(--shadow); }
+      a{ color:var(--accent); }
+      code{ background:var(--code-bg); border-radius:4px; padding:1px 5px; font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; font-size:.86em; overflow-wrap:anywhere; }
+      ol.steps label span{ min-width:0; }
+      .ctl label{ flex-wrap:wrap; }
+      .small{ font-size:.88rem; color:var(--muted); }
+      /* ---- stage: preview + controls side by side ---- */
+      .stage{ display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; align-items:start; margin-top:14px; }
+      @media (max-width:860px){ .stage{ grid-template-columns:minmax(0,1fr); } }
+      #wrap{ position:relative; border-radius:12px; overflow:hidden; border:1px solid var(--line); background:#241a12; box-shadow:var(--shadow); }
+      #gl{ display:block; width:100%; aspect-ratio:4/3; touch-action:none; cursor:grab; }
+      #gl:active{ cursor:grabbing; }
+      #hint{ position:absolute; left:0; right:0; bottom:0; padding:6px 10px; font-size:.72rem; letter-spacing:.06em; color:#f3e4cf; background:rgba(20,12,6,.55); text-align:center; pointer-events:none; }
+      #fallback{ display:none; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; }
+      .panel{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; box-shadow:var(--shadow); }
+      .panel h2{ font-size:1.1rem; margin-bottom:4px; }
+      .presets{ display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 4px; }
+      .presets button{
+        border:1px solid var(--line); background:var(--chip); color:var(--ink);
+        border-radius:999px; padding:8px 13px; font-size:.88rem; cursor:pointer; min-height:36px;
+      }
+      .presets button[aria-pressed="true"]{ background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:600; }
+      .preset-note{ font-size:.88rem; color:var(--muted); min-height:2.4em; margin:6px 0 2px; }
+      .ctl{ margin:12px 0; }
+      .ctl label{ display:flex; justify-content:space-between; align-items:baseline; font-size:.92rem; font-weight:600; gap:8px; }
+      .ctl label .prop{ font-weight:400; color:var(--muted); font-size:.78rem; font-family:ui-monospace,Menlo,Consolas,monospace; }
+      .ctl .val{ font-variant-numeric:tabular-nums; color:var(--accent); font-weight:700; }
+      .ctl input[type="range"]{ width:100%; min-height:36px; accent-color:var(--accent); }
+      .ctl input[type="color"]{ width:64px; height:36px; padding:2px; border:1px solid var(--line); border-radius:8px; background:var(--panel); cursor:pointer; }
+      .ctl .hintline{ font-size:.8rem; color:var(--muted); margin-top:2px; }
+      .reset-btn{ width:100%; margin-top:6px; border:1px solid var(--line); background:transparent; color:var(--ink); border-radius:8px; padding:9px; cursor:pointer; font-size:.9rem; min-height:40px; }
+      /* ---- steps with tick boxes ---- */
+      ol.steps{ list-style:none; counter-reset:st; padding:0; margin:10px 0; }
+      ol.steps.cont{ counter-reset:st 3; }
+      ol.steps li{ counter-increment:st; display:flex; gap:10px; padding:9px 0; border-bottom:1px dashed var(--line); align-items:flex-start; }
+      ol.steps li:last-child{ border-bottom:none; }
+      ol.steps li::before{ content:counter(st); flex:0 0 auto; width:26px; height:26px; border-radius:50%; background:var(--accent); color:var(--accent-ink); font-size:.85rem; font-weight:700; display:flex; align-items:center; justify-content:center; margin-top:1px; }
+      ol.steps label{ display:flex; gap:10px; align-items:flex-start; cursor:pointer; flex:1; padding:4px 0; }
+      ol.steps input[type="checkbox"]{ width:22px; height:22px; flex:0 0 auto; margin-top:2px; accent-color:var(--accent); }
+      ol.steps input[type="checkbox"]:checked + span{ color:var(--muted); text-decoration:line-through; text-decoration-thickness:1px; }
+      /* ---- downloads ---- */
+      .dl-row{ display:flex; flex-wrap:wrap; gap:10px; margin:12px 0 4px; }
+      .dl-btn{ border:none; background:var(--accent); color:var(--accent-ink); border-radius:9px; padding:11px 16px; font-size:.95rem; font-weight:600; cursor:pointer; min-height:44px; }
+      .dl-btn.secondary{ background:var(--chip); color:var(--ink); border:1px solid var(--line); }
+      .verify-btn{ background:none; border:none; color:var(--muted); font-size:.85rem; text-decoration:underline; cursor:pointer; padding:8px 4px; min-height:36px; }
+      .verify-box{ display:none; border:1px dashed var(--line); border-radius:9px; padding:10px 12px; margin-top:4px; font-size:.85rem; }
+      .verify-box.open{ display:block; }
+      .verify-box code{ word-break:break-all; display:block; margin:2px 0 8px; }
+      /* ---- tables ---- */
+      table.spec{ width:100%; border-collapse:collapse; font-size:.9rem; margin:8px 0; }
+      table.spec th, table.spec td{ text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+      table.spec th{ font-size:.8rem; letter-spacing:.04em; color:var(--muted); }
+      .tablewrap{ overflow-x:auto; }
+      /* ---- details ---- */
+      details{ border:1px solid var(--line); border-radius:10px; padding:4px 14px; margin:12px 0; background:var(--panel); }
+      details summary{ cursor:pointer; font-weight:600; padding:10px 0; font-family:Georgia,serif; font-size:1.05rem; }
+      details[open ] summary{ border-bottom:1px dashed var(--line); }
+      ul.tight{ margin:6px 0; padding-left:20px; }
+      ul.tight li{ margin:4px 0; }
+      .flag{ border:1px solid var(--warn); border-radius:9px; padding:10px 12px; margin:10px 0; font-size:.92rem; }
+      .flag strong{ color:var(--warn); }
+      /* ---- modal ---- */
+      #dl-modal{ display:none; position:fixed; inset:0; background:rgba(15,8,3,.55); z-index:50; align-items:center; justify-content:center; padding:16px; }
+      #dl-modal.open{ display:flex; }
+      .modal-card{ background:var(--panel); color:var(--ink); border-radius:14px; padding:20px; max-width:420px; width:100%; box-shadow:0 8px 30px rgba(0,0,0,.35); }
+      .modal-card h3{ margin-top:0; }
+      .modal-row{ display:flex; gap:10px; margin-top:14px; }
+      .modal-row button{ flex:1; border-radius:9px; padding:11px; font-size:.95rem; cursor:pointer; min-height:44px; }
+      #dl-confirm{ background:var(--accent); color:var(--accent-ink); border:none; font-weight:700; }
+      #dl-cancel{ background:transparent; color:var(--ink); border:1px solid var(--line); }
+      .srcs{ font-size:.9rem; }
+      .srcs li{ margin:5px 0; }
+    </style>
+  </head>
+  <body>
+  <main>
+    <h1>45 &middot; Terracotta &amp; Clay Shader</h1>
+    <p class="sub">Baked PBR clay sets with a cheap textured shader — colour from iron and fire, salt bloom and moss as texture variants, wetness as one slider. Pots, tiles, bricks and earthenware for VRChat worlds on standalone Quest.</p>
+    <div>
+      <span class="target">Unity 2022.3.22f1</span>
+      <span class="target">Built-in Render Pipeline</span>
+      <span class="target">VRChat Worlds SDK 3.10.6</span>
+      <span class="target">Standalone Quest (Android)</span>
+      <span class="target">3 samples/pixel + 1 shared macro</span>
+    </div>
+
+    <div class="stage">
+      <div>
+        <div id="wrap"><canvas id="gl"></canvas><div id="hint">DRAG TO LOOK AROUND &mdash; THE POT WEARS THE PLAINPOT STRIP; THE TILES CHANGE WITH EACH VARIANT</div></div>
+        <p id="fallback"><strong>WebGL isn&rsquo;t available on this device</strong>, so the live preview can&rsquo;t run here. The downloads and setup steps below are complete without it.</p>
+      </div>
+      <div class="panel" id="preview-controls">
+        <h2>Preview presets &amp; controls</h2>
+        <p class="small" style="margin:0">Presets switch the baked texture set and set the sliders. Every slider below is a real property of the Unity shader, with the same name and range.</p>
+        <div class="presets" id="presets"></div>
+        <p class="preset-note" id="preset-note"></p>
+        <div id="controls"></div>
+        <button type="button" class="reset-btn" id="reset-controls">Reset all preview controls to their defaults</button>
+      </div>
+    </div>
+
+    <section id="quick">
+      <h2><span class="n">01</span> Start here — quick setup &amp; download</h2>
+      <p>The short route: one variant on a floor or wall. Tick each step off as you go. The full guide — pots, import settings, the Standard-shader fallback — is in the Advanced Guide in section 03.</p>
+      <ol class="steps" data-steps>
+        <li><label><input type="checkbox"><span>Open your world project in <strong>Unity 2022.3.22f1</strong> with the <strong>VRChat Worlds SDK 3.10.6</strong>, and switch the build target to <strong>Android</strong> (File → Build Settings).</span></label></li>
+        <li><label><input type="checkbox"><span>Download <strong>TerracottaClay.zip</strong> below and unzip it into your project&rsquo;s <code>Assets</code> folder, so you have <code>Assets/Terracotta/TerracottaClay.shader</code> and <code>Assets/Terracotta/Textures/</code>.</span></label></li>
+        <li><label><input type="checkbox"><span>Select <code>Terracotta_New_Albedo.png</code> in the Project window. In the Inspector&rsquo;s <strong>Android override</strong> tab set Max Size <strong>1024</strong> and Format <strong>ASTC 6×6</strong>, keep sRGB ticked, and click Apply. Do the same for the other maps using the table in section 03 — the Normal map&rsquo;s Texture Type must be <strong>Normal Map</strong>, and the Packed map&rsquo;s sRGB must be <strong>off</strong>.</span></label></li>
+        <li><label><input type="checkbox"><span>Create a material (right-click in Project → Create → Material), name it <code>Terracotta_New</code>, and set its shader to <strong>Terracotta/TerracottaClay</strong>.</span></label></li>
+        <li><label><input type="checkbox"><span>Drag the three <code>Terracotta_New_*</code> maps into the material&rsquo;s <strong>Albedo</strong>, <strong>Normal</strong> and <strong>Packed</strong> slots, and drag <code>Terracotta_MacroNoise.png</code> into the <strong>Macro Variation Noise</strong> slot. Leave every other value at its default.</span></label></li>
+        <li><label><input type="checkbox"><span>Put the material on a floor or wall mesh whose UVs are planar (a Unity Plane, a ProBuilder face, or a box). Set the material&rsquo;s Tiling so <strong>one texture repeat covers 0.915&nbsp;m</strong> — for a 3.66&nbsp;m plane that is Tiling 4 × 4.</span></label></li>
+        <li><label><input type="checkbox"><span>Tick <strong>Enable GPU Instancing</strong> at the bottom of the material Inspector. Then try the <strong>Wetness</strong> slider: 0 is bone dry, 1 is rain-soaked. That is the whole material — bake your lighting as usual for Quest worlds.</span></label></li>
+      </ol>
+      <div class="dl-row">
+        <button type="button" class="dl-btn" data-dl="assets/TerracottaClay.zip" data-name="TerracottaClay.zip — the full package (shader, README and all seven texture sets)">Download the full package (.zip)</button>
+        <button type="button" class="dl-btn secondary" data-dl="assets/TerracottaClay.shader" data-name="TerracottaClay.shader — the shader only">Shader only (.shader)</button>
+        <button type="button" class="dl-btn secondary" data-dl="assets/README.md" data-name="README.md — package notes">README (.md)</button>
+      </div>
+      <p class="small">Package contents: the shader, this README, and seven baked sets (New, Aged, Efflorescence, Mossy, DarkFired, PartialGlaze, PlainPot) — each with Albedo, Normal, Packed and a MetallicSmoothness map for the fallback route — plus the shared macro-noise texture.</p>
+      <button type="button" class="verify-btn" id="verify-btn" aria-expanded="false">Verify / file details</button>
+      <div class="verify-box" id="verify-box">
+        <p style="margin-top:0">A file hash is a fingerprint of the file&rsquo;s exact bytes. If you re-download later and the SHA-256 hash matches the one printed here, the file is byte-for-byte the one this page shipped — nothing was corrupted or swapped on the way.</p>
+        <strong>TerracottaClay.shader</strong> — SHA-256:
+        <code>b0d72fd6b72d0a9d284e9926232a41430f72d44faf04c398c3f25cc2a973eb03</code>
+        <strong>TerracottaClay.zip</strong> — SHA-256:
+        <code>8955940cc7bd31a41f42531b44dab934822aa23e8c67b259b8d6972619ff9d4a</code>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2><span class="n">02</span> How the real material behaves — and where it lives in the set</h2>
+      <h3>Colour is iron, all the way through</h3>
+      <p>Terracotta is iron-rich earthenware — typically 5–8% iron oxide by dry weight — fired low, roughly 1,000–1,150&nbsp;°C. The finished colour runs from pale ochre through salmon and classic orange-red to deep red-brown depending on the clay bed and the firing temperature; hematite (Fe&#8322;O&#8323;) crystallising in the kiln is what makes it red. Because the colour runs through the body, chips and broken edges show the same clay, slightly fresher — never a grey or white interior. In the sets: per-tile hue variation across that band, one soft darker &ldquo;kiln kiss&rdquo; patch per tile, and a measured mid-anchor of <code>#8D4632</code> (a scanned terracotta set, roughness 0.83). Sources: <a href="https://ceramicinfospot.com/is-terracotta-ceramic-how-terracotta-fits-in-the-ceramics-family/">CeramicInfoSpot</a>, <a href="https://sagebrookhome.com/blogs/what-is-terracotta-complete-guide-to-the-material-color-and-decor/">Sagebrook Home</a>, <a href="https://genpbr.com/materials/roof-tiles">GenPBR</a>.</p>
+      <h3>Dark-fired means reduction, not darker orange</h3>
+      <p>If the kiln is sealed late in firing, the atmosphere turns reducing: carbon monoxide strips oxygen from the iron oxides (3Fe&#8322;O&#8323; + CO &rarr; 2Fe&#8323;O&#8324; + CO&#8322;), leaving dark grey-to-black magnetite, and free carbon deposits in the pores as smoky smudging. So the DarkFired set is desaturated grey-brown to near-black with patchy carbon clouds, and the red only breaks through where the reduction was weak. It cannot be faked by tinting the red set darker — the hue structure is different. Source: <a href="https://www.cafg.net/docs/articles/What%20makes%20a%20pot%20surface%20red%20or%20black%20v3.pdf">Cambridge Archaeology Field Group (PDF)</a>.</p>
+      <h3>Porous and matte — that is the whole optical story</h3>
+      <p>Low firing never vitrifies the clay: the particles fuse just enough to hold shape while a network of microscopic pores survives (authentic terracotta absorbs 12–18% of its weight in water). So there is no clearcoat and no sharp highlight — only a broad, faint sheen. Dry raw roughness is 0.85–0.95, which is why the budget goes into the albedo and the normal map stays subtle: the relief in a tile set is about 2.4&nbsp;mm over a 915&nbsp;mm repeat. Fine pitting in the maps is the surface breaking of air bubbles in the clay; dark specks are embedded impurities; cracks and softened edges come from shrinkage and handling. Sources: <a href="https://80.lv/articles/french-terracotta-oak-material-breakdown">80 Level — Hendriks breakdown</a>, <a href="https://gamesartist.co.uk/terracotta-floor/">GamesArtist — Terracotta Floor</a>, <a href="https://craftpbr.com/guides/what-is-a-roughness-map">CraftPBR</a>.</p>
+      <h3>Efflorescence is recrystallised salt, in specific places</h3>
+      <p>Water moving through the pores dissolves soluble salts — calcium sulfate, sodium carbonate, magnesium chloride — and where it evaporates at the surface, the salts recrystallise as a chalky off-white bloom. It follows rules, and the sets follow them: clustered nodules at the base and soil line (prolonged damp), streaks down grout lines, a horizontal tide-line at the evaporation front, and a fine dusting under consistent humidity. It is matte (roughness ~1.0), soft-edged, sits in and over the pores, and it lightens the clay beneath its fringe. It is not paint and not mould. Sources: <a href="https://www.frowse.co/sg/insights/why-terracotta-pots-darken-develop-white-deposits-and-sometimes-crack/">Frowse</a>, <a href="https://handmadelytics.com/sewing/aged-terracotta-pots">Handmadelytics</a>.</p>
+      <h3>Wet clay darkens because water replaces air in the pores</h3>
+      <p>Dry pores are full of air; water changes how light interacts with the surface, so wet terracotta looks darker and more saturated, fairly evenly, with uneven patches where one side dries faster. That mechanism is exactly a uniform transform of the same pattern, so wetness is the shader&rsquo;s <strong>Wetness</strong> slider, not a texture: albedo darkens by up to ×0.65 weighted by the packed map&rsquo;s wet mask (grout, pits and the pot&rsquo;s base wet first), saturation rises slightly, roughness falls toward the wet band, and relief softens a touch as the pores fill.</p>
+      <div class="flag"><strong>Honest flag:</strong> no source gives a numeric wet albedo/roughness pair for terracotta. The wet roughness band (0.45–0.65, shader default target 0.55) and the ×0.65 darkening are extrapolated art values from the sourced darkening mechanism — tune them on the headset with the <em>Wet Roughness Target</em> property.</div>
+      <h3>Moss and algae colonise the damp, shaded places</h3>
+      <p>Moss and algae take hold near the rim and base, on the shaded side, and in recesses and grout first, thinning to nothing at sharp edges. Algae reads as a flat dark-green film in permanently damp recesses; moss as brighter, slightly raised green clumps in pores and cracks — grey-green when dry, darker emerald when damp. At Quest texel sizes moss is albedo and roughness variation only, so that is all the Mossy set spends on it. And moss is a <em>texture</em> variant, never a slider: a uniform green tint reads as paint. Sources: <a href="https://www.arttools.com/how-to-age-terracotta-pots-easy-diy-garden-guide/">ArtTools</a>, <a href="https://greenfingersguide.co.uk/age-terracotta-pots">Greenfingers Guide</a>.</p>
+    </section>
+
+    <section id="guide">
+      <h2><span class="n">03</span> Advanced guide — full Unity setup</h2>
+      <p>Three self-contained routes. Each starts again at Step 1 — do not carry steps over from another route. Route A is the main route (custom shader, tiles and walls). Route B is pots. Route C is the fallback if you cannot use a custom shader.</p>
+      <details>
+        <summary>Route A — tiles, floors and walls with the custom shader</summary>
+        <ol class="steps" data-steps>
+          <li><label><input type="checkbox"><span>Confirm the project: <strong>Unity 2022.3.22f1</strong>, <strong>Built-in Render Pipeline</strong> (not URP — this shader will not compile in URP), <strong>VRChat Worlds SDK 3.10.6</strong>, build target <strong>Android</strong>. Custom shaders are allowed in VRChat <em>worlds</em> on Android; the <code>VRChat/Mobile</code>-only restriction is for avatars.</span></label></li>
+          <li><label><input type="checkbox"><span>Unzip <code>TerracottaClay.zip</code> into <code>Assets/Terracotta/</code>. You should have the shader, a <code>Textures</code> folder with 29 files, and the README.</span></label></li>
+          <li><label><input type="checkbox"><span>Set the Android import overrides for every texture (select the texture → Inspector → the <strong>Android</strong> platform tab → tick <em>Override for Android</em>):</span></label></li>
+        </ol>
+        <div class="tablewrap"><table class="spec">
+          <tr><th>Setting</th><th>Albedo</th><th>Normal</th><th>Packed &amp; MetallicSmoothness</th><th>MacroNoise</th></tr>
+          <tr><td>Texture Type</td><td>Default</td><td><strong>Normal Map</strong></td><td>Default</td><td>Default</td></tr>
+          <tr><td>sRGB (Color Texture)</td><td><strong>On</strong></td><td>Off (forced by Normal type)</td><td><strong>Off</strong></td><td><strong>Off</strong></td></tr>
+          <tr><td>Max Size (Android)</td><td>1024</td><td>1024</td><td>512 (as shipped)</td><td>512</td></tr>
+          <tr><td>Format (Android)</td><td>ASTC 6×6</td><td>ASTC 5×5</td><td>ASTC 6×6</td><td>ASTC 6×6</td></tr>
+          <tr><td>Generate Mip Maps</td><td>On</td><td>On</td><td>On</td><td>On</td></tr>
+          <tr><td>Wrap Mode</td><td>Repeat</td><td>Repeat</td><td>Repeat</td><td>Repeat</td></tr>
+          <tr><td>Crunch Compression</td><td>Off</td><td>Off</td><td>Off</td><td>Off</td></tr>
+        </table></div>
+        <p class="small">Crunch only shrinks the download, never the in-memory size — VRChat&rsquo;s own guidance says so. Mip maps stay on: they stop distance shimmer and can improve GPU performance.</p>
+        <ol class="steps cont" data-steps>
+          <li><label><input type="checkbox"><span>Create one material per variant you use (New, Aged, and so on), shader <strong>Terracotta/TerracottaClay</strong>. Assign that variant&rsquo;s Albedo, Normal and Packed maps, and the shared <code>Terracotta_MacroNoise.png</code>. One material per variant per surface class is the budget — do not make per-object copies.</span></label></li>
+          <li><label><input type="checkbox"><span>Leave <strong>Tint</strong> white unless you need a gentle per-material shift; terracotta&rsquo;s hue band is narrow, so a multiply tint stays believable. Default <strong>Normal Strength</strong> is 0.6 — the relief is only ~2.4&nbsp;mm, and stronger normals alias at Quest resolution.</span></label></li>
+          <li><label><input type="checkbox"><span>Give floors and walls planar UVs (Unity Plane, ProBuilder, or box-projected UVs from your DCC). Set Tiling so one repeat = <strong>0.915&nbsp;m</strong> (3×3 tiles of ~305&nbsp;mm with 8&nbsp;mm grout). Keep the same texel density where terracotta meets brick or plaster, or the grout scale will visibly change at the join.</span></label></li>
+          <li><label><input type="checkbox"><span>Tick <strong>Enable GPU Instancing</strong> on every terracotta material, and atlas repeated props onto shared materials where you can.</span></label></li>
+          <li><label><input type="checkbox"><span>Use <strong>Wetness</strong> for state, not extra materials: 0 dry, 0.3–0.6 damp, 1 rain-soaked. If a whole floor should look rained on, animate or set Wetness on the one shared material.</span></label></li>
+          <li><label><input type="checkbox"><span>Bake your lighting (lightmaps + light probes). Post-processing is disabled in Android VRChat and real-time lights are the most expensive way to sell clay — the albedo and lightmap do the work. For purely static, lightmapped geometry you may prefer the fallback in Route C with <code>Mobile/VRChat/Lightmapped</code>-style simplicity; the custom shader already reads lightmaps through the Standard lighting model.</span></label></li>
+          <li><label><input type="checkbox"><span>Do <strong>not</strong> switch this material to a triplanar or POM variant for unwrapped geometry: triplanar costs 9 samples instead of 3 and breaks directional features (tile grids, grout, throwing lines) at corners. Unwrap the mesh or use planar UVs instead. Triplanar is acceptable only for plain, non-tiled clay masses, as a separate deliberate choice.</span></label></li>
+        </ol>
+      </details>
+      <details>
+        <summary>Route B — pots and curved objects (PlainPot strip)</summary>
+        <ol class="steps" data-steps>
+          <li><label><input type="checkbox"><span>Use a pot mesh with authored cylindrical UVs: U wraps once around the pot, <strong>V = 0 at the foot, V = 1 at the rim</strong>. Lathe/rotational meshes usually already have this. The <code>PlainPot</code> set is authored for exactly this layout.</span></label></li>
+          <li><label><input type="checkbox"><span>Import the three <code>Terracotta_PlainPot_*</code> maps with the same Android overrides as Route A, except Wrap Mode: <strong>Repeat</strong> horizontally is fine; if your pot UVs are an atlas cell, use Clamp.</span></label></li>
+          <li><label><input type="checkbox"><span>Create a material with shader <strong>Terracotta/TerracottaClay</strong>, assign the PlainPot maps plus the shared MacroNoise. The throwing lines are in the normal map and run horizontally around the pot — if they run vertically, your UVs are rotated 90°; fix the UVs, not the texture.</span></label></li>
+          <li><label><input type="checkbox"><span>Know what is baked where: the rim band is burnished (roughness 0.60–0.75, from handling), the foot is darker from soil contact, and the packed wet mask is strongest at the base — so raising <strong>Wetness</strong> darkens the pot from the foot up, the way a watered pot actually darkens.</span></label></li>
+          <li><label><input type="checkbox"><span>Atlas a whole pot family onto one 1024 set and one material where you can; get per-pot variety from UV offset per instance and a gentle Tint multiply — not from more materials.</span></label></li>
+          <li><label><input type="checkbox"><span>Efflorescence and moss on pots belong to authored UV space (base, rim underside, shade side). If you need a mossy pot, paint those areas into a copy of the PlainPot albedo following the Mossy tile set&rsquo;s placement rules — do not use the Wetness slider or a green Tint and call it moss.</span></label></li>
+        </ol>
+      </details>
+      <details>
+        <summary>Route C — fallback: Unity Standard shader, no custom shader</summary>
+        <ol class="steps" data-steps>
+          <li><label><input type="checkbox"><span>Create a material with shader <strong>Standard</strong>. Assign the variant&rsquo;s Albedo to <em>Albedo</em> and its Normal map to <em>Normal Map</em> (Bump Scale ≈ 0.3–0.6).</span></label></li>
+          <li><label><input type="checkbox"><span>Assign the variant&rsquo;s <code>*_MetallicSmoothness.png</code> to the <em>Metallic</em> slot and set <strong>Smoothness Source = Metallic Alpha</strong>. That file stores Metallic (all 0 — clay is dielectric) in R and <strong>Smoothness = 1 − Roughness</strong> in A. Do not assign the custom <code>*_Packed.png</code> here — its G channel is roughness, and Standard would read it as the wrong thing in the wrong slot.</span></label></li>
+          <li><label><input type="checkbox"><span>Set the Metallic slider to 0. Skip the Occlusion slot (a third extra sample) and let lightmap AO do that work on Quest.</span></label></li>
+          <li><label><input type="checkbox"><span>Accept what the fallback cannot do: there is no Wetness state and no macro overlay. Fake a rained-on version with a second material instance — darker Tint and Smoothness raised to ≈ 0.45 — and swap materials, or keep the surface dry.</span></label></li>
+        </ol>
+      </details>
+      <details>
+        <summary>For AI / MCP agents — machine-readable summary</summary>
+        <ul class="tight">
+          <li>Target: Unity 2022.3.22f1, Built-in RP, VRChat Worlds SDK 3.10.6, Android/Quest standalone. Shader name: <code>Terracotta/TerracottaClay</code>. Do not use in URP or on avatars.</li>
+          <li>Material setup: assign <code>*_Albedo.png</code> &rarr; <code>_MainTex</code>, <code>*_Normal.png</code> &rarr; <code>_BumpMap</code>, <code>*_Packed.png</code> &rarr; <code>_PackedMap</code>, <code>Terracotta_MacroNoise.png</code> &rarr; <code>_MacroNoise</code>. Enable GPU Instancing.</li>
+          <li>Packed channels: R=AO, G=Roughness (not smoothness), B=WetMask, A=WeatherMask (unused by shipped lighting). Metallic is constant 0. Smoothness = 1 − Roughness.</li>
+          <li>Defaults: <code>_NormalStrength</code> 0.6, <code>_Wetness</code> 0, <code>_WetRoughness</code> 0.55, <code>_MacroStrength</code> 0.35, <code>_MacroScale</code> 30 (metres per macro repeat). Tiling: 1 repeat = 0.915 m for tile sets; PlainPot V=0 at foot.</li>
+          <li>Import overrides (Android): Albedo sRGB on, ASTC 6×6, max 1024; Normal type Normal Map, ASTC 5×5, max 1024; Packed/MetallicSmoothness/MacroNoise sRGB off, ASTC 6×6, max 512; mipmaps on; Crunch off.</li>
+          <li>Variants are texture swaps on one material each; wetness is <code>_Wetness</code> only. Never substitute a green tint for the Mossy set or a dark tint for DarkFired.</li>
+        </ul>
+      </details>
+    </section>
+
+    <section id="presets-info">
+      <h2><span class="n">04</span> Variants &amp; presets</h2>
+      <p>Variants are texture sets — each row is a different bake of the same clay, swapped onto the same shader. The preview presets above pair each variant with the slider state named in the last column.</p>
+      <div class="tablewrap"><table class="spec">
+        <tr><th>Set</th><th>What it is</th><th>Dry roughness</th><th>Preview preset state</th></tr>
+        <tr><td><strong>New</strong></td><td>Clean fired clay: full iron colour band, light pitting only, no dirt or salt.</td><td>0.85–0.95</td><td>Wetness 0</td></tr>
+        <tr><td><strong>Aged</strong></td><td>Dirt settled in recesses, muted colour, handled edges slightly polished, a light salt dusting. The general-purpose outdoor set.</td><td>0.85–0.95, edges ~0.75</td><td>Wetness 0.1 (preset) / 1.0 for Rain-Soaked</td></tr>
+        <tr><td><strong>Efflorescence</strong></td><td>Salt bloom heavy at grout lines, nodules and a base tide-line. Hero/ruin use.</td><td>0.85–0.95; salt 0.95–1.00</td><td>Wetness 0</td></tr>
+        <tr><td><strong>Mossy</strong></td><td>Aged base plus moss/algae at the base band, grout and recesses — the damp, shaded places first.</td><td>0.85–0.95; moss ~0.96</td><td>Wetness 0.35</td></tr>
+        <tr><td><strong>DarkFired</strong></td><td>Reduction-fired: grey/black magnetite and carbon smudge clouds, red breaking through where reduction was weak. Not a tint of New.</td><td>0.80–0.90</td><td>Wetness 0</td></tr>
+        <tr><td><strong>PartialGlaze</strong></td><td>Dipped glaze over the upper part of each tile face with a soft drip line; unglazed body below. Needs its own material instance — the roughness contrast is the whole read.</td><td>Body 0.85–0.95; glaze 0.05–0.35</td><td>Wetness 0</td></tr>
+        <tr><td><strong>PlainPot</strong></td><td>Plain clay strip for UV&rsquo;d pots (Route B): throwing lines in the normal map, burnished rim band, soil-darkened foot.</td><td>0.85–0.95; rim 0.60–0.75</td><td>Always on the preview pot</td></tr>
+      </table></div>
+      <p class="small">There is deliberately no &ldquo;Damp&rdquo; or &ldquo;Wet&rdquo; set: damp is Wetness at 0.3–0.6 on any set above.</p>
+    </section>
+
+    <section id="properties">
+      <h2><span class="n">05</span> All Inspector properties</h2>
+      <div class="tablewrap"><table class="spec">
+        <tr><th>Property</th><th>Inspector name</th><th>Type / range</th><th>Default</th><th>What it does</th></tr>
+        <tr><td><code>_Color</code></td><td>Tint</td><td>Colour</td><td>White</td><td>Multiplies the albedo. Terracotta&rsquo;s band is narrow, so gentle tints stay believable.</td></tr>
+        <tr><td><code>_MainTex</code></td><td>Albedo (sRGB)</td><td>Texture</td><td>—</td><td>The variant&rsquo;s colour map. No baked lighting in it.</td></tr>
+        <tr><td><code>_BumpMap</code></td><td>Normal (OpenGL)</td><td>Texture</td><td>—</td><td>Tangent-space normal, OpenGL +Y. Subtle by design.</td></tr>
+        <tr><td><code>_PackedMap</code></td><td>Packed</td><td>Texture</td><td>—</td><td>R = AO, G = Roughness, B = Wet mask, A = Weather mask (carried for extensions; shipped lighting does not read A).</td></tr>
+        <tr><td><code>_MacroNoise</code></td><td>Macro Variation Noise</td><td>Texture</td><td>—</td><td>One shared low-frequency noise, sampled in world space, that breaks up tiling repetition in albedo and (at half strength) roughness.</td></tr>
+        <tr><td><code>_NormalStrength</code></td><td>Normal Strength</td><td>0–2</td><td>0.6</td><td>Scales the normal map. Eases down automatically as Wetness rises (water fills the pores).</td></tr>
+        <tr><td><code>_Wetness</code></td><td>Wetness</td><td>0–1</td><td>0</td><td>The wet state. Darkens and saturates the albedo and lowers roughness, weighted by the packed wet mask.</td></tr>
+        <tr><td><code>_WetRoughness</code></td><td>Wet Roughness Target</td><td>0.2–0.8</td><td>0.55</td><td>The roughness fully-wet areas move toward. Extrapolated band 0.45–0.65 — tune on device.</td></tr>
+        <tr><td><code>_MacroStrength</code></td><td>Macro Variation Strength</td><td>0–0.5</td><td>0.35</td><td>Strength of the macro overlay. 0 turns the extra sample&rsquo;s effect off (the sample still runs — it is a uniform, not a keyword).</td></tr>
+        <tr><td><code>_MacroScale</code></td><td>Macro Scale</td><td>2–60 m</td><td>30 m</td><td>World-space size of one macro-noise repeat (≈0.03× the base tiling frequency).</td></tr>
+      </table></div>
+      <p class="small">Gating note, stated plainly: every control above is a uniform evaluated in the fragment shader. There are no feature keywords and no second variant to compile — turning a slider to zero removes the <em>effect</em>, and the few arithmetic ops remain. That is the right trade for this material: the expensive things (extra texture samples, POM, triplanar) are excluded by construction, not by toggles.</p>
+    </section>
+
+    <section id="cost">
+      <h2><span class="n">06</span> Quest cost — read this</h2>
+      <ul class="tight">
+        <li><strong>3 texture samples per pixel</strong> (albedo + normal + packed) <strong>+ 1 shared macro sample</strong>. The Unity Standard route with separate metallic and occlusion maps costs 4; a triplanar version of either costs 9+; stochastic tiling triples every map it touches. Those routes were rejected on cost, not preference.</li>
+        <li><strong>≈1.7 MB of texture memory per set</strong> at this spec, computed from the formats in the import table: 1024 albedo at ASTC 6×6 ≈ 0.62 MB with mipmaps, 1024 normal at ASTC 5×5 ≈ 0.89 MB, 512 packed at ASTC 6×6 ≈ 0.16 MB. The whole seven-set family is roughly 12 MB — comfortable against VRChat&rsquo;s 100 MB world cap. (The research behind this page also quotes a lower per-layer estimate of ~170 KB from a secondary source; the figures here are the arithmetic from the stated ASTC formats, and the two do not agree — trust the format arithmetic, and confirm in the Unity Profiler on device.) The binding constraints are material count and fill rate, not clay textures.</li>
+        <li><strong>VRChat&rsquo;s Android guidance</strong>: aim for ≤1024 textures, world ≤ 100 MB after compression, ~250,000 triangles total, minimal materials, GPU Instancing on, baked lighting. A stricter secondary target (≤100k visible triangles, ≤100 draw calls/frame) circulates from Meta guidance — the two measure different things (whole world vs visible frame); both are quoted in the research, not averaged.</li>
+        <li><strong>Never on Quest for this material:</strong> POM/parallax (the only measured mobile-VR POM result found was a frame-rate collapse, 72 &rarr; 40–50 fps on Quest 2 in Unreal — and 2.4 mm of matte relief gives POM nothing to show), tessellation, runtime procedural <code>.sbsar</code>, transparency or alpha-blended moss/dust (fill-rate sink), 2048+ textures on Android, Crunch-as-memory-saving, real-time lights or post-processing to &ldquo;sell&rdquo; the clay.</li>
+        <li><strong>One shader, one variant family.</strong> The same shader serves terracotta, brick and plaster — only the baked sets differ — so shader warm-up and the builder&rsquo;s learning curve stay flat.</li>
+      </ul>
+    </section>
+
+    <section id="limits">
+      <h2><span class="n">07</span> Limits &amp; open questions</h2>
+      <ul class="tight">
+        <li><strong>No Quest-proven terracotta implementation was found in research</strong> — no published VRChat Quest world breakdown, shipped shader or profiling capture for this material. Every Quest figure on this page is extrapolated from VRChat&rsquo;s general Android guidance and per-technique sample counts, and is labelled as such.</li>
+        <li><strong>The wet numbers are extrapolated.</strong> The darkening mechanism is sourced; the ×0.65 albedo factor and 0.45–0.65 wet roughness band are art values that need an on-device A/B tune (section 02 flag).</li>
+        <li><strong>Not yet verified:</strong> this shader has not been compiled in Unity 2022.3.22f1, uploaded through the VRChat SDK, or run on a Quest headset. The web preview above runs the same maths in WebGL with a real-time key light so the relief can be inspected; a shipped world uses baked lighting and will not look identical. Unity compile, SDK upload and headset checks are still to do.</li>
+        <li><strong>The preview&rsquo;s sun is a preview-only light.</strong> The Sun Angle and Tiling controls exist to inspect the material; they are not shader properties (Tiling corresponds to the material&rsquo;s standard Tiling field in Unity).</li>
+        <li><strong>Macro projection switches axis at 45°.</strong> The macro wash is a single world-space sample projected by dominant axis — at a 30 m wavelength the switch is invisible in practice, but it is a wash, not triplanar PBR, and it is not a substitute for UVs on directional patterns.</li>
+        <li>Sub-millimetre grain and hairline cracks do not survive a 1024 texture at a 0.915 m repeat — they are represented as roughness variation, per the research. Author nothing finer than ~2 texels expecting it to read; it will shimmer.</li>
+      </ul>
+    </section>
+
+    <section id="troubleshooting">
+      <h2><span class="n">08</span> Troubleshooting</h2>
+      <ul class="tight">
+        <li><strong>The clay looks glossy/plastic.</strong> You probably assigned the Packed map to a smoothness-reading slot, or used the Standard fallback with the wrong file. In the custom shader the Packed map&rsquo;s G is <em>roughness</em>; in Standard you must use the <code>*_MetallicSmoothness.png</code> (Smoothness in alpha). Smoothness = 1 − Roughness — check the inversion first.</li>
+        <li><strong>The relief looks carved-in instead of raised (grout bulges).</strong> The normal map&rsquo;s green channel is flipped somewhere. These maps are OpenGL (+Y) for Unity — do not flip green, and make sure the texture&rsquo;s type is Normal Map so Unity does not reinterpret it.</li>
+        <li><strong>Everything is washed out / too bright.</strong> The Packed or MacroNoise texture has sRGB ticked. Both must be linear (sRGB off); only the Albedo is sRGB.</li>
+        <li><strong>Wetness does nothing.</strong> The Packed slot is empty or holds the MetallicSmoothness file — the wet mask lives in the Packed map&rsquo;s B channel. Also check you are adjusting the material actually on the mesh.</li>
+        <li><strong>Obvious repeating pattern across a big floor.</strong> First assign the MacroNoise (it is the cheapest fix and exists for exactly this). Then check tiling scale — one repeat must be 0.915 m, not 1 texture per tile. Then rotate alternate material instances&rsquo; UVs or add geometry/lighting breaks; do not reach for stochastic tiling on Quest.</li>
+        <li><strong>Shimmering at distance.</strong> Mip maps off, or the Android Max Size override was not applied and the texture imported at desktop size/format. Re-check the override table in Route A.</li>
+        <li><strong>Throwing lines run vertically on a pot.</strong> The pot&rsquo;s UVs are rotated; the PlainPot set expects U around the pot and V up. Fix the mesh UVs.</li>
+        <li><strong>Shader fails to compile / pink material.</strong> Confirm the project is Built-in Render Pipeline — this shader does not compile in URP — and that the file is the unmodified <code>TerracottaClay.shader</code> from the package (check the hash under Verify in section 01).</li>
+      </ul>
+    </section>
+
+    <section id="research">
+      <h2><span class="n">09</span> Research &amp; sources</h2>
+      <p>Built from a deep-research pass dated 2026-12-19. Values on this page carry the report&rsquo;s evidence labels: <em>verified live</em> = the page was opened and read; <em>index</em> = search-index text only.</p>
+      <ul class="srcs">
+        <li>VRChat — Android Content Optimization (texture/world budgets, custom shaders allowed in worlds, Crunch warning) [verified live] — <a href="https://creators.vrchat.com/platforms/android/quest-content-optimization">creators.vrchat.com</a></li>
+        <li>80 Level — French Terracotta Oak Material Breakdown, Pim Hendriks (pitting, cracks, ~275-node Designer graph) [verified live] — <a href="https://80.lv/articles/french-terracotta-oak-material-breakdown">80.lv</a></li>
+        <li>GamesArtist — Terracotta Floor (per-tile colour recipe, primary/secondary cracks) [verified live] — <a href="https://gamesartist.co.uk/terracotta-floor/">gamesartist.co.uk</a></li>
+        <li>GridSnap — Terracotta floor tiles (0.915 m repeat, 8 mm grout, relief 2.4 mm) [verified live] — <a href="https://gridsnap.app/textures/terracotta-floor-tiles/">gridsnap.app</a></li>
+        <li>Cambridge Archaeology Field Group — What makes a pot surface red or black (reduction firing, magnetite, carbon smudging) [index] — <a href="https://www.cafg.net/docs/articles/What%20makes%20a%20pot%20surface%20red%20or%20black%20v3.pdf">cafg.net (PDF)</a></li>
+        <li>Frowse — Why terracotta pots darken, develop white deposits and sometimes crack (wet darkening, salts) [index] — <a href="https://www.frowse.co/sg/insights/why-terracotta-pots-darken-develop-white-deposits-and-sometimes-crack/">frowse.co</a></li>
+        <li>Handmadelytics — Aged terracotta pots (salt pattern rules, absorption 12–18% ASTM C373) [index] — <a href="https://handmadelytics.com/sewing/aged-terracotta-pots">handmadelytics.com</a></li>
+        <li>CeramicInfoSpot — Is terracotta ceramic? (iron oxide 5–8%, firing ranges) [index] — <a href="https://ceramicinfospot.com/is-terracotta-ceramic-how-terracotta-fits-in-the-ceramics-family/">ceramicinfospot.com</a></li>
+        <li>Sagebrook Home — What is terracotta? (hematite, colour vs temperature) [index] — <a href="https://sagebrookhome.com/blogs/what-is-terracotta-complete-guide-to-the-material-color-and-decor/">sagebrookhome.com</a></li>
+        <li>Jen S Abbott — Pottery material in Substance Painter (burnished roughness 0.6–0.75, base swatch) [index] — <a href="https://jsabbott.artstation.com/blog/Bd9MM/create-a-pottery-material-in-substance-painter">jsabbott.artstation.com</a></li>
+        <li>Olde Tinkerer Studio — Ceramic material in Substance Painter (glaze roughness 0.05–0.1) [index] — <a href="https://oldetinkererstudio.com/tutorial-create-a-ceramic-material-in-substance-painter/">oldetinkererstudio.com</a></li>
+        <li>CraftPBR — What is a roughness map? (raw clay/chalk 0.90–1.00) [index] — <a href="https://craftpbr.com/guides/what-is-a-roughness-map">craftpbr.com</a>; GenPBR — measured terracotta #8D4632 at roughness 0.83 [index] — <a href="https://genpbr.com/materials/roof-tiles">genpbr.com</a></li>
+        <li>BitSoul — Meta Quest 3 VR asset optimization (ASTC table, per-set memory, visible-frame budgets) [index] — <a href="https://bitsoulhosting.com/marketplace/blog/meta-quest-3-vr-asset-optimization-polygon-draw-call-budgets">bitsoulhosting.com</a></li>
+        <li>Locker3D — Triplanar mapping (3 samples per map on mobile) [index] — <a href="https://www.locker3d.com/2025/02/triplanar-mapping-for-seamless-textures.html">locker3d.com</a>; Vitchalany — macro variation (0.015–0.06× frequency, strength ~0.35, roughness at half strength) [index] — <a href="https://vitchalany.com/articles/breaking-the-tile-01-why-your-wall-looks-tiled/">vitchalany.com</a></li>
+        <li>Unreal Forums — Parallax occlusion mapping on mobile (Quest 2 POM frame-rate collapse; Unreal evidence, direction only) [index] — <a href="https://forums.unrealengine.com/t/parallax-occlusion-mapping-on-mobile/439559">forums.unrealengine.com</a></li>
+      </ul>
+      <p class="small">The texture sets in the download were authored for this library (procedurally generated and baked offline for this page) — no third-party texture files are redistributed. The bought/free sets surveyed in the research (GridSnap, 3DTextures.me, ambientCG, Poly Haven, Substance 3D Assets, Asset Store packs) were used as reference only; the report notes their licences, including GridSnap&rsquo;s no-redistribution term and Adobe&rsquo;s no-standalone-resale term.</p>
+    </section>
+  </main>
+
+  <div id="dl-modal" role="dialog" aria-modal="true" aria-labelledby="dl-title">
+    <div class="modal-card">
+      <h3 id="dl-title">Download</h3>
+      <p>Are you sure you wish to download <strong id="dl-name">this file</strong>?</p>
+      <div class="modal-row">
+        <button type="button" id="dl-confirm">Download</button>
+        <button type="button" id="dl-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+"use strict";
+/* ---------------- state ---------------- */
+var VARIANTS = {
+  New:           {label:"New Terracotta",    note:"The clean base set: full iron colour band, light pitting only. Every other variant derives from this bake."},
+  Aged:          {label:"Aged & Weathered",  note:"Dirt in the recesses, muted colour, handled edges, a light salt dusting. The general-purpose outdoor set."},
+  Efflorescence: {label:"Salt-Bloomed Ruin", note:"Efflorescence-heavy: salt nodules, grout-line bloom and a tide-line at the base of the repeat. Roughness ~1.0 on the salt."},
+  Mossy:         {label:"Mossy & Damp",      note:"Moss and algae where the report puts them: base band, grout and recesses first. Wetness 0.35 — moss reads darker when damp."},
+  DarkFired:     {label:"Dark-Fired Kiln",   note:"Reduction firing: grey-black magnetite and carbon smudge, red breaking through where reduction was weak. Not a darker tint of New."},
+  PartialGlaze:  {label:"Partial Glaze",     note:"Dipped glaze over the upper part of each tile face, drip line below it. Watch the sun catch the glaze band — roughness 0.05–0.35 there, 0.9 on the body."}
+};
+var PRESETS = [
+  {id:"new",   label:"New Terracotta",    variant:"New",           wet:0,    note:null},
+  {id:"aged",  label:"Aged Courtyard",    variant:"Aged",          wet:0.10, note:null},
+  {id:"salt",  label:"Salt-Bloomed Ruin", variant:"Efflorescence", wet:0,    note:null},
+  {id:"moss",  label:"Mossy & Damp",      variant:"Mossy",         wet:0.35, note:null},
+  {id:"dark",  label:"Dark-Fired Kiln",   variant:"DarkFired",     wet:0,    note:null},
+  {id:"glaze", label:"Partial Glaze",     variant:"PartialGlaze",  wet:0,    note:null},
+  {id:"rain",  label:"Rain-Soaked",       variant:"Aged",          wet:1.0,  note:"The Aged set at Wetness 1.0: albedo darkens toward ×0.65 and roughness falls toward the 0.55 wet target, weighted by the packed wet mask — grout and pits wet first."}
+];
+var DEFAULTS = { variant:"New", wet:0, norm:0.6, macro:0.35, tiling:5.5, sun:55, tint:"#ffffff" };
+var state = Object.assign({}, DEFAULTS);
+
+/* ---------------- controls UI ---------------- */
+var CONTROLS = [
+  {id:"wet",    name:"Wetness",           prop:"_Wetness",        min:0, max:1,   step:0.01, fmt:function(v){return v.toFixed(2);}, hint:"0 = bone dry, 1 = rain-soaked. A uniform transform — no extra textures, no second material."},
+  {id:"norm",   name:"Normal Strength",   prop:"_NormalStrength", min:0, max:2,   step:0.05, fmt:function(v){return v.toFixed(2);}, hint:"Default 0.6 in Unity too. The relief is only ~2.4 mm — stronger values alias at Quest resolution."},
+  {id:"macro",  name:"Macro Variation",   prop:"_MacroStrength",  min:0, max:0.5, step:0.01, fmt:function(v){return v.toFixed(2);}, hint:"Shared world-space noise that breaks up tiling. In Unity it also stirs roughness at half strength."},
+  {id:"tiling", name:"Tiling (preview)",  prop:"material Tiling", min:3, max:9,   step:0.5,  fmt:function(v){return v.toFixed(1)+" ×";}, hint:"Preview only: texture repeats across the 5.2 m floor — at 5.5 repeats, one repeat ≈ 0.95 m. In Unity, set Tiling so one repeat = 0.915 m exactly."},
+  {id:"sun",    name:"Sun Angle (preview)", prop:"preview light", min:0, max:360, step:1,    fmt:function(v){return Math.round(v)+"°";}, hint:"Preview only — swing the key light to inspect relief and the glaze band. Shipped worlds use baked lighting."}
+];
+var controlsEl = document.getElementById("controls");
+var inputs = {};
+CONTROLS.forEach(function(c){
+  var row = document.createElement("div"); row.className = "ctl";
+  var lab = document.createElement("label"); lab.htmlFor = "ctl-"+c.id;
+  lab.innerHTML = "<span>"+c.name+" <span class='prop'>"+c.prop+"</span></span><span class='val' id='val-"+c.id+"'></span>";
+  row.appendChild(lab);
+  var inp = document.createElement("input");
+  inp.type = "range"; inp.id = "ctl-"+c.id; inp.min=c.min; inp.max=c.max; inp.step=c.step; inp.value = state[c.id];
+  inp.setAttribute("aria-label", c.name);
+  inp.addEventListener("input", function(){ state[c.id] = parseFloat(inp.value); refreshVals(); markCustom(); drawSoon(); });
+  row.appendChild(inp);
+  var h = document.createElement("div"); h.className="hintline"; h.textContent = c.hint; row.appendChild(h);
+  controlsEl.appendChild(row);
+  inputs[c.id] = inp;
+});
+var tintRow = document.createElement("div"); tintRow.className="ctl";
+tintRow.innerHTML = "<label for='ctl-tint'><span>Tint <span class='prop'>_Color</span></span></label>";
+var tintInp = document.createElement("input"); tintInp.type="color"; tintInp.id="ctl-tint"; tintInp.value = state.tint;
+tintInp.addEventListener("input", function(){ state.tint = tintInp.value; markCustom(); drawSoon(); });
+tintRow.appendChild(tintInp);
+var tintHint = document.createElement("div"); tintHint.className="hintline"; tintHint.textContent="Multiplies the albedo. Terracotta's band is narrow, so gentle tints stay believable.";
+tintRow.appendChild(tintHint);
+controlsEl.appendChild(tintRow);
+
+function refreshVals(){ CONTROLS.forEach(function(c){ document.getElementById("val-"+c.id).textContent = c.fmt(state[c.id]); }); }
+
+var presetsEl = document.getElementById("presets");
+var presetNote = document.getElementById("preset-note");
+var activePreset = "new";
+PRESETS.forEach(function(p){
+  var b = document.createElement("button"); b.type="button"; b.textContent=p.label; b.dataset.preset=p.id;
+  b.setAttribute("aria-pressed", p.id===activePreset ? "true":"false");
+  b.addEventListener("click", function(){ applyPreset(p); });
+  presetsEl.appendChild(b);
+});
+function markCustom(){
+  activePreset = null;
+  presetsEl.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed","false"); });
+  presetNote.textContent = "Custom settings — sliders no longer match a named preset.";
+}
+function applyPreset(p){
+  activePreset = p.id;
+  presetsEl.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.preset===p.id ? "true":"false"); });
+  var variantChanged = state.variant !== p.variant;
+  state.variant = p.variant; state.wet = p.wet;
+  state.norm = DEFAULTS.norm; state.macro = DEFAULTS.macro; state.tint = DEFAULTS.tint;
+  inputs.wet.value = state.wet; inputs.norm.value = state.norm; inputs.macro.value = state.macro; tintInp.value = state.tint;
+  refreshVals();
+  presetNote.textContent = p.note || VARIANTS[p.variant].note;
+  if (variantChanged) loadVariant(p.variant);
+  drawSoon();
+}
+document.getElementById("reset-controls").addEventListener("click", function(){
+  var p = PRESETS[0];
+  state = Object.assign({}, DEFAULTS);
+  Object.keys(inputs).forEach(function(k){ inputs[k].value = state[k]; });
+  tintInp.value = state.tint;
+  applyPreset(p);
+});
+
+/* ---------------- download modal + verify ---------------- */
+var modal = document.getElementById("dl-modal"), dlName = document.getElementById("dl-name"), pending = null;
+document.querySelectorAll("[data-dl]").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    pending = btn.getAttribute("data-dl");
+    dlName.textContent = btn.getAttribute("data-name");
+    modal.classList.add("open");
+    document.getElementById("dl-confirm").focus();
+  });
+});
+document.getElementById("dl-cancel").addEventListener("click", function(){ modal.classList.remove("open"); pending=null; });
+modal.addEventListener("click", function(e){ if(e.target===modal){ modal.classList.remove("open"); pending=null; } });
+document.getElementById("dl-confirm").addEventListener("click", function(){
+  if(pending){ var a=document.createElement("a"); a.href=pending; a.download=pending.split("/").pop(); document.body.appendChild(a); a.click(); a.remove(); }
+  modal.classList.remove("open"); pending=null;
+});
+var vb = document.getElementById("verify-btn"), vbox = document.getElementById("verify-box");
+vb.addEventListener("click", function(){
+  var open = vbox.classList.toggle("open");
+  vb.setAttribute("aria-expanded", open ? "true":"false");
+});
+
+/* ---------------- WebGL preview ---------------- */
+var prog, uni = {}, texCache = {}, tileTex = null, potTex = null, macroTex = null;
+var camAz = -0.55, camEl = 0.46, camR = 4.4, target = [0, 0.55, -0.7];
+var needsDraw = true;
+function drawSoon(){ needsDraw = true; }
+
+/* ---- GPU release lifecycle: shared state, declared once here; initGL only assigns ---- */
+var loseExt = null, drawFn = null, rafId = 0, listenersAdded = false;
+var pageVisible = !document.hidden, contextLost = false;
+function loop(){
+  rafId = requestAnimationFrame(loop);
+  if(contextLost || !pageVisible || !drawFn) return;
+  if(needsDraw){ drawFn(); needsDraw = false; }
+}
+function ensureLoop(){ if(!rafId && !contextLost) rafId = requestAnimationFrame(loop); }
+function stopLoop(){ if(rafId){ cancelAnimationFrame(rafId); rafId = 0; } }
+
+var canvas = document.getElementById("gl");
+var gl = null;
+try { gl = canvas.getContext("webgl", {antialias:true}) || canvas.getContext("experimental-webgl", {antialias:true}); } catch(e){ gl = null; }
+if(!gl){ document.getElementById("fallback").style.display="block"; document.getElementById("wrap").style.display="none"; presetNote.textContent = VARIANTS[state.variant].note; }
+else {
+  loseExt = gl.getExtension("WEBGL_lose_context");
+  canvas.addEventListener("webglcontextlost", function(e){
+    e.preventDefault();
+    contextLost = true;
+    stopLoop();
+  });
+  canvas.addEventListener("webglcontextrestored", function(){
+    contextLost = false;
+    initGL();
+    drawSoon();
+    ensureLoop();
+  });
+  document.addEventListener("visibilitychange", function(){
+    pageVisible = !document.hidden;
+    if(pageVisible){ drawSoon(); ensureLoop(); }
+    else { stopLoop(); }
+  });
+  window.addEventListener("pagehide", function(){
+    stopLoop();
+    if(loseExt) loseExt.loseContext();
+  });
+  window.addEventListener("pageshow", function(e){
+    if(!e.persisted) return;
+    if(contextLost && loseExt){
+      if(typeof loseExt.restoreContext === "function"){
+        try { loseExt.restoreContext(); }
+        catch(err){ if(typeof loseExt.forceContextRestore === "function") loseExt.forceContextRestore(); }
+      }
+      else if(typeof loseExt.forceContextRestore === "function"){ loseExt.forceContextRestore(); }
+    }
+    else { drawSoon(); ensureLoop(); }
+  });
+  initGL();
+}
+
+function shaderOf(type, src){
+  var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)){ console.warn(gl.getShaderInfoLog(s)); return null; }
+  return s;
+}
+function makeTex(img, srgb){
+  var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  return t;
+}
+function loadImg(src){
+  return new Promise(function(res, rej){
+    if(texCache[src]) { res(texCache[src]); return; }
+    var im = new Image();
+    im.onload = function(){ texCache[src] = im; res(im); };
+    im.onerror = rej;
+    im.src = src;
+  });
+}
+function loadVariant(v){
+  Promise.all([
+    loadImg("assets/tex/prev_Terracotta_"+v+"_Albedo.jpg"),
+    loadImg("assets/tex/prev_Terracotta_"+v+"_Normal.jpg"),
+    loadImg("assets/tex/prev_Terracotta_"+v+"_Packed.png")
+  ]).then(function(imgs){
+    if(state.variant !== v) return;
+    tileTex = { alb:makeTex(imgs[0]), nrm:makeTex(imgs[1]), pack:makeTex(imgs[2]) };
+    drawSoon();
+  }).catch(function(){ presetNote.textContent = "The preview textures for this variant failed to load — the downloads in section 01 are unaffected."; });
+}
+
+function initGL(){
+  /* On a re-init after context restore the old GL textures are gone; drop the
+     handles (outer vars, assigned only) so draw() skips them until the loads
+     at the bottom of this function recreate them from the cached images. */
+  tileTex = null; potTex = null; macroTex = null;
+  var vs = [
+    "attribute vec3 aPos; attribute vec3 aNormal; attribute vec4 aTangent; attribute vec2 aUV;",
+    "uniform mat4 uMVP; uniform mat4 uModel; uniform mat3 uNM;",
+    "varying vec3 vWP; varying vec3 vN; varying vec4 vT; varying vec2 vUV;",
+    "void main(){ vec4 wp = uModel * vec4(aPos,1.0); vWP = wp.xyz;",
+    " vN = uNM * aNormal; vT = vec4(uNM * aTangent.xyz, aTangent.w); vUV = aUV;",
+    " gl_Position = uMVP * vec4(aPos,1.0); }"
+  ].join("\n");
+  var fs = [
+    "precision highp float;",
+    "uniform sampler2D uAlb; uniform sampler2D uNrm; uniform sampler2D uPack; uniform sampler2D uMacro;",
+    "uniform vec3 uTint; uniform float uWet; uniform float uWetRough; uniform float uNormStr;",
+    "uniform float uMacroStr; uniform float uMacroScale; uniform vec2 uUVScale; uniform vec2 uUVOff;",
+    "uniform vec3 uSunDir; uniform vec3 uCamPos; uniform vec3 uBg;",
+    "varying vec3 vWP; varying vec3 vN; varying vec4 vT; varying vec2 vUV;",
+    "void main(){",
+    " vec2 uv = vUV * uUVScale + uUVOff;",
+    " vec4 pkd = texture2D(uPack, uv);",
+    " float wet = clamp(uWet * pkd.b, 0.0, 1.0);",
+    " vec3 alb = texture2D(uAlb, uv).rgb;",
+    " alb = pow(alb, vec3(2.2));",
+    " vec3 gN = normalize(vN);",
+    " vec3 an = abs(gN);",
+    " vec2 muv = (an.y >= an.x && an.y >= an.z) ? vWP.xz : ((an.x >= an.z) ? vWP.zy : vWP.xy);",
+    " float macro = texture2D(uMacro, muv / uMacroScale).r;",
+    " alb *= 1.0 + (macro - 0.5) * uMacroStr;",
+    " float lum = dot(alb, vec3(0.3333));",
+    " alb = mix(vec3(lum), alb, 1.0 + 0.25 * wet);",
+    " alb *= (1.0 - 0.35 * wet);",
+    " alb *= uTint;",
+    " float rough = clamp(pkd.g + (macro - 0.5) * uMacroStr * 0.5, 0.03, 1.0);",
+    " rough = mix(rough, uWetRough, wet);",
+    " vec3 tN = texture2D(uNrm, uv).rgb * 2.0 - 1.0;",
+    " tN.xy *= uNormStr * (1.0 - 0.25 * wet);",
+    " vec3 T = normalize(vT.xyz - gN * dot(gN, vT.xyz));",
+    " vec3 B = cross(gN, T) * vT.w;",
+    " vec3 n = normalize(T * tN.x + B * tN.y + gN * tN.z);",
+    " vec3 L = normalize(uSunDir);",
+    " vec3 V = normalize(uCamPos - vWP);",
+    " vec3 Hv = normalize(L + V);",
+    " float ndl = max(dot(n, L), 0.0);",
+    " float ndv = max(dot(n, V), 0.0);",
+    " float a = rough * rough; float a2 = a * a;",
+    " float ndh = max(dot(n, Hv), 0.0);",
+    " float denom = ndh * ndh * (a2 - 1.0) + 1.0;",
+    " float D = a2 / (3.14159 * denom * denom);",
+    " float k = a * 0.5;",
+    " float G = (ndl / (ndl * (1.0 - k) + k)) * (ndv / (ndv * (1.0 - k) + k));",
+    " vec3 F = vec3(0.04) + (1.0 - vec3(0.04)) * pow(1.0 - max(dot(Hv, V), 0.0), 5.0);",
+    " vec3 spec = D * G * F / max(4.0 * ndv * ndl, 0.001);",
+    " vec3 sunCol = vec3(1.30, 1.16, 1.00) * 1.55;",
+    " vec3 hemi = mix(vec3(0.145, 0.105, 0.080), vec3(0.36, 0.40, 0.46), n.y * 0.5 + 0.5);",
+    " vec3 col = alb * (hemi + sunCol * ndl) * pkd.r;",
+    " col += sunCol * spec * ndl * pkd.r;",
+    " float dist = length(uCamPos - vWP);",
+    " col = mix(col, uBg, smoothstep(7.0, 15.0, dist));",
+    " gl_FragColor = vec4(pow(col, vec3(0.4545)), 1.0);",
+    "}"
+  ].join("\n");
+  prog = gl.createProgram();
+  gl.attachShader(prog, shaderOf(gl.VERTEX_SHADER, vs));
+  gl.attachShader(prog, shaderOf(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  ["uMVP","uModel","uNM","uAlb","uNrm","uPack","uMacro","uTint","uWet","uWetRough","uNormStr","uMacroStr","uMacroScale","uUVScale","uUVOff","uSunDir","uCamPos","uBg"].forEach(function(n){ uni[n]=gl.getUniformLocation(prog,n); });
+  gl.uniform1i(uni.uAlb,0); gl.uniform1i(uni.uNrm,1); gl.uniform1i(uni.uPack,2); gl.uniform1i(uni.uMacro,3);
+  gl.enable(gl.DEPTH_TEST);
+
+  /* ---- geometry helpers ---- */
+  function buf(data, itemSize){
+    var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+    return {b:b, itemSize:itemSize, count:data.length/itemSize};
+  }
+  function idxBuf(data){
+    var b = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(data), gl.STATIC_DRAW);
+    return {b:b, count:data.length};
+  }
+  function computeNormals(pos, idx){
+    var n = new Float32Array(pos.length);
+    for(var i=0;i<idx.length;i+=3){
+      var a=idx[i]*3, b=idx[i+1]*3, c=idx[i+2]*3;
+      var ux=pos[b]-pos[a], uy=pos[b+1]-pos[a+1], uz=pos[b+2]-pos[a+2];
+      var vx=pos[c]-pos[a], vy=pos[c+1]-pos[a+1], vz=pos[c+2]-pos[a+2];
+      var nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+      [a,b,c].forEach(function(j){ n[j]+=nx; n[j+1]+=ny; n[j+2]+=nz; });
+    }
+    for(var j=0;j<n.length;j+=3){ var l=Math.hypot(n[j],n[j+1],n[j+2])||1; n[j]/=l; n[j+1]/=l; n[j+2]/=l; }
+    return n;
+  }
+  function mesh(pos, uv, tan, idx){
+    var n = computeNormals(pos, idx);
+    return { pos:buf(pos,3), nrm:buf(Array.from(n),3), tan:buf(tan,4), uv:buf(uv,2), idx:idxBuf(idx) };
+  }
+  function quad(p1,p2,p3,p4, tan){ // two triangles, uv 0..1
+    var pos=[].concat(p1,p2,p3, p1,p3,p4);
+    var uv=[0,0, 1,0, 1,1, 0,0, 1,1, 0,1];
+    var t=[]; for(var i=0;i<6;i++) t.push(tan[0],tan[1],tan[2],1);
+    return mesh(pos, uv, t, [0,1,2, 3,4,5]);
+  }
+  // floor: 5.2 x 5.2 m at y=0, tangent +X, uv 0..1 (scaled by tiling uniform)
+  var floor = quad([-2.6,0,2.4],[2.6,0,2.4],[2.6,0,-2.8],[-2.6,0,-2.8],[1,0,0]);
+  // wall: at z=-2.8, y 0..3.2
+  var wall = quad([-2.6,0,-2.8],[2.6,0,-2.8],[2.6,3.2,-2.8],[-2.6,3.2,-2.8],[1,0,0]);
+  // leaning tiles: thin boxes via 6 quads — build front/back/sides simply as one front quad + dark edge box behind
+  function box(w,h,d){
+    var x=w/2,y=h/2,z=d/2;
+    var faces=[
+      [[-x,-y, z],[ x,-y, z],[ x, y, z],[-x, y, z],[1,0,0]],   // front
+      [[ x,-y,-z],[-x,-y,-z],[-x, y,-z],[ x, y,-z],[ -1,0,0]], // back
+      [[-x,-y,-z],[-x,-y, z],[-x, y, z],[-x, y,-z],[0,0,-1]],  // left
+      [[ x,-y, z],[ x,-y,-z],[ x, y,-z],[ x, y, z],[0,0,1]],   // right
+      [[-x, y, z],[ x, y, z],[ x, y,-z],[-x, y,-z],[1,0,0]],   // top
+      [[-x,-y,-z],[ x,-y,-z],[ x,-y, z],[-x,-y, z],[1,0,0]]    // bottom
+    ];
+    var pos=[],uv=[],tan=[],idx=[];
+    faces.forEach(function(f,fi){
+      var base=fi*4;
+      [f[0],f[1],f[2],f[3]].forEach(function(p){ pos.push(p[0],p[1],p[2]); });
+      uv.push(0,0, 1,0, 1,1, 0,1);
+      for(var i=0;i<4;i++) tan.push(f[4][0],f[4][1],f[4][2],1);
+      idx.push(base,base+1,base+2, base,base+2,base+3);
+    });
+    return mesh(pos, uv, tan, idx);
+  }
+  var tileGeo = box(0.60,0.60,0.035);
+  // pot: lathe
+  function lathe(){
+    var prof=[[0.001,0],[0.17,0],[0.205,0.02],[0.26,0.10],[0.305,0.24],[0.285,0.40],[0.205,0.52],[0.20,0.56],[0.235,0.60],[0.24,0.64]];
+    var seg=56, pos=[],uv=[],tan=[],idx=[];
+    for(var i=0;i<=seg;i++){
+      var th=i/seg*Math.PI*2, s=Math.sin(th), c=Math.cos(th);
+      prof.forEach(function(p,j){
+        pos.push(p[0]*s, p[1], p[0]*c);
+        uv.push(i/seg, j/(prof.length-1));
+        tan.push(c,0,-s,1);
+      });
+    }
+    for(var i2=0;i2<seg;i2++) for(var j2=0;j2<prof.length-1;j2++){
+      var a=i2*prof.length+j2, b=a+prof.length;
+      idx.push(a,b,a+1, b,b+1,a+1);
+    }
+    var m = mesh(pos, uv, tan, idx);
+    // flip normals if they point inward
+    return m;
+  }
+  var potGeo = lathe();
+
+  var meshes = [
+    {geo:floor, tex:"tile", model:[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1], uvScale:function(){ return [state.tiling, state.tiling]; }, uvOff:[0,0]},
+    {geo:wall,  tex:"tile", model:[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1], uvScale:function(){ return [state.tiling, state.tiling*0.615]; }, uvOff:[0,0]},
+    {geo:tileGeo, tex:"tile", model:null, pos:[1.15,0.315,-2.58], rotX:-0.30, uvScale:[1/3,1/3], uvOff:[0,2/3]},
+    {geo:tileGeo, tex:"tile", model:null, pos:[1.73,0.315,-2.52], rotX:-0.30, uvScale:[1/3,1/3], uvOff:[1/3,1/3]},
+    {geo:tileGeo, tex:"tile", model:null, pos:[0.57,0.315,-2.64], rotX:-0.30, uvScale:[1/3,1/3], uvOff:[2/3,0]},
+    {geo:potGeo, tex:"pot", model:null, pos:[-1.50,0,-1.20], rotX:0, uvScale:[1,1], uvOff:[0,0]}
+  ];
+  function modelFor(m){
+    if(m.model) return m.model;
+    var c=Math.cos(m.rotX||0), s=Math.sin(m.rotX||0), p=m.pos;
+    return [1,0,0,0, 0,c,s,0, 0,-s,c,0, p[0],p[1],p[2],1];
+  }
+
+  /* ---- matrices ---- */
+  function persp(fovy, asp, near, far){
+    var f=1/Math.tan(fovy/2), nf=1/(near-far);
+    return [f/asp,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0];
+  }
+  function lookAt(eye, ctr, up){
+    var z=norm(sub(eye,ctr)), x=norm(cross(up,z)), y=cross(z,x);
+    return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+            -dot(x,eye),-dot(y,eye),-dot(z,eye),1];
+  }
+  function mul(a,b){
+    var o=new Array(16);
+    for(var c=0;c<4;c++) for(var r=0;r<4;r++){
+      o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+    }
+    return o;
+  }
+  function sub(a,b){ return [a[0]-b[0],a[1]-b[1],a[2]-b[2]]; }
+  function cross(a,b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+  function dot(a,b){ return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+  function norm(a){ var l=Math.hypot(a[0],a[1],a[2])||1; return [a[0]/l,a[1]/l,a[2]/l]; }
+  function normalMat(m){
+    // inverse-transpose of upper 3x3 (adequate for our rotation+translation models)
+    var a=m[0],b=m[4],c=m[8], d=m[1],e=m[5],f=m[9], g=m[2],h=m[6],i=m[10];
+    var det=a*(e*i-f*h)-b*(d*i-f*g)+c*(d*h-e*g); if(!det) det=1;
+    var id=1/det;
+    return [ (e*i-f*h)*id, (c*h-b*i)*id, (b*f-c*e)*id,
+             (f*g-d*i)*id, (a*i-c*g)*id, (c*d-a*f)*id,
+             (d*h-e*g)*id, (b*g-a*h)*id, (a*e-b*d)*id ];
+  }
+
+  var aPos=gl.getAttribLocation(prog,"aPos"), aNormal=gl.getAttribLocation(prog,"aNormal"),
+      aTangent=gl.getAttribLocation(prog,"aTangent"), aUV=gl.getAttribLocation(prog,"aUV");
+  function bindAttr(loc, b){ if(loc<0||!b) return; gl.bindBuffer(gl.ARRAY_BUFFER,b.b); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,b.itemSize,gl.FLOAT,false,0,0); }
+
+  function draw(){
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    var dpr = Math.min(window.devicePixelRatio||1, 2);
+    var W = Math.round(w*dpr), H = Math.round(h*dpr);
+    if(canvas.width!==W||canvas.height!==H){ canvas.width=W; canvas.height=H; }
+    gl.viewport(0,0,W,H);
+    gl.clearColor(0.055,0.038,0.028,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    var eye=[target[0]+camR*Math.cos(camEl)*Math.sin(camAz), target[1]+camR*Math.sin(camEl), target[2]+camR*Math.cos(camEl)*Math.cos(camAz)];
+    var view=lookAt(eye,target,[0,1,0]);
+    var proj=persp(0.72, w/h, 0.1, 60);
+    var sunAz=state.sun*Math.PI/180, sunEl=0.62;
+    var sun=[Math.cos(sunEl)*Math.sin(sunAz), Math.sin(sunEl), Math.cos(sunEl)*Math.cos(sunAz)];
+    gl.uniform3fv(uni.uSunDir, sun);
+    gl.uniform3fv(uni.uCamPos, eye);
+    gl.uniform3f(uni.uBg, 0.055,0.038,0.028);
+    gl.uniform1f(uni.uWet, state.wet);
+    gl.uniform1f(uni.uWetRough, 0.55);
+    gl.uniform1f(uni.uNormStr, state.norm);
+    gl.uniform1f(uni.uMacroStr, state.macro);
+    gl.uniform1f(uni.uMacroScale, 30);
+    var tint=state.tint, tr=parseInt(tint.substr(1,2),16)/255, tg=parseInt(tint.substr(3,2),16)/255, tb=parseInt(tint.substr(5,2),16)/255;
+    gl.uniform3f(uni.uTint, Math.pow(tr,2.2), Math.pow(tg,2.2), Math.pow(tb,2.2));
+    if(macroTex){ gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, macroTex); }
+    meshes.forEach(function(m){
+      var tx = m.tex==="pot" ? potTex : tileTex;
+      if(!tx) return;
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tx.alb);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tx.nrm);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tx.pack);
+      var model=modelFor(m);
+      gl.uniformMatrix4fv(uni.uModel,false,model);
+      gl.uniformMatrix4fv(uni.uMVP,false,mul(proj,mul(view,model)));
+      var nm=normalMat(model);
+      gl.uniformMatrix3fv(uni.uNM,false,nm);
+      var uvs = typeof m.uvScale==="function" ? m.uvScale() : m.uvScale;
+      gl.uniform2f(uni.uUVScale, uvs[0], uvs[1]);
+      gl.uniform2f(uni.uUVOff, m.uvOff[0], m.uvOff[1]);
+      bindAttr(aPos,m.geo.pos); bindAttr(aNormal,m.geo.nrm); bindAttr(aTangent,m.geo.tan); bindAttr(aUV,m.geo.uv);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.geo.idx.b);
+      gl.drawElements(gl.TRIANGLES, m.geo.idx.count, gl.UNSIGNED_SHORT, 0);
+    });
+  }
+  drawFn = draw;
+
+  /* ---- interaction (bound once only: a re-init after context restore must
+     not stack duplicate handlers; dragging/lx/ly/pos live only in these) ---- */
+  if(!listenersAdded){
+    listenersAdded = true;
+    var dragging=false, lx=0, ly=0;
+    function pos(e){ var r=canvas.getBoundingClientRect(); var t=(e.touches&&e.touches[0])||e; return [t.clientX-r.left, t.clientY-r.top]; }
+    canvas.addEventListener("pointerdown", function(e){ dragging=true; var p=pos(e); lx=p[0]; ly=p[1]; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener("pointermove", function(e){
+      if(!dragging) return; var p=pos(e);
+      camAz -= (p[0]-lx)*0.008; camEl += (p[1]-ly)*0.006;
+      camEl = Math.max(0.06, Math.min(1.35, camEl));
+      lx=p[0]; ly=p[1]; drawSoon();
+    });
+    canvas.addEventListener("pointerup", function(){ dragging=false; });
+    canvas.addEventListener("pointercancel", function(){ dragging=false; });
+    window.addEventListener("resize", drawSoon);
+  }
+
+  /* ---- load textures ---- */
+  Promise.all([
+    loadImg("assets/tex/prev_Terracotta_PlainPot_Albedo.jpg"),
+    loadImg("assets/tex/prev_Terracotta_PlainPot_Normal.jpg"),
+    loadImg("assets/tex/prev_Terracotta_PlainPot_Packed.png"),
+    loadImg("assets/tex/Terracotta_MacroNoise.png")
+  ]).then(function(imgs){
+    potTex = { alb:makeTex(imgs[0]), nrm:makeTex(imgs[1]), pack:makeTex(imgs[2]) };
+    macroTex = makeTex(imgs[3]);
+    drawSoon();
+  });
+  loadVariant(state.variant);
+  refreshVals();
+  presetNote.textContent = VARIANTS[state.variant].note;
+  ensureLoop();
+}
+refreshVals();
+})();
+</script>
+</body>
+</html>

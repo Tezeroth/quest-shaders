@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Storm Sky Shader</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0a0a0b; --panel:#131314; --panel2:#17181a; --diagram:#101114;
+  --line:#2c2c2f; --line-strong:#3d3d41;
+  --ink:#f2f2f0; --ink-dim:#a9a9a6; --ink-faint:#747471;
+  --accent:#8fb7d9; --accent-bright:#cfe4f7; --amber:#e8b34b;
+  --bottom-padding:0px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+a.backlink{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);
+  background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;text-decoration:none}
+a.backlink:hover,a.backlink:focus-visible{color:var(--accent);border-color:var(--accent)}
+.topbar{max-width:880px;margin:0 auto;padding:10px 16px 0}
+header{max-width:880px;margin:0 auto;padding:6px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#0b0d10;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none;background:#0b0d10}
+@media(min-width:760px){canvas{height:60vh}}
+#hint{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:10.5px;letter-spacing:.08em;color:var(--ink-dim);padding:7px 16px 0;max-width:880px;margin:0 auto;line-height:1.5}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+#fallback img{display:block;width:100%;max-width:390px;height:auto;margin:10px auto 2px;border:1px solid var(--line-strong)}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;
+  padding:9px 14px;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px;border-top:1px solid #26272a}
+.row .val{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+.row label{line-height:1.35}
+input[type=range]{width:110px;accent-color:var(--accent);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+@media(min-width:760px){.row{grid-template-columns:260px 220px 50px}input[type=range]{width:220px}input[type=color]{width:220px}}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.diagram-wrap{max-width:640px;margin:0 auto;padding:10px 16px 4px}
+.diagram-wrap svg{width:100%;height:auto;display:block;border:1px solid var(--line)}
+.diagram-cap{font-size:13px;color:var(--ink-dim);line-height:1.55;margin:10px 0 0}
+.diagram-cap b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+  background:var(--accent);color:#0a1c2c;font-weight:700;font-size:15px;text-decoration:none;
+  padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.download-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);
+  border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}
+li::marker{color:var(--accent)}
+code{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:.92em;
+  background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+.steps-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 2px}
+.progress{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
+.reset-btn{background:none;border:1px solid var(--line-strong);color:var(--ink-dim);
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;
+  letter-spacing:.08em;text-transform:uppercase;padding:5px 10px;min-height:32px;cursor:pointer;border-radius:2px}
+.reset-btn:hover,.reset-btn:focus-visible{color:var(--accent);border-color:var(--accent)}
+ol.steps{list-style:none;padding-left:0;counter-reset:stepnum;margin:0 0 10px}
+ol.steps>li{counter-increment:stepnum;display:flex;gap:10px;align-items:flex-start;
+  padding:8px 0;border-top:1px solid #26272a;margin:0;font-size:14.5px;color:#d8d5cf;line-height:1.6}
+ol.steps>li::before{content:counter(stepnum);font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;color:var(--accent);border:1px solid var(--line-strong);min-width:20px;height:20px;
+  display:flex;align-items:center;justify-content:center;flex:none;margin-top:2px}
+label.step{display:flex;gap:9px;align-items:flex-start;cursor:pointer;flex:1;min-width:0}
+label.step input.tick{width:15px;height:15px;flex:none;margin:4px 0 0;accent-color:var(--accent);cursor:pointer}
+label.step input.tick:checked+span{color:var(--ink-faint)}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:44%}
+table.spec td{color:var(--ink-dim)}
+table.spec td code{white-space:normal}
+dl{margin:0 0 12px}
+dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d8d5cf;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+footer{max-width:880px;margin:0 auto;padding:0 16px 10px}
+.quick{max-width:880px;margin:4px auto 14px;padding:0 16px}
+.quick-card{background:var(--panel);border:1px solid var(--accent);padding:16px}
+.quick-card h2{border-top:0;padding-top:0;margin-bottom:8px}
+.quick-card p{font-size:14px}
+.quick ol{margin:10px 0;padding-left:22px}
+.quick li{margin-bottom:7px}
+.quick .dl{display:flex;align-items:center;justify-content:center;background:var(--accent);color:#0a1c2c;font-weight:700;font-size:15px;text-decoration:none;padding:13px 16px;min-height:50px;border-radius:2px;text-align:center;margin:10px 0}
+.quick a.jump{color:var(--accent-bright)}
+.status-note{font-size:13px;color:var(--amber);line-height:1.55;margin:10px 0 0}
+.preset-desc{max-width:880px;margin:0 auto;padding:6px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.preset-desc b{color:var(--ink);font-weight:600}
+.controls-head{max-width:880px;margin:0 auto;padding:14px 16px 0}
+.controls-head p{font-size:13.5px;color:var(--ink-dim)}
+.controls-head b{color:var(--ink)}
+.row label small{display:block;color:var(--ink-faint);font-size:11.5px;line-height:1.4;margin-top:1px}
+.row label small code{font-size:11px;padding:0 3px}
+details.fold{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 14px}
+details.fold>summary{cursor:pointer;list-style:none;padding:14px 16px;min-height:48px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .fold-title{display:flex;justify-content:space-between;gap:12px;align-items:center;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+details.fold>summary .arrow{color:var(--accent);font-size:16px;flex:none;transition:transform .15s}
+details.fold[open]>summary .arrow{transform:rotate(90deg)}
+details.fold>summary .fold-intro{display:block;margin-top:7px;font-size:13.5px;color:var(--ink-dim);line-height:1.55;text-transform:none;letter-spacing:0}
+details.fold>.fold-body{padding:2px 16px 14px;border-top:1px solid var(--line)}
+details.fold>.fold-body>h3:first-child{margin-top:10px}
+.fold-wrap{max-width:880px;margin:0 auto;padding:14px 16px 0}
+main details.fold>summary .fold-title .n{color:var(--accent)}
+@media(prefers-reduced-motion:reduce){details.fold>summary .arrow{transition:none}}
+</style>
+</head>
+<body>
+<div class="topbar"><a class="backlink" href="../../quest-shaders/index.html" aria-label="Back to Quest Shaders main page">&larr; Back to Quest Shaders (main page)</a></div>
+<header>
+  <h1>Storm Sky Shader</h1>
+  <div class="sub">SHADER #9 &middot; VRCHAT WORLDS SDK 3.10.6 &middot; UNITY 2022.3.22f1 &middot; BUILT-IN RP (NOT URP/HDRP) &middot; STANDALONE QUEST &middot; <b>SKYBOX MATERIAL</b> &middot; NO GEOMETRY &middot; NO TEXTURES REQUIRED</div>
+  <p class="lede"><strong>What this is:</strong> an animated grey overcast / storm sky for a VRChat world. You download one shader file, make one material from it in Unity, and put that material in Unity&rsquo;s <strong>Skybox Material</strong> slot — not on a dome, sphere or cube mesh, and not painted onto cubemap faces. The clouds drift sideways overhead like a real cloud deck, without the dome-warp or zenith pinch of a mesh sky (they still stretch at grazing angles near the horizon, as a flat deck does). <strong>Drag the preview below</strong> to look around it first.</p>
+  <p class="status-note"><strong>Before you rely on it:</strong> the preview on this page is a WebGL approximation in your browser, not a Quest render. Unity 2022.3.22f1 compile and standalone Quest frame time are <strong>not yet verified</strong> — test in your own project and headset. An optimisation pass (17 Dec 2026, section 06) added output-identical early-outs only: the default look is intended to be unchanged, but a baseline comparison against the pre-pass file is still pending, so treat the unchanged-look claim as unproven until that comparison has been run in Unity and on Quest.</p>
+</header>
+<div class="quick"><div class="quick-card">
+  <h2><span class="n">Quick apply</span> — fastest route to a working sky</h2>
+  <p>Only need the sky in your world? This is the whole job. The full tick-off version of these steps is <a class="jump" href="#setup">section 03 below</a> — tick each step there as you do it.</p>
+  <a class="dl" href="assets/StormSkyQuest.shader" download="StormSkyQuest.shader">Download StormSkyQuest.shader (the only file you need)</a>
+  <ol>
+    <li><strong>Import:</strong> drag <code>StormSkyQuest.shader</code> into your Unity 2022.3.22f1 VRChat project&rsquo;s Assets folder. It appears in Unity as <code>Quest/StormSky</code>.</li>
+    <li><strong>Make one material:</strong> right-click in the Project window &rarr; Create &rarr; Material, name it <code>Sky_Storm</code>, set its Shader dropdown to <code>Quest/StormSky</code>.</li>
+    <li><strong>Assign it as the sky:</strong> Window &rarr; Rendering &rarr; Lighting &rarr; Environment tab &rarr; drag <code>Sky_Storm</code> into the <strong>Skybox Material</strong> field. Do not put it on any mesh.</li>
+    <li><strong>Tune, bake, build:</strong> drag the material&rsquo;s Inspector sliders, click <strong>Generate Lighting</strong> in the Lighting window once, then build for Android / Quest as normal.</li>
+  </ol>
+  <p>Everything else on this page is optional detail further down — the cubemap base (Route 2), how it works, every Inspector control, cost, and troubleshooting sit in closed dropdown boxes; the download check (01) and tick-off setup (03) are open sections. Open only what you need.</p>
+</div></div>
+<div id="wrap"><canvas id="gl" aria-label="Live preview of the storm sky. Drag to look around."></canvas></div>
+<div id="hint">PREVIEW — DRAG TO LOOK AROUND. CLOUDS SIT ON A FLAT PLANE AND DRIFT SIDEWAYS (X/Z) ONLY. THIS IS A BROWSER WEBGL APPROXIMATION, NOT A QUEST RENDER.</div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live storm sky preview can&rsquo;t run here. The still below is a real phone screenshot of this exact preview. You can still download the Unity shader below and use it in Unity 2022.3 — see the setup steps.<img src="assets/storm-preview.png" alt="Phone screenshot of the storm sky preview: grey overcast clouds drifting over a dark horizon" width="390" height="844"></p>
+<div class="section-label">Preview presets — change the preview only</div>
+<p class="preset-desc">Each button sets a group of the preview sliders below to a ready-made look. <b>Presets do not change Unity or the downloaded file</b> — to use a look in Unity, copy the numeric slider values into the matching Inspector properties on the material; colours copy only approximately (see the note under the sliders). The preview starts on the shader&rsquo;s own defaults (no preset selected). <b>Note:</b> a preset only changes some settings and leaves the others where they are, so for the exact preset look, press <b>Reset preview to shader defaults</b> first, then the preset.</p>
+<div class="presets" id="presets"></div>
+<p class="preset-desc"><b>Overcast</b> — heavy flat grey cover, no sun disc, no lightning. <b>Storm</b> — darker, higher contrast, faster drift, lightning on. <b>Breaking dawn</b> — broken cloud, warm horizon, strong sun glow and disc. <b>Night storm</b> — near-black sky, lightning is the main light.</p>
+<div class="presets"><button type="button" id="resetPreview">Reset preview to shader defaults</button></div>
+<div class="controls-head"><div class="section-label" style="padding:0">Preview sliders &amp; colours — preview only</div>
+<p><b>These sliders change this web preview only.</b> They do not change the downloaded shader or anything in Unity. Each label names the matching Unity Inspector property (for example <code>_Coverage</code>) so you can copy a value across by hand. <b>Range/default check:</b> all 16 slider ranges and starting values match the Unity Inspector exactly, and the 6 colours match to the nearest hex step. Preview colour hex is the raw channel value (hex &divide; 255); Unity&rsquo;s colour-picker hex entry can apply colour-space conversion, so match colours in Unity by channel values and by eye rather than assuming a pasted hex is identical. Three Inspector properties are <b>not</b> in this preview and are set in Unity only: <code>_SunDirection</code> (sun position is fixed here, with its Z sign flipped for the browser view), <code>_CubeMap</code> and <code>_CubeBlend</code> (optional cubemap base).</p></div>
+<div id="controls"></div>
+<p class="viewer-note"><b>Preview vs Unity — what differs:</b> the dark silhouette along the bottom is drawn by this web viewer so you can read the horizon; the Unity shader has no ground and simply fades to the horizon colour below it. The sun position is fixed in the preview (in Unity it is <code>_SunDirection</code>), and the optional cubemap base cannot be tried here. Slider ranges and defaults match the download as noted above, but browser colour output differs from Unity&rsquo;s colour-space conversion, so final colours can shift in Unity. This preview shows the approximate look and lets the controls be tried; it does not prove the exact Unity appearance or the Quest frame cost.</p>
+
+<div class="fold-wrap"><details class="fold"><summary><span class="fold-title"><span>Setup diagram — where the material goes</span><span class="arrow" aria-hidden="true">&#9656;</span></span><span class="fold-intro">Optional picture of the assignment and the flat cloud plane. You do not need it to apply the shader — open it if the &ldquo;material, not a mesh&rdquo; part is unclear.</span></summary><div class="fold-body">
+<div class="diagram-wrap" style="padding:10px 0 4px">
+<svg viewBox="0 0 640 470" role="img" aria-label="Diagram: a material using the Quest StormSky shader is assigned to the Skybox Material slot in Lighting, Environment settings. Unity renders it from view direction only. Each view direction is projected onto a flat cloud plane parallel to the ground above the horizon, the pattern drifts sideways on the X and Z axes, and the sky fades to horizon colour at the horizon line.">
+  <rect x="0" y="0" width="640" height="470" fill="#101114"/>
+  <!-- Panel A: assignment -->
+  <text x="16" y="26" fill="#8fb7d9" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" letter-spacing="2">A — ASSIGN THE MATERIAL, NOT A MESH</text>
+  <rect x="16" y="38" width="180" height="52" fill="#17181a" stroke="#3d3d41"/>
+  <text x="28" y="60" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">Material</text>
+  <text x="28" y="78" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">Shader: Quest/StormSky</text>
+  <line x1="196" y1="64" x2="238" y2="64" stroke="#8fb7d9" stroke-width="2"/>
+  <polygon points="238,64 228,58 228,70" fill="#8fb7d9"/>
+  <rect x="246" y="38" width="240" height="52" fill="#17181a" stroke="#3d3d41"/>
+  <text x="258" y="60" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">Lighting &gt; Environment</text>
+  <text x="258" y="78" fill="#8fb7d9" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">Skybox Material: drag it in</text>
+  <text x="498" y="58" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">NOT a cube mesh.</text>
+  <text x="498" y="76" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">NOT painted cubemap faces.</text>
+  <text x="16" y="112" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">Unity renders it on its internal box from view direction only — no scene geometry.</text>
+  <!-- Panel B: projection -->
+  <text x="16" y="146" fill="#8fb7d9" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" letter-spacing="2">B — FLAT CLOUD PLANE PROJECTION</text>
+  <!-- cloud plane -->
+  <polygon points="90,196 470,168 590,206 210,238" fill="#1b2531" stroke="#8fb7d9" stroke-width="1.5"/>
+  <text x="330" y="186" fill="#cfe4f7" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" text-anchor="middle">VIRTUAL CLOUD PLANE — PARALLEL TO GROUND</text>
+  <!-- drift arrow -->
+  <line x1="270" y1="204" x2="400" y2="196" stroke="#e8b34b" stroke-width="2"/>
+  <polygon points="400,196 388,190 390,203" fill="#e8b34b"/>
+  <text x="335" y="222" fill="#e8b34b" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" text-anchor="middle">DRIFT: X / Z ONLY</text>
+  <!-- zenith -->
+  <line x1="330" y1="238" x2="330" y2="176" stroke="#3d3d41" stroke-dasharray="3 4"/>
+  <text x="338" y="252" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">ZENITH (dir.y = 1)</text>
+  <!-- camera / eye -->
+  <circle cx="330" cy="330" r="7" fill="none" stroke="#f2f2f0" stroke-width="1.5"/>
+  <text x="330" y="356" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" text-anchor="middle">CAMERA</text>
+  <!-- view ray -->
+  <line x1="330" y1="323" x2="392" y2="212" stroke="#f2f2f0" stroke-width="1.5"/>
+  <text x="392" y="272" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">view dir</text>
+  <text x="398" y="238" fill="#cfe4f7" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">uv = dir.xz / max(dir.y + 0.22, 0.08)</text>
+  <text x="398" y="254" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">softened denominator — no horizon blow-up</text>
+  <!-- horizon -->
+  <line x1="40" y1="330" x2="620" y2="330" stroke="#3d3d41" stroke-width="1.5"/>
+  <text x="44" y="322" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">HORIZON LINE — fade band = _HorizonFade</text>
+  <text x="44" y="352" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">At/below dir.y = -0.02: no cloud maths, horizon colour</text>
+  <text x="44" y="368" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">Ground plane (XZ) — clouds never tilt, dome-warp or pinch at the zenith.</text>
+  <!-- Panel C: precision -->
+  <text x="16" y="402" fill="#8fb7d9" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" letter-spacing="2">C — PRECISION &amp; COST CAPS</text>
+  <text x="16" y="424" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">Direction + noise maths: float. Colour uniforms + output: fixed4.</text>
+  <text x="16" y="444" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">FBM octaves capped at 5 (default 4, _Quality). Two layers, one domain warp. No raymarching.</text>
+</svg>
+<p class="diagram-cap"><b>How to read this:</b> the shader never touches a mesh. You assign a <b>material</b> to the Skybox Material slot (panel A); Unity hands the fragment shader a <b>view direction</b> per pixel. That direction is projected onto a <b>flat virtual plane above the horizon</b> (panel B) with <code>uv = dir.xz / max(dir.y + 0.22, 0.08)</code> — the <code>+0.22</code> and the <code>0.08</code> floor soften the denominator so the pattern does not blow up to infinity at the horizon. The noise pattern then scrolls <b>sideways in XZ</b>, so the cloud deck stays parallel to the ground. Panel C is the Quest safety split: <b>float</b> for direction and noise, <b>fixed</b> only for colour.</p>
+</div>
+</div></details></div>
+
+<div class="download-wrap">
+  <div class="download-card">
+    <h2><span class="n">01</span> Download — one shader file</h2>
+    <p style="font-size:14px;color:var(--ink-dim)">Same file as the Quick apply button at the top. This section is the file check: exact name, size and hash, so you can confirm you have the right download.</p>
+    <a class="download-btn" href="assets/StormSkyQuest.shader" download="StormSkyQuest.shader">Download StormSkyQuest.shader</a>
+    <p class="download-meta">Clicking downloads exactly one file, <code>StormSkyQuest.shader</code>, to your device. No textures, no scripts, no material and no second file are included or needed — you create the material yourself in Unity (Quick apply step 2). <code>StormSkyQuest.shader</code> — 12,821 bytes &middot; SHA-256 <code>1056e212fe3de50184867a7b37156edc8e2904c1c46618481e1a574a2fa8a45c</code> &middot; Shader name in Unity: <code>Quest/StormSky</code> &middot; 25 Inspector properties. Drop it anywhere in your Unity 2022.3 project&rsquo;s Assets folder.</p>
+  </div>
+</div>
+
+<main>
+<section>
+  <details class="fold"><summary><span class="fold-title"><span><span class="n">02</span> How it works — background reading</span><span class="arrow" aria-hidden="true">&#9656;</span></span><span class="fold-intro">Optional. Why a skybox material, the flat cloud plane, the faked sun, lightning and the precision split. Skip it if you just want the sky in your world.</span></summary><div class="fold-body">
+  <p>A skybox shader is not a texture and not a mesh. Unity draws it behind everything else on an internal box, and for every sky pixel it passes the fragment shader one thing: the <strong>direction that pixel is looking in</strong>. Everything in this shader — sky gradient, clouds, sun, lightning — is worked out from that direction alone. There is no UV map to distort, which is exactly why this route avoids the warping you get from putting a cloud shader on a half-sphere or a cube mesh.</p>
+  <p><strong>The sky gradient</strong> is a blend from <code>_HorizonColor</code> at the horizon up to <code>_SkyColor</code> at the zenith, shaped by <code>pow(saturate(dir.y), 0.55)</code>. At and below the fade start (<code>dir.y</code> &le; -0.02, just under the horizon) the cloud fields are not evaluated at all; through the fade band above that, a horizon mask fades the clouds out and the colour settles to the horizon colour, so no cloud fragment cost is wasted under the ground.</p>
+  <p><strong>The clouds are a flat layer, not a volume.</strong> The view direction is projected onto a virtual plane floating above the horizon: <code>uv = dir.xz / max(dir.y + 0.22, 0.08) * _CloudScale</code>. Because the plane is parallel to the ground, clouds overhead are directly overhead, clouds near the horizon are far away and compressed — the same perspective a real cloud deck has. A pure <code>dir.xz / dir.y</code> projection would divide by nearly zero at the horizon and smear the pattern to infinity; the softened denominator (<code>+0.22</code>, floored at <code>0.08</code>) caps that stretch, and the horizon fade band hides the rest.</p>
+  <p><strong>The pattern</strong> is value-noise FBM: a cheap hash-based noise, layered over itself. Two scrolling layers are sampled — the second smaller, faster and blended in with <code>_LayerBlend</code> — plus one domain warp (a separate warp noise field offsets both layers&rsquo; coordinates, controlled by <code>_Turbulence</code>) so the clouds boil and churn instead of sliding like wallpaper. A smoothstep on the noise, set by <code>_Coverage</code>, decides cloud versus gap, and <code>_Contrast</code> shapes the shading between <code>_CloudDark</code> and <code>_CloudLight</code>.</p>
+  <p><strong>Drift is sideways only.</strong> The wind vector is built from <code>_WindDirection</code> as a direction in the XZ plane, and both layers scroll along it (the second layer against it, scaled by <code>_LayerSpeed</code>). Nothing ever moves up or down, so the deck reads as weather passing over, not as a texture crawling over a dome.</p>
+  <p><strong>The sun is faked, deliberately.</strong> A skybox has no surface, so there is nothing for a scene light to light. The shader carries its own <code>_SunDirection</code> and <code>_SunColor</code>: a wide glow (<code>pow(dot, 18)</code>) and a tight disc (<code>pow(dot, 350)</code>) are added to the sky before the clouds are composited over them, so the disc sits <em>behind</em> the cloud layer, and a faint silver-lining term brightens cloud shading toward the sun. You match your scene&rsquo;s one directional light to these values by eye — see the setup steps.</p>
+  <p><strong>Lightning is a hash pulse, not a system.</strong> With <code>_LightningAmount</code> raised above 0 (the shader threshold is 0.001), a per-flash hash decides when a strike fires; the pulse is brighter inside cloud than in clear sky, tinted by <code>_LightningColor</code>, at a rate set by <code>_LightningSpeed</code>. No script, no particles, no light object — and because it is time-driven, every viewer sees their own unsynced flashes unless you drive it from Udon (below).</p>
+  <p><strong>Precision is split on purpose.</strong> Direction, projection and noise are computed in <code>float</code>; only the colour uniforms and the final output are <code>fixed4</code>. Low-precision direction maths is what made earlier AI cloud shaders swim and band on Quest — the noise coordinates quantise and the clouds crawl even when they should be still. Keeping the maths in float and the colour in fixed costs almost nothing here and removes that failure mode.</p>
+</div></details>
+</section>
+
+<section id="setup">
+  <h2><span class="n">03</span> Step-by-step — Unity 2022.3.22f1 / VRChat setup</h2>
+  <p>Do <strong>Part A once</strong> — it imports the shader once and creates the material once, and both routes use that same material. Then follow <strong>Route 1</strong> for the normal procedural sky. <strong>Route 2 is optional</strong> and only adds a cubemap underneath; it is not a second setup. Numbering restarts in each part on purpose, because each part starts again at its own step 1. Tick a step&rsquo;s small box when you have done it — ticks are remembered on this device, each part keeps its own progress count, and each part has its own reset.</p>
+  <div class="callout">
+    <span class="tag">Pipeline check — Built-in only</span>
+    <p>This is a <strong>Built-in Render Pipeline</strong> shader (ShaderLab <code>CGPROGRAM</code> with <code>UnityCG.cginc</code>). It is <strong>not</strong> a URP or HDRP shader and there is no URP/HDRP version of this file: in a URP or HDRP project the material renders pink and none of the steps below will fix that. VRChat worlds use the Built-in pipeline, so a normal VRChat Worlds SDK project is already correct — if you started from the Creator Companion world template, you do not need to change anything.</p>
+  </div>
+
+  <h3>Part A — Common setup (do once)</h3>
+  <div class="steps-head"><span class="progress" data-progress="a">0 of 3 steps done</span><button type="button" class="reset-btn" data-reset="a">Reset Part A ticks</button></div>
+  <ol class="steps">
+    <li><label class="step"><input type="checkbox" class="tick" data-group="a" data-key="a1" aria-label="Mark Part A step 1 done"><span><strong>Open the right project in the right Unity.</strong> Open your VRChat world project in <strong>Unity 2022.3.22f1</strong>. Confirm it is Built-in: Edit &rarr; Project Settings &rarr; Graphics — the <strong>Scriptable Render Pipeline Settings</strong> field at the top must be empty (<strong>None</strong>); also check Project Settings &rarr; Quality, where a pipeline asset assigned to the active quality level would override it. If a URP or HDRP pipeline asset is assigned there, stop and use a VRChat Worlds SDK project instead; this shader will not work in that project.</span></label></li>
+    <li><label class="step"><input type="checkbox" class="tick" data-group="a" data-key="a2" aria-label="Mark Part A step 2 done"><span><strong>Import the shader (once).</strong> Download <code>StormSkyQuest.shader</code> from section 01, then drag the file from your file manager into the Project window&rsquo;s Assets folder (any subfolder is fine) — or right-click the folder in the Project window &rarr; Import New Asset&hellip; and pick the file. Let Unity compile it and check the Console shows no shader errors. It now appears in shader lists as <code>Quest/StormSky</code>. You only import it once, whichever route you take.</span></label></li>
+    <li><label class="step"><input type="checkbox" class="tick" data-group="a" data-key="a3" aria-label="Mark Part A step 3 done"><span><strong>Create the material (once).</strong> In the Project window: right-click &rarr; Create &rarr; Material. Name it something like <code>Sky_Storm</code>. With the material selected, set the <strong>Shader</strong> dropdown at the top of the Inspector to <code>Quest/StormSky</code>. The 25 properties listed in section 05 appear, grouped under the headers Sky / Clouds / Motion / Sun / Lightning / Optional Cubemap Base. Both routes below use this one material — do not create a second one for Route 2.</span></label></li>
+  </ol>
+
+  <h3>Route 1 — Procedural sky (the default route)</h3>
+  <div class="steps-head"><span class="progress" data-progress="r1">0 of 5 steps done</span><button type="button" class="reset-btn" data-reset="r1">Reset Route 1 ticks</button></div>
+  <ol class="steps">
+    <li><label class="step"><input type="checkbox" class="tick" data-group="r1" data-key="r1-1" aria-label="Mark Route 1 step 1 done"><span><strong>Assign the material as the skybox.</strong> Window &rarr; Rendering &rarr; Lighting opens the Lighting window. Click the <strong>Environment</strong> tab at the top of that window, find the <strong>Skybox Material</strong> field, and drag <code>Sky_Storm</code> into it (or click the small circle picker at the right of the field and select it). The Scene view sky changes immediately. That is the whole assignment — do <em>not</em> put the material on a sphere, dome or cube mesh, and do not try to paint it onto cubemap faces.</span></label></li>
+    <li><label class="step"><input type="checkbox" class="tick" data-group="r1" data-key="r1-2" aria-label="Mark Route 1 step 2 done"><span><strong>Tune live.</strong> Select <code>Sky_Storm</code> in the Project window and drag the Inspector sliders — the Scene view sky updates in real time. Start from a look: heavy grey cover is high <code>_Coverage</code> (0.7+) with low <code>_Contrast</code>; broken, faster weather is lower <code>_Coverage</code> with higher <code>_Turbulence</code> and <code>_Speed</code>. The four presets in the preview above are good starting points: their numeric values copy directly onto the matching properties, but each preset sets only some properties and its colours copy only approximately, and the preview cannot show <code>_SunDirection</code> or the cubemap base.</span></label></li>
+    <li><label class="step"><input type="checkbox" class="tick" data-group="r1" data-key="r1-3" aria-label="Mark Route 1 step 3 done"><span><strong>Match your directional light to the sky&rsquo;s sun.</strong> The shader does <strong>not</strong> read scene lights — a skybox has no surface to light — so this match is manual. Select your scene&rsquo;s Directional Light in the Hierarchy. <code>_SunDirection</code> (<code>-0.45, 0.28, 0.62</code> by default) points <em>toward</em> the sun, but a Directional Light shines <em>along its own forward</em>, so the light must point the opposite way: as a starting point for the default sun, set the light&rsquo;s Transform Rotation to about <strong>X 20, Y 144, Z 0</strong>, then fine-tune by eye. Set the light&rsquo;s <strong>Color</strong> toward <code>_SunColor</code> (warm white, RGB 1.0 / 0.82 / 0.58 by default). If you change <code>_SunDirection</code>, keep the same rule: light forward = &minus;<code>_SunDirection</code>. If the light and the bright patch in the clouds disagree, shadows will point a different way from the glow and it reads as wrong even if nobody can say why.</span></label></li>
+    <li><label class="step"><input type="checkbox" class="tick" data-group="r1" data-key="r1-4" aria-label="Mark Route 1 step 4 done"><span><strong>Bake ambient and reflection probes once.</strong> In the Lighting window&rsquo;s <strong>Environment</strong> tab, check the <strong>Environment Lighting</strong> section: <strong>Source</strong> should be set to <strong>Skybox</strong> (the default), so ambient light is sampled from this sky. Then scroll to the bottom of the Lighting window and click <strong>Generate Lighting</strong> — that bakes the reflection probes (and any lightmaps) from the sky as it looks right now. (To re-bake one probe on its own instead: select the Reflection Probe in the Hierarchy and click <strong>Bake</strong> in its Inspector.) Baked probes capture this one moment only, and skybox ambient does not continuously follow the animation — see section 04 — so re-bake after any big change to the sky&rsquo;s brightness or colours. Never set probes to Realtime on Quest.</span></label></li>
+    <li><label class="step"><input type="checkbox" class="tick" data-group="r1" data-key="r1-5" aria-label="Mark Route 1 step 5 done"><span><strong>Build and publish for Quest.</strong> File &rarr; Build Settings: select <strong>Android</strong> in the platform list and click <strong>Switch Platform</strong> if it is not already the active platform (Quest worlds build for Android). Then open VRChat SDK &rarr; Control Panel, go to the <strong>Builder</strong> tab, and use <strong>Build &amp; Publish</strong> as normal. The sky itself needs no script, no texture and no VRChat-specific component.</span></label></li>
+  </ol>
+
+  <details class="fold"><summary><span class="fold-title"><span>Route 2 — Optional cubemap blend</span><span class="arrow" aria-hidden="true">&#9656;</span></span><span class="fold-intro">Only open this if you want a baked or photographed base sky underneath the procedural clouds. Most worlds do not need it — Route 1 above is complete on its own. <span class="progress" data-progress="r2">0 of 4 steps done</span></span></summary><div class="fold-body">
+  <h3>Route 2 steps — continues from Route 1, same material</h3>
+  <div class="steps-head"><span class="progress" data-progress="r2">0 of 4 steps done</span><button type="button" class="reset-btn" data-reset="r2">Reset Route 2 ticks</button></div>
+  <ol class="steps">
+    <li><label class="step"><input type="checkbox" class="tick" data-group="r2" data-key="r2-1" aria-label="Mark Route 2 step 1 done"><span><strong>Start from the same material, already assigned.</strong> Route 2 continues from Route 1: <code>Sky_Storm</code> from Part A is already in the Skybox Material slot. Select <code>Sky_Storm</code> in the Project window and scroll its Inspector down to the <strong>Optional Cubemap Base</strong> header. Do not create a new material and do not re-import anything.</span></label></li>
+    <li><label class="step"><input type="checkbox" class="tick" data-group="r2" data-key="r2-2" aria-label="Mark Route 2 step 2 done"><span><strong>Assign a cubemap to the material.</strong> Click the small circle picker at the right of the <strong>Base Cubemap</strong> (<code>_CubeMap</code>) field and select your cubemap. The texture must be imported as a cube: if it does not appear in the picker, select the texture in the Project window, set <strong>Texture Shape</strong> to <strong>Cube</strong> in its Inspector, and click <strong>Apply</strong>, then pick it again. You are assigning one cubemap texture to this material property — you still do not paint or assemble any faces yourself.</span></label></li>
+    <li><label class="step"><input type="checkbox" class="tick" data-group="r2" data-key="r2-3" aria-label="Mark Route 2 step 3 done"><span><strong>Raise Cubemap Blend.</strong> Drag <strong>Cubemap Blend</strong> (<code>_CubeBlend</code>) up from its default of <code>0</code> — try 0.3–0.6 first. The cubemap blends into the sky gradient <em>underneath</em> the procedural clouds, which keep animating over it, and the shader&rsquo;s sun glow and disc are still drawn over the blended base. At <code>0</code> the cubemap is not sampled at all and the sky is fully procedural, exactly as in Route 1.</span></label></li>
+    <li><label class="step"><input type="checkbox" class="tick" data-group="r2" data-key="r2-4" aria-label="Mark Route 2 step 4 done"><span><strong>Re-bake, then build.</strong> If the blended base changed the sky&rsquo;s overall brightness, repeat Route 1 step 4 (Generate Lighting) so ambient and probes match the new base, then build and publish exactly as in Route 1 step 5.</span></label></li>
+  </ol>
+
+  </div></details>
+  <details class="fold"><summary><span class="fold-title"><span>Optional — swapping skies at runtime (Udon)</span><span class="arrow" aria-hidden="true">&#9656;</span></span><span class="fold-intro">Only if you want to change sky while the world is running, for example calm indoors and storm outdoors. Not needed for a fixed sky.</span></summary><div class="fold-body">
+  <div class="callout" style="border:0;padding:6px 0 0;margin:0">
+    <p>If you want to swap skies while the world runs (calm sky indoors, storm sky outdoors, for example), do it from an <strong>UdonSharp</strong> behaviour — plain C# MonoBehaviours do not run in VRChat worlds. Assign the material in code with <code>RenderSettings.skybox = mat;</code> and call <code>DynamicGI.UpdateEnvironment();</code> straight after it, so the ambient lighting updates to the new sky; baked reflection probes still keep the look they were baked with. Material and skybox changes made this way are local to each player unless you sync the trigger yourself through Udon networking.</p>
+  </div>
+  </div></details>
+</section>
+
+<section>
+  <details class="fold"><summary><span class="fold-title"><span><span class="n">04</span> Cubemap base, probes &amp; ambient — the honest limits</span><span class="arrow" aria-hidden="true">&#9656;</span></span><span class="fold-intro">Optional detail on the cubemap base, and why reflection probes and ambient light do not follow the animated sky. Read it before baking probes.</span></summary><div class="fold-body">
+  <h3>Optional cubemap base — _CubeMap + _CubeBlend</h3>
+  <p>The shader can sit its procedural clouds <em>over</em> a real cubemap: assign any cubemap (a baked sky, a photographed sky, a painted one) to <code>_CubeMap</code> and raise <code>_CubeBlend</code> from its default of <code>0</code>. The cubemap is sampled by the same view direction and blended into the sky gradient <em>underneath</em> the cloud layer, so the clouds still animate over it. At <code>0</code> the cubemap costs nothing and the sky is fully procedural. Use it when you want a specific horizon — distant mountains baked into a photo sky, a particular dusk gradient — but moving storm clouds on top. Note the blend happens before the sun is added, so the shader&rsquo;s sun glow/disc still draws over the blended base.</p>
+  <h3>Reflection probes and ambient do not follow the animation</h3>
+  <p>Reflection probes capture <strong>one moment</strong> of the sky at bake time. They do not update as the clouds drift, the lightning fires, or you change a slider — a probe baked under a bright gap will keep reflecting that bright gap forever, until you bake again. Ambient lighting set to Skybox in the Lighting window likewise does not continuously track the animated sky: it is taken from the sky when the environment is baked or updated, not frame by frame as the clouds move. Practical approach: tune the sky to a representative mid-storm look, bake probes once, and leave them; re-bake or update the environment after a big change to the sky. If the mismatch bothers you (very glossy floors are where it shows), give your probes a <strong>custom cubemap</strong> instead — a fixed, neutral grey sky — so reflections stay stable and plausible whatever the skybox is doing. Do not set probes to realtime to chase the sky; on Quest that is a frame-time cost you do not have.</p>
+  <h3>Lightning and sync</h3>
+  <p>Out of the box, lightning is a hash pulse driven by time inside the shader — zero scripts. Every player&rsquo;s GPU rolls its own flashes, so strikes are <strong>local and unsynced</strong>. For scripted, synced strikes (a flash everyone sees together, timed with thunder audio), an Udon behaviour can animate <code>_LightningAmount</code> on the material — but material property changes are local unless you sync them yourself through Udon networking.</p>
+</div></details>
+</section>
+
+<section>
+  <details class="fold"><summary><span class="fold-title"><span><span class="n">05</span> All 25 Inspector controls</span><span class="arrow" aria-hidden="true">&#9656;</span></span><span class="fold-intro">Reference table of every property on the material, grouped as the Inspector groups them, with ranges and defaults. Open it when tuning in Unity.</span></summary><div class="fold-body">
+  <p>Every property in the shader, grouped exactly as the Inspector headers group them, with ranges and defaults taken from the shader code. The web preview exposes 16 of the numeric controls plus all 6 colours; <code>_SunDirection</code>, <code>_CubeMap</code> and <code>_CubeBlend</code> are set in the Inspector only. There are no <strong>Exposure</strong> or <strong>Rotation</strong> properties on this material (those belong to some other skybox shaders): overall brightness is <code>_Brightness</code>, sun position is <code>_SunDirection</code>, and drift direction is <code>_WindDirection</code>.</p>
+
+  <h3>Sky — 4</h3>
+  <table class="spec">
+    <tr><th><code>_SkyColor</code> — Sky Colour (zenith)</th><td>Colour, default RGB (0.32, 0.38, 0.46). The grey-blue at the top of the sky.</td></tr>
+    <tr><th><code>_HorizonColor</code> — Horizon Colour</th><td>Colour, default RGB (0.62, 0.66, 0.70). The pale band at the horizon, and the colour below the horizon fades to.</td></tr>
+    <tr><th><code>_HorizonFade</code> — Horizon Fade Height</th><td>Range 0.01–0.6, default 0.18. Height of the band over which clouds fade out at the horizon.</td></tr>
+    <tr><th><code>_Brightness</code> — Brightness</th><td>Range 0.2–2.5, default 1.0. Final multiplier on the whole sky.</td></tr>
+  </table>
+
+  <h3>Clouds — 8</h3>
+  <table class="spec">
+    <tr><th><code>_CloudDark</code> — Cloud Dark Colour</th><td>Colour, default RGB (0.16, 0.18, 0.22). Cloud bellies and the thickest cover.</td></tr>
+    <tr><th><code>_CloudLight</code> — Cloud Light Colour</th><td>Colour, default RGB (0.78, 0.80, 0.84). Cloud tops and thin edges.</td></tr>
+    <tr><th><code>_Coverage</code> — Coverage</th><td>Range 0–1, default 0.62. How much of the sky is cloud versus gap. The ends are not absolute: at 0 the thickest noise cores still show as cloud, and at 1 the thinnest areas still leave gaps. Look only — changing it does not reduce fragment cost (section 06).</td></tr>
+    <tr><th><code>_Density</code> — Density / Opacity</th><td>Range 0–1, default 0.92. How solidly the cloud layer composites over the sky and sun behind it. Exactly 0 also skips all cloud maths (section 06).</td></tr>
+    <tr><th><code>_CloudScale</code> — Cloud Scale</th><td>Range 0.2–4, default 0.95. Size of the cloud features on the projected plane. Higher = smaller, finer, more numerous features; lower = larger, broader masses.</td></tr>
+    <tr><th><code>_Contrast</code> — Contrast</th><td>Range 0.5–3, default 1.5. Shaping curve between dark and light cloud colours.</td></tr>
+    <tr><th><code>_Turbulence</code> — Turbulence (domain warp)</th><td>Range 0–1.5, default 0.55. How hard the separate warp noise field offsets both cloud layers&rsquo; coordinates — the churn and boil. Exactly 0 also skips the warp noise field.</td></tr>
+    <tr><th><code>_Quality</code> — Quality (FBM octaves, capped 5)</th><td>Range 1–5, default 4. Hard-capped at 5 in code; use whole numbers (the shader casts to int, so 3.7 runs as 3). This is the first performance knob: 4 &rarr; 3 &rarr; 2.</td></tr>
+  </table>
+
+  <h3>Motion — 4</h3>
+  <table class="spec">
+    <tr><th><code>_Speed</code> — Drift Speed</th><td>Range 0–0.2, default 0.018. Sideways scroll speed of the cloud deck. 0 = cloud drift frozen (lightning can still flash).</td></tr>
+    <tr><th><code>_WindDirection</code> — Wind Direction (degrees XZ)</th><td>Range 0–360, default 35. Angle of the drift in the XZ ground plane only — never up or down.</td></tr>
+    <tr><th><code>_LayerBlend</code> — Second Layer Blend</th><td>Range 0–1, default 0.45. How much the second, smaller, counter-drifting layer mixes into the main deck (its speed relative to the first is <code>_LayerSpeed</code>). Exactly 0 also skips that layer&rsquo;s noise field entirely.</td></tr>
+    <tr><th><code>_LayerSpeed</code> — Second Layer Speed x</th><td>Range 0.2–3, default 1.7. Speed multiplier of the second layer relative to the first, scrolling against the wind.</td></tr>
+  </table>
+
+  <h3>Sun — 4</h3>
+  <table class="spec">
+    <tr><th><code>_SunDirection</code> — Sun Direction (xyz)</th><td>Vector, default (-0.45, 0.28, 0.62, 0). Direction <em>toward</em> the sun. Normalised in the shader. Match your directional light to this by eye.</td></tr>
+    <tr><th><code>_SunColor</code> — Sun Colour</th><td>Colour, default RGB (1.0, 0.82, 0.58). Tints the glow, the disc and the silver lining on clouds.</td></tr>
+    <tr><th><code>_SunGlow</code> — Sun Glow</th><td>Range 0–2, default 0.55. Wide bright patch around the sun&rsquo;s position. Exactly 0 also skips its <code>pow()</code>.</td></tr>
+    <tr><th><code>_SunDisc</code> — Sun Disc (behind cloud)</th><td>Range 0–2, default 0.7. Tight disc, drawn into the sky <em>before</em> clouds composite over it, so cover genuinely hides it. Exactly 0 also skips its <code>pow()</code>.</td></tr>
+  </table>
+
+  <h3>Lightning — 3</h3>
+  <table class="spec">
+    <tr><th><code>_LightningAmount</code> — Lightning Amount (0 off)</th><td>Range 0–2, default 0 (off). Flash strength. Raising it above 0 enables the hash-pulse flashes (the shader threshold is 0.001).</td></tr>
+    <tr><th><code>_LightningSpeed</code> — Lightning Rate</th><td>Range 0.1–3, default 0.7. How often strikes roll.</td></tr>
+    <tr><th><code>_LightningColor</code> — Lightning Colour</th><td>Colour, default RGB (0.75, 0.82, 1.0). Cold blue-white by default.</td></tr>
+  </table>
+
+  <h3>Optional Cubemap Base — 2</h3>
+  <table class="spec">
+    <tr><th><code>_CubeMap</code> — Base Cubemap (optional)</th><td>Cube texture, default empty. A baked or photographed sky blended underneath the procedural clouds.</td></tr>
+    <tr><th><code>_CubeBlend</code> — Cubemap Blend</th><td>Range 0–1, default 0. 0 = fully procedural sky, cubemap not sampled. Raise it to mix the base in.</td></tr>
+  </table>
+</div></details>
+</section>
+
+<section>
+  <details class="fold"><summary><span class="fold-title"><span><span class="n">06</span> Performance — optimisation findings (17 Dec 2026)</span><span class="arrow" aria-hidden="true">&#9656;</span></span><span class="fold-intro">Findings first: what this sky costs per pixel, the snapshot taken before the pass, what changed and what deliberately did not, the opt-in quality trade-offs, and the baseline test steps to tick off. Short version: only output-identical early-outs were added, <b>no half precision</b>, defaults unchanged, and no default frame gain is claimed — the baseline comparison is still pending.</span></summary><div class="fold-body">
+  <div class="callout">
+    <span class="tag">Risk, plainly — baseline test pending</span>
+    <p>This pass restructured the fragment shader&rsquo;s branching. The maths is unchanged and each gate only skips work whose contribution was multiplied by exactly 0 (proof below), so the default look should be identical — but that is <strong>not yet proven in Unity or on Quest</strong>: compile, look comparison and frame time are all unverified, and the baseline comparison has not been run. Above the horizon at default settings the same cloud work runs as before, so <strong>expect no frame gain there</strong>; the savings are below the horizon, at exact-zero settings, and between lightning strikes. Anyone verifying the pass should keep a copy of the pre-pass file (snapshot below) until the two have been compared; a fresh download does not need the old file to use the sky.</p>
+  </div>
+
+  <h3>Snapshot before changes</h3>
+  <table class="spec">
+    <tr><th>Shader before</th><td><code>StormSkyQuest.shader</code> — 8,916 bytes &middot; SHA-256 <code>eb52e78bd853459fe5723c1eb278699f34f14751edec607cb0c8c2874821aac1</code> &middot; shader name <code>Quest/StormSky</code> (the file carries no version string) &middot; 25 properties, <code>_Quality</code> default 4, capped 5.</td></tr>
+    <tr><th>Page before</th><td><code>index.html</code> — 68,477 bytes &middot; SHA-256 <code>a4f970ee059785722ef46289adb8c129890df3f4eb5bdc6e60b0447b2a7c3228</code> &middot; fallback still <code>storm-preview.png</code> — 79,414 bytes, SHA-256 <code>fd899d308be56788fcbf2700a0ce6c84e02e3502648355f9e0b4595c66145705</code> (unchanged by this pass).</td></tr>
+    <tr><th>Shader after</th><td><code>StormSkyQuest.shader</code> — 11,484 bytes &middot; SHA-256 <code>52d804868138fe9ef491eda83a08570593dd80d266048b00b266f24a52660e63</code>. The growth is comments and gate structure, not new maths. Properties block is byte-identical to before: same 25 properties, ranges and defaults, so saved materials keep their values. No README is bundled with this download; the size/hash in section 01 match this file.</td></tr>
+    <tr><th>Preview</th><td>In that optimisation pass, preview shader code, slider ranges, defaults and presets were unchanged, so the preview default look is the same before and after; the only preview change is layout — the canvas minimum height is now 405px (48vh) to match the standard phone preview size. The gates are output-identical, so no new preview control was needed; the known preview differences (hex colours to the nearest step, fixed sun with flipped Z, no cubemap) are as stated above the sliders.</td></tr>
+  </table>
+
+  <h3>Where the cost actually is</h3>
+  <p>A skybox fragment shader runs on <strong>every pixel the sky covers, in both eyes, at 72–90 Hz</strong>. In an open world that can be most of the frame, twice over. That is why volumetric raymarching (dozens of steps per pixel) or 6–8 octave FBM falls apart in the headset. Counted from the code, per sky pixel above the horizon:</p>
+  <table class="spec">
+    <tr><th>Cloud noise (dominant)</th><td>Three FBM fields — domain warp, main layer, second layer. Each field is <code>_Quality</code> octaves, each octave is value noise = 4 hash evaluations. Hashes per pixel: quality 1 = 12, 2 = 24, 3 = 36, <strong>4 (default) = 48</strong>, 5 (cap) = 60. Each hash is a few <code>frac</code>/multiply/dot operations in <code>float</code>. This is the cost; everything else is small next to it.</td></tr>
+    <tr><th>Gradient, sun, shading</th><td>A handful of <code>pow()</code> calls: sky gradient (0.55), sun glow (18), sun disc (350), silver lining (6), cloud shading (<code>_Contrast</code>). <code>pow()</code> is a special-function operation, so five of them are noticeable but still secondary to 48 hashes.</td></tr>
+    <tr><th>Cubemap base</th><td>One cube texture fetch per pixel, only when <code>_CubeBlend</code> &gt; 0.001. At the default 0 it is not sampled at all. When on, it is texture bandwidth on top of the noise, not instead of it.</td></tr>
+    <tr><th>Lightning</th><td>Off by default (<code>_LightningAmount</code> 0) and fully gated. When on, one hash plus a <code>pow()</code>/<code>sin()</code> pulse — now only on strike phases (below).</td></tr>
+    <tr><th>Uniform-only maths</th><td><code>normalize(_SunDirection)</code>, wind <code>cos</code>/<code>sin</code> and time scaling depend only on uniforms, but are written inside the fragment shader. Whether the Quest/Adreno compiler hoists them out of per-pixel work is unknown and unmeasured — see &ldquo;not changed&rdquo;.</td></tr>
+    <tr><th>Everything else</th><td>No geometry, no mesh, no particles, no GrabPass, no depth texture, no required textures, no scripts, no per-frame CPU cost. No shader keywords, so exactly one variant compiles.</td></tr>
+  </table>
+  <p><strong>Finding that prompted the change:</strong> this page and the shader header already claimed &ldquo;no cloud maths below the horizon&rdquo;, but the code evaluated all three FBM fields for every pixel and only multiplied the result by a horizon mask of 0. The same applied at other exact-zero settings: <code>_LayerBlend</code> 0 still paid for the second layer, <code>_Turbulence</code> 0 still paid for the warp field, <code>_SunDisc</code> 0 still paid for <code>pow(sd, 350)</code>. The pass makes the code match the claim.</p>
+
+  <h3>What changed — output-identical gates only</h3>
+  <ul>
+    <li><strong>Below-horizon / <code>_Density</code> 0:</strong> cloud fields are skipped only when <code>horizonMask</code> is exactly 0 (view direction at or below the fade start) or <code>_Density</code> is exactly 0. Before, <code>alpha = cover × _Density × horizonMask</code> was 0 in both cases and the colour was the sky colour; now <code>alpha</code> stays 0 and the colour stays the sky colour. Same output, including the lightning term that uses <code>alpha</code>. The branch is spatially coherent — only pixels straddling the horizon line pay for both sides.</li>
+    <li><strong><code>_Turbulence</code> exactly 0:</strong> warp field skipped; both warp terms were <code>warp × 0</code>. Saves one of the three fields (16 of 48 hashes at quality 4).</li>
+    <li><strong><code>_LayerBlend</code> exactly 0:</strong> second layer skipped; <code>lerp(n1, n2, 0)</code> returned <code>n1</code>. Saves one field (16 of 48 hashes at quality 4).</li>
+    <li><strong><code>_SunGlow</code> / <code>_SunDisc</code> exactly 0:</strong> that term&rsquo;s <code>pow()</code> skipped; the term contributed 0. When both are non-zero (the default) the original combined expression runs unchanged.</li>
+    <li><strong>Lightning between strikes:</strong> the <code>pow()</code>/<code>sin()</code> pulse is evaluated only when the strike hash passes, where <code>step()</code> previously multiplied it by exactly 0. The branch is uniform across the screen.</li>
+    <li>Equivalence was checked by porting the old and new control flow to a script: 3,040 evaluations across horizon boundary, quality 1–5, exact-zero combinations and lightning phases — maximum difference 0. That checks the logic, not the Unity compile or the Quest GPU.</li>
+  </ul>
+
+  <h3>What was deliberately not changed, and why</h3>
+  <ul>
+    <li><strong>No half precision added; existing precision untouched.</strong> Direction, projection and noise maths stay <code>float</code>; colour uniforms and output stay <code>fixed4</code>, exactly as before. Half precision ruined skybox quality before (swimming/banding from quantised noise coordinates), so it is not applied here — not even as an opt-in on this sky.</li>
+    <li><strong>Default quality stays 4, cap stays 5.</strong> Fewer octaves is an existing opt-in (<code>_Quality</code>), not a new default. Hash function, projection (<code>dir.xz / max(dir.y + 0.22, 0.08)</code>), colours and defaults are untouched, so the pattern itself cannot shift.</li>
+    <li><strong>No keywords or variants.</strong> Converting the gates to <code>multi_compile</code>/<code>shader_feature</code> would multiply compiled variants and risks breaking saved materials that lack the keyword. Uniform branches cost a compare; that is the right trade here.</li>
+    <li><strong>No <code>pow()</code> reuse tricks</strong> (e.g. deriving <code>pow(sd,18)</code> from <code>pow(sd,6)</code> by cubing): mathematically equal but not bit-identical in floating point, and the compiler may already strength-reduce integer exponents. Not worth a look change on an untested baseline.</li>
+    <li><strong>Uniform maths not moved to the vertex shader.</strong> Passing wind/sun as varyings trades per-pixel trig for interpolant cost and interpolation rounding; which wins on Adreno is unmeasured. Left as is.</li>
+    <li><strong>FBM loop not unrolled.</strong> The <code>[loop]</code> with a uniform octave count is left alone; forcing unroll can raise register pressure and instruction count unpredictably on tile-based GPUs.</li>
+    <li><strong><code>_Coverage</code> is not a performance knob.</strong> Earlier text on this page suggested lowering it saves frame time; it does not — the noise fields run regardless and nothing is discarded. That advice has been corrected here and in Troubleshooting.</li>
+    <li><strong>Deferred seam/inconsistency notes:</strong> graphical inconsistencies previously noticed on sky shaders in the Quest web viewer (not in VRChat itself) are <strong>not</strong> addressed or claimed fixed by this pass — there is no evidence either way yet. If they appear, note the view direction and settings; they are a separate investigation.</li>
+  </ul>
+
+  <h3>Opt-in trade-offs (all default to current behaviour)</h3>
+  <table class="spec">
+    <tr><th><code>_Quality</code> 4 &rarr; 3 / 2 / 1</th><td>The main knob. Hashes per pixel 48 &rarr; 36 / 24 / 12. Cost: softer, less detailed cloud structure, most visible overhead. Try 3 first; 2 is a clear look change, 1 is emergency-only.</td></tr>
+    <tr><th><code>_LayerBlend</code> = 0</th><td>Removes the second layer field (48 &rarr; 32 hashes at quality 4). Cost: loses the smaller, faster counter-drifting detail; deck reads flatter. Must be exactly 0 — 0.01 pays full price.</td></tr>
+    <tr><th><code>_Turbulence</code> = 0</th><td>Removes the warp field (48 &rarr; 32 hashes). Cost: clouds slide instead of boiling/churning. Must be exactly 0.</td></tr>
+    <tr><th>Both of the above</th><td>One field left (16 hashes at quality 4) — combine with quality 3 for 12. A visibly simpler sky; only if frame time demands it.</td></tr>
+    <tr><th><code>_SunDisc</code> / <code>_SunGlow</code> = 0</th><td>Skips one <code>pow()</code> each. The Overcast and Storm preview presets already use disc 0. Small saving, exact-zero only.</td></tr>
+    <tr><th><code>_CubeBlend</code> = 0 (default), <code>_LightningAmount</code> = 0 (default)</th><td>Already free at defaults: no cubemap fetch, no lightning maths. Turning them on adds cost on top of the noise.</td></tr>
+  </table>
+
+  <h3>Baseline test — tick each step as you do it</h3>
+  <p>For anyone verifying the optimisation pass against the pre-pass file — run this before trusting the pass. It is not needed to use the sky from a fresh download. Ticks are remembered on this device, like the setup steps.</p>
+  <div class="steps-head"><span class="progress" data-progress="perf">0 of 6 steps done</span><button type="button" class="reset-btn" data-reset="perf">Reset Performance ticks</button></div>
+  <ol class="steps">
+    <li><label class="step"><input type="checkbox" class="tick" data-group="perf" data-key="perf-1" aria-label="Mark Performance step 1 done"><span><strong>Keep the pre-pass file separate.</strong> Before replacing anything, copy the pre-pass <code>StormSkyQuest.shader</code> outside the Unity project&rsquo;s Assets folder (a second copy inside Assets would clash on the shader name <code>Quest/StormSky</code>). The pre-pass file is 8,916 bytes, SHA-256 <code>eb52e78b…aac1</code> (full hash in the snapshot table above).</span></label></li>
+    <li><label class="step"><input type="checkbox" class="tick" data-group="perf" data-key="perf-2" aria-label="Mark Performance step 2 done"><span><strong>Compile check.</strong> Import the current file into Unity 2022.3.22f1, confirm the Console shows no shader errors and the <code>Sky_Storm</code> material is not pink. Spot-check defaults are unchanged: 25 properties, <code>_Quality</code> 4, <code>_Coverage</code> 0.62, <code>_LayerBlend</code> 0.45, <code>_Turbulence</code> 0.55.</span></label></li>
+    <li><label class="step"><input type="checkbox" class="tick" data-group="perf" data-key="perf-3" aria-label="Mark Performance step 3 done"><span><strong>Default look comparison.</strong> Same material values, same viewpoint: screenshot the sky overhead, toward the sun, and below the horizon with the pre-pass file, then the current file. Expect no visible difference anywhere — any difference is a bug in this pass, not a trade-off.</span></label></li>
+    <li><label class="step"><input type="checkbox" class="tick" data-group="perf" data-key="perf-4" aria-label="Mark Performance step 4 done"><span><strong>Exact-zero checks.</strong> Set <code>_LayerBlend</code> 0, then <code>_Turbulence</code> 0, then <code>_SunDisc</code> 0, one at a time: each should look exactly as that setting looked with the pre-pass file (the setting changes the look; the gate must not).</span></label></li>
+    <li><label class="step"><input type="checkbox" class="tick" data-group="perf" data-key="perf-5" aria-label="Mark Performance step 5 done"><span><strong>Quest frame check.</strong> Same world, same spot, sky filling the view, quality 4: compare frame time pre-pass vs current — no gain is promised above the horizon. Then try the opt-ins (<code>_Quality</code> 3; <code>_LayerBlend</code> 0) and judge look versus frame time. Check a below-horizon view separately, where the early-out should help most.</span></label></li>
+    <li><label class="step"><input type="checkbox" class="tick" data-group="perf" data-key="perf-6" aria-label="Mark Performance step 6 done"><span><strong>Record the results.</strong> Note compile errors, any look difference, and frame numbers with the settings used. Note any seam/inconsistency separately with view direction and settings — this pass does not claim to fix those.</span></label></li>
+  </ol>
+</div></details>
+</section>
+
+<section>
+  <details class="fold"><summary><span class="fold-title"><span><span class="n">07</span> Troubleshooting</span><span class="arrow" aria-hidden="true">&#9656;</span></span><span class="fold-intro">Open this only if something looks wrong — distorted clouds, swimming, pink material, mismatched shadows, frame rate.</span></summary><div class="fold-body">
+  <dl>
+    <dt>Clouds look distorted, pinched at the top or smeared in circles</dt>
+    <dd>The material is on a mesh — a half-sphere, dome or cube. That is the old failure mode: mesh UVs and normals warp a direction-based pattern. Take it off the mesh and assign it as the <strong>Skybox Material</strong> (Window &rarr; Rendering &rarr; Lighting &rarr; Environment). On the skybox there is no geometry and no UVs, so there is nothing to distort.</dd>
+    <dt>Clouds stretch out near the horizon</dt>
+    <dd>Some stretching at grazing angles is inherent to projecting onto a flat plane — real cloud decks compress the same way. It is capped here by the softened denominator (<code>max(dir.y + 0.22, 0.08)</code>) and hidden by the horizon fade. If it still bothers you, raise <code>_HorizonFade</code> (up to 0.6) to widen the fade band, or lower <code>_CloudScale</code> for broader features that stretch less noticeably (raising it makes features smaller and finer).</dd>
+    <dt>Clouds crawl, swim or band even at Speed 0</dt>
+    <dd>That is the low-precision failure this shader is written to avoid: direction and noise are <code>float</code>, only colour is <code>fixed</code>. If you have edited the shader and moved the projection or noise into <code>fixed</code>/<code>half</code>, move it back. Do not let an AI assistant &ldquo;optimise&rdquo; the precision — see the handoff notes below.</dd>
+    <dt>Reflections / ambient don&rsquo;t change when the sky animates</dt>
+    <dd>Expected. Baked probes are snapshots of one moment, and skybox ambient does not continuously follow the animation (section 04). Bake once at a representative look, or give probes a custom neutral cubemap. Never switch probes to realtime on Quest to chase the sky.</dd>
+    <dt>The bright patch in the sky and the world&rsquo;s shadows disagree</dt>
+    <dd>The skybox shader does not read your scene light, and your scene light does not read the shader. Align them manually: directional light rotation to <code>_SunDirection</code>, colour toward <code>_SunColor</code>.</dd>
+    <dt>Lightning flashes, but other players see different flashes</dt>
+    <dd>Expected out of the box — the hash pulse is time-driven per GPU, so it is local. For synced strikes, drive <code>_LightningAmount</code> from Udon and sync the trigger yourself; material property changes are local unless networked.</dd>
+    <dt>Sky is black or the material is pink</dt>
+    <dd>Pink = the material&rsquo;s shader failed to compile or the shader file is missing — re-import <code>StormSkyQuest.shader</code> and check the material&rsquo;s shader is <code>Quest/StormSky</code>. Black = check <code>_Brightness</code> hasn&rsquo;t been dragged to its 0.2 floor and that the material is actually in the Skybox Material slot, not left as the default sky.</dd>
+    <dt>Frame rate drops in open areas</dt>
+    <dd>Open areas are where the sky covers the most pixels. Drop <code>_Quality</code> 4 &rarr; 3 &rarr; 2 first; <code>_LayerBlend</code> 0 and <code>_Turbulence</code> 0 also remove a noise field each, at a look cost. <code>_Coverage</code> does not change fragment cost. See section 06.</dd>
+  </dl>
+</div></details>
+</section>
+
+<section>
+  <details class="fold"><summary><span class="fold-title"><span><span class="n">08</span> AI handoff notes</span><span class="arrow" aria-hidden="true">&#9656;</span></span><span class="fold-intro">Only needed if you hand this shader to an AI assistant to modify. The constraints that keep it working on Quest.</span></summary><div class="fold-body">
+  <p>If you hand this shader to an AI assistant to modify, keep these constraints in front of it — they are also written in the header comment of the shader file itself:</p>
+  <ul>
+    <li>It is a <strong>skybox shader</strong>: <code>Tags { "Queue"="Background" "RenderType"="Background" "PreviewType"="Skybox" }</code>, <code>Cull Off</code>, <code>ZWrite Off</code>, and the vertex shader passes object-space position as direction — the standard Unity skybox pattern. Do not add ForwardBase passes or light loops.</li>
+    <li><strong>Keep <code>_Quality</code> capped at 5.</strong> Do not &ldquo;improve&rdquo; the clouds with raymarching, extra octaves, or a second warp — that is exactly what breaks Quest frame time.</li>
+    <li><strong>Keep the projection softened:</strong> <code>dir.xz / max(dir.y + 0.22, 0.08)</code>. Do not simplify it to a pure <code>dir.xz / dir.y</code> — the horizon blows up.</li>
+    <li><strong>Keep direction and noise maths in <code>float</code></strong>; colour uniforms and output stay <code>fixed4</code>. Precision &ldquo;optimisations&rdquo; here cause swimming and banding on Quest GPUs. No half precision anywhere in this shader — do not add it.</li>
+    <li><strong>Keep the exact-zero gates</strong> in the fragment shader (section 06). Do not convert them to shader keywords: that adds variants and can break saved materials.</li>
+    <li>Drift stays in the <strong>XZ plane</strong>. No vertical scroll, ever — vertical movement is what makes a sky read as a scrolling texture instead of weather.</li>
+    <li>Stereo needs nothing special: skybox direction is per-eye automatically; no instancing macros are needed for skybox materials.</li>
+    <li>Axes: Unity is left-handed, Y-up; clouds live above the +Y horizon and wind rotates in XZ. The web preview is right-handed Y-up with the same visual convention, and its sun Z sign is flipped to match the view — that is a viewer detail, not a shader difference.</li>
+  </ul>
+  <p class="verify">Not yet verified: Unity 2022.3 compile, Quest 3 frame time, and the 17 Dec 2026 optimisation pass baseline comparison (section 06). The shader follows the standard Unity skybox pattern and the cost caps above, but until it has been compiled in 2022.3 and profiled in a headset, treat both as untested. The web preview on this page is a WebGL2 port of the same maths — it shows the approximate look and the controls, not the exact Unity appearance or the Unity frame cost.</p>
+</div></details>
+</section>
+</main>
+<footer><a class="backlink" href="../../quest-shaders/index.html" aria-label="Back to Quest Shaders main page">&larr; Back to Quest Shaders (main page)</a></footer>
+<script>
+(function(){
+  var KEY='storm-sky-steps-v1',store={};
+  try{store=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){store={}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+  function boxes(g){return document.querySelectorAll('input.tick[data-group="'+g+'"]')}
+  function update(g){
+    var bs=boxes(g),done=0,i;
+    for(i=0;i<bs.length;i++){if(bs[i].checked)done++}
+    var els=document.querySelectorAll('[data-progress="'+g+'"]'),j;
+    for(j=0;j<els.length;j++)els[j].textContent=done+' of '+bs.length+' steps done';
+  }
+  var all=document.querySelectorAll('input.tick'),i,b;
+  for(i=0;i<all.length;i++){
+    b=all[i];
+    if(store[b.getAttribute('data-key')])b.checked=true;
+    (function(box){
+      box.addEventListener('change',function(){
+        store[box.getAttribute('data-key')]=box.checked;
+        save();update(box.getAttribute('data-group'));
+      });
+    })(b);
+  }
+  ['a','r1','r2','perf'].forEach(update);
+  var resets=document.querySelectorAll('[data-reset]');
+  for(i=0;i<resets.length;i++){
+    (function(btn){
+      btn.addEventListener('click',function(){
+        var g=btn.getAttribute('data-reset'),bs=boxes(g),j;
+        for(j=0;j<bs.length;j++){bs[j].checked=false;store[bs[j].getAttribute('data-key')]=false}
+        save();update(g);
+      });
+    })(resets[i]);
+  }
+})();
+</script>
+<script>
+const canvas=document.getElementById('gl'),gl=canvas.getContext('webgl2',{antialias:false});
+if(!gl){document.getElementById('wrap').style.display='none';document.getElementById('fallback').style.display='block';throw 0}
+const vs=`#version 300 es
+layout(location=0) in vec2 a; out vec2 v; void main(){v=a;gl_Position=vec4(a,0.,1.);}`;
+const fs=`#version 300 es
+precision highp float; in vec2 v; out vec4 o;
+uniform vec2 uRes; uniform float uTime,uYaw,uPitch;
+uniform vec3 uSky,uHorizon,uDark,uLight,uSunCol,uBoltCol;
+uniform float uHorizonFade,uBright,uCover,uDensity,uScale,uContrast,uTurb,uQuality;
+uniform float uSpeed,uWindDeg,uLayer,uLayerSpeed,uSunGlow,uSunDisc,uBolt,uBoltSpeed;
+float hash(vec2 p){p=fract(p*vec2(234.34,435.345));p+=dot(p,p+34.23);return fract(p.x*p.y);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);
+ vec2 i0=mod(i,256.),i1=mod(i+1.,256.);
+ return mix(mix(hash(vec2(i0.x,i0.y)),hash(vec2(i1.x,i0.y)),f.x),
+            mix(hash(vec2(i0.x,i1.y)),hash(vec2(i1.x,i1.y)),f.x),f.y);}
+// Each octave is rotated ~37 degrees as it scales, so no two octaves share
+// the same axis-aligned lattice and the noise cells cannot read as squares.
+float fbm(vec2 p){float v=0.,a=.55;int oct=int(clamp(uQuality,1.,5.));
+ for(int i=0;i<5;i++){if(i>=oct)break;v+=a*noise(p);
+  vec2 q=p*2.02;p=vec2(.79608*q.x-.60519*q.y,.60519*q.x+.79608*q.y)+vec2(17.3,9.1);a*=.52;}return v;}
+void main(){
+ vec2 uv=v*vec2(uRes.x/uRes.y,1.0);
+ vec3 dir=normalize(vec3(uv.x,uv.y,-1.4));
+ float cp=cos(uPitch),sp=sin(uPitch),cy=cos(uYaw),sy=sin(uYaw);
+ dir=vec3(dir.x,cp*dir.y-sp*dir.z,sp*dir.y+cp*dir.z);
+ dir=vec3(cy*dir.x+sy*dir.z,dir.y,-sy*dir.x+cy*dir.z);
+ float h=clamp(dir.y,-1.,1.);
+ vec3 sky=mix(uHorizon,uSky,pow(max(h,0.),.55));
+ vec3 sunDir=normalize(vec3(-.45,.28,-.62));
+ float sd=max(dot(dir,sunDir),0.);
+ sky+=uSunCol*(pow(sd,18.)*uSunGlow*.35+pow(sd,350.)*uSunDisc);
+ vec2 puv=dir.xz/max(dir.y+.22,.08)*uScale;
+ float ang=radians(uWindDeg); vec2 wind=vec2(cos(ang),sin(ang));
+ float t=uTime*uSpeed;
+ vec2 p1=puv+wind*t*8.;
+ float warp=fbm(p1*.7+3.7)-.5;
+ float n1=fbm(p1+warp*uTurb*2.2);
+ float n2=fbm(puv*1.9-wind*t*8.*uLayerSpeed+31.+warp*uTurb);
+ float n=mix(n1,n2,uLayer*.6);
+ float cover=smoothstep(1.-uCover-.28,1.-uCover+.28,n);
+ float shade=pow(clamp(n*1.25,0.,1.),uContrast);
+ vec3 cloud=mix(uDark,uLight,shade)+uSunCol*pow(sd,6.)*.18;
+ float alpha=cover*uDensity*smoothstep(-.02,uHorizonFade,h);
+ vec3 col=mix(sky,cloud,alpha);
+ // dark ground silhouette below horizon
+ col=mix(vec3(.05,.06,.07),col,smoothstep(-.16,-.01,h));
+ if(uBolt>.001){
+   float ph=mod(floor(uTime*uBoltSpeed*2.),64.);
+   float rnd=hash(vec2(ph,7.));
+   float pulse=step(.86,rnd)*pow(fract(uTime*uBoltSpeed*2.),.35)*(.6+.4*sin(uTime*47.));
+   col+=uBoltCol*pulse*uBolt*(.25+alpha);
+ }
+ o=vec4(col*uBright,1.);
+}`;
+function sh(t,s){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);
+ if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);return x}
+const loseExt=gl.getExtension('WEBGL_lose_context');
+const hpFmt=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT);
+const highpOK=!!(hpFmt&&hpFmt.precision>0); // fragment shader asks for highp explicitly; if a device lacks it, the noise keeps its hash inputs bounded (lattice wrapped mod 256), so the sky still holds up
+let prog=null;const U={};
+function initGL(){
+ prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));
+ gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);gl.useProgram(prog);
+ const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+ ['uRes','uTime','uYaw','uPitch','uSky','uHorizon','uDark','uLight','uSunCol','uBoltCol','uHorizonFade','uBright','uCover','uDensity','uScale','uContrast','uTurb','uQuality','uSpeed','uWindDeg','uLayer','uLayerSpeed','uSunGlow','uSunDisc','uBolt','uBoltSpeed']
+  .forEach(n=>U[n]=gl.getUniformLocation(prog,n));
+}
+initGL();
+const P={cover:.62,density:.92,scale:.95,contrast:1.5,turb:.55,quality:4,speed:.018,wind:35,layer:.45,layerSpeed:1.7,
+ horizonFade:.18,bright:1,sunGlow:.55,sunDisc:.7,bolt:0,boltSpeed:.7,
+ sky:'#526175',horizon:'#9ea8b3',dark:'#292e38',light:'#c7ccd6',sun:'#ffd194',boltCol:'#bfd1ff'};
+const defs=[['cover','Coverage',0,1,.01,'_Coverage','how much of the sky is cloud vs gap'],
+['density','Density / opacity',0,1,.01,'_Density','how solidly cloud covers sky and sun behind it'],
+['scale','Cloud scale',.2,4,.01,'_CloudScale','size of cloud features — higher = smaller/finer, lower = broader'],
+['contrast','Contrast',.5,3,.01,'_Contrast','dark-to-light shading strength in the clouds'],
+['turb','Turbulence',0,1.5,.01,'_Turbulence','churn / boil in the cloud pattern'],
+['quality','Quality (octaves)',1,5,1,'_Quality','detail layers, capped at 5 — first performance knob'],
+['speed','Drift speed',0,.2,.001,'_Speed','sideways scroll speed — 0 = drift frozen'],
+['wind','Wind direction °',0,360,1,'_WindDirection','drift angle in the XZ ground plane only'],
+['layer','Second layer blend',0,1,.01,'_LayerBlend','how much the smaller counter-drifting layer mixes in'],
+['layerSpeed','Second layer speed ×',.2,3,.01,'_LayerSpeed','second layer speed vs the first, against the wind'],
+['horizonFade','Horizon fade height',.01,.6,.01,'_HorizonFade','height of the fade-out band at the horizon'],
+['bright','Brightness',.2,2.5,.01,'_Brightness','overall sky brightness multiplier'],
+['sunGlow','Sun glow',0,2,.01,'_SunGlow','wide bright patch around the sun'],
+['sunDisc','Sun disc',0,2,.01,'_SunDisc','tight disc, behind the cloud layer'],
+['bolt','Lightning amount',0,2,.01,'_LightningAmount','flash strength — 0 = lightning off'],
+['boltSpeed','Lightning rate',.1,3,.01,'_LightningSpeed','how often strikes roll']];
+const cols=[['sky','Sky colour (zenith)','_SkyColor','grey-blue at the top of the sky'],
+['horizon','Horizon colour','_HorizonColor','pale band at and below the horizon'],
+['dark','Cloud dark colour','_CloudDark','cloud bellies and thickest cover'],
+['light','Cloud light colour','_CloudLight','cloud tops and thin edges'],
+['sun','Sun colour','_SunColor','tints glow, disc and silver lining'],
+['boltCol','Lightning colour','_LightningColor','tint of the flashes']];
+const ctl=document.getElementById('controls'),inputs={};
+defs.forEach(([k,label,mn,mx,st,prop,desc])=>{const r=document.createElement('div');r.className='row';
+ r.innerHTML=`<label for="ctl-${k}">${label}<small><code>${prop}</code> — ${desc}</small></label><input id="ctl-${k}" type=range min=${mn} max=${mx} step=${st} aria-label="${label} (${prop}), preview only"><span class=val></span>`;
+ const inp=r.querySelector('input'),val=r.querySelector('.val');inputs[k]={inp,val};
+ inp.oninput=()=>{P[k]=+inp.value;val.textContent=(+inp.value).toFixed(st<.01?3:2)};ctl.appendChild(r)});
+cols.forEach(([k,label,prop,desc])=>{const r=document.createElement('div');r.className='row';
+ r.innerHTML=`<label for="ctl-${k}">${label}<small><code>${prop}</code> — ${desc}</small></label><input id="ctl-${k}" type=color aria-label="${label} (${prop}), preview only"><span class=val></span>`;
+ const inp=r.querySelector('input'),val=r.querySelector('.val');inputs[k]={inp,val};
+ inp.oninput=()=>{P[k]=inp.value;val.textContent=inp.value};ctl.appendChild(r)});
+function sync(){defs.forEach(([k,,,,st])=>{inputs[k].inp.value=P[k];
+ inputs[k].val.textContent=(+P[k]).toFixed(st<.01?3:2)});
+ cols.forEach(([k])=>{inputs[k].inp.value=P[k];inputs[k].val.textContent=P[k]})}
+const presets={
+ 'Overcast':{cover:.78,density:.95,contrast:1.05,turb:.35,speed:.01,sunGlow:.15,sunDisc:0,bolt:0,sky:'#5d6878',horizon:'#a7aeb6',dark:'#3a4049',light:'#c9ced6',bright:1},
+ 'Storm':{cover:.7,density:.98,contrast:1.7,turb:.9,speed:.045,sunGlow:.25,sunDisc:0,bolt:.9,sky:'#39434f',horizon:'#7d8791',dark:'#171b21',light:'#9aa3ae',bright:.92},
+ 'Breaking dawn':{cover:.45,density:.85,contrast:1.25,turb:.45,speed:.014,sunGlow:1.3,sunDisc:1.1,bolt:0,sky:'#5a6d8c',horizon:'#d9b48c',dark:'#3d4454',light:'#e8d9c4',sun:'#ffb36b',bright:1.05},
+ 'Night storm':{cover:.72,density:.97,contrast:1.5,turb:.8,speed:.03,sunGlow:.05,sunDisc:0,bolt:1.4,sky:'#10151d',horizon:'#2b333e',dark:'#080a0e',light:'#4a5462',bright:.85}};
+const pb=document.getElementById('presets');
+Object.entries(presets).forEach(([name,p])=>{const b=document.createElement('button');b.type='button';b.textContent=name;
+ b.onclick=()=>{Object.assign(P,p);sync();pb.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};pb.appendChild(b)});
+sync();
+const DEFAULTS=Object.assign({},P);
+document.getElementById('resetPreview').onclick=()=>{Object.assign(P,DEFAULTS);sync();
+ pb.querySelectorAll('button').forEach(x=>x.classList.remove('on'))};
+let yaw=0,pitch=.30,drag=false,lx=0,ly=0;
+canvas.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-lx)*.005;
+ pitch=Math.max(-.6,Math.min(1.1,pitch+(e.clientY-ly)*.005));lx=e.clientX;ly=e.clientY});
+canvas.addEventListener('pointerup',()=>drag=false);
+const hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255);
+function frame(ms){
+ const dpr=Math.min(devicePixelRatio||1,2),w=canvas.clientWidth*dpr,h=canvas.clientHeight*dpr;
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
+ gl.uniform2f(U.uRes,w,h);gl.uniform1f(U.uTime,ms/1000);
+ gl.uniform1f(U.uYaw,yaw);gl.uniform1f(U.uPitch,pitch);
+ gl.uniform3fv(U.uSky,hex(P.sky));gl.uniform3fv(U.uHorizon,hex(P.horizon));
+ gl.uniform3fv(U.uDark,hex(P.dark));gl.uniform3fv(U.uLight,hex(P.light));
+ gl.uniform3fv(U.uSunCol,hex(P.sun));gl.uniform3fv(U.uBoltCol,hex(P.boltCol));
+ gl.uniform1f(U.uHorizonFade,P.horizonFade);gl.uniform1f(U.uBright,P.bright);
+ gl.uniform1f(U.uCover,P.cover);gl.uniform1f(U.uDensity,P.density);
+ gl.uniform1f(U.uScale,P.scale);gl.uniform1f(U.uContrast,P.contrast);
+ gl.uniform1f(U.uTurb,P.turb);gl.uniform1f(U.uQuality,P.quality);
+ gl.uniform1f(U.uSpeed,P.speed);gl.uniform1f(U.uWindDeg,P.wind);
+ gl.uniform1f(U.uLayer,P.layer);gl.uniform1f(U.uLayerSpeed,P.layerSpeed);
+ gl.uniform1f(U.uSunGlow,P.sunGlow);gl.uniform1f(U.uSunDisc,P.sunDisc);
+ gl.uniform1f(U.uBolt,P.bolt);gl.uniform1f(U.uBoltSpeed,P.boltSpeed);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+ rafId=running?requestAnimationFrame(frame):0;
+}
+let rafId=0,running=false,ctxLost=false;
+function startLoop(){if(running||ctxLost||document.hidden)return;running=true;rafId=requestAnimationFrame(frame)}
+function stopLoop(){running=false;if(rafId)cancelAnimationFrame(rafId);rafId=0}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ctxLost=true;stopLoop()});
+canvas.addEventListener('webglcontextrestored',()=>{ctxLost=false;initGL();startLoop()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLoop();else startLoop()});
+window.addEventListener('pagehide',()=>{stopLoop();if(loseExt)loseExt.loseContext()});
+window.addEventListener('pageshow',e=>{if(e.persisted&&loseExt)loseExt.forceContextRestore();else if(e.persisted)startLoop()});
+startLoop();
+</script>
+</body>
+</html>

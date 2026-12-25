@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Roof Tiles Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0a0b;--panel:#131314;--panel2:#17181a;--line:#2c2c2f;--line-strong:#3d3d41;
+--ink:#f2f2f0;--ink-dim:#a9a9a6;--ink-faint:#747471;--accent:#e07840;--accent-bright:#f0a878;--amber:#e8b34b;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.top-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-link{display:inline-flex;flex-wrap:wrap;max-width:100%;align-items:center;gap:8px;min-height:44px;padding:10px 16px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--ink);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em}
+.back-link .arrow{color:var(--accent);font-size:16px;line-height:1}
+.back-link .back-sub{color:var(--ink-dim)}
+.back-link:active{border-color:var(--accent);color:var(--accent)}
+@media(hover:hover){.back-link:hover{border-color:var(--accent);color:var(--accent)}}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px;line-height:1.7}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:linear-gradient(#040714,#0d1a33 55%,#0a101f);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none}
+@media(min-width:760px){canvas{height:62vh}}
+#hint{max-width:880px;margin:0 auto;padding:8px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.08em;color:var(--ink-dim)}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #26272a;padding:2px 0}
+#controls summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--accent);min-height:40px;display:flex;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+input[type=range]{width:110px;accent-color:var(--accent);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+select{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:6px 8px;font:inherit;font-size:12px;width:110px}
+@media(min-width:760px){.row{grid-template-columns:300px 220px 50px}input[type=range]{width:220px}input[type=color]{width:220px}select{width:220px}}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#240f02;font-weight:700;font-size:15px;text-decoration:none;padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.dl-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dl-row a{flex:1 1 160px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;border-radius:2px;text-align:center}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+a{color:var(--accent-bright)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:34%}
+table.spec td{color:var(--ink-dim)}
+table.spec td:first-of-type{width:33%}
+@media(max-width:640px){table.spec th,table.spec td{display:block;width:auto;border-bottom:0;padding:4px 0}table.spec tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}}
+dl{margin:0 0 12px}dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d8d5cf;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(224,120,64,.09)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.start-here{max-width:880px;margin:0 auto;padding:0 16px 12px}
+.start-here .box{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:12px 14px;font-size:14.5px;line-height:1.6;color:#d8d5cf}
+.start-here b{color:var(--ink)}
+.note{max-width:880px;margin:0 auto;padding:6px 16px 0;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.note b{color:var(--ink)}
+details.advanced{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 12px;padding:0 14px}
+details.advanced>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:48px;padding:10px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+details.advanced>summary::-webkit-details-marker{display:none}
+details.advanced>summary::after{content:"\25B8";margin-left:auto;color:var(--accent);font-size:16px}
+details.advanced[open]>summary::after{content:"\25BE"}
+details.advanced>summary .n{color:var(--accent)}
+.summary-intro{flex:1 1 100%;font-family:"Segoe UI",system-ui,sans-serif;font-size:13.5px;letter-spacing:normal;text-transform:none;color:var(--ink-dim);line-height:1.55;padding-bottom:8px}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+</style>
+</head>
+<body>
+<nav class="top-nav" aria-label="Site navigation">
+  <a class="back-link" href="../../quest-shaders/index.html" aria-label="Back to main page — Quest Shaders"><span class="arrow" aria-hidden="true">&larr;</span> Quest Shaders <span class="back-sub">&middot; Back to main page</span></a>
+</nav>
+<header>
+  <h1>Roof Tiles Shader</h1>
+  <div class="sub">#22 &middot; VRCHAT &middot; STANDALONE QUEST &middot; UNITY 2022.3.22f1 &middot; BUILT-IN RP &middot; VRCHAT WORLDS SDK 3.10.6 &middot; <b>PROCEDURAL ROOFING, NO TEXTURES</b> &middot; 10 PROFILES &middot; 19 PBR SETS &middot; SLOPE-ALIGNED / TRIPLANAR / UV / CONE WRAP &middot; OVERLAP POM</div>
+  <p class="lede">Procedural roofing for VRChat standalone Quest: <strong>19 preset sets</strong> (slate, clay plain, pantile, double roman, concrete flat, Spanish barrel, asphalt shingle, cedar shake, standing-seam metal, thatch), <strong>no textures</strong>, with overlapping courses, weathering and gated overlap depth (POM). Default <strong>slope-aligned</strong> projection needs no UVs. <strong>Drag the preview</strong> to orbit; it is a WebGL approximation, not a Quest render. <strong>Unity compile and standalone Quest performance are unverified</strong> &mdash; check the Console on import and profile in headset.</p>
+</header>
+<div class="start-here"><div class="box"><b>Start here &mdash; quick apply:</b> 1) <a href="assets/RoofQuest.zip" download="RoofQuest.zip">Download RoofQuest.zip</a> &nbsp;2) Make a material and choose shader <code>Quest/RoofTiles</code> &nbsp;3) <b>Drag the material onto your roof.</b> Full tick-off steps are in <a href="#setup">section 02</a>; everything else on this page is optional detail.</div></div>
+<div id="wrap"><canvas id="gl"></canvas></div>
+<div id="hint">Preview: drag to orbit &mdash; pinch or scroll to zoom.</div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live preview can&rsquo;t run here. You can still download the shader below and use it in Unity 2022.3 &mdash; see the setup steps.</p>
+
+<div class="section-label">Preview presets &mdash; tap one to change the preview roof</div>
+<p class="note">Preview only: tapping a preset changes this page, not Unity. In Unity, pick the same name from the <b>Preset PBR Set</b> dropdown at the top of the material Inspector. <b>Difference to know:</b> this preview opens on <b>Staffordshire Blue Plain</b>; a new Unity material starts on <b>Terracotta Pantile</b>.</p>
+<div class="presets" id="presets"></div>
+<div class="section-label">Preview controls &mdash; sliders change the preview only</div>
+<p class="note">Moving a slider does <b>not</b> change Unity or the download &mdash; copy any values you like into the same-named Inspector fields by hand. Ranges and defaults match the Unity Inspector <b>except</b>: the <b>Viewer moon</b> sliders exist only here (Unity uses your scene light), and the <b>cone</b> values here are preset for the preview turret (Centre X 2.15, Z &minus;0.25, Eave Radius 0.58, Eave Height Y 0.55; Unity defaults 0, 0, 1, 0, and Unity lets Centre/Height go beyond this page&rsquo;s slider range). Tap a group name to open or close it.</p>
+<div id="controls"></div>
+<div style="max-width:880px;margin:10px auto 0;padding:0 16px"><details class="advanced"><summary><span class="n">&#9656;</span> Preview vs Unity &mdash; what differs<span class="summary-intro">Open this if the preview and Unity do not look the same: lighting, shadows, cone/ridge handling and UV scale are explained here. The preview is a WebGL approximation mirroring the procedural maths with small preview-tuned shading differences, not a Quest render; Unity compile and Quest frame time are unverified.</span></summary><p><b>Viewer notes:</b> the preview mirrors the <b>Unity shader&rsquo;s procedural maths</b> &mdash; same profiles, overlap, weathering and POM, with small shading differences (relief strength and gap masking are tuned for the preview) &mdash; over a clean sealed pair: a <b>hipped roof</b> (four slope faces, plain fascia, ridge and hip cap logs) and a <b>turret cone</b> on its drum. As in Unity, each piece carries its own duplicate material: slopes use the projection you pick below, the cone always uses <b>Cone wrap</b> (courses wrap around its side only), and the ridge/hip logs use <b>UV wrap</b> (UVs in metres, around then along the log), mitred where the hips meet the ridge ends so the three logs butt along clean seams with no overlapping tubes. Fascia, drum and cap ends are plain trim. Tile sizes are true metres. Try <b>Projection: Triplanar</b> on the slopes to see the 45&deg; blend ghosting the slope-aligned default avoids (section 08); selecting <b>Cone wrap</b> applies it to the main slopes too, which is why they distort &mdash; in Unity keep it on the turret duplicate only. Moon sliders are viewer-only &mdash; they move the one bluey-white moon and the single directional light that shines from it across the roof; in Unity the light is your scene light, and the material <b>receives and casts shadows</b> there (the preview does not cast them). The preview opens on <b>Staffordshire Blue Plain</b>; a new Unity material still starts on Terracotta Pantile until you pick a preset. Preview lighting is one directional light from the visible bluey-white moon behind the roof and nothing else &mdash; no ambient or fill, so faces turned away from the moon are dark &mdash; Unity uses Standard PBS with your scene lights, probes, lightmaps and shadows, so brightness and specular will not match exactly. The preview slopes carry a clean metre unwrap, so in <b>UV</b> projection <b>UV Scale 1</b> is true tile size there (the Inspector default 2 halves it, as on a metre-UV mesh in Unity).</p></details></div>
+
+<div class="download-wrap">
+  <div class="download-card" id="download">
+    <h2><span class="n">01</span> Download &mdash; start with the zip</h2>
+    <p class="download-meta" style="margin:0 0 12px">Most people need only the zip: it contains the shader plus the two Editor scripts. The two smaller buttons are single files for people who already have the rest.</p>
+    <a class="download-btn" href="assets/RoofQuest.zip" download="RoofQuest.zip">Download RoofQuest.zip (shader + preset GUI + bake window, no textures)</a>
+    <div class="dl-row">
+      <a href="assets/RoofQuest.shader" download="RoofQuest.shader">Download RoofQuest.shader only</a>
+      <a href="assets/README.txt" download>Download README.txt only</a>
+    </div>
+    <p class="download-meta">The zip holds <code>RoofQuest.shader</code> (shader <code>Quest/RoofTiles</code>), <code>Editor/RoofShaderGUI.cs</code> (the 19-set Preset PBR Set dropdown), <code>Editor/RoofBakeWindow.cs</code> (bake any set to tileable PBR textures, section 06) and a <code>README.txt</code> with every preset&rsquo;s values. <strong>No textures to import.</strong> Drag the unzipped folder into <code>Assets</code>, make a material, pick the shader, drag it onto the roof &mdash; section 02. <strong>Built-in Render Pipeline only</strong> &mdash; not a URP/HDRP drop-in.</p>
+  </div>
+</div>
+
+<main>
+<p><strong>How this page is ordered:</strong> section 02 is the quick apply. Sections 03&ndash;10 and the Performance dropdown after section 05 are optional detail in closed dropdown boxes &mdash; open only the one you need.</p>
+<section id="setup">
+  <h2><span class="n">02</span> Setup in Unity &mdash; quick apply, tick as you go</h2>
+  <p>Assumes <strong>Unity 2022.3.22f1</strong>, VRChat SDK 3.10.6, <strong>Built-in Render Pipeline</strong>. Default is simple: <strong>make the material, drag it onto the roof</strong>. Tick steps off as you go &mdash; ticks save on this device, separately for each part.</p>
+  <h3>Part 1 &mdash; import and make the material (once)</h3>
+  <ol class="step-checklist" data-group="part1">
+    <li>Download <code>RoofQuest.zip</code> from section 01 and unzip it: <code>RoofQuest.shader</code>, <code>README.txt</code> and an <code>Editor</code> folder. No textures.</li>
+    <li>Drag the unzipped folder into <code>Assets</code>. Wait for compile; Console should show no shader errors.</li>
+    <li>Right-click in Project &rarr; <strong>Create &rarr; Material</strong>, name it for the roof, e.g. <code>Roof_Pantile</code>.</li>
+    <li>Select it, <strong>Shader</strong> dropdown &rarr; <strong>Quest &rarr; RoofTiles</strong>. The preview sphere shows terracotta pantiles straight away.</li>
+    <li>Pick a starting set from the <strong>Preset PBR Set</strong> dropdown at the top of the Inspector. (Keep the <code>Editor</code> folder in <code>Assets</code>: without it the preset choice does nothing and the bake window is absent; the shader itself still works and <code>README.txt</code> lists every value to set by hand.)</li>
+  </ol>
+  <h3>Part 2 &mdash; drag it onto the roof (default)</h3>
+  <ol class="step-checklist" data-group="part2">
+    <li>Drag the material onto your roof slopes &mdash; pitched planes or a whole hipped/gabled roof mass. <strong>Slope-aligned is default</strong>: true-metre tiles, courses level and running down-slope, no UVs or tangents needed.</li>
+    <li>Check the roof in the Scene view: courses should be level, running down-slope, at true tile size. If that looks right, you are done &mdash; the dropdown below is only for turrets, ridge caps, moving objects and fixes.</li>
+
+  </ol>
+  <details class="advanced"><summary><span class="n">&#9656;</span> Extra routes &mdash; turret cone, ridge caps, moving roofs, fixes<span class="summary-intro">Only open this if you have a turret cone or ridge/hip caps, your roof moves, courses run the wrong way, or you want each building to weather differently. Tick each step you use; ticks save on this device.</span></summary>
+  <h3>Route A &mdash; turret cone</h3>
+  <ol class="step-checklist" data-group="route-cone">
+    <li><strong>Turret cone:</strong> duplicate the material for the cone only, set <strong>Projection = Cone wrap</strong>, then set <strong>Cone Centre X/Z</strong> to the cone axis, <strong>Cone Eave Radius</strong> to its base radius and <strong>Cone Eave Height Y</strong> to the eave height. Courses now wrap around the cone side as level rings with joints running up to the point. Put the one seam line at the back with <strong>Cone Seam Angle</strong>.</li>
+  </ol>
+  <h3>Route B &mdash; ridge/hip cap logs</h3>
+  <ol class="step-checklist" data-group="route-ridge">
+    <li>Add <strong>half-round ridge/hip cap logs</strong> along ridge and hips &mdash; caps are geometry, as on a real roof, and they hide the course meeting line at corners and hips. Mitre the logs where the hips meet the ridge ends &mdash; same radius, axes meeting at one point, each cut on the bisector planes &mdash; so they butt cleanly instead of overlapping. Duplicate the material for the logs, set <strong>Projection = UV</strong>, and unwrap each log with <strong>U around the circumference, V along its length, both in metres</strong>, then set <strong>UV Scale X/Y = 1</strong> so ridge tiles joint across the log at gauge intervals. (Slope projection on a log mirrors at its top &mdash; that is the fault this avoids.)</li>
+  </ol>
+  <h3>Route C &mdash; moving roof</h3>
+  <ol class="step-checklist" data-group="route-moving">
+    <li>Keep the object <strong>static</strong> (pattern is world-anchored). Moving object: duplicate material, set <strong>Projection = UV</strong>, set UV Scale X/Y to pattern metres per UV unit; needs a clean unwrap.</li>
+  </ol>
+  <h3>Route D &mdash; fixes and variation</h3>
+  <ol class="step-checklist" data-group="route-fixes">
+    <li>Courses running the wrong way on a wall or odd mesh? <strong>Projection Rotation</strong> turns the pattern in-plane; 90&deg; swaps course direction.</li>
+    <li>Duplicate the material per building and change <strong>Variation Seed</strong> so per-tile tints and weathering differ. Keep roofing within ~200&nbsp;m of origin.</li>
+  </ol>
+  <h3>Short alternative &mdash; outside slope only</h3>
+  <ol class="step-checklist" data-group="outside">
+    <li>Only the outside needs tiles? Apply the material to an <strong>outward-facing roof plane</strong> or the outward material slot. A single-sided plane is invisible from behind (backface culling) &mdash; fine for a roof nobody gets under; if players can get under it, use the default on a sealed object instead.</li>
+  </ol>
+  </details>
+  <details class="advanced"><summary><span class="n">&#9656;</span> Part 3 &mdash; overlap depth (POM) and Quest check<span class="summary-intro">Open this to tune how deep the tile overlap looks and to check performance on Quest. The defaults work without it.</span></summary>
+  <ol class="step-checklist" data-group="part3">
+    <li>Set <strong>Butt Lift</strong>, <strong>Profile Curve Height</strong> and <strong>Butt Shadow</strong> first &mdash; they drive relief and course AO for almost no cost.</li>
+    <li><strong>POM Steps 8</strong>, <strong>POM Depth 0.03</strong>, <strong>Fade 25&nbsp;m</strong> is the default gate. Look along the eaves at a grazing angle: butts should occlude the course below.</li>
+    <li>Frame time tight? Drop POM steps, then 0 (off) &mdash; normal relief + butt shadow still read well. Distant roofs: bake instead (section 06).</li>
+    <li>Build for Quest and check in headset: tile size against a doorway, overlap at grazing angles, frame time with roofing filling the view.</li>
+  </ol>
+  </details>
+</section>
+
+<section>
+  <details class="advanced"><summary><span class="n">03</span> Presets &amp; the memory trade-off<span class="summary-intro">What the 19 presets are, and why procedural sets cost no texture memory compared with texture PBR sets.</span></summary>
+  <p>The 19 presets are <strong>selectable PBR sets</strong>: preset buttons above, or the <strong>Preset PBR Set dropdown at the top of the material Inspector</strong> (Editor script in the download; tweak afterwards and it stays tweaked). A preset sets profile, size and appearance; projection, rotation, seed, POM and Cheap Patch Fields are left alone, so switching Welsh Slate to Terracotta Pantile on a placed roof keeps your setup.</p>
+  <table class="spec">
+    <tr><th></th><td><strong>Procedural sets (this shader)</strong></td><td><strong>Texture PBR sets</strong></td></tr>
+    <tr><th>Memory</th><td>0&nbsp;MB for all 19 sets.</td><td>&asymp;1.9&nbsp;MB/set at 1K, &asymp;7.5&nbsp;MB at 2K (ASTC + mips, 3 maps).</td></tr>
+    <tr><th>Cost instead</th><td>Fragment maths; slope mode cheapest, POM gated.</td><td>Bandwidth + memory; cheapest shading.</td></tr>
+    <tr><th>Flexibility</th><td>Profile, size, gauge, colour, weathering live; seed per roof.</td><td>Fixed per set; size/gauge baked in.</td></tr>
+    <tr><th>Detail ceiling</th><td>Procedural grain/cleft; no photographic micro-detail.</td><td>Photographic detail, baked AO.</td></tr>
+  </table>
+  <p>Best of both: build with the procedural sets, then <strong>bake the final look</strong> for distant or repeated roofs (section 06) and keep procedural where players get close.</p>  </details>
+</section>
+
+<section>
+  <details class="advanced"><summary><span class="n">04</span> Projection routes<span class="summary-intro">The four ways tiles are mapped onto a roof, and which one to pick. Slope-aligned (the default) suits most roofs.</span></summary>
+  <table class="spec">
+    <tr><th></th><td><strong>Slope-aligned (default)</strong></td><td><strong>Triplanar</strong></td><td><strong>UV</strong></td></tr>
+    <tr><th>Best for</th><td>Any pitched/vertical roofing; static architecture. Not cones (see Cone wrap below).</td><td>Sculpted masses where slope frame twists.</td><td>Moving objects, hero roofs, baked route.</td></tr>
+    <tr><th>Pattern cost</th><td>1 evaluation.</td><td>Up to 3 (axes under 0.4% skipped).</td><td>1 evaluation.</td></tr>
+    <tr><th>Courses</th><td>Level, down-slope; cut at hips under cap logs.</td><td>Ghost-blend near 45&deg; surfaces.</td><td>As unwrapped.</td></tr>
+    <tr><th>Setup</th><td>None. True metres.</td><td>None. True metres.</td><td>Unwrap + UV Scale X/Y.</td></tr>
+    <tr><th>Watch out</th><td>World-anchored (moving swims); flat-top pole pinch on domes.</td><td>Blend softening; cost.</td><td>Seams, stretch.</td></tr>
+  </table>
+  <p>Vertical surfaces under slope mode get level courses &mdash; correct for slate hanging and tile-hung walls. On a near-flat top the contour direction degenerates; rotation lets you pick the course direction there.</p>
+  <p><strong>Cone wrap (fourth route, turret cones only):</strong> duplicate the material onto the cone, set Projection = Cone wrap plus centre X/Z, eave radius and eave height Y. Across = angle around the axis scaled to a whole tile count at the eave, up = slant distance from the eave: level ring courses, joints up-slope, tiles wedging to the point, one pattern evaluation, POM included. One seam line where the wrap meets &mdash; rotate it to the back with Cone Seam Angle. Rotation does not apply in this mode. Ridge/hip cap logs use the UV route instead (U around, V along, metres, UV Scale 1).</p>  </details>
+</section>
+
+<section>
+  <details class="advanced"><summary><span class="n">05</span> POM &amp; Quest cost<span class="summary-intro">How overlap depth (POM) works and what it costs on Quest, including how to turn it down or off.</span></summary>
+  <p>POM marches the overlap heightfield (profile curve + butt step + side gaps) so rolls and butts genuinely occlude channels and the course below at grazing angles. Gated three ways: <strong>steps</strong> (0 = march never runs, uniform branch), <strong>distance fade</strong> (depth to zero by Fade Distance), and a <strong>head-on skip</strong> (max offset under 0.5&nbsp;mm skips per fragment). The march evaluates layout maths only &mdash; one hash and one profile curve per step, no noise, no textures &mdash; and reuses its previous height for the final interpolation instead of re-evaluating the layout (up to 9 layout evaluations at 8 steps, not 10). 8 steps default; 12 for hero eaves if frame time allows; 16&ndash;24 PC only. Normal relief is always on and nearly free &mdash; if POM goes off, raise Relief slightly. Every weathering layer is uniform-gated at 0, and slope mode evaluates the whole stack once, so a plain dry slate roof costs a fraction of a mossy wet pantile one.</p>  </details>
+</section>
+
+<section>
+  <details class="advanced"><summary><span class="n">&#9656;</span> Performance &mdash; cost audit, exact optimisations, opt-in cheap patches<span class="summary-intro">Findings first, from the shader code at the Terracotta Pantile defaults. Default look and every existing property are unchanged; the one quality-changing option is off by default. No frame-time gain is claimed &mdash; Unity compile and Quest frame time are unverified, and the baseline test of the pre-optimisation version is still pending.</span></summary>
+  <h3>Findings &mdash; what actually costs, in order</h3>
+  <ul>
+    <li><strong>The procedural noise stack is the main fragment cost.</strong> At the Unity defaults (Terracotta Pantile, slope-aligned, POM 8) one shade evaluation runs <strong>21 value-noise calls</strong> &mdash; wobble 2, mottling fbm 3, grain 1, chips 1, two patch-field fbms 6, moss 1, lichen fbm 3, streaks 1, dry fbm 3 &mdash; and each value-noise call is 4 hashes, so about 84 hashes before layout, lighting or POM. Every layer is uniform-gated at 0, so a plain dry roof with weathering turned down costs far less; the defaults keep almost every layer on.</li>
+    <li><strong>POM is second.</strong> The march evaluates layout maths only (one hash, one profile curve, one gap smoothstep per evaluation, no noise): up to 9 layout evaluations at 8 steps when the march runs full, fewer when it breaks early, and none at steps 0, past the fade distance, or head-on. Each layout evaluation also re-runs the profile curve, so a pantile fragment can evaluate its sine up to 10 times (9 POM + 1 shade).</li>
+    <li><strong>Projection multiplies everything.</strong> Slope-aligned, UV and cone wrap shade once. Triplanar shades up to three times (axes under 0.4% skipped, but at 45&deg; two axes run in full) plus a vector <code>pow</code> for blend weights and three <code>fwidth</code> anti-shimmer terms computed unconditionally, because derivatives must not sit under a branch. World-only patch fields were also recomputed per axis &mdash; now shared (below).</li>
+    <li><strong>Profile curves are transcendental per layout evaluation:</strong> slate, clay plain, pantile, cedar and thatch one sine; double roman one <code>exp</code>; concrete flat and standing seam sine + <code>exp</code>; Spanish barrel sine + <code>pow</code>; asphalt shingle none. The profile branch itself is uniform (same for every fragment), so it is the curve, not the branching, that costs. Unity&rsquo;s guidance is the same shape: transcendental functions are resource-intensive on low-end hardware (<a href="https://docs.unity3d.com/2021.2/Documentation/Manual/SL-ShaderPerformance.html">Unity shader performance notes</a>).</li>
+    <li><strong>Standard PBS lighting sits underneath all of it</strong> &mdash; probes, lightmaps, realtime lights and shadow receiving cost like Unity Standard, per light/pass, with the roofing maths on top. The derivative normal (<code>ddx</code>/<code>ddy</code> of world position and height, two crosses, a normalize) runs every fragment while Relief is on. There is no <code>fullforwardshadows</code>, no custom keyword and no variant explosion: profile, projection and preset are float uniforms, and <code>_Preset</code> is an Inspector-only property (declared in Properties for the Editor GUI, never read by the shader code, zero runtime cost).</li>
+    <li><strong>Waste found and removed:</strong> cone-wrap <code>atan2</code>, square root and divisions ran on <em>every</em> fragment including the slope default; rotation sin/cos ran even at exactly 0&deg;; camera length/division ran even with POM off; the per-tile hash was computed twice per shade evaluation; the POM march re-evaluated its previous height at the end; stagger parity ran at stagger 0.</li>
+    <li><strong>Editor cost is separate from runtime.</strong> The preset GUI is CPU work only while the Inspector draws. The bake window runs 4 editor blits at the chosen texture size (albedo and mask shade per texel, normal evaluates layout 3 times per texel, height once) &mdash; it costs editor time and texture memory afterwards, never Quest frame time. <code>_BakeMode</code> is Editor-bake only and hidden in the Inspector; both Editor scripts are byte-identical to before this pass (hashes in section 10).</li>
+  </ul>
+  <h3>Exact optimisations applied &mdash; output-identical at defaults</h3>
+  <ul>
+    <li>Only the selected projection&rsquo;s pattern coordinate is computed: cone <code>atan2</code>/sqrt/divisions for Cone wrap only; slope and UV coordinates only on their routes.</li>
+    <li>Rotation sin/cos skipped at exactly 0&deg; (identity pair, exact) and in cone wrap, which ignores rotation.</li>
+    <li>Camera length/division only when POM steps and depth could actually march.</li>
+    <li>Per-tile hash computed once in the layout and reused by shading; POM previous position/height reused for the final interpolation (one fewer layout evaluation per march that steps).</li>
+    <li>World-position patch fields (anti-repeat, moss/soot/wet, dry) computed once and shared across triplanar axes &mdash; same inputs, same values.</li>
+    <li>Stagger parity skipped at stagger exactly 0; Relief exactly 0 (or profile + butt height 0) skips the derivative normal and writes a flat tangent normal.</li>
+    <li>Bake mode is checked before the runtime frame maths, so editor bakes skip slope/cone/camera work.</li>
+    <li><strong>Not done, deliberately:</strong> no half precision added and no blanket precision conversion (existing float precision preserved, world-position layout included); no existing toggle keyword-converted, so saved materials keep working. The only new property is the opt-in below, default off, so existing materials load with the same look.</li>
+  </ul>
+  <h3>Opt-in: Cheap Patch Fields (off by default, changes the look)</h3>
+  <p>Tick <strong>Cheap patch fields</strong> in the Inspector&rsquo;s Performance header (preview: the 0/1 slider in the Performance control group) to collapse the patch fields to <strong>one fbm instead of up to four</strong> &mdash; at defaults that removes 3 fbms, 9 value-noise calls (36 hashes) per shade evaluation, and more under triplanar. The look changes: moss/soot/wet, dry patches and lichen all follow the anti-repeat field, so patches correlate instead of varying independently. Presets do not reset it, like projection and POM. Turn it <strong>off before baking</strong> for a full-quality bake, or the baked textures match the cheap look. Cheaper still, with existing controls: POM Steps 0, weathering layers at 0, slope-aligned instead of triplanar, and the bake route (section 06) for distant roofs.</p>
+  <h3>Snapshot, baseline and what is not claimed</h3>
+  <p>A snapshot of the pre-optimisation page and downloads was taken before this pass and its hashes recorded: shader 24,039 bytes, SHA-256 <code>0537e2b63079266b8165ac141bbd928a4a0b6be7f00db66c9d1543d953b7ed28</code>; zip 16,699 bytes, SHA-256 <code>da062ee5ebbcbe656e12c132539bf09822b34f9fc8fc667e31eebfda87403a77</code>; page 89,436 bytes, SHA-256 <code>8d51750e59a4f6893d67f0eb9867c4f316c9095cf7a3bd2ff5e43b84c7b8f4cc</code>. <strong>Snapshot risk:</strong> the snapshot itself is not shipped in the download, so those hashes verify a copy but cannot restore one if the snapshot is lost. <strong>The baseline test is pending:</strong> the pre-optimisation version has not yet been compiled in Unity or run on Quest, so there is no measured before/after. <strong>No frame-time gain is claimed</strong> &mdash; the savings above are work removed from the code path, and only a headset profile with roofing filling the view can price them.</p>
+  </details>
+</section>
+
+<section>
+  <details class="advanced"><summary><span class="n">06</span> Bake route &mdash; distant roofs at zero procedural cost<span class="summary-intro">Optional: bake a finished look into textures for distant or repeated roofs, then use a plain Standard material.</span></summary>
+  <p>When a roof is far away, repeated, or frame time is spoken for, bake the set once and use a plain Standard material. The download&rsquo;s Editor window bakes <strong>tileable</strong> Albedo / Normal / Height / Mask (R=roughness, G=metallic, B=occlusion) covering a whole number of tiles and courses, so it repeats seamlessly.</p>
+  <ol class="step-checklist" data-group="bake">
+    <li>Set the material up exactly as you want it (preset + tweaks). Keep the <code>Editor</code> folder in <code>Assets</code>.</li>
+    <li>Menu <strong>Quest &rarr; Bake Roof Tiles</strong>, assign the material, pick size (1024 is plenty for most roofs; 512 for distant) and tiles across (4 default).</li>
+    <li>Click <strong>Bake tileable PBR set</strong>. PNGs land in <code>Assets/RoofBakes</code>; your material is restored untouched. Note the reported metre size one texture tile covers.</li>
+    <li>Import settings: Normal &rarr; <strong>Normal map</strong>; all &rarr; Wrap <strong>Repeat</strong>; compression <strong>ASTC</strong> for Quest. Mask/Height: sRGB off.</li>
+    <li>New Standard material: Albedo + Normal (+ Height as height map if wanted; Mask needs a mask-capable shader &mdash; plain Standard ignores it, roughness/metallic then come from its sliders). Set Tiling = (roof width / bake width m, slope length / bake height m) on a UV 0&ndash;1 slope plane.</li>
+    <li>Swap distant roofs to the baked material; keep procedural on close-up roofs where live size/weathering and POM earn their cost.</li>
+  </ol>  </details>
+</section>
+
+<section>
+  <details class="advanced"><summary><span class="n">07</span> Inspector properties<span class="summary-intro">Every Inspector field explained in one table, for when a slider name is not obvious.</span></summary>
+  <table class="spec">
+    <tr><th>Preset PBR Set</th><td>19 selectable PBR sets (Editor script; <code>_Preset</code> is declared for the Inspector only and never read by the shader code, zero runtime cost). Sets profile/size/appearance; projection, rotation, seed, POM and Cheap Patch Fields untouched.</td></tr>
+    <tr><th>Tile Profile</th><td>Slate / Clay Plain / Pantile / Double Roman / Concrete Flat / Spanish Barrel / Asphalt Shingle / Cedar Shake / Standing Seam Metal / Thatch.</td></tr>
+    <tr><th>Cover Width / Gauge</th><td>Tile cover width and exposed row height, metres. Presets carry real UK sizes.</td></tr>
+    <tr><th>Course Stagger</th><td>Alternate-course offset as a fraction of width: 0.5 slate/plain/shingle, 0 for channel profiles.</td></tr>
+    <tr><th>Side Gap / Keyway</th><td>Gap between tiles in metres; wide for shingle keyways, 0 for seam/thatch.</td></tr>
+    <tr><th>Butt Lift / Profile Curve</th><td>Overlap step at each course and cross-section height, metres. Drive relief, AO and POM.</td></tr>
+    <tr><th>Projection Rotation / Variation Seed</th><td>Rotation turns the pattern in-plane, &plusmn;90&deg; (not in Cone wrap). Seed (0&ndash;100) reshuffles per-tile tints and weathering; duplicate the material per building and change it.</td></tr>
+    <tr><th>Base / Variation Colour, Per-Tile, Mottling</th><td>Per-tile colour range and within-tile clouding.</td></tr>
+    <tr><th>Gap Colour / Butt Shadow</th><td>Side-gap colour; course-above shadow band strength.</td></tr>
+    <tr><th>Roughness / Metallic / Glaze</th><td>PBR surface; glaze for glazed tiles and wet-look sheen.</td></tr>
+    <tr><th>Relief / Grain / Chips / Jitter</th><td>Normal relief; material-directed grain (cleft, split, straw, brushed, granule); chipping; per-tile butt jitter.</td></tr>
+    <tr><th>Moss / Lichen / Soot / Salt / Streaks</th><td>Weathering layers; moss in gaps/channels, streaks down-slope (rust on metal).</td></tr>
+    <tr><th>Wet / Dry / Weathering Patch Scale</th><td>Wet darkens, saturates and sheens (channels first); dry pales and dusts. Patch scale (0.2&ndash;3) sizes the weathering patch fields.</td></tr>
+    <tr><th>Projection / Sharpness / UV Scale / Anti-Repeat</th><td>Slope / Triplanar / UV / Cone wrap route; triplanar blend; UV metres; macro anti-repeat tone.</td></tr>
+    <tr><th>Cone Centre X/Z, Eave Radius, Eave Height Y, Seam Angle</th><td>Cone wrap only: cone axis position, base radius and eave height in metres, and where the wrap seam faces. Set on the turret duplicate material.</td></tr>
+    <tr><th>POM Depth / Steps / Fade</th><td>Overlap parallax: depth metres, march steps (0=off), distance fade. Section 05.</td></tr>
+    <tr><th>Cheap Patch Fields (Performance)</th><td>Opt-in tick box, <strong>off by default, changes the look</strong>: one patch field instead of up to four. Performance dropdown after section 05. (<code>_BakeMode</code> stays Editor-bake only and hidden.)</td></tr>
+  </table>  </details>
+</section>
+
+<section>
+  <details class="advanced"><summary><span class="n">08</span> Research &mdash; what &ldquo;optimal&rdquo; means for a roof<span class="summary-intro">Background research: why slope-aligned projection, real tile dimensions, and the profile table.</span></summary>
+  <p>Roofing is the worst case for the usual triplanar trick, and that drove the design:</p>
+  <ul>
+    <li><strong>A pitched roof sits near 45&deg;</strong> &mdash; exactly where triplanar blends two axis projections equally, ghosting two course patterns through each other and tripling the pattern cost. The optimal default is a <strong>slope-aligned projection</strong>: the pattern frame is derived from world up and the surface normal (across = horizontal contour, up = up-slope), so courses stay level, run down any pitch, meet cleanly at hips under a cap log, and cost <strong>one evaluation</strong>. A cone is the one shape slope projection cannot do: its across-coordinate is not arc length, so tiles bunch and mirror around the side. The <strong>Cone wrap</strong> route fixes exactly that &mdash; across = angle around the cone axis scaled to a whole number of tiles at the eave (joints run up-slope, tiles wedge toward the point, no seam mismatch), up = slant distance from the eave, so courses are level rings. Triplanar remains available for sculpted masses; UV for moving/hero pieces and ridge/hip cap logs. Rotation turns the pattern in-plane on the slope/triplanar/UV routes (not cone wrap, where it would break the wrap).</li>
+    <li><strong>Procedural, no textures.</strong> 19 texture PBR sets at 2K (albedo+normal+mask, ASTC, with mips &asymp; 7.5&nbsp;MB a set) would be &asymp; 140&nbsp;MB before the world exists. As parameter sets they cost <strong>0&nbsp;MB</strong> and every dimension stays live. The cost moves to fragment maths, which is gated (below). A bake route (section 06) covers the opposite case.</li>
+    <li><strong>Real dimensions.</strong> Cover width and gauge are true metres from UK practice: plain tile 265&times;165&nbsp;mm at 100&nbsp;mm gauge (double-lap, 65&nbsp;mm headlap), slate 500&times;250 at ~205&nbsp;mm gauge, clay pantile ~343&times;270 at ~260&nbsp;mm gauge, double roman / concrete flat 420&times;330 with 300&nbsp;mm cover at 345&nbsp;mm gauge (75&nbsp;mm headlap, single-lap). Gauge = tile length &minus; headlap (single-lap) or (length &minus; headlap)/2 (double-lap). Sources: <a href="https://squote.app/knowledge/calculators/roof-tile-count">roof tile calculator / gauge tables</a>, <a href="https://squote.app/knowledge/roofing/tile-batten-spacing-by-pitch">batten spacing by pitch</a>, <a href="https://buildbyjai.co.uk/blog/how-many-roof-tiles-per-square-metre-uk">tiles per m&sup2; guide</a>.</li>
+    <li><strong>Overlap is a heightfield, not a texture.</strong> Each profile is one closed-form cross-section curve (S-curve pantile, roll-and-flat roman, half-round barrel, seam ridge&hellip;) plus a butt step per course. That single height function drives normal relief (screen-space bump &mdash; one height evaluation, not three finite differences), butt shadow, channel AO and the POM march. The POM march evaluates only layout+profile &mdash; no noise &mdash; and is gated by steps, distance fade and a head-on skip.</li>
+    <li><strong>Anti-shimmer.</strong> Fine grain and gap detail fade by screen footprint (<code>fwidth</code>), so distant roofs settle to their average tone instead of flickering &mdash; the failure mode that makes procedural roofing unusable on a phone or Quest at range.</li>
+    <li><strong>Weathering follows water.</strong> Moss prefers side gaps, channels and butt lines; streaks vary fast across and slow down the fall; wet darkens and sheens channels first; lichen spots, salt, soot and dry dusting are separate gated layers. A layer at 0 is never evaluated.</li>
+  </ul>
+  <table class="spec">
+    <tr><th>Profile</th><td><strong>Shape</strong></td><td><strong>Default cover / gauge</strong></td></tr>
+    <tr><th>Slate</th><td>Near-flat, cleft grain down-slope, thin butt</td><td>250 / 205&nbsp;mm</td></tr>
+    <tr><th>Clay Plain</th><td>Cambered flat tile, small format</td><td>165 / 100&nbsp;mm</td></tr>
+    <tr><th>Pantile</th><td>S-curve roll and pan, aligned channels</td><td>250 / 260&nbsp;mm</td></tr>
+    <tr><th>Double Roman</th><td>Flat pan with one bold roll</td><td>300 / 345&nbsp;mm</td></tr>
+    <tr><th>Concrete Flat</th><td>Flat interlocking, side groove</td><td>300 / 345&nbsp;mm</td></tr>
+    <tr><th>Spanish Barrel</th><td>Half-round convex channels</td><td>200 / 350&nbsp;mm</td></tr>
+    <tr><th>Asphalt Shingle</th><td>Flat tabs, wide keyways, granule grain</td><td>300 / 140&nbsp;mm</td></tr>
+    <tr><th>Cedar Shake</th><td>Split grain, thick butt, jitter</td><td>200 / 190&nbsp;mm</td></tr>
+    <tr><th>Standing Seam</th><td>Metal pans, raised seams, no courses, rust weep</td><td>400 pan / continuous</td></tr>
+    <tr><th>Thatch</th><td>Straw strands down-slope, soft layer bands</td><td>60 bundle / 300&nbsp;mm layer</td></tr>
+  </table>  </details>
+</section>
+
+<section>
+  <details class="advanced"><summary><span class="n">09</span> Quest standalone audit<span class="summary-intro">Standalone Quest audit: limits, gates and known issues. Unity compile and Quest frame time are unverified.</span></summary>
+  <ul>
+    <li><strong>Target 3.0, not 3.5</strong> &mdash; ES3.0-safe; 3.5 can demand ES3.1 and silently fall back to flat Diffuse. Flat colour with no tiles = that fallback; check the Console.</li>
+    <li><strong>No custom keywords, no variant explosion</strong> &mdash; profile, projection and preset are float uniforms. Existing variants are the standard surface-shader set Unity/VRChat strip to your scene.</li>
+    <li><strong>No <code>fullforwardshadows</code>, no dynamic array indexing</strong> &mdash; profile shapes are closed-form curves behind a uniform branch.</li>
+    <li><strong>Gates really gate</strong> &mdash; weathering/mottling/grain/chips at 0 never evaluate their noise; patch fields only compute if a consumer is on and are shared across triplanar axes; triplanar axes under 0.4% skipped; POM triple-gated (section 05); cone <code>atan2</code> runs for Cone wrap only, rotation sin/cos skipped at exactly 0&deg;, Relief 0 skips the derivative normal. The one quality-changing option, <strong>Cheap Patch Fields</strong>, is opt-in and off by default (Performance dropdown).</li>
+    <li><strong>Kept deliberately:</strong> <code>appdata_full</code> (lightmap UVs), meta pass (lightmap baking), float precision for layout/world position, Standard PBS lighting (probes/lightmaps/realtime like Unity Standard &mdash; and costs like it, roofing maths on top).</li>
+    <li><strong>Known limits:</strong> world-anchored in slope/triplanar modes (moving meshes swim &mdash; use UV); keep roofing within ~200&nbsp;m of origin; slope frame pinches at a dome&rsquo;s flat top and cannot wrap a cone (use Cone wrap on a turret duplicate, with its centre/radius/eave height set); ridge/hip caps are geometry on the UV route; Editor folder needed for presets to apply + the bake window (without it the preset choice is inert).</li>
+  </ul>
+  <p><strong>Plainly unverified:</strong> source-level audit only. <strong>Unity 2022.3 compile and Quest 3 frame time have not been verified</strong> &mdash; no Unity or headset run sits behind this. Check the Console on import, confirm tiles (not flat fallback) in the material preview and a standalone build, and profile in headset before shipping.</p>  </details>
+</section>
+
+<section>
+  <details class="advanced"><summary><span class="n">10</span> Questions<span class="summary-intro">Common problems and their fixes, plus the unverified status and download checksums.</span></summary>
+  <dl>
+    <dt>URP or HDRP?</dt><dd>No &mdash; Built-in RP surface shader for Unity 2022.3.22f1 / VRChat SDK 3.10.6. Conversion possible, not a drop-in.</dd>
+    <dt>UVs or tangents needed?</dt><dd>Slope and triplanar: neither. UV mode needs a clean unwrap; tangents never required (shader builds its frame from the normal).</dd>
+    <dt>Courses ghost / double on my pitched roof.</dt><dd>You&rsquo;re in Triplanar mode at ~45&deg;. Switch Projection to Slope-aligned &mdash; that&rsquo;s what it&rsquo;s for.</dd>
+    <dt>Tiles swim when the object moves.</dt><dd>World-anchored projection. Use UV mode for anything that moves.</dd>
+    <dt>How do I do ridge and hip tiles?</dt><dd>Half-round cap-log geometry along ridge and hips, duplicate material on the UV route: unwrap U around the log, V along it, both in metres, UV Scale X/Y = 1. Slope projection mirrors at the top of a log, so don&rsquo;t use it there. Valleys: flashing geometry, metal preset.</dd>
+    <dt>Tiles bunch, mirror or run like a top projection on my turret cone.</dt><dd>That is slope projection on a cone &mdash; its across-coordinate isn&rsquo;t arc length around the side. Duplicate the material for the cone, Projection = Cone wrap, set centre X/Z, eave radius and eave height Y (section 02, Part 2).</dd>
+    <dt>Overlap looks flat / too deep.</dt><dd>Flat: raise Butt Lift, Relief, POM Depth/Steps. Swimming at grazing angles: lower POM Depth first.</dd>
+    <dt>Texture memory?</dt><dd>None procedural. Baked route: whatever size you bake (1K set &asymp;1.9&nbsp;MB ASTC with mips).</dd>
+  </dl>
+  <p class="verify" id="verify-note">Preview verified at phone size mirroring the Unity shader&rsquo;s profile, overlap, weathering and POM maths (WebGL approximation, not a Quest render). Downloads serve the exact files: <code>RoofQuest.zip</code>, 18,687 bytes, SHA-256 <code>f529f855398f9b1a576b76256d58122784e5848e9edab315aca1632d79f96668</code>; shader 27,664 bytes, SHA-256 <code>84512353707bb64a4c7ef263736a95991d5cf69e871fae945c6c863f0828f847</code>; README 11,076 bytes, SHA-256 <code>f2efbb6a0f2c406ca7edf81165beb1a15036d0e2ed7763c640f2cc2e0412f1ea</code>. Editor scripts unchanged: <code>RoofShaderGUI.cs</code> 17,964 bytes, SHA-256 <code>2ca815f25c681b01a0acefdedc0107ab7eaf96551ccf65f2a1bf55174ca794bc</code>; <code>RoofBakeWindow.cs</code> 4,221 bytes, SHA-256 <code>dba6880d40ccfd7d2a96e27d56869a545e162f6fb9c8a9c5d36d6a584e40d068</code>. <strong>Not verified: Unity 2022.3 compile and Quest 3 frame time.</strong> Check the Console on import and profile in headset before shipping a world with it.</p>  </details>
+</section>
+</main>
+<script>
+"use strict";
+var DEFAULTS={"profile": 2, "tileW": 0.25, "gauge": 0.26, "stagger": 0, "gap": 0.004, "butt": 0.02, "amp": 0.045, "rotation": 0, "seed": 7, "base": "#9a4a2e", "varc": "#b4623c", "perTile": 0.55, "mottle": 0.45, "gapCol": "#2e2119", "buttShadow": 0.65, "rough": 0.85, "metal": 0, "glaze": 0, "relief": 1, "grain": 0.5, "chips": 0.15, "wobble": 0.15, "moss": 0.08, "lichen": 0.05, "soot": 0.08, "salt": 0, "streaks": 0.2, "wet": 0, "dry": 0.1, "patchScale": 1, "projection": 0, "sharp": 6, "uvScale": 2, "uvScaleY": 2, "anti": 0.6, "coneCenterX": 2.15, "coneCenterZ": -0.25, "coneRadius": 0.58, "coneBaseY": 0.55, "coneSeam": -110, "pomDepth": 0.03, "pomSteps": 8, "pomFade": 25, "perfCheap": 0, "moonAz": -110, "moonEl": 20};
+var state={};function resetState(){for(var k in DEFAULTS)state[k]=DEFAULTS[k];}resetState();
+var GROUPS=[["Profile & size", [["profile", "Tile profile", "profile", ["Slate", "Clay Plain", "Pantile", "Double Roman", "Concrete Flat", "Spanish Barrel", "Asphalt Shingle", "Cedar Shake", "Standing Seam Metal", "Thatch"]], ["tileW", "Cover width (m)", "range", 0.05, 0.6, 0.005], ["gauge", "Gauge / exposed row (m)", "range", 0.05, 3.0, 0.005], ["stagger", "Course stagger (0\u20131 of width)", "range", 0, 1, 0.05], ["gap", "Side gap / keyway (m)", "range", 0, 0.03, 0.001], ["butt", "Butt lift / overlap step (m)", "range", 0, 0.06, 0.001], ["amp", "Profile curve height (m)", "range", 0, 0.09, 0.001], ["rotation", "Projection rotation (deg)", "range", -90, 90, 1], ["seed", "Variation seed", "range", 0, 100, 1]]], ["Tile colour", [["base", "Base colour", "color"], ["varc", "Variation colour", "color"], ["perTile", "Per-tile variation", "range", 0, 1, 0.01], ["mottle", "Within-tile mottling", "range", 0, 1, 0.01], ["gapCol", "Gap / shadow colour", "color"], ["buttShadow", "Butt shadow (course AO)", "range", 0, 1, 0.01]]], ["Surface", [["rough", "Roughness", "range", 0, 1, 0.01], ["metal", "Metallic", "range", 0, 1, 0.01], ["glaze", "Glaze / sheen", "range", 0, 1, 0.01], ["relief", "Relief strength (normal)", "range", 0, 2, 0.01], ["grain", "Surface grain / cleft", "range", 0, 1, 0.01], ["chips", "Chips / pitting", "range", 0, 1, 0.01], ["wobble", "Tile jitter / handmade wobble", "range", 0, 1, 0.01]]], ["Weathering", [["moss", "Moss", "range", 0, 1, 0.01], ["lichen", "Lichen", "range", 0, 1, 0.01], ["soot", "Soot / grime", "range", 0, 1, 0.01], ["salt", "Efflorescence (salt)", "range", 0, 1, 0.01], ["streaks", "Water / rust streaks (down-slope)", "range", 0, 1, 0.01], ["wet", "Wet (darken + sheen)", "range", 0, 1, 0.01], ["dry", "Dry / dusty patches", "range", 0, 1, 0.01], ["patchScale", "Weathering patch scale", "range", 0.2, 3, 0.05]]], ["Projection", [["projection", "Projection (main slopes)", "projection", ["Slope-aligned (default)", "Triplanar", "UV", "Cone wrap (turret only)"]], ["sharp", "Triplanar blend sharpness", "range", 1, 16, 0.5], ["uvScale", "UV scale X (m per UV unit)", "range", 0.1, 20, 0.1], ["uvScaleY", "UV scale Y (m per UV unit)", "range", 0.1, 20, 0.1], ["anti", "Anti-repeat macro variation", "range", 0, 1, 0.01], ["coneCenterX", "Cone centre X (m)", "range", -5, 5, 0.01], ["coneCenterZ", "Cone centre Z (m)", "range", -5, 5, 0.01], ["coneRadius", "Cone eave radius (m)", "range", 0.05, 10, 0.01], ["coneBaseY", "Cone eave height Y (m)", "range", -2, 5, 0.01], ["coneSeam", "Cone seam angle (deg)", "range", -180, 180, 1]]], ["Overlap depth \u2014 POM (Quest gate)", [["pomDepth", "POM depth (m)", "range", 0, 0.08, 0.001], ["pomSteps", "POM steps (0 = off)", "range", 0, 24, 1], ["pomFade", "POM fade distance (m)", "range", 2, 60, 1]]], ["Performance (opt-in, changes look)", [["perfCheap", "Cheap patch fields (0 = off, 1 = on)", "range", 0, 1, 1]]], ["Viewer moon (preview only)", [["moonAz", "Moon azimuth", "range", -180, 180, 1], ["moonEl", "Moon elevation", "range", 2, 85, 1]]]];
+var PRESETS=[["Terracotta Pantile", {}], ["Welsh Slate", {"profile": 0, "tileW": 0.25, "gauge": 0.205, "stagger": 0.5, "gap": 0.004, "butt": 0.006, "amp": 0.002, "base": "#3d4653", "varc": "#55606e", "perTile": 0.5, "mottle": 0.35, "gapCol": "#171b20", "rough": 0.62, "glaze": 0.12, "grain": 0.65, "chips": 0.1, "wobble": 0.08, "moss": 0.05, "lichen": 0.08, "soot": 0.05, "streaks": 0.25, "dry": 0.05}], ["Spanish Slate", {"profile": 0, "tileW": 0.25, "gauge": 0.205, "stagger": 0.5, "gap": 0.004, "butt": 0.005, "amp": 0.002, "base": "#2f353c", "varc": "#454d55", "perTile": 0.4, "mottle": 0.3, "gapCol": "#121519", "rough": 0.55, "glaze": 0.18, "grain": 0.55, "chips": 0.06, "wobble": 0.04, "moss": 0.02, "lichen": 0.03, "streaks": 0.2}], ["Fibre-Cement Slate", {"profile": 0, "tileW": 0.3, "gauge": 0.25, "stagger": 0.5, "gap": 0.003, "butt": 0.004, "amp": 0.001, "base": "#4a4d4f", "varc": "#5b5e5c", "perTile": 0.25, "mottle": 0.2, "gapCol": "#1c1d1d", "rough": 0.8, "grain": 0.35, "chips": 0.03, "wobble": 0.02, "moss": 0.04, "lichen": 0.04, "streaks": 0.3, "salt": 0.05}], ["Clay Plain Red", {"profile": 1, "tileW": 0.165, "gauge": 0.1, "stagger": 0.5, "gap": 0.003, "butt": 0.012, "amp": 0.004, "base": "#8f4230", "varc": "#a85a3e", "perTile": 0.6, "mottle": 0.5, "gapCol": "#2c1c14", "rough": 0.88, "grain": 0.55, "chips": 0.18, "wobble": 0.2, "moss": 0.06, "lichen": 0.05, "streaks": 0.2}], ["Staffordshire Blue Plain", {"profile": 1, "tileW": 0.165, "gauge": 0.1, "stagger": 0.5, "gap": 0.003, "butt": 0.011, "amp": 0.003, "base": "#333a46", "varc": "#454f5e", "perTile": 0.35, "mottle": 0.25, "gapCol": "#14181e", "rough": 0.52, "glaze": 0.3, "grain": 0.3, "chips": 0.05, "wobble": 0.05, "moss": 0.02, "streaks": 0.25}], ["Norfolk Pantile", {"profile": 2, "tileW": 0.2, "gauge": 0.27, "stagger": 0, "gap": 0.004, "butt": 0.02, "amp": 0.04, "base": "#4c3a34", "varc": "#63483c", "perTile": 0.55, "mottle": 0.5, "gapCol": "#1e1512", "rough": 0.82, "grain": 0.5, "chips": 0.15, "wobble": 0.18, "moss": 0.12, "lichen": 0.08, "streaks": 0.3}], ["Double Roman Brown", {"profile": 3, "tileW": 0.3, "gauge": 0.345, "stagger": 0, "gap": 0.005, "butt": 0.025, "amp": 0.04, "base": "#6e4530", "varc": "#84563c", "perTile": 0.45, "mottle": 0.45, "gapCol": "#241610", "rough": 0.86, "grain": 0.55, "chips": 0.12, "wobble": 0.06, "moss": 0.06, "lichen": 0.04, "streaks": 0.25, "salt": 0.06}], ["Concrete Flat Grey", {"profile": 4, "tileW": 0.3, "gauge": 0.345, "stagger": 0.5, "gap": 0.005, "butt": 0.02, "amp": 0.004, "base": "#6d6e6c", "varc": "#7f807c", "perTile": 0.35, "mottle": 0.4, "gapCol": "#242524", "rough": 0.92, "grain": 0.65, "chips": 0.1, "wobble": 0.03, "moss": 0.05, "lichen": 0.05, "streaks": 0.35, "salt": 0.15}], ["Concrete Flat Red", {"profile": 4, "tileW": 0.3, "gauge": 0.345, "stagger": 0.5, "gap": 0.005, "butt": 0.02, "amp": 0.004, "base": "#7c4030", "varc": "#8f5240", "perTile": 0.4, "mottle": 0.45, "gapCol": "#281812", "rough": 0.9, "grain": 0.6, "chips": 0.12, "wobble": 0.03, "moss": 0.05, "streaks": 0.3, "salt": 0.12}], ["Spanish Barrel", {"profile": 5, "tileW": 0.2, "gauge": 0.35, "stagger": 0, "gap": 0.003, "butt": 0.03, "amp": 0.07, "base": "#a85a38", "varc": "#c07348", "perTile": 0.6, "mottle": 0.5, "gapCol": "#331d10", "rough": 0.84, "grain": 0.5, "chips": 0.15, "wobble": 0.2, "moss": 0.03, "dry": 0.25, "streaks": 0.12}], ["Glazed Green Pantile", {"profile": 2, "tileW": 0.25, "gauge": 0.26, "stagger": 0, "gap": 0.004, "butt": 0.02, "amp": 0.045, "base": "#1f5a4a", "varc": "#2a7260", "perTile": 0.3, "mottle": 0.18, "gapCol": "#0e241e", "rough": 0.2, "glaze": 1, "grain": 0.12, "chips": 0.04, "wobble": 0.04, "moss": 0.01, "streaks": 0.1, "wet": 0.15}], ["Asphalt Shingle Charcoal", {"profile": 6, "tileW": 0.3, "gauge": 0.14, "stagger": 0.5, "gap": 0.01, "butt": 0.008, "amp": 0.001, "base": "#333336", "varc": "#48484c", "perTile": 0.5, "mottle": 0.55, "gapCol": "#101012", "rough": 0.95, "grain": 0.9, "chips": 0.08, "wobble": 0.03, "moss": 0.03, "lichen": 0.03, "streaks": 0.2}], ["Cedar Shake", {"profile": 7, "tileW": 0.2, "gauge": 0.19, "stagger": 0.5, "gap": 0.006, "butt": 0.02, "amp": 0.006, "base": "#7a5c40", "varc": "#947452", "perTile": 0.7, "mottle": 0.55, "gapCol": "#241a10", "rough": 0.94, "grain": 0.85, "chips": 0.25, "wobble": 0.35, "moss": 0.1, "lichen": 0.06, "streaks": 0.3, "dry": 0.2}], ["Zinc Standing Seam", {"profile": 8, "tileW": 0.4, "gauge": 2.5, "stagger": 0, "gap": 0, "butt": 0, "amp": 0.028, "base": "#7d868c", "varc": "#939da2", "perTile": 0.2, "mottle": 0.25, "gapCol": "#2c3236", "rough": 0.42, "metal": 0.85, "glaze": 0.2, "grain": 0.2, "chips": 0.02, "wobble": 0.01, "moss": 0, "lichen": 0, "soot": 0.04, "streaks": 0.35, "buttShadow": 0.2}], ["Copper Verdigris Seam", {"profile": 8, "tileW": 0.4, "gauge": 2.5, "stagger": 0, "gap": 0, "butt": 0, "amp": 0.028, "base": "#4e8a7c", "varc": "#6aa894", "perTile": 0.45, "mottle": 0.6, "gapCol": "#1c332c", "rough": 0.55, "metal": 0.55, "glaze": 0.1, "grain": 0.35, "chips": 0.05, "wobble": 0.01, "moss": 0.02, "soot": 0.05, "streaks": 0.4, "buttShadow": 0.2}], ["Thatched", {"profile": 9, "tileW": 0.06, "gauge": 0.3, "stagger": 0.5, "gap": 0, "butt": 0.045, "amp": 0.012, "base": "#8a6f42", "varc": "#a88954", "perTile": 0.5, "mottle": 0.6, "gapCol": "#33270f", "rough": 1, "grain": 1, "chips": 0.1, "wobble": 0.4, "moss": 0.15, "lichen": 0.03, "soot": 0.06, "streaks": 0.25, "dry": 0.15, "buttShadow": 0.45}], ["Mossy Old Slate", {"profile": 0, "tileW": 0.25, "gauge": 0.205, "stagger": 0.5, "gap": 0.005, "butt": 0.007, "amp": 0.003, "base": "#3a4248", "varc": "#4e5852", "perTile": 0.65, "mottle": 0.6, "gapCol": "#14181a", "rough": 0.85, "grain": 0.75, "chips": 0.3, "wobble": 0.25, "moss": 0.85, "lichen": 0.55, "soot": 0.15, "streaks": 0.5, "wet": 0.35, "patchScale": 0.7}], ["Weathered Wet Clay", {"profile": 2, "tileW": 0.25, "gauge": 0.26, "stagger": 0, "gap": 0.005, "butt": 0.021, "amp": 0.045, "base": "#7e3f2a", "varc": "#96543a", "perTile": 0.7, "mottle": 0.65, "gapCol": "#221410", "rough": 0.7, "grain": 0.7, "chips": 0.35, "wobble": 0.3, "moss": 0.55, "lichen": 0.3, "soot": 0.2, "streaks": 0.6, "wet": 0.7, "dry": 0, "patchScale": 0.8}]];
+var inputs={},controlsEl=document.getElementById("controls");
+GROUPS.forEach(function(g,gi){
+ var det=document.createElement("details");if(gi<2)det.open=true;
+ var sum=document.createElement("summary");sum.textContent=g[0];det.appendChild(sum);
+ g[1].forEach(function(def){
+  var key=def[0],row=document.createElement("div");row.className="row";
+  var lab=document.createElement("label");lab.textContent=def[1];lab.htmlFor="in-"+key;
+  var inp,val=document.createElement("span");val.className="val";
+  if(def[2]==="color"){inp=document.createElement("input");inp.type="color";}
+  else if(def[2]==="profile"||def[2]==="projection"){inp=document.createElement("select");
+   def[3].forEach(function(n,i){var o=document.createElement("option");o.value=i;o.textContent=n;inp.appendChild(o);});}
+  else{inp=document.createElement("input");inp.type="range";inp.min=def[3];inp.max=def[4];inp.step=def[5];}
+  inp.id="in-"+key;
+  inp.addEventListener("input",function(){
+   state[key]=def[2]==="color"?inp.value:parseFloat(inp.value);
+   val.textContent=fmt(state[key]);markCustom();dirty=true;});
+  row.appendChild(lab);row.appendChild(inp);row.appendChild(val);det.appendChild(row);
+  inputs[key]={inp:inp,val:val,def:def};
+ });
+ controlsEl.appendChild(det);
+});
+function fmt(v){if(typeof v!=="number")return "";return Math.abs(v)>=100?v.toFixed(0):Math.abs(v)>=10?v.toFixed(1):Math.abs(v)>=1?v.toFixed(2):v.toFixed(3);}
+function syncUI(){for(var k in inputs){var o=inputs[k];
+ if(o.def[2]==="color"){o.inp.value=state[k];o.val.textContent="";}
+ else{o.inp.value=state[k];o.val.textContent=fmt(state[k]);}}}
+var presetBtns=[],presetsEl=document.getElementById("presets");
+PRESETS.forEach(function(p,i){var b=document.createElement("button");b.type="button";b.textContent=p[0];
+ b.addEventListener("click",function(){applyPreset(i);});presetsEl.appendChild(b);presetBtns.push(b);});
+/* Preset parity with RoofShaderGUI.Apply: reset appearance keys to the
+   defaults, then apply the set. Rotation, seed, projection, blend, UV
+   scale, cone values, POM, cheap patch fields and viewer moon are
+   left alone, as in Unity. */
+var PRESET_KEYS=["profile","tileW","gauge","stagger","gap","butt","amp","base","varc","perTile","mottle","gapCol","buttShadow","rough","metal","glaze","relief","grain","chips","wobble","moss","lichen","soot","salt","streaks","wet","dry","patchScale","anti"];
+function applyPreset(i){PRESET_KEYS.forEach(function(k){state[k]=DEFAULTS[k];});
+ var vals=PRESETS[i][1];for(var k in vals)state[k]=vals[k];
+ presetBtns.forEach(function(b,j){b.classList.toggle("on",j===i);});syncUI();dirty=true;}
+function markCustom(){presetBtns.forEach(function(b){b.classList.remove("on");});}
+
+/* step tick boxes, saved on this device per part */
+document.querySelectorAll("ol.step-checklist").forEach(function(ol){
+ var group=ol.getAttribute("data-group"),KEY="roof-tiles-ticks-"+group,
+     items=Array.prototype.slice.call(ol.children),saved=[];
+ try{saved=JSON.parse(localStorage.getItem(KEY)||"[]");}catch(e){saved=[];}
+ var prog=document.createElement("div");prog.className="step-progress";
+ prog.innerHTML='<span class="count"></span><span class="track"><span class="fill" style="display:block"></span></span><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks save on this device, separately for each part.</span>';
+ ol.parentNode.insertBefore(prog,ol);
+ var boxes=[];
+ function update(){var done=boxes.filter(function(b){return b.checked;}).length;
+  prog.querySelector(".count").textContent=done+" / "+boxes.length+" done";
+  prog.querySelector(".fill").style.width=(boxes.length?done/boxes.length*100:0)+"%";
+  try{localStorage.setItem(KEY,JSON.stringify(boxes.map(function(b){return b.checked?1:0;})));}catch(e){}}
+ items.forEach(function(li,idx){
+  var body=document.createElement("span");body.className="step-body";
+  while(li.firstChild)body.appendChild(li.firstChild);
+  var num=document.createElement("span");num.className="step-num";num.textContent=(idx+1)+".";
+  var tick=document.createElement("label");tick.className="step-tick";
+  tick.setAttribute("aria-label","Mark step "+(idx+1)+" done");
+  var box=document.createElement("input");box.type="checkbox";box.checked=!!saved[idx];
+  li.classList.toggle("done",box.checked);
+  box.addEventListener("change",function(){li.classList.toggle("done",box.checked);update();});
+  tick.appendChild(box);boxes.push(box);li.classList.add("step-item");
+  li.appendChild(num);li.appendChild(tick);li.appendChild(body);});
+ prog.querySelector(".step-reset").addEventListener("click",function(){
+  boxes.forEach(function(b){b.checked=false;});
+  items.forEach(function(li){li.classList.remove("done");});update();});
+ update();
+});
+
+/* ================= WebGL2 preview ================= */
+var canvas=document.getElementById("gl");
+var gl=canvas.getContext("webgl2",{antialias:true,alpha:true});
+var dirty=true;
+if(!gl){document.getElementById("fallback").style.display="block";canvas.style.display="none";}
+else{
+var POS=[],NRM=[],UVM=[],TRIM=[],DRAWG=[];
+function vsub(a,b){return[a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+function vadd(a,b){return[a[0]+b[0],a[1]+b[1],a[2]+b[2]];}
+function vscale(a,k){return[a[0]*k,a[1]*k,a[2]*k];}
+function vcross(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function vnorm(a){var l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l];}
+function pushTri(a,b,c,na,nb,nc,uvs,trim){[a,b,c].forEach(function(p,i){
+ POS.push(p[0],p[1],p[2]);var n=[na,nb,nc][i];NRM.push(n[0],n[1],n[2]);TRIM.push(trim?1:0);
+ if(uvs)UVM.push(uvs[i][0],uvs[i][1]);
+ else{var an=[Math.abs(n[0]),Math.abs(n[1]),Math.abs(n[2])];
+  if(an[0]>=an[1]&&an[0]>=an[2])UVM.push(p[2],p[1]);
+  else if(an[1]>=an[2])UVM.push(p[0],-p[2]);
+  else UVM.push(p[0],p[1]);}});}
+function pushQuad(a,b,c,d,na,nb,nc,nd,uvs,trim){
+ pushTri(a,b,c,na,nb,nc,uvs?[uvs[0],uvs[1],uvs[2]]:null,trim);
+ pushTri(a,c,d,na,nc,nd,uvs?[uvs[0],uvs[2],uvs[3]]:null,trim);}
+/* flat face, points ordered so the computed normal faces out */
+function faceQuad(a,b,c,d,trim){var n=vnorm(vcross(vsub(b,a),vsub(c,a)));
+ pushQuad(a,b,c,d,n,n,n,n,null,trim);}
+function faceTri(a,b,c,trim){var n=vnorm(vcross(vsub(b,a),vsub(c,a)));
+ pushTri(a,b,c,n,n,n,null,trim);}
+/* slope faces with explicit UVs: a clean unwrap in metres, U across the
+   slope, V up it -- the same coordinates slope projection derives, so UV
+   mode at UV Scale 1 matches slope mode size/phase, as on a metre-UV
+   mesh in Unity. (Auto planar UVs inverted the back slope and stretched
+   the gauge by the pitch.) */
+function faceQuadUV(a,b,c,d,uvs){var n=vnorm(vcross(vsub(b,a),vsub(c,a)));
+ pushQuad(a,b,c,d,n,n,n,n,uvs,0);}
+function faceTriUV(a,b,c,uvs){var n=vnorm(vcross(vsub(b,a),vsub(c,a)));
+ pushTri(a,b,c,n,n,n,uvs,0);}
+function slopeUVs(pts,T,B){return pts.map(function(q){
+ return[q[0]*T[0]+q[1]*T[1]+q[2]*T[2],q[0]*B[0]+q[1]*B[1]+q[2]*B[2]];});}
+/* ridge/hip cap log: cylinder from p0 along unit axis a, length len.
+   UVs in metres: U = arc around the log (0 at the top, offset half a
+   tile so the profile roll sits on top), V = distance along the log.
+   Drawn on the UV route, UV scale 1. End caps are plain trim.
+
+   Mitred ends: startMiters/endMiters list the unit axes of the other
+   tubes meeting at that joint (pointing away from the joint centre,
+   which is p0 for the start and p0+a*len for the end). All tubes at a
+   joint share one radius and their axes are concurrent, so trimming
+   each tube by the bisector plane against each neighbour -- keep the
+   half-space where a.x >= b.x -- makes the three surfaces meet along
+   exact seam curves: no overlap, no gap, no tube poking through
+   another. On the cylinder x = s*a + r*n that half-space is
+   s >= r*(b.n)/(1-a.b), so the mitre ring's s varies around the log.
+   The flat fan closing a mitred end sits inside the joint, behind
+   the seams; it only stops a hairline gap between facets showing
+   hollow. A null miter list gives a plain flat-cut end. */
+function capTube(p0,a,len,r,seg,startMiters,endMiters,midRings){
+ var upish=vnorm(vsub([0,1,0],vscale(a,a[1])));
+ var side=vnorm(vcross(a,upish));
+ function sStart(n){if(!startMiters)return 0;var s=-1e9;
+  startMiters.forEach(function(b){
+   s=Math.max(s,r*(b[0]*n[0]+b[1]*n[1]+b[2]*n[2])/(1-(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])));});
+  return s;}
+ function sEnd(n){if(!endMiters)return len;var back=-1e9;
+  endMiters.forEach(function(b){
+   back=Math.max(back,r*(b[0]*n[0]+b[1]*n[1]+b[2]*n[2])/(1+(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])));});
+  return len-back;}
+ var rings=[];
+ for(var i=0;i<=seg;i++){var th=-Math.PI+2*Math.PI*i/seg;
+  var n=vadd(vscale(upish,Math.cos(th)),vscale(side,Math.sin(th)));
+  var ss=[sStart(n)].concat(midRings,[sEnd(n)]);
+  rings.push(ss.map(function(s){
+   return{p:vadd(vadd(p0,vscale(a,s)),vscale(n,r)),n:n,uv:[th*r+0.125,s]};}));}
+ for(var k=0;k<rings[0].length-1;k++)
+  for(var j=0;j<seg;j++){var A=rings[j][k],B=rings[j+1][k],C=rings[j+1][k+1],D=rings[j][k+1];
+   pushQuad(A.p,B.p,C.p,D.p,A.n,B.n,C.n,D.n,[A.uv,B.uv,C.uv,D.uv],0);}
+ function capFan(ringIdx,normal,flip){
+  var c=[0,0,0];
+  for(var m=0;m<seg;m++){c[0]+=rings[m][ringIdx].p[0]/seg;
+   c[1]+=rings[m][ringIdx].p[1]/seg;c[2]+=rings[m][ringIdx].p[2]/seg;}
+  for(var m2=0;m2<seg;m2++){var p=rings[m2][ringIdx].p,q=rings[m2+1][ringIdx].p;
+   if(flip)pushTri(c,p,q,normal,normal,normal,null,1);
+   else pushTri(c,q,p,normal,normal,normal,null,1);}}
+ capFan(0,vscale(a,-1),false);
+ capFan(rings[0].length-1,a,true);}
+/* turret cone side only (underside disc is trim). Normal tilts by
+   r/height from radial -- the slope of the cone wall. */
+function coneSide(cx,cz,r,y0,y1,seg){
+ for(var i=0;i<seg;i++){var a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2;
+  function P(a){var c=Math.cos(a),sn=Math.sin(a);
+   return{p:[cx+c*r,y0,cz+sn*r],n:vnorm([c,r/(y1-y0),sn])};}
+  var p0=P(a0),p1=P(a1),apex=[cx,y1,cz];
+  var an=vnorm(vadd(p0.n,p1.n));
+  pushTri(p0.p,p1.p,apex,p0.n,p1.n,an,null,0);
+  pushTri([cx,y0,cz],p1.p,p0.p,[0,-1,0],[0,-1,0],[0,-1,0],null,1);}}
+/* plain trim cylinder (cone eave ring / drum), sealed caps as asked */
+function cylTrim(cx,cz,r,y0,y1,seg,capTop,capBottom){
+ for(var i=0;i<seg;i++){var a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2;
+  function P(a,y){var c=Math.cos(a),sn=Math.sin(a);
+   return{p:[cx+c*r,y,cz+sn*r],n:[c,0,sn]};}
+  var p00=P(a0,y0),p10=P(a1,y0),p01=P(a0,y1),p11=P(a1,y1);
+  pushQuad(p00.p,p10.p,p11.p,p01.p,p00.n,p10.n,p11.n,p01.n,null,1);
+  if(capTop)pushTri([cx,y1,cz],p01.p,p11.p,[0,1,0],[0,1,0],[0,1,0],null,1);
+  if(capBottom)pushTri([cx,y0,cz],p10.p,p00.p,[0,-1,0],[0,-1,0],[0,-1,0],null,1);}}
+function markGroup(proj,uv1){DRAWG.push({start:POS.length/3,count:0,proj:proj,uv1:!!uv1});}
+function closeGroup(){var g=DRAWG[DRAWG.length-1];g.count=POS.length/3-g.start;}
+/* --- clean sealed pair, true metres: hipped roof + turret cone ---
+   Roof: eave rectangle 2.6 x 1.9 at y=0.215 (a butt line at the
+   default gauge), 45-degree slopes to a ridge at y=1.165, plain
+   fascia below the eave, sealed underside. Cone: eave r=0.58 at
+   y=0.55, point at y=1.85, on a plain drum. No sphere/column. */
+var FL=[-1.3,0.215,0.95],FR=[1.3,0.215,0.95],BR=[1.3,0.215,-0.95],BL=[-1.3,0.215,-0.95];
+var RL=[-0.35,1.165,0],RR=[0.35,1.165,0];
+markGroup(null,false);                       // main slopes: selected projection
+var s2=Math.SQRT1_2;
+faceQuadUV(FL,FR,RR,RL,slopeUVs([FL,FR,RR,RL],[1,0,0],[0,s2,-s2]));   // front
+faceQuadUV(BR,BL,RL,RR,slopeUVs([BR,BL,RL,RR],[-1,0,0],[0,s2,s2]));   // back
+faceTriUV(FR,BR,RR,slopeUVs([FR,BR,RR],[0,0,-1],[-s2,s2,0]));         // right hip
+faceTriUV(BL,FL,RL,slopeUVs([BL,FL,RL],[0,0,1],[s2,s2,0]));           // left hip
+closeGroup();
+markGroup(2,true);                           // ridge + hip cap logs: UV wrap
+/* One radius for ridge and hips, axes concurrent at each ridge end
+   (raised 0.03 so the logs sit astride the ridge/hip lines), each
+   tube mitre-trimmed against the other two at the joint -- the
+   three logs butt along clean seams instead of overlapping. Hip
+   axes run to the eave corner offset out along the hip bisector,
+   ending in a flat cut just past the corner. */
+var capR=0.085,JL=[-0.35,1.195,0],JR=[0.35,1.195,0];
+function hipAxis(J,corner,sx,sz){
+ var target=vadd(corner,vscale(vnorm([sx,2,sz]),0.034));
+ var d=vsub(target,J);
+ return{dir:vnorm(d),len:Math.hypot(d[0],d[1],d[2])+0.03};}
+var hipsL=[hipAxis(JL,FL,-1,1),hipAxis(JL,BL,-1,-1)];
+var hipsR=[hipAxis(JR,FR,1,1),hipAxis(JR,BR,1,-1)];
+capTube(JL,[1,0,0],0.7,capR,32,
+ [hipsL[0].dir,hipsL[1].dir],[hipsR[0].dir,hipsR[1].dir],[0.09,0.61]);
+[[JL,hipsL,[1,0,0]],[JR,hipsR,[-1,0,0]]].forEach(function(end){
+ end[1].forEach(function(h,i){
+  capTube(end[0],h.dir,h.len,capR,28,[end[2],end[1][1-i].dir],null,[0.18]);});});
+closeGroup();
+markGroup(3,false);                          // turret cone: cone wrap, side only
+coneSide(2.15,-0.25,0.58,0.55,1.85,64);
+closeGroup();
+markGroup(0,false);                          // plain trim, sealed undersides
+var FLb=[-1.3,0.095,0.95],FRb=[1.3,0.095,0.95],BRb=[1.3,0.095,-0.95],BLb=[-1.3,0.095,-0.95];
+faceQuad(FLb,FRb,FR,FL,1);                   // fascia front
+faceQuad(BRb,BLb,BL,BR,1);                   // fascia back
+faceQuad(FRb,BRb,BR,FR,1);                   // fascia right
+faceQuad(BLb,FLb,FL,BL,1);                   // fascia left
+faceQuad(FLb,BLb,BRb,FRb,1);                 // sealed underside
+cylTrim(2.15,-0.25,0.60,0.43,0.55,48,true,false);   // cone eave ring
+cylTrim(2.15,-0.25,0.52,0.095,0.43,48,false,true);  // turret drum
+closeGroup();
+
+var VS="#version 300 es\nlayout(location=0) in vec3 aPos;layout(location=1) in vec3 aNrm;layout(location=2) in vec2 aUvM;layout(location=3) in float aTrim;\n"+
+"uniform mat4 uMVP;out vec3 vWp;out vec3 vN;out vec2 vUvM;out float vTrim;\n"+
+"void main(){vWp=aPos;vN=aNrm;vUvM=aUvM;vTrim=aTrim;gl_Position=uMVP*vec4(aPos,1.0);}";
+var FS="#version 300 es\nprecision highp float;\nin vec3 vWp;in vec3 vN;in vec2 vUvM;in float vTrim;out vec4 oCol;\n"+"uniform float u_profile;\nuniform float u_tileW;\nuniform float u_gauge;\nuniform float u_stagger;\nuniform float u_gap;\nuniform float u_butt;\nuniform float u_amp;\nuniform float u_rotation;\nuniform float u_seed;\nuniform vec3 u_base;\nuniform vec3 u_varc;\nuniform float u_perTile;\nuniform float u_mottle;\nuniform vec3 u_gapCol;\nuniform float u_buttShadow;\nuniform float u_rough;\nuniform float u_metal;\nuniform float u_glaze;\nuniform float u_relief;\nuniform float u_grain;\nuniform float u_chips;\nuniform float u_wobble;\nuniform float u_moss;\nuniform float u_lichen;\nuniform float u_soot;\nuniform float u_salt;\nuniform float u_streaks;\nuniform float u_wet;\nuniform float u_dry;\nuniform float u_patchScale;\nuniform float u_projection;\nuniform float u_sharp;\nuniform float u_uvScale;\nuniform float u_uvScaleY;\nuniform float u_anti;\nuniform float u_pomDepth;\nuniform float u_pomSteps;\nuniform float u_pomFade;\nuniform float u_perfCheap;\nuniform float u_coneCenterX;\nuniform float u_coneCenterZ;\nuniform float u_coneRadius;\nuniform float u_coneBaseY;\nuniform float u_coneSeam;\nuniform vec3 uCam; uniform vec3 uMoonDir;\n\nfloat hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\nfloat vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);\n float a=hash21(i),b=hash21(i+vec2(1.0,0.0)),c=hash21(i+vec2(0.0,1.0)),d=hash21(i+vec2(1.0,1.0));\n return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}\nfloat fbm(vec2 p){return vnoise(p)*0.6+vnoise(p*2.13+7.7)*0.28+vnoise(p*4.41+3.1)*0.12;}\nvec2 rot2cs(vec2 p,vec2 cs){return vec2(cs.x*p.x-cs.y*p.y,cs.y*p.x+cs.x*p.y);}\n\n// Cross-section shape across one tile, 0 = channel/pan low, 1 = roll/seam high.\n// One closed-form curve per profile: no textures, no arrays, uniform branch.\nfloat profileShape(float fx,int prof){\n if(prof==0) return 0.22+0.10*sin(fx*3.14159);                    // slate: near flat, slight camber\n if(prof==1) return 0.18+0.55*sin(fx*3.14159);                    // clay plain: cambered\n if(prof==2) return 0.5+0.5*sin((fx-0.25)*6.28318);               // pantile: S-curve roll + pan\n if(prof==3){float d=(fx-0.78)/0.17; return 0.22+0.78*exp(-d*d);} // double roman: flat + roll\n if(prof==4){float d=(fx-0.93)/0.045; return 0.30+0.10*sin(fx*3.14159)-0.22*exp(-d*d);} // concrete flat + interlock groove\n if(prof==5) return pow(max(sin(fx*3.14159),0.0),0.75);           // spanish barrel: half-round\n if(prof==6) return 0.22;                                         // asphalt shingle: flat tab\n if(prof==7) return 0.25+0.30*sin(fx*3.14159);                    // cedar shake: split, slight crown\n if(prof==8){float e=min(fx,1.0-fx)/0.035; return 0.16+0.10*sin(fx*3.14159)+0.84*exp(-e*e);} // standing seam pan + seam\n return 0.45+0.25*sin(fx*3.14159);                                // thatch: soft bundle crown\n}\n\nstruct Layout{vec2 id;float fx;float fy;float shape;float gapM;float height;};\n// p in metres: x across the slope, y up the slope. fy 0 = butt (lower edge),\n// fy 1 = top of the exposed gauge, tucked under the butt of the course above.\nLayout roofLayout(vec2 p){\n Layout L;\n int prof=int(floor(u_profile+0.5));\n float gauge=max(u_gauge,0.01), tw=max(u_tileW,0.01);\n float row=floor(p.y/gauge);\n float fy=(p.y-row*gauge)/gauge;\n float parity=row-2.0*floor(row*0.5);\n float x=p.x+parity*u_stagger*tw;\n float col=floor(x/tw);\n float fx=(x-col*tw)/tw;\n if(u_projection>2.5){float wrapTiles=max(1.0,floor(6.28318*u_coneRadius/tw+0.5));col=mod(col,wrapTiles);} // cone wrap: tile id repeats around the cone\n L.id=vec2(col,row); L.fx=fx;\n float h=hash21(L.id+u_seed*17.31);\n L.fy=fy+(h-0.5)*u_wobble*0.06;              // per-tile butt jitter\n L.shape=profileShape(fx,prof);\n float dx=min(fx,1.0-fx)*tw;                 // metres to side edge\n L.gapM=u_gap>0.0005 ? 1.0-smoothstep(u_gap*0.5,u_gap*0.5+0.0035,dx) : 0.0;\n float total=u_amp+u_butt;\n float hh=total>0.0005 ? (L.shape*u_amp+(1.0-clamp(L.fy,0.0,1.0))*u_butt)/total : L.shape;\n L.height=clamp(hh-L.gapM*0.45,0.0,1.0);\n return L;\n}\nfloat layoutHeight(vec2 p){return roofLayout(p).height;}\n\n// Gated parallax occlusion march over the overlap heightfield.\n// Caller gates on steps/depth/distance/head-on; steps 0 never reaches here.\nvec2 pomMarch(vec2 p,vec2 marchDir,float depth,float steps){\n float layerH=1.0/steps;\n vec2 delta=marchDir*depth/steps;\n vec2 cur=p; float curLayer=1.0; float curH=layoutHeight(cur);\n for(int i=0;i<24;i++){\n  if(float(i)>=steps)break;\n  if(curLayer<=curH)break;\n  cur-=delta; curLayer-=layerH; curH=layoutHeight(cur);\n }\n vec2 prev=cur+delta;\n float after=curH-curLayer;\n float before=layoutHeight(prev)-(curLayer+layerH);\n float t=after/max(after-before,0.0001);\n return mix(cur,prev,clamp(t,0.0,1.0))-p;\n}\n\nstruct Surf{vec3 albedo;float height;float roughness;float metallic;float occlusion;float gap;};\n// aa: distance fade for fine detail, computed by caller unconditionally so\n// skipped triplanar axes never evaluate derivatives under a branch.\n// Every optional layer is uniform-gated: amount 0 = noise never evaluated.\nSurf shadeProj(vec2 p,vec3 wp,float upness,float aa){\n int prof=int(floor(u_profile+0.5));\n if(u_wobble>0.001){\n  vec2 w=vec2(vnoise(p*7.0+u_seed),vnoise(p*7.0+31.7+u_seed))-0.5;\n  p+=w*u_wobble*0.01;\n }\n Layout L=roofLayout(p);\n float h1=hash21(L.id+u_seed*17.31);\n float h2=hash21(L.id+43.7+u_seed*9.13);\n float h3=hash21(L.id+91.3+u_seed*3.71);\n vec3 alb=mix(u_base,u_varc,h1*u_perTile);\n alb*=0.82+0.36*h2*u_perTile+(1.0-u_perTile)*0.18;\n alb=mix(alb,alb*vec3(1.08,0.94,0.88),(h3-0.5)*u_perTile);\n if(u_mottle>0.001) alb*=1.0+(fbm(p*16.0+h1*40.0)-0.5)*0.55*u_mottle*max(aa,0.25);\n // grain: direction follows the material \u2014 cleft/split/straw run down-slope\n if(u_grain>0.001){\n  float gr;\n  if(prof==9) gr=vnoise(vec2(p.x*340.0,p.y*9.0));        // thatch straws\n  else if(prof==7) gr=vnoise(vec2(p.x*200.0,p.y*7.0));   // shake split grain\n  else if(prof==0) gr=vnoise(vec2(p.x*170.0,p.y*11.0));  // slate cleft\n  else if(prof==8) gr=vnoise(vec2(p.x*260.0,p.y*3.0));   // brushed metal\n  else gr=vnoise(p*300.0);                               // clay/concrete/asphalt granule\n  alb*=1.0+(mix(0.5,gr,aa)-0.5)*0.38*u_grain;\n }\n // channel AO: pans and grooves sit darker than rolls (curved profiles)\n float chanAO=clamp(u_amp*13.0,0.0,0.85);\n alb*=mix(1.0,0.70+0.30*L.shape,chanAO);\n // butt shadow: the course above shades the top of this exposed gauge\n float shadowBand=smoothstep(0.84,1.0,L.fy)*u_buttShadow;\n alb*=1.0-shadowBand*0.55;\n alb*=1.0+(1.0-smoothstep(0.0,0.05,L.fy))*0.07;          // butt edge catch-light\n alb=mix(alb,u_gapCol,L.gapM*0.92);\n float rough=u_rough*(1.0-u_glaze*0.75);\n rough=mix(rough,1.0,L.gapM*0.5);\n float height=L.height;\n if(u_chips>0.001){\n  float pit=smoothstep(0.78,0.95,vnoise(p*140.0+h3*30.0))*aa;\n  height-=pit*0.30*u_chips; alb*=1.0-pit*0.28*u_chips;\n }\n float patchN=0.5,patchM=0.5,dryField=0.5;\n if(u_perfCheap>0.5){ // opt-in cheap patches, mirrors Unity toggle\n  if(u_anti>0.001||u_salt>0.001||u_lichen>0.001||u_moss>0.001||u_soot>0.001||u_wet>0.001||u_dry>0.001)\n   patchN=fbm(vec2(wp.x+wp.z,wp.y)*0.55*u_patchScale+u_seed);\n  patchM=patchN; dryField=patchN;\n }else{\n  if(u_anti>0.001||u_salt>0.001||u_lichen>0.001)\n   patchN=fbm(vec2(wp.x+wp.z,wp.y)*0.55*u_patchScale+u_seed);\n  if(u_moss>0.001||u_soot>0.001||u_wet>0.001||u_dry>0.001)\n   patchM=fbm(vec2(wp.z-wp.x,wp.y*1.3)*0.8*u_patchScale+13.1);\n  if(u_dry>0.001) dryField=fbm(vec2(wp.x-wp.z,wp.y)*0.7*u_patchScale+31.7);\n }\n if(u_anti>0.001) alb*=1.0+(patchN-0.5)*0.36*u_anti*(1.0-L.gapM);\n if(u_moss>0.001){\n  // moss prefers side gaps, channels, butt lines and up-facing slopes\n  float mossM=smoothstep(0.52,0.8,patchM+L.gapM*0.22+(1.0-L.shape)*0.14\n              +(1.0-smoothstep(0.0,0.25,L.fy))*0.10+upness*0.10)*u_moss;\n  vec3 mossCol=mix(vec3(0.012,0.03,0.004),vec3(0.05,0.10,0.014),mix(0.5,vnoise(p*120.0),aa));\n  alb=mix(alb,mossCol,mossM*0.88); rough=mix(rough,1.0,mossM); height+=mossM*0.05;\n }\n if(u_lichen>0.001){\n  float lichField=u_perfCheap>0.5?patchN:fbm(p*6.5+patchN*8.0+4.7);\n  float lich=smoothstep(0.66,0.8,lichField)*u_lichen*(1.0-L.gapM);\n  alb=mix(alb,vec3(0.32,0.38,0.26),lich*0.75); rough=mix(rough,1.0,lich*0.6);\n }\n if(u_salt>0.001){\n  float salt=smoothstep(0.62,0.85,patchN)*u_salt*(1.0-L.gapM);\n  alb=mix(alb,vec3(0.65,0.65,0.60),salt*0.7);\n }\n float sootM=u_soot*(0.45+0.55*patchM);\n if(u_streaks>0.001){\n  // streaks run down-slope: fast variation across, slow along the fall\n  float st=smoothstep(0.55,0.92,vnoise(vec2(p.x*9.0,p.y*0.65)))*u_streaks;\n  if(u_metal>0.3) alb=mix(alb,vec3(0.16,0.07,0.03),st*0.55); // rust weep on metal\n  else sootM+=st*0.5;\n }\n alb*=1.0-clamp(sootM,0.0,1.0)*0.72;\n if(u_wet>0.001){\n  // wet: darker, more saturated, sheen \u2014 channels and gaps wettest\n  float wetM=u_wet*clamp(0.55+0.45*patchM+(1.0-L.shape)*0.25+L.gapM*0.2,0.0,1.0);\n  alb=mix(alb,alb*alb*1.35,wetM*0.8);\n  rough*=1.0-wetM*0.55;\n }\n if(u_dry>0.001){\n  float dryM=u_dry*smoothstep(0.52,0.85,dryField)*(1.0-L.gapM);\n  alb=mix(alb,alb*1.28+vec3(0.07,0.06,0.045),dryM*0.75);\n  rough=mix(rough,1.0,dryM*0.6);\n }\n Surf s; s.albedo=alb; s.height=height; s.roughness=clamp(rough,0.0,1.0);\n s.metallic=u_metal*(1.0-L.gapM); s.gap=L.gapM;\n s.occlusion=1.0-L.gapM*0.55-shadowBand*0.35;\n return s;\n}\nvec3 perturbNormal(vec3 wp,vec3 n,float height,float strength){\n vec3 dpx=dFdx(wp),dpy=dFdy(wp);\n float dhx=dFdx(height),dhy=dFdy(height);\n vec3 r1=cross(dpy,n),r2=cross(n,dpx);\n float det=dot(dpx,r1);\n vec3 grad=sign(det)*(dhx*r1+dhy*r2);\n return normalize(abs(det)*n-strength*grad);\n}\n\n\nvoid main(){\n vec3 wp=vWp; vec3 n=normalize(vN);\n vec3 viewDir=normalize(uCam-wp);\n float camDist=length(uCam-wp);\n float rotRad=radians(u_rotation);\n vec2 rotCS=vec2(cos(rotRad),sin(rotRad));\n int proj=int(floor(u_projection+0.5));\n vec3 Traw=cross(vec3(0.0,1.0,0.0),n); float tl=length(Traw);\n vec3 T=tl>0.02?Traw/tl:vec3(1.0,0.0,0.0);\n vec3 B=cross(n,T);\n vec2 pSlope=rot2cs(vec2(dot(wp,T),dot(wp,B)),rotCS);\n vec2 pUV=rot2cs(vec2(vUvM.x*u_uvScale,vUvM.y*u_uvScaleY),rotCS);\n // Cone wrap: across = angle around the cone axis scaled to a whole\n // number of tiles at the eave (joints up-slope, wedge to the point,\n // no seam mismatch); up = slant distance from the eave. Side only.\n vec2 coneRel=wp.xz-vec2(u_coneCenterX,u_coneCenterZ);\n float coneTheta=atan(coneRel.y,coneRel.x);\n float tilesAround=max(1.0,floor(6.28318*u_coneRadius/max(u_tileW,0.01)+0.5));\n float coneU=fract((coneTheta-radians(u_coneSeam))/6.28318)*tilesAround*u_tileW;\n float sinPitch=max(sqrt(max(1.0-n.y*n.y,0.0)),0.2);\n vec2 pCone=vec2(coneU,(wp.y-u_coneBaseY)/sinPitch);\n float pomDepth=u_pomDepth*clamp(1.0-camDist/max(u_pomFade,0.01),0.0,1.0);\n vec2 pomP=proj==2?pUV:(proj==3?pCone:pSlope);\n if(vTrim<0.5&&u_pomSteps>0.5&&pomDepth>0.0004){\n  vec3 axisU=T,axisV=B; vec2 planeP=pomP;\n  if(proj==1){\n   vec3 an=abs(n);\n   if(an.x>=an.y&&an.x>=an.z){axisU=vec3(0.0,0.0,1.0);axisV=vec3(0.0,1.0,0.0);}\n   else if(an.y>=an.z){axisU=vec3(1.0,0.0,0.0);axisV=vec3(0.0,0.0,-1.0);}\n   else{axisU=vec3(1.0,0.0,0.0);axisV=vec3(0.0,1.0,0.0);}\n   planeP=rot2cs(vec2(dot(wp,axisU),dot(wp,axisV)),rotCS);\n  }\n  vec2 viewP=rot2cs(vec2(dot(viewDir,axisU),dot(viewDir,axisV)),proj==3?vec2(1.0,0.0):rotCS);\n  float viewN=max(abs(dot(viewDir,n)),0.18);\n  vec2 marchDir=viewP/viewN;\n  if(dot(marchDir,marchDir)*pomDepth*pomDepth>2.5e-7){\n   float steps=clamp(floor(u_pomSteps+0.5),1.0,24.0);\n   vec2 off=pomMarch(planeP,marchDir,pomDepth,steps);\n   if(proj==1){vec2 offW=rot2cs(off,vec2(rotCS.x,-rotCS.y));wp+=axisU*offW.x+axisV*offW.y;}\n   else pomP=planeP+off;\n  }\n }\n Surf s;\n if(vTrim>0.5){ // plain trim: fascia, drum, cap ends, undersides\n  s.albedo=vec3(0.055,0.05,0.045);s.height=0.0;s.roughness=0.85;s.metallic=0.0;s.occlusion=0.85;s.gap=0.0;\n }else if(proj==1){\n  vec3 w=pow(abs(n),vec3(u_sharp));\n  w*=step(0.004,w); w/=max(w.x+w.y+w.z,0.0001);\n  float aaX=clamp(1.0-length(fwidth(wp.zy))*160.0,0.0,1.0);\n  float aaY=clamp(1.0-length(fwidth(wp.xz))*160.0,0.0,1.0);\n  float aaZ=clamp(1.0-length(fwidth(wp.xy))*160.0,0.0,1.0);\n  Surf sx; sx.albedo=vec3(0.0); sx.height=0.0; sx.roughness=0.0; sx.metallic=0.0; sx.occlusion=0.0; sx.gap=0.0;\n  Surf sy=sx,sz=sx;\n  if(w.x>0.0)sx=shadeProj(rot2cs(vec2(wp.z*sign(n.x),wp.y),rotCS),wp,0.0,aaX);\n  if(w.y>0.0)sy=shadeProj(rot2cs(vec2(wp.x,-wp.z*sign(n.y)),rotCS),wp,clamp(n.y,0.0,1.0),aaY);\n  if(w.z>0.0)sz=shadeProj(rot2cs(vec2(wp.x*sign(n.z),wp.y),rotCS),wp,0.0,aaZ);\n  s.albedo=sx.albedo*w.x+sy.albedo*w.y+sz.albedo*w.z;\n  s.height=sx.height*w.x+sy.height*w.y+sz.height*w.z;\n  s.roughness=sx.roughness*w.x+sy.roughness*w.y+sz.roughness*w.z;\n  s.metallic=sx.metallic*w.x+sy.metallic*w.y+sz.metallic*w.z;\n  s.occlusion=sx.occlusion*w.x+sy.occlusion*w.y+sz.occlusion*w.z;\n  s.gap=sx.gap*w.x+sy.gap*w.y+sz.gap*w.z;\n }else{\n  float aa=clamp(1.0-length(fwidth(pomP))*160.0,0.0,1.0);\n  s=shadeProj(pomP,wp,clamp(n.y,0.0,1.0),aa);\n }\n float strength=(u_amp+u_butt)*u_relief*1.6;\n vec3 pn=perturbNormal(vWp,n,s.height,strength);\n // Clamp bump tilt: height steps at grout/butt edges must not swing\n // the shading normal far from the real surface normal.\n float pnN=dot(pn,n); if(pnN<0.5) pn=normalize(pn+n*(0.5-pnN));\n // ONE light in the preview: a single directional light from the one\n // visible moon, same direction everywhere. No ambient, no sky fill,\n // no wrap, no point-light falloff -- faces turned away from the moon\n // are dark, and grout is lit only where the moon actually strikes it.\n vec3 L=normalize(uMoonDir);\n vec3 moonCol=vec3(4.10,4.95,7.10);\n // Geometric terminator: if the real face points away from the moon\n // it gets NO light at all, however the bump normal tilts in the\n // grout. This is what stops grout glowing on shadow faces.\n float term=smoothstep(0.0,0.10,dot(n,L));\n float ndl=max(dot(pn,L),0.0)*term;\n vec3 H=normalize(L+viewDir);\n // Specular AA: widen roughness by screen-space normal variance so\n // gap/butt edges glint as a soft sheen instead of aliased sparkle,\n // and occlude specular in the grout so gaps stay dark under the moon.\n vec3 dnx=dFdx(pn),dny=dFdy(pn);\n float nVar=clamp(dot(dnx,dnx)+dot(dny,dny),0.0,1.0);\n float effRough=clamp(sqrt(s.roughness*s.roughness+nVar*0.35),0.0,1.0);\n float specOcc=s.occlusion*s.occlusion*(1.0-s.gap)*(1.0-s.gap)*term;\n float shin=mix(42.0,6.0,effRough);\n float spec=pow(max(dot(pn,H),0.0),shin)*mix(0.05,0.90,s.metallic)*(1.0-effRough*0.65)*specOcc;\n vec3 specCol=mix(vec3(0.55,0.66,0.85),s.albedo*1.7,s.metallic);\n float fres=pow(1.0-max(dot(pn,viewDir),0.0),5.0);\n vec3 col=s.albedo*moonCol*ndl*mix(0.15,1.0,s.occlusion)*(1.0-s.gap*0.75);\n col+=specCol*spec*ndl*(0.55+0.45*fres)*0.25;\n col=col/(col+0.68)*1.85;                 // soft filmic-ish shoulder\n oCol=vec4(pow(clamp(col,0.0,1.0),vec3(0.4545)),1.0);\n}\n";
+function shader(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s;}
+var prog=null,vao=null,skyProg=null,skyVao=null,U={},SU={};
+var loseExt=gl.getExtension("WEBGL_lose_context");
+var ctxLost=false,needRestore=false,loopOn=false,rafId=0;
+function initGL(){
+prog=gl.createProgram();
+gl.attachShader(prog,shader(gl.VERTEX_SHADER,VS));
+gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,FS));
+gl.linkProgram(prog);gl.useProgram(prog);
+vao=gl.createVertexArray();gl.bindVertexArray(vao);
+[[0,POS,3],[1,NRM,3],[2,UVM,2],[3,TRIM,1]].forEach(function(a){
+ var buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a[1]),gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(a[0]);gl.vertexAttribPointer(a[0],a[2],gl.FLOAT,false,0,0);});
+gl.enable(gl.DEPTH_TEST);
+/* Night sky: fullscreen pass drawn behind the roof. The disc is gated
+   to the moon hemisphere (md) -- muv alone is also ~0 looking exactly
+   opposite the moon, which painted a second moon at the antipode.
+   The one moon disc
+   and stars live in world directions, so orbiting swings the sky past
+   correctly and the disc sits exactly where the one directional light comes from. */
+var SKYVS=["#version 300 es",
+"layout(location=0) in vec2 aClip;out vec2 vClip;",
+"void main(){vClip=aClip;gl_Position=vec4(aClip,1.0,1.0);}"] .join("\n");
+var SKYFS=["#version 300 es",
+"precision highp float;",
+"in vec2 vClip;out vec4 oCol;",
+"uniform vec3 uRight;uniform vec3 uUp;uniform vec3 uFwd;",
+"uniform float uTanH;uniform float uAspect;uniform vec3 uMoonDir;",
+"float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}",
+"float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);",
+" float a=hash21(i),b=hash21(i+vec2(1.0,0.0)),c=hash21(i+vec2(0.0,1.0)),d=hash21(i+vec2(1.0,1.0));",
+" return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}",
+"float fbm(vec2 p){return vnoise(p)*0.6+vnoise(p*2.13+7.7)*0.28+vnoise(p*4.41+3.1)*0.12;}",
+"float hash31(vec3 p){p=fract(p*0.3183099+vec3(0.1,0.17,0.13));p*=17.0;",
+" return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}",
+"float starLayer(vec3 dir,float scale,float thresh){",
+" vec3 sp=dir*scale;vec3 cell=floor(sp);",
+" vec3 off=vec3(hash31(cell),hash31(cell+19.19),hash31(cell+47.73))-0.5;",
+" float d=length(fract(sp)-0.5-off*0.72);",
+" float h=hash31(cell+7.31);",
+" return smoothstep(0.11,0.015,d)*smoothstep(thresh,1.0,h)*(0.35+0.65*h);}",
+"void main(){",
+" vec3 dir=normalize(uFwd+uRight*(vClip.x*uTanH*uAspect)+uUp*(vClip.y*uTanH));",
+" float hgt=dir.y;",
+" vec3 col=mix(vec3(0.055,0.085,0.16),vec3(0.008,0.014,0.045),smoothstep(-0.02,0.55,hgt));",
+" col=mix(vec3(0.010,0.014,0.028),col,smoothstep(-0.35,0.0,hgt));",
+" col+=vec3(0.018,0.028,0.05)*exp(-abs(hgt+0.015)*16.0);",
+" float md=dot(dir,uMoonDir);",
+" float starFade=smoothstep(-0.01,0.10,hgt)*(1.0-smoothstep(0.90,0.995,md)*0.85);",
+" float stars=starLayer(dir,64.0,0.78)*0.9+starLayer(dir,150.0,0.86)*0.55;",
+" col+=vec3(0.82,0.88,1.0)*stars*starFade;",
+" vec3 mt=normalize(cross(vec3(0.0,1.0,0.0),uMoonDir)+vec3(0.001,0.0,0.0));",
+" vec3 mb=cross(uMoonDir,mt);",
+" vec2 muv=vec2(dot(dir,mt),dot(dir,mb))/0.058;",
+" float mr=length(muv);",
+" float disc=smoothstep(1.0,0.93,mr)*smoothstep(0.85,0.98,md);",
+" float limb=sqrt(max(1.0-mr*mr,0.0));",
+" float maria=fbm(muv*2.6+4.2);",
+" vec3 moonCol=mix(vec3(0.60,0.71,0.93),vec3(0.93,0.97,1.06),0.35+0.65*limb);",
+" moonCol*=0.82+0.30*maria;",
+" moonCol=mix(moonCol,vec3(0.52,0.63,0.88),smoothstep(0.58,0.78,maria)*0.45);",
+" col=mix(col,moonCol,disc);",
+" oCol=vec4(col,1.0);",
+"}"].join("\n");
+skyProg=gl.createProgram();
+gl.attachShader(skyProg,shader(gl.VERTEX_SHADER,SKYVS));
+gl.attachShader(skyProg,shader(gl.FRAGMENT_SHADER,SKYFS));
+gl.linkProgram(skyProg);
+skyVao=gl.createVertexArray();gl.bindVertexArray(skyVao);
+var skyBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+SU={};var nSkyUni=gl.getProgramParameter(skyProg,gl.ACTIVE_UNIFORMS);
+for(var si=0;si<nSkyUni;si++){var sinfo=gl.getActiveUniform(skyProg,si);
+ SU[sinfo.name]=gl.getUniformLocation(skyProg,sinfo.name);}
+gl.bindVertexArray(vao);gl.useProgram(prog);
+
+U={};var nUni=gl.getProgramParameter(prog,gl.ACTIVE_UNIFORMS);
+for(var i=0;i<nUni;i++){var info=gl.getActiveUniform(prog,i);U[info.name]=gl.getUniformLocation(prog,info.name);}
+}
+initGL();
+/* GPU release rule: stop drawing while the page is hidden, release the
+   WebGL context outright when the page is left, and rebuild cleanly if
+   the browser brings the page (and context) back. */
+function startLoop(){if(loopOn||ctxLost)return;loopOn=true;rafId=requestAnimationFrame(frame);}
+function stopLoop(){loopOn=false;if(rafId)cancelAnimationFrame(rafId);rafId=0;}
+canvas.addEventListener("webglcontextlost",function(e){e.preventDefault();ctxLost=true;needRestore=true;stopLoop();});
+canvas.addEventListener("webglcontextrestored",function(){initGL();ctxLost=false;needRestore=false;dirty=true;if(!document.hidden)startLoop();});
+document.addEventListener("visibilitychange",function(){
+ if(document.hidden)stopLoop();
+ else if(!ctxLost){dirty=true;startLoop();}});
+window.addEventListener("pagehide",function(){stopLoop();
+ if(loseExt){needRestore=true;loseExt.loseContext();}});
+window.addEventListener("pageshow",function(e){
+ if(!e.persisted||!needRestore)return;
+ if(loseExt&&typeof loseExt.restoreContext==="function")loseExt.restoreContext();
+ else if(typeof gl.forceContextRestore==="function")gl.forceContextRestore();});
+function hexLin(h){var c=[1,3,5].map(function(i){return parseInt(h.substr(i,2),16)/255;});
+ return c.map(function(v){return v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4);});}
+var az=0.94,el=-0.052,dist=5.6,target=[0.65,0.95,0];
+var pointers={},lastPinch=0;
+canvas.addEventListener("pointerdown",function(e){canvas.setPointerCapture(e.pointerId);
+ pointers[e.pointerId]=[e.clientX,e.clientY];});
+function endPointer(e){delete pointers[e.pointerId];lastPinch=0;}
+canvas.addEventListener("pointerup",endPointer);
+canvas.addEventListener("pointercancel",endPointer);
+canvas.addEventListener("pointermove",function(e){
+ if(!pointers[e.pointerId])return;
+ var prev=pointers[e.pointerId];pointers[e.pointerId]=[e.clientX,e.clientY];
+ var ids=Object.keys(pointers);
+ if(ids.length===1){az-=(e.clientX-prev[0])*0.008;
+  el=Math.max(-0.15,Math.min(1.25,el+(e.clientY-prev[1])*0.006));}
+ else if(ids.length===2){var a=pointers[ids[0]],b=pointers[ids[1]];
+  var d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+  if(lastPinch>0)dist=Math.max(2.2,Math.min(11,dist*lastPinch/d));lastPinch=d;}
+ dirty=true;});
+canvas.addEventListener("wheel",function(e){e.preventDefault();
+ dist=Math.max(2.2,Math.min(11,dist*(1+Math.sign(e.deltaY)*0.08)));dirty=true;},{passive:false});
+function mat4Mul(a,b){var o=new Float32Array(16);
+ for(var c=0;c<4;c++)for(var r=0;r<4;r++){var s=0;
+  for(var k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
+function frame(){
+ rafId=0;
+ if(!loopOn||ctxLost)return;
+ rafId=requestAnimationFrame(frame);
+ if(!dirty)return;dirty=false;
+ var dpr=Math.min(window.devicePixelRatio||1,1.75);
+ var w=canvas.clientWidth,h=canvas.clientHeight;
+ var scale=Math.min(dpr,Math.sqrt(1600000/Math.max(w*h,1)));
+ var pw=Math.max(2,Math.round(w*scale)),ph=Math.max(2,Math.round(h*scale));
+ if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
+ gl.viewport(0,0,pw,ph);
+ var aspect=w/h;
+ var dEff=aspect<1.05?dist*(1.05/Math.max(aspect,0.4))*0.95:dist;
+ var eye=[target[0]+dEff*Math.cos(el)*Math.sin(az),
+          target[1]+dEff*Math.sin(el),
+          target[2]+dEff*Math.cos(el)*Math.cos(az)];
+ var fwd=[target[0]-eye[0],target[1]-eye[1],target[2]-eye[2]];
+ var fl=Math.hypot(fwd[0],fwd[1],fwd[2]);fwd=fwd.map(function(v){return v/fl;});
+ var right=[-fwd[2],0,fwd[0]];var rl=Math.hypot(right[0],right[2])||1;
+ right=[right[0]/rl,0,right[2]/rl];
+ var up=[right[1]*fwd[2]-right[2]*fwd[1],right[2]*fwd[0]-right[0]*fwd[2],
+         right[0]*fwd[1]-right[1]*fwd[0]];
+ var view=new Float32Array([right[0],up[0],-fwd[0],0,right[1],up[1],-fwd[1],0,
+  right[2],up[2],-fwd[2],0,
+  -(right[0]*eye[0]+right[1]*eye[1]+right[2]*eye[2]),
+  -(up[0]*eye[0]+up[1]*eye[1]+up[2]*eye[2]),
+  fwd[0]*eye[0]+fwd[1]*eye[1]+fwd[2]*eye[2],1]);
+ var tanH=Math.tan(0.42);var f=1/tanH,near=0.05,far=60;
+ var projM=new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+near)/(near-far),-1,
+  0,0,2*far*near/(near-far),0]);
+ var maz=state.moonAz*Math.PI/180,mel=state.moonEl*Math.PI/180;
+ var moonDir=[Math.cos(mel)*Math.sin(maz),Math.sin(mel),Math.cos(mel)*Math.cos(maz)];
+ gl.clearColor(0.01,0.016,0.04,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.disable(gl.DEPTH_TEST);gl.useProgram(skyProg);gl.bindVertexArray(skyVao);
+ gl.uniform3fv(SU.uRight,right);gl.uniform3fv(SU.uUp,up);gl.uniform3fv(SU.uFwd,fwd);
+ gl.uniform1f(SU.uTanH,tanH);gl.uniform1f(SU.uAspect,aspect);
+ gl.uniform3fv(SU.uMoonDir,moonDir);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.enable(gl.DEPTH_TEST);gl.useProgram(prog);gl.bindVertexArray(vao);
+ gl.uniformMatrix4fv(U.uMVP,false,mat4Mul(projM,view));
+ gl.uniform3fv(U.uCam,eye);
+ gl.uniform3fv(U.uMoonDir,moonDir);
+ for(var k in state){var loc=U["u_"+k];if(!loc)continue;
+  if(typeof state[k]==="string")gl.uniform3fv(loc,hexLin(state[k]));
+  else gl.uniform1f(loc,state[k]);}
+ DRAWG.forEach(function(g){ // each piece its own duplicate material, as in Unity
+  gl.uniform1f(U.u_projection,g.proj===null?state.projection:g.proj);
+  gl.uniform1f(U.u_uvScale,g.uv1?1:state.uvScale);
+  gl.uniform1f(U.u_uvScaleY,g.uv1?1:state.uvScaleY);
+  gl.drawArrays(gl.TRIANGLES,g.start,g.count);});
+}
+window.addEventListener("resize",function(){dirty=true;});
+applyPreset(PRESETS.findIndex(function(p){return p[0]==="Staffordshire Blue Plain";}));
+startLoop();
+}
+</script>
+</body>
+</html>

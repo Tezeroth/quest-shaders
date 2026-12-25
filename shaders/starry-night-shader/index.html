@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Starry Night Shader</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0a0a0b; --panel:#131314; --panel2:#17181a; --diagram:#101114;
+  --line:#2c2c2f; --line-strong:#3d3d41;
+  --ink:#f2f2f0; --ink-dim:#a9a9a6; --ink-faint:#747471;
+  --accent:#9fc3ff; --accent-bright:#d6e7ff; --amber:#e8b34b;
+  --bottom-padding:0px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+a.backlink{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);text-decoration:none;
+  background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px}
+a.backlink:hover,a.backlink:focus-visible{color:var(--accent);border-color:var(--accent)}
+.topbar{max-width:880px;margin:0 auto;padding:10px 16px 0}
+header{max-width:880px;margin:0 auto;padding:6px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#070a12;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none;background:#070a12}
+@media(min-width:760px){canvas{height:60vh}}
+#hint{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.55}
+#hint b{color:var(--ink);font-weight:600}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+#fallback img{display:block;width:100%;max-width:390px;height:auto;margin:10px auto 2px;border:1px solid var(--line-strong)}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;
+  padding:9px 14px;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px;border-top:1px solid #26272a}
+.row .val{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+.row label{line-height:1.35}
+input[type=range]{width:110px;accent-color:var(--accent);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+@media(min-width:760px){.row{grid-template-columns:260px 220px 50px}input[type=range]{width:220px}input[type=color]{width:220px}}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.diagram-wrap{max-width:640px;margin:0 auto;padding:10px 16px 4px}
+.diagram-wrap svg{width:100%;height:auto;display:block;border:1px solid var(--line)}
+.diagram-cap{font-size:13px;color:var(--ink-dim);line-height:1.55;margin:10px 0 0}
+.diagram-cap b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+  background:var(--accent);color:#0a1c2c;font-weight:700;font-size:15px;text-decoration:none;
+  padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.download-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);
+  border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}
+li::marker{color:var(--accent)}
+code{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:.92em;
+  background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:44%}
+table.spec td{color:var(--ink-dim)}
+table.spec td code{white-space:normal}
+dl{margin:0 0 12px}
+dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d8d5cf;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+.steps-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 4px}
+.steps-head h3{margin:0}
+.steps-tools{display:flex;align-items:center;gap:10px}
+.steps-progress{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;letter-spacing:.1em;color:var(--ink-dim)}
+.steps-reset{background:none;border:1px solid var(--line);border-radius:2px;color:var(--ink-faint);
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;letter-spacing:.08em;
+  padding:4px 10px;min-height:28px;cursor:pointer}
+.steps-reset:hover,.steps-reset:focus-visible{color:var(--accent);border-color:var(--accent)}
+ol.steps{list-style:none;counter-reset:step;margin:0 0 14px;padding:0}
+ol.steps>li.step{counter-increment:step;display:flex;gap:10px;align-items:flex-start;
+  padding:8px 0;border-top:1px solid #26272a;font-size:14.5px;color:#d8d5cf;line-height:1.6}
+ol.steps>li.step::before{content:counter(step) ".";flex:0 0 1.6em;color:var(--accent);
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;padding-top:2px}
+ol.steps>li.step .step-body{flex:1;min-width:0}
+ol.steps>li.step .step-body ul{margin-top:6px}
+input.step-check{flex:0 0 auto;width:17px;height:17px;margin:3px 0 0;accent-color:var(--accent);cursor:pointer;opacity:.75}
+input.step-check:checked{opacity:1}
+li.step.done .step-body{color:var(--ink-faint)}
+li.step.done .step-body strong{color:var(--ink-dim)}
+.quick-wrap{max-width:880px;margin:0 auto;padding:16px 16px 4px}
+.quick-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.quick-card h2{margin-top:0;border-top:0;padding-top:0;font-size:15px}
+.quick-card .steps-head{margin-top:10px}
+.jump-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.jump-links a{display:inline-flex;align-items:center;min-height:40px;padding:8px 12px;border:1px solid var(--line-strong);border-radius:2px;color:var(--ink);text-decoration:none;font-size:13px;background:var(--panel2)}
+.jump-links a:hover,.jump-links a:focus-visible{color:var(--accent);border-color:var(--accent)}
+.block-note{max-width:880px;margin:0 auto;padding:6px 16px 0;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.block-note b{color:var(--ink);font-weight:600}
+.viewer-note ul{margin:6px 0 0;padding-left:20px;font-size:13px}
+details.drop{background:var(--panel);border:1px solid var(--line-strong);margin:0 0 14px}
+details.drop>summary{cursor:pointer;list-style:none;display:flex;gap:12px;align-items:flex-start;padding:14px 16px;min-height:44px}
+details.drop>summary::-webkit-details-marker{display:none}
+details.drop>summary::after{content:"\25B8";flex:0 0 auto;color:var(--accent);font-size:18px;line-height:1.2;margin-left:auto}
+details.drop[open]>summary::after{content:"\25BE"}
+details.drop>summary:hover .drop-title,details.drop>summary:focus-visible .drop-title{color:var(--accent)}
+.drop-title{display:block;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+.drop-title .n{color:var(--accent)}
+.drop-intro{display:block;font-size:13.5px;color:var(--ink-dim);line-height:1.55;margin-top:5px;text-transform:none;letter-spacing:0}
+.drop-body{padding:2px 16px 16px;border-top:1px solid var(--line)}
+.drop-body>h3:first-child,.drop-body>.steps-head:first-child{margin-top:12px}
+.diagram-drop{max-width:880px;margin:0 auto;padding:16px 16px 0}
+footer{max-width:880px;margin:0 auto;padding:0 16px 10px}
+</style>
+</head>
+<body>
+<div class="topbar"><a class="backlink" href="../../quest-shaders/index.html" aria-label="Back to the Quest Shaders main page">&larr; Quest Shaders</a></div>
+<header>
+  <h1>Starry Night Shader</h1>
+  <div class="sub">#10 &middot; VRCHAT WORLDS SDK 3.10.6 &middot; UNITY 2022.3.22F1 &middot; BUILT-IN RP &middot; STANDALONE QUEST &middot; <b>SKYBOX MATERIAL</b></div>
+  <p class="lede">A night sky you assign as Unity&rsquo;s <strong>Skybox Material</strong> — not on a dome or cube mesh, and not painted onto cubemap faces. It includes a fully pickable any-colour gradient, three star layers, Milky Way, nebula, supernova, aurora, shooting stars and a moon (procedural, or with an optional wrapped moon texture; <code>_MoonAmount</code> at 0 turns the shader moon off so you can place your own). <strong>To use it, follow Quick apply directly under the preview.</strong> Presets and sliders further down only change the web preview.</p>
+</header>
+<div id="wrap"><canvas id="gl" aria-label="Live WebGL preview of the starry night sky. Drag to look around."></canvas></div>
+<p id="hint"><b>Preview:</b> drag to look around. This is a <b>WebGL approximation in your browser, not a Quest render</b> — it shows the look and the controls, not Quest frame time. Unity compile and Quest performance are <b>unverified</b> (see the note at the end of the page).</p>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live starry night preview can&rsquo;t run here. The still below is a real phone screenshot of this exact preview. You can still download the Unity shader in Quick apply below and use it in Unity 2022.3.22f1.<img src="assets/starry-preview.png" alt="Phone screenshot of the starry night preview: stars, Milky Way band and moon over a dark blue gradient sky" width="390" height="844"></p>
+
+<div class="quick-wrap" id="quick-apply">
+  <div class="quick-card">
+    <h2><span class="n">01</span> Quick apply — start here</h2>
+    <p>This is the complete basic route: <strong>one shader file, one material, assigned to the Skybox Material slot.</strong> No textures, scripts or geometry are needed, and the default settings work as they are. Tick each step off as you do it — ticks are saved on this device, in this browser, so you can stop and pick up where you left off. Optional extras (moon texture, cubemap base) are in the full instructions further down.</p>
+    <div class="steps-head">
+      <h3>Quick apply steps</h3>
+      <div class="steps-tools"><span class="steps-progress" data-progress="quick">0 / 6 done</span><button type="button" class="steps-reset" data-reset="quick">Reset ticks</button></div>
+    </div>
+    <ol class="steps" data-steps="quick">
+      <li class="step"><input type="checkbox" class="step-check" data-step="quick-1" aria-label="Tick off quick apply step 1: download the shader file"><div class="step-body"><strong>Download the shader file.</strong>
+        <a class="download-btn" href="assets/StarryNightQuest.shader" download="StarryNightQuest.shader" style="margin:10px 0">Download StarryNightQuest.shader</a>
+        That button downloads exactly one file, named <code>StarryNightQuest.shader</code> (31,953 bytes) — not a zip, not a material, no textures. In Unity it appears in shader lists as <code>Quest/StarryNight</code> and has 92 Inspector properties. SHA-256: <code>40206798900e75bbd83a295b9f5cb820d2581ee849336d49bd000d3ee60377ee</code>.</div></li>
+      <li class="step"><input type="checkbox" class="step-check" data-step="quick-2" aria-label="Tick off quick apply step 2: check the project"><div class="step-body"><strong>Check the project.</strong> Unity <strong>2022.3.22f1</strong>, a VRChat world project (<strong>VRChat Worlds SDK 3.10.6</strong>) on the <strong>Built-in Render Pipeline</strong>, build target <strong>Android</strong> for standalone Quest (File &rarr; Build Settings &rarr; Android &rarr; Switch Platform if needed). This is <strong>not</strong> a URP/HDRP shader — do not use a URP/HDRP skybox guide, and do not open the project in Unity 6.</div></li>
+      <li class="step"><input type="checkbox" class="step-check" data-step="quick-3" aria-label="Tick off quick apply step 3: import the shader"><div class="step-body"><strong>Import the shader once.</strong> Drag <code>StarryNightQuest.shader</code> into the <strong>Project</strong> window, into any folder under <code>Assets</code>. Wait for Unity to finish compiling and check the Console shows no shader errors.</div></li>
+      <li class="step"><input type="checkbox" class="step-check" data-step="quick-4" aria-label="Tick off quick apply step 4: create the material"><div class="step-body"><strong>Create the material once.</strong> In the Project window: right-click &rarr; Create &rarr; Material. Name it something like <code>Sky_StarryNight</code>. With it selected, click the <strong>Shader</strong> dropdown at the top of the Inspector and choose <code>Quest/StarryNight</code>.</div></li>
+      <li class="step"><input type="checkbox" class="step-check" data-step="quick-5" aria-label="Tick off quick apply step 5: assign the skybox material"><div class="step-body"><strong>Assign it as the skybox.</strong> Window &rarr; Rendering &rarr; Lighting &rarr; <strong>Environment</strong> tab &rarr; <strong>Skybox Material</strong> slot: drag your material into it. The Scene view sky changes immediately. Do <em>not</em> put the material on a sphere, dome or cube mesh, and do not bake it onto cubemap faces.</div></li>
+      <li class="step"><input type="checkbox" class="step-check" data-step="quick-6" aria-label="Tick off quick apply step 6: tune and match the light"><div class="step-body"><strong>Tune it live, then match your light.</strong> Drag the material&rsquo;s Inspector sliders — the Scene view sky updates in real time. There are <strong>no Exposure or Rotation controls</strong> on this material (unlike Unity&rsquo;s built-in skybox shaders) and no static sky-rotation offset: <code>_Brightness</code> is the overall exposure control, <code>_SkyRotationSpeed</code> only sets how fast the stars, Milky Way and nebula rotate (0 stops them), and the azimuth controls position only their own features. The shader does not read scene lights, so rotate the scene&rsquo;s directional (moon) light, if it has one, to roughly the <code>_MoonDirection</code> vector and tint it toward <code>_MoonColor</code> by eye. Then build and upload as a VRChat world with the Android/Quest build active.</div></li>
+    </ol>
+    <div class="jump-links">
+      <a href="#presets-section">Try preview presets &darr;</a>
+      <a href="#controls-section">Preview controls &darr;</a>
+      <a href="#full-instructions">Full instructions &amp; optional routes &darr;</a>
+    </div>
+  </div>
+</div>
+
+<div class="section-label" id="presets-section">Preview presets — try a look</div>
+<p class="block-note">Each preset button sets a group of the preview sliders below to a ready-made look, so you can judge the sky before touching Unity. <strong>Presets change this web preview only</strong> — they do not change the downloaded file or any Unity material, and there is no preset file to install; to use a look in Unity, copy the slider values into the material&rsquo;s Inspector. A preset only changes the settings it names and does not reset sliders you have already moved — reload the page to get back to the shader&rsquo;s default look. The preview starts at those defaults (with the supernova-azimuth exception noted under the controls).</p>
+<div class="presets" id="presets"></div>
+<div class="section-label" id="controls-section">Preview controls — sliders &amp; colours</div>
+<p class="block-note"><strong>These sliders and colour pickers change the web preview above only.</strong> They do not change <code>StarryNightQuest.shader</code>, and nothing is saved or sent anywhere — to use a value in Unity, type or drag the same value into the matching Inspector property (all 92 are listed in section 05 below). Layer 1 is the bright, sparse star layer; Layer 2 is medium; Layer 3 is dense and faint. A label ending in &ldquo;multiplier&rdquo; scales that layer on top of the master star controls.</p>
+<div id="controls"></div>
+<div class="viewer-note"><b>Preview vs Unity — differences, stated plainly:</b>
+<ul>
+<li><b>Ranges match.</b> Every slider here has the same minimum and maximum as its Unity Inspector property, and the starting values are the shader&rsquo;s defaults.</li>
+<li><b>One default differs: Supernova azimuth.</b> The preview starts at <b>35&deg;</b> so the supernova is in front of you when you turn it on; the Unity default is <b>215&deg;</b> (<code>_NovaAzimuth</code>). The Fantasy starscape and Nebula nova presets also use 35&deg; in the preview. Azimuth conventions differ too: in Unity 0&deg; = +Z increasing toward +X, while the preview camera faces the opposite way — so azimuth values (supernova, aurora position) will not point at the same compass direction in Unity.</li>
+<li><b>Moon texture strength</b> previews procedural surface-detail contrast here, because the web viewer has no texture file. In Unity, <code>_MoonTexStrength</code> blends your assigned <code>_MoonTex</code> image over the procedural surface (Route C below).</li>
+<li><b>The moon sits in one fixed direction</b> in the preview. In Unity, <code>_MoonDirection</code> places it; there is no preview control for it.</li>
+<li><b>Not in the preview at all</b> (set them in the Inspector only): <code>_MoonTex</code>, <code>_MoonTexMode</code>, <code>_MoonTexRotation</code>, <code>_MoonDirection</code>, <code>_CubeMap</code>, <code>_CubeBlend</code>, <code>_StarSeed</code> and <code>_NebulaSeed</code> (the two seeds are fixed at their Unity defaults here). That is why the preview has 65 sliders + 19 colour pickers = 84 controls, not 92.</li>
+<li><b>Colour pickers</b> start at the nearest hex value to each Unity default colour, so they can differ by a fraction of a percent. The dark band at the bottom of the preview is the viewer&rsquo;s below-horizon fade; in Unity the gradient clamps to the horizon colour below the horizon and the celestial layers fade out (the moon disc can still draw there).</li>
+</ul></div>
+
+
+<div class="diagram-drop">
+<details class="drop">
+<summary><span><span class="drop-title">Setup diagram</span><span class="drop-intro">One picture of the whole setup: assign the material to the Skybox Material slot, how the sky layers stack, how the moon disc and its two texture modes work, and the precision/cost caps. Open it if the quick steps left anything unclear.</span></span></summary>
+<div class="drop-body">
+<div class="diagram-wrap">
+<svg viewBox="0 0 640 620" role="img" aria-label="Diagram: a material using the Quest StarryNight shader is assigned to the Skybox Material slot in Lighting, Environment settings, not to a cube mesh and not painted onto cubemap faces. Unity feeds view direction only. Layers are drawn in direction space: gradient and optional cubemap base, nebula, supernova shell, Milky Way band, three star layers, aurora curtains, moon, shooting stars. The moon is a spherical disc built from a tangent basis, with disc-map and equirect texture modes, limb darkening and a phase terminator. Horizon is direction Y equals zero, zenith is plus Y. Direction maths is float, final colour is fixed4, FBM is capped at five octaves.">
+  <rect x="0" y="0" width="640" height="620" fill="#101114"/>
+  <text x="16" y="26" fill="#9fc3ff" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" letter-spacing="2">A — ASSIGN THE MATERIAL, NOT A MESH</text>
+  <rect x="16" y="38" width="180" height="52" fill="#17181a" stroke="#3d3d41"/>
+  <text x="28" y="60" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">Material</text>
+  <text x="28" y="78" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">Shader: Quest/StarryNight</text>
+  <line x1="196" y1="64" x2="238" y2="64" stroke="#9fc3ff" stroke-width="2"/>
+  <polygon points="238,64 228,58 228,70" fill="#9fc3ff"/>
+  <rect x="246" y="38" width="240" height="52" fill="#17181a" stroke="#3d3d41"/>
+  <text x="258" y="60" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">Lighting &gt; Environment</text>
+  <text x="258" y="78" fill="#9fc3ff" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">Skybox Material: drag it in</text>
+  <text x="498" y="58" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">NOT a cube mesh.</text>
+  <text x="498" y="76" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">NOT cubemap faces.</text>
+  <text x="16" y="112" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">Unity renders skybox materials from view direction only — no scene geometry, no UV seams.</text>
+
+  <text x="16" y="146" fill="#9fc3ff" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" letter-spacing="2">B — DIRECTION LAYERS (DRAWN BACK TO FRONT)</text>
+  <rect x="16" y="158" width="608" height="30" fill="#17181a" stroke="#3d3d41"/>
+  <text x="28" y="177" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">1 GRADIENT + optional cubemap base  →  2 NEBULA  →  3 SUPERNOVA SHELL  →  4 MILKY WAY + DUST</text>
+  <rect x="16" y="194" width="608" height="30" fill="#17181a" stroke="#3d3d41"/>
+  <text x="28" y="213" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">5 STAR LAYERS 1–3 (celestial sphere cells)  →  6 AURORA CURTAINS  →  7 MOON  →  8 SHOOTING STARS</text>
+  <text x="16" y="244" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">Stars, Milky Way + nebula rotate around Y. Supernova, moon + aurora keep their own controls.</text>
+  <text x="16" y="262" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">Light pollution is added at the horizon and dims every celestial layer above it.</text>
+
+  <text x="16" y="296" fill="#9fc3ff" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" letter-spacing="2">C — THE MOON: A SPHERICAL DISC, NOT A SPRITE</text>
+  <circle cx="110" cy="380" r="52" fill="#1b2531" stroke="#9fc3ff" stroke-width="1.5"/>
+  <path d="M 84 348 A 52 52 0 0 1 84 412 A 38 52 0 0 0 84 348 Z" fill="#0a0a0b" opacity="0.55"/>
+  <line x1="110" y1="380" x2="152" y2="352" stroke="#e8b34b" stroke-width="1.5"/>
+  <text x="140" y="344" fill="#e8b34b" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">tangent (mt)</text>
+  <line x1="110" y1="380" x2="110" y2="322" stroke="#e8b34b" stroke-width="1.5"/>
+  <text x="116" y="330" fill="#e8b34b" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">bitangent (mb)</text>
+  <text x="182" y="336" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">p = tangent-plane offset / _MoonSize · z = sqrt(1 − |p|²) → limb darkening</text>
+  <text x="182" y="354" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">Phase terminator: soft shadow disc offset by _MoonPhase (−1..1, 0 = full)</text>
+  <text x="182" y="372" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">_MoonTexMode 0 — DISC MAP: square image, disc fills the frame edge-to-edge</text>
+  <text x="182" y="390" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">_MoonTexMode 1 — EQUIRECT: 2:1 wrap-around map, centre of map faces you</text>
+  <text x="182" y="408" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">_MoonTexStrength blends texture over procedural maria · 0 = pure procedural</text>
+  <text x="182" y="426" fill="#e8b34b" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">_MoonAmount = 0 → disc + glow skipped entirely: place your own moon</text>
+
+  <text x="16" y="466" fill="#9fc3ff" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" letter-spacing="2">D — AXES, PRECISION &amp; COST CAPS</text>
+  <line x1="40" y1="520" x2="220" y2="520" stroke="#3d3d41" stroke-width="1.5"/>
+  <text x="44" y="512" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">HORIZON — dir.y = 0</text>
+  <line x1="130" y1="520" x2="130" y2="486" stroke="#9fc3ff" stroke-width="1.5"/>
+  <text x="138" y="494" fill="#9fc3ff" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">ZENITH +Y (Y-up)</text>
+  <text x="240" y="494" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">Direction / hash / noise maths: float. Final colour: fixed4 only.</text>
+  <text x="240" y="514" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">Star layers ≤ 3 · FBM ≤ 5 octaves (default 4)</text>
+  <text x="16" y="552" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">Amount = 0 blocks are skipped entirely: nebula, supernova, Milky Way, aurora, moon, shooting stars.</text>
+  <text x="16" y="574" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">Azimuths are degrees around Y: 0 = +Z, increasing toward +X.</text>
+  <text x="16" y="600" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">One fragment pass over sky pixels. No mesh, no particles, no GrabPass, no raymarching, no scripts.</text>
+</svg>
+<p class="diagram-cap"><b>How to read this:</b> you assign a <b>material</b> to the Skybox Material slot (panel A) — never a mesh, never painted cubemap faces. Every layer is a function of <b>view direction</b> (panel B). The moon (panel C) is built as a true sphere: the view direction is projected onto a <b>tangent basis</b> at the moon&rsquo;s direction, giving disc coordinates <code>p</code>; the sphere depth <code>z = sqrt(1 − |p|²)</code> drives <b>limb darkening</b>, and a soft offset shadow disc draws the <b>phase terminator</b>. A wrapped texture samples through those same disc coordinates — <b>mode 0</b> treats a square photo as a disc map, <b>mode 1</b> unwraps a 2:1 equirectangular map. Panel D is the Quest safety split: <b>float</b> maths, <b>fixed</b> colour only, hard caps on layers and octaves.</p>
+</div>
+</div>
+</details>
+</div>
+
+<main>
+<section>
+  <details class="drop">
+  <summary><span><span class="drop-title"><span class="n">02</span> How it works</span><span class="drop-intro">What the shader is actually doing: view-direction skybox maths, the any-colour gradient, three star layers, Milky Way, nebula, supernova, aurora, shooting stars, and why precision is split float/fixed. Background reading — not needed to apply it.</span></span></summary>
+  <div class="drop-body">
+  <p>A skybox shader is not a texture and not a mesh. Unity draws it behind everything else on an internal box, and for every sky pixel it passes the fragment shader one thing: the <strong>direction that pixel is looking in</strong>. Everything in this shader — gradient, stars, Milky Way, nebula, supernova, aurora, moon, shooting stars — is worked out from that direction alone. There is no UV map to distort, which is exactly why this route avoids the warping you get from putting a sky shader on a half-sphere or a cube mesh.</p>
+  <p><strong>The gradient is yours.</strong> The base sky blends from <code>_HorizonColor</code> at the horizon to <code>_SkyColor</code> at the zenith, shaped by <code>_GradientPower</code> and the <code>_HorizonFade</code> band. The defaults run slightly light blue at the horizon to dark blue-black overhead, but both are ordinary colour properties — pick any two colours and the sky follows: deep purple fantasy, green-tinged alien dusk, warm brown smog. Nothing in the shader assumes blue or black. Near the horizon, <strong>light pollution</strong> (<code>_LightPollutionColor</code>, <code>_LightPollution</code>, <code>_PollutionHeight</code>) adds a low glow that also <em>dims</em> the stars, Milky Way and nebula above it, the way a real town sky washes out faint objects first.</p>
+  <p><strong>Stars live on the celestial sphere.</strong> Each star layer hashes the (slowly rotating) view direction into 3D cells; a cell that passes the density gate holds one star, positioned by its hash, with the radial component removed so the distance is measured on the tangent plane — stars sit <em>on</em> the sphere instead of smearing through it. Core falloff plus a soft halo, per-star brightness and cool/warm colour temperature, and a sine twinkle complete each star. There are <strong>three independent layers</strong> — by default a bright sparse layer, a medium layer and a dense faint layer — each with its own density, size, brightness, tint and twinkle multiplier on top of the master star controls, so you can mix densities and qualities freely: a handful of hero stars over a faint realistic field, or three dense layers for a fantasy scape.</p>
+  <p><strong>The Milky Way is a tilted band</strong> across the sphere: a plane through the sky defined by <code>_MilkyWayTilt</code> and <code>_MilkyWayRotation</code>, with an exponential falloff set by <code>_MilkyWayWidth</code>. FBM noise (capped at five octaves by <code>_Quality</code>) gives it clumpy glow, and a second noise field carves the <strong>dark dust lanes</strong> — <code>_DustAmount</code> and <code>_DustColor</code> control how strongly the band is eaten away from inside.</p>
+  <p><strong>Nebula and supernova are the fantasy layer.</strong> The nebula is two FBM fields blended between three colours — a soft glow-cloud wash you can keep at a whisper for realism or push for a full fantasy sky. The supernova remnant is placed by azimuth and elevation: a glowing <strong>shell ring</strong> with noise filaments, a faint inner glow and a bright core — an exploded star sitting in the background of the scene.</p>
+  <p><strong>The aurora is direction-space curtains.</strong> Around its azimuth position (<code>_AuroraAzimuth</code>, spread by <code>_AuroraSpread</code>), a wavy centre line at <code>_AuroraHeight</code> carries a vertical profile; value noise folded along the curtain gives the rays, and colour runs low&rarr;mid&rarr;high — green to teal to purple/pink by default, all pickable. No volume, no mesh, no particles.</p>
+  <p><strong>Shooting stars are a cheap arc streak:</strong> a per-cycle hash decides whether a meteor fires (chance, rate, speed, length, width and colour are all controlled), and the streak is drawn as a fading trail with a bright head along a great-circle arc. Zero scripts, zero particles — and unsynced per player, like all time-driven shader effects.</p>
+  <p><strong>Precision is split on purpose.</strong> Direction, cell-hash and noise maths are computed in <code>float</code>; only the colour uniforms and the final output are <code>fixed4</code>. Low-precision direction maths is what makes star cells and the moon disc shimmer and break up on Quest — the cost is controlled by capped layers and octaves instead, never by dropping precision.</p>
+  </div>
+  </details>
+</section>
+
+<section id="full-instructions">
+  <h2><span class="n">03</span> Step-by-step — Unity 2022.3.22f1 / VRChat Worlds SDK 3.10.6 / Built-in RP / Quest standalone</h2>
+  <p>Work through <strong>Part 1 once</strong> — it imports the shader once and creates the material once. Then follow <strong>one</strong> of the three routes (A, B or C); each route restarts its numbering at step 1, and you only need the route that matches what you want in the sky. Finish with <strong>Part 2</strong>, whichever route you took. Tick each step off as you do it — the ticks are kept on this device, in this browser, so you can stop and pick up where you left off. Each part is in its own dropdown box below, closed until you open it; if you have already done Quick apply, you have done the essentials of Part 1 and Route A.</p>
+  <div class="callout">
+    <span class="tag">Pipeline check — read first</span>
+    <p>These steps are for <strong>Unity 2022.3.22f1</strong> with the <strong>Built-in Render Pipeline (BIRP)</strong>, in a VRChat world project (<strong>VRChat Worlds SDK 3.10.6</strong>) targeting <strong>standalone Quest (Android)</strong>. This shader is <strong>not</strong> a URP or HDRP shader and these are not URP/HDRP steps — do not follow a URP/HDRP skybox guide for it, and do not open the project in Unity 6. If your project was created from a URP or HDRP template, stop and use a Built-in RP VRChat project instead.</p>
+  </div>
+
+  <details class="drop">
+  <summary><span><span class="drop-title">Part 1 — Common setup · do this once</span><span class="drop-intro">The full-detail version of Quick apply: check the project and build target, import the shader once, create the material once, assign it as the skybox, and tune it live. Open this if any quick step was unclear.</span></span></summary>
+  <div class="drop-body">
+  <div class="steps-head">
+    <h3>Steps — tick each one off</h3>
+    <div class="steps-tools"><span class="steps-progress" data-progress="common">0 / 7 done</span><button type="button" class="steps-reset" data-reset="common">Reset ticks</button></div>
+  </div>
+  <ol class="steps" data-steps="common">
+    <li class="step"><input type="checkbox" class="step-check" data-step="common-1" aria-label="Tick off common step 1"><div class="step-body"><strong>Check the project before anything else.</strong> In Unity Hub, confirm the project opens in <strong>2022.3.22f1</strong>. It must be a VRChat world project on the <strong>Built-in Render Pipeline</strong>. If the project is URP or HDRP, stop here — see the pipeline check above.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="common-2" aria-label="Tick off common step 2"><div class="step-body"><strong>Set the build target to Android (Quest standalone).</strong> File &rarr; Build Settings &rarr; select <strong>Android</strong> in the Platform list &rarr; <strong>Switch Platform</strong> if it is not already active.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="common-3" aria-label="Tick off common step 3"><div class="step-body"><strong>Import the shader — once.</strong> Download <code>StarryNightQuest.shader</code> from Quick apply (section 01) above, then drag the file into the <strong>Project</strong> window, into any folder under <code>Assets</code> (or use Assets &rarr; Import New Asset&hellip; and pick the file). Wait for Unity to finish compiling and check the Console shows no shader errors. You do this once only — the shader then appears in shader lists as <code>Quest/StarryNight</code>.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="common-4" aria-label="Tick off common step 4"><div class="step-body"><strong>Create the material — once.</strong> In the Project window: right-click &rarr; Create &rarr; Material. Name it something like <code>Sky_StarryNight</code>. With the material selected, click the <strong>Shader</strong> dropdown at the top of the Inspector and choose <code>Quest/StarryNight</code>. The 92 properties listed in section 05 appear, grouped under the same headers.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="common-5" aria-label="Tick off common step 5"><div class="step-body"><strong>Assign the material as the skybox.</strong> Window &rarr; Rendering &rarr; Lighting &rarr; <strong>Environment</strong> tab &rarr; <strong>Skybox Material</strong> slot: drag your material into it. The Scene view sky changes immediately. That is the whole assignment — do <em>not</em> put the material on a sphere, dome or cube mesh, and do not try to bake it onto cubemap faces.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="common-6" aria-label="Tick off common step 6"><div class="step-body"><strong>Optional alternative — set the skybox from Udon/code instead.</strong> <code>RenderSettings.skybox = mat;</code> with your material referenced does the same thing, useful if you swap skies at runtime. Skip this step if you used step 5.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="common-7" aria-label="Tick off common step 7"><div class="step-body"><strong>Tune live.</strong> With the material selected, drag the Inspector sliders — the Scene view sky updates in real time. The eight presets in the preview above (Normal night, Fantasy starscape, Clear night, Milky Way, Moonlit, Light pollution, Aurora, Nebula nova) are good starting points and map onto these properties.</div></li>
+  </ol>
+  </div>
+  </details>
+
+  <details class="drop">
+  <summary><span><span class="drop-title">Route A — Procedural sky · no textures at all</span><span class="drop-intro">The default route in detail: leave the cubemap and moon texture empty and let the shader generate everything, including the moon&rsquo;s surface — or switch the shader moon off and place your own.</span></span></summary>
+  <div class="drop-body">
+  <div class="steps-head">
+    <h3>Steps — tick each one off</h3>
+    <div class="steps-tools"><span class="steps-progress" data-progress="route-a">0 / 4 done</span><button type="button" class="steps-reset" data-reset="route-a">Reset ticks</button></div>
+  </div>
+  <p>Numbering restarts here. This is the default route: everything — gradient, stars, Milky Way and the moon&rsquo;s surface — is generated by the shader.</p>
+  <ol class="steps" data-steps="route-a">
+    <li class="step"><input type="checkbox" class="step-check" data-step="route-a-1" aria-label="Tick off route A step 1"><div class="step-body"><strong>Leave the cubemap base off.</strong> Leave <code>_CubeMap</code> empty and <code>_CubeBlend</code> at <code>0</code>. At 0 the cubemap is not sampled and costs nothing.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="route-a-2" aria-label="Tick off route A step 2"><div class="step-body"><strong>Leave the moon texture empty.</strong> Leave <code>_MoonTex</code> unassigned — its default grey texture is neutral (an albedo multiplier normalised to mid-grey), so the procedural surface shows exactly as designed.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="route-a-3" aria-label="Tick off route A step 3"><div class="step-body"><strong>Run the shader&rsquo;s own moon.</strong> Set <code>_MoonAmount</code> to <code>1</code> (values at or below 0.001 count as off in the shader). The surface is procedural maria, medium detail, crater speckle and dark mare patches, shaped by <code>_MoonSurfaceDetail</code>, with spherical limb darkening. <code>_MoonTexStrength</code> has no visible effect on this route because there is no texture assigned.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="route-a-4" aria-label="Tick off route A step 4"><div class="step-body"><strong>Or use your own moon instead.</strong> Set <code>_MoonAmount</code> to <code>0</code>: the disc <em>and</em> its glow are skipped entirely, so you can place your own moon mesh or sprite wherever you like, with nothing drawn behind it. If you do this, skip route C.</div></li>
+  </ol>
+  </div>
+  </details>
+
+  <details class="drop">
+  <summary><span><span class="drop-title">Route B — Cubemap base blend · optional base sky underneath</span><span class="drop-intro">Optional extra: put a baked or photographed cubemap sky underneath the procedural layers, so a specific horizon sits below living stars, Milky Way, moon and aurora.</span></span></summary>
+  <div class="drop-body">
+  <div class="steps-head">
+    <h3>Steps — tick each one off</h3>
+    <div class="steps-tools"><span class="steps-progress" data-progress="route-b">0 / 4 done</span><button type="button" class="steps-reset" data-reset="route-b">Reset ticks</button></div>
+  </div>
+  <p>Numbering restarts here. Add this route on top of route A when you want a baked or photographed sky underneath the procedural layers. The full detail is in section 04.</p>
+  <ol class="steps" data-steps="route-b">
+    <li class="step"><input type="checkbox" class="step-check" data-step="route-b-1" aria-label="Tick off route B step 1"><div class="step-body"><strong>Import the cubemap as a Cube.</strong> Select the texture in the Project window, and in its Import Settings set <strong>Texture Shape</strong> to <strong>Cube</strong>. If the source image is a 2:1 equirectangular (latitude-longitude) sky, also set <strong>Mapping</strong> to <strong>Latitude-Longitude Layout (Cylindrical)</strong>; a six-face cubemap image uses the matching cube layout instead. Then click <strong>Apply</strong>.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="route-b-2" aria-label="Tick off route B step 2"><div class="step-body"><strong>Assign it to the material.</strong> Select your <code>Sky_StarryNight</code> material and drag the cubemap into the <code>_CubeMap</code> slot (under the <em>Optional Cubemap Base</em> header).</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="route-b-3" aria-label="Tick off route B step 3"><div class="step-body"><strong>Raise the blend.</strong> Drag <code>_CubeBlend</code> up from its default of <code>0</code> — the cubemap blends into the gradient <em>underneath</em> everything else.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="route-b-4" aria-label="Tick off route B step 4"><div class="step-body"><strong>Check the layers still draw over it.</strong> Stars, Milky Way, nebula, moon and aurora are drawn over the cubemap base, not replaced by it. Use this route when you want a specific horizon — distant mountains in a photo sky, a particular painted backdrop — but living stars on top.</div></li>
+  </ol>
+  </div>
+  </details>
+
+  <details class="drop">
+  <summary><span><span class="drop-title">Route C — Moon texture · disc map or equirectangular</span><span class="drop-intro">Optional extra: wrap a real moon image over the shader&rsquo;s spherical moon disc. Covers the two texture modes (square disc map vs 2:1 equirectangular), strength and rotation.</span></span></summary>
+  <div class="drop-body">
+  <div class="steps-head">
+    <h3>Steps — tick each one off</h3>
+    <div class="steps-tools"><span class="steps-progress" data-progress="route-c">0 / 5 done</span><button type="button" class="steps-reset" data-reset="route-c">Reset ticks</button></div>
+  </div>
+  <p>Numbering restarts here. Add this route when you want a real moon image wrapped over the shader&rsquo;s spherical disc. Phase terminator and limb darkening still apply over the texture.</p>
+  <ol class="steps" data-steps="route-c">
+    <li class="step"><input type="checkbox" class="step-check" data-step="route-c-1" aria-label="Tick off route C step 1"><div class="step-body"><strong>Make sure the moon is on.</strong> <code>_MoonAmount</code> must be above <code>0.001</code> — at or below that threshold the disc and glow are skipped entirely and no texture will show.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="route-c-2" aria-label="Tick off route C step 2"><div class="step-body"><strong>Assign your moon image.</strong> Drag the image into the <code>_MoonTex</code> slot on the material (under the <em>Moon</em> header). A real image takes effect immediately, because the texture is an albedo multiplier normalised to mid-grey.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="route-c-3" aria-label="Tick off route C step 3"><div class="step-body"><strong>Pick the mode that matches your image</strong> with <code>_MoonTexMode</code>: <strong>0 = disc map</strong> — a square image where the moon disc fills the frame edge-to-edge (a full-moon photo; the corners are never sampled); <strong>1 = equirectangular</strong> — a 2:1 wrap-around moon map (NASA style), where the centre of the map faces you. The wrong mode is the usual cause of a smeared or flat-looking textured moon.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="route-c-4" aria-label="Tick off route C step 4"><div class="step-body"><strong>Set the strength.</strong> <code>_MoonTexStrength</code> at <code>1</code> = texture at full strength; lower it to blend the texture with the procedural maria; <code>0</code> = pure procedural, as if no texture were assigned.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="route-c-5" aria-label="Tick off route C step 5"><div class="step-body"><strong>Rotate if needed.</strong> <code>_MoonTexRotation</code> rotates the sampled surface in the disc plane. Note this only turns the surface in the disc plane — it cannot bring an edge of an equirect map to the centre. If the face that should point at the viewer sits at an edge of a mode-1 map, re-centre (wrap-shift) the image in an image editor before importing it.</div></li>
+  </ol>
+  </div>
+  </details>
+
+  <details class="drop">
+  <summary><span><span class="drop-title">Part 2 — Finishing · after any route</span><span class="drop-intro">Do this whichever route you took: position and phase the moon, match your directional light to it, bake reflection probes and ambient once, then build and upload.</span></span></summary>
+  <div class="drop-body">
+  <div class="steps-head">
+    <h3>Steps — tick each one off</h3>
+    <div class="steps-tools"><span class="steps-progress" data-progress="finish">0 / 4 done</span><button type="button" class="steps-reset" data-reset="finish">Reset ticks</button></div>
+  </div>
+  <ol class="steps" data-steps="finish">
+    <li class="step"><input type="checkbox" class="step-check" data-step="finish-1" aria-label="Tick off finishing step 1"><div class="step-body"><strong>Position and phase the moon</strong> (skip if <code>_MoonAmount</code> is 0). <code>_MoonDirection</code> is the direction <em>toward</em> the moon (normalised in the shader; default <code>0.22, 0.34, 0.8</code> — up and off to one side). <code>_MoonPhase</code> runs −1 to 1: <code>0</code> is a full moon, values toward ±1 thin it to a crescent, and the sign picks which side the crescent opens. <code>_Earthshine</code> lifts the dark side faintly instead of leaving it pure black.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="finish-2" aria-label="Tick off finishing step 2"><div class="step-body"><strong>Match your directional light.</strong> The shader does <strong>not</strong> read scene lights — a skybox has no surface to light. So set the scene&rsquo;s directional (moon) light, if it has one, by eye: rotate it to roughly the <code>_MoonDirection</code> vector and tint it toward <code>_MoonColor</code>. If the light in the world and the moon in the sky disagree, moonlit surfaces will be lit from a direction where no moon is visible, and it reads as wrong even if nobody can say why.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="finish-3" aria-label="Tick off finishing step 3"><div class="step-body"><strong>Bake your probes and ambient once</strong> (section 04 explains why they do not follow the animation). Tune the sky to a representative look first. Then: for each Reflection Probe, select it and click <strong>Bake</strong> in its Inspector; for ambient, Window &rarr; Rendering &rarr; Lighting &rarr; Environment tab &rarr; <strong>Environment Lighting Source</strong> set to <strong>Skybox</strong>, then Lighting &rarr; <strong>Generate Lighting</strong>. Do not set probes to Realtime on Quest.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="finish-4" aria-label="Tick off finishing step 4"><div class="step-body"><strong>Build and upload as a VRChat world</strong>, with the Android/Quest build active. Nothing in this shader needs a script or a VRChat-specific component.</div></li>
+  </ol>
+  </div>
+  </details>
+</section>
+
+<section>
+  <details class="drop">
+  <summary><span><span class="drop-title"><span class="n">04</span> Cubemap base, probes &amp; ambient — the honest limits</span><span class="drop-intro">What the optional cubemap base does, and the limits to know before you rely on reflections: probes and skybox ambient are baked snapshots that do not follow the animated sky.</span></span></summary>
+  <div class="drop-body">
+  <h3>Optional cubemap base — _CubeMap + _CubeBlend</h3>
+  <p>The shader can sit its procedural sky <em>over</em> a real cubemap: assign any cubemap (a baked sky, a photographed sky, a painted one) to <code>_CubeMap</code> and raise <code>_CubeBlend</code> from its default of <code>0</code>. The cubemap is sampled by the same view direction and blended into the gradient <em>underneath</em> everything else — stars, Milky Way, nebula, moon and aurora still draw over it. At <code>0</code> the cubemap is not sampled and costs nothing. Use it when you want a specific horizon — distant mountains in a photo sky, a particular painted backdrop — but living stars on top.</p>
+  <h3>Reflection probes and ambient do not follow the animation</h3>
+  <p>Reflection probes capture <strong>one moment</strong> of the sky at bake time. They do not update as the stars rotate, the aurora moves, or you change a slider — a probe baked under a bright Milky Way will keep reflecting that band forever, until you bake again. Same for ambient lighting set to Skybox in the Lighting window: it is sampled from the sky <strong>at bake time only</strong>. Practical approach: tune the sky to a representative look, bake probes and ambient once, and leave them. If the mismatch bothers you (very glossy floors are where it shows), give your probes a <strong>custom cubemap</strong> instead — a fixed, neutral night sky — so reflections stay stable and plausible whatever the skybox is doing. Do not set probes to realtime to chase the sky; on Quest that is a frame-time cost you do not have.</p>
+  <h3>Viewer differences, stated plainly</h3>
+  <p>The web preview above is a WebGL2 port of the same maths. Two things differ from Unity: the moon&rsquo;s direction is fixed in the viewer (in Unity, <code>_MoonDirection</code> places it), and the viewer has no texture file, so its Moon tex strength slider previews procedural detail contrast — in Unity that slider blends your assigned <code>_MoonTex</code>. Azimuth conventions also differ by the viewer&rsquo;s right-handed camera (in the viewer, azimuth 0 faces you; in Unity, 0 = +Z) — the Inspector values are the Unity ones.</p>
+  </div>
+  </details>
+</section>
+
+<section>
+  <details class="drop">
+  <summary><span><span class="drop-title"><span class="n">05</span> All 92 Inspector controls</span><span class="drop-intro">Every property in the shader, grouped exactly as the Inspector headers group them, with the range and default of each taken from the shader code. Use this to find what a control does or to copy preview values into Unity.</span></span></summary>
+  <div class="drop-body">
+  <p>The web preview exposes 65 sliders plus 19 colour pickers; the moon texture, moon direction, cubemap slots and the two seeds are set in the Inspector only (see Preview vs Unity under the controls).</p>
+
+  <h3>Sky — 9</h3>
+  <table class="spec">
+    <tr><th><code>_SkyColor</code> — Sky Colour (dark zenith)</th><td>Colour, default RGB (0.008, 0.02, 0.065). The colour at the top of the sky. Any colour — not locked to blue or black.</td></tr>
+    <tr><th><code>_HorizonColor</code> — Horizon Colour (light blue)</th><td>Colour, default RGB (0.10, 0.17, 0.28). The band at the horizon. Any colour — pair it with <code>_SkyColor</code> for a fully custom gradient.</td></tr>
+    <tr><th><code>_HorizonFade</code> — Horizon Fade Height</th><td>Range 0.01–0.6, default 0.14. Height of the band over which celestial layers fade in above the horizon.</td></tr>
+    <tr><th><code>_GradientPower</code> — Gradient Power</th><td>Range 0.2–3, default 0.6. Shapes the horizon-to-zenith blend curve. Low = the zenith colour takes over quickly and the horizon band stays thin; high = the horizon colour climbs higher before giving way.</td></tr>
+    <tr><th><code>_Brightness</code> — Brightness</th><td>Range 0.2–2.5, default 1.0. Final multiplier on the whole sky.</td></tr>
+    <tr><th><code>_LightPollutionColor</code> — Light Pollution Colour</th><td>Colour, default RGB (0.45, 0.32, 0.18). Warm sodium-glow tint by default.</td></tr>
+    <tr><th><code>_LightPollution</code> — Light Pollution Amount</th><td>Range 0–1.5, default 0.12. Strength of the horizon glow; also dims stars, Milky Way and nebula near the horizon.</td></tr>
+    <tr><th><code>_PollutionHeight</code> — Light Pollution Height</th><td>Range 0.03–0.8, default 0.16. How far up the sky the pollution glow reaches.</td></tr>
+    <tr><th><code>_SkyRotationSpeed</code> — Sky Rotation (deg per sec)</th><td>Range 0–1, default 0.03. Slow rotation of stars, Milky Way and nebula around Y. Supernova, moon and aurora stay fixed to their own controls. 0 = no sky rotation (twinkle, aurora and shooting stars still animate).</td></tr>
+  </table>
+
+  <h3>Stars — 11</h3>
+  <table class="spec">
+    <tr><th><code>_StarDensity</code> — Star Density</th><td>Range 0–1, default 0.55. Master density gate, multiplied by each layer&rsquo;s own density.</td></tr>
+    <tr><th><code>_StarBrightness</code> — Star Brightness</th><td>Range 0–3, default 1.15. Master brightness for all three layers.</td></tr>
+    <tr><th><code>_StarSize</code> — Star Size</th><td>Range 0.01–0.2, default 0.05. Base star radius; each layer scales it with its own size multiplier.</td></tr>
+    <tr><th><code>_StarHalo</code> — Star Halo</th><td>Range 0–1.5, default 0.25. Soft glow falloff around each star core.</td></tr>
+    <tr><th><code>_StarLayers</code> — Star Layers (capped 3)</th><td>Range 1–3, default 3. How many of the three layers draw (layer 2 joins above 1.5, layer 3 above 2.5, so whole numbers are the useful settings). Hard-capped at 3 — this is a cost control, not just a look control.</td></tr>
+    <tr><th><code>_TwinkleAmount</code> — Twinkle Amount</th><td>Range 0–1, default 0.35. Master twinkle depth, multiplied per layer.</td></tr>
+    <tr><th><code>_TwinkleSpeed</code> — Twinkle Speed</th><td>Range 0–6, default 1.6. Twinkle rate; each star&rsquo;s phase and rate vary by hash.</td></tr>
+    <tr><th><code>_StarColourVariation</code> — Colour Variation</th><td>Range 0–1, default 0.75. How strongly stars take the cool/warm colours versus staying white.</td></tr>
+    <tr><th><code>_StarCoolColor</code> — Cool Star Colour</th><td>Colour, default RGB (0.62, 0.76, 1.0). Blue-white end of the per-star temperature mix.</td></tr>
+    <tr><th><code>_StarWarmColor</code> — Warm Star Colour</th><td>Colour, default RGB (1.0, 0.82, 0.58). Amber end of the per-star temperature mix.</td></tr>
+    <tr><th><code>_StarSeed</code> — Star Seed</th><td>Range 0–100, default 7. Shifts the whole star field — a different sky, same statistics.</td></tr>
+  </table>
+
+  <h3>Star Layer 1 — Bright Sparse — 5</h3>
+  <table class="spec">
+    <tr><th><code>_Layer1Density</code> — Layer 1 Density</th><td>Range 0–1, default 0.32. Few stars — the bright heroes of the sky.</td></tr>
+    <tr><th><code>_Layer1Size</code> — Layer 1 Size x</th><td>Range 0.2–3, default 1.3. Size multiplier on <code>_StarSize</code>.</td></tr>
+    <tr><th><code>_Layer1Brightness</code> — Layer 1 Brightness x</th><td>Range 0–3, default 1.35. Brightness multiplier for this layer.</td></tr>
+    <tr><th><code>_Layer1Color</code> — Layer 1 Colour Tint</th><td>Colour, default RGB (1, 1, 1). Multiplied over the cool/warm star colour.</td></tr>
+    <tr><th><code>_Layer1Twinkle</code> — Layer 1 Twinkle x</th><td>Range 0–2, default 0.7. Twinkle multiplier — bright stars twinkle less here.</td></tr>
+  </table>
+
+  <h3>Star Layer 2 — Medium — 5</h3>
+  <table class="spec">
+    <tr><th><code>_Layer2Density</code> — Layer 2 Density</th><td>Range 0–1, default 0.5. The mid-field.</td></tr>
+    <tr><th><code>_Layer2Size</code> — Layer 2 Size x</th><td>Range 0.2–3, default 1.0.</td></tr>
+    <tr><th><code>_Layer2Brightness</code> — Layer 2 Brightness x</th><td>Range 0–3, default 0.9.</td></tr>
+    <tr><th><code>_Layer2Color</code> — Layer 2 Colour Tint</th><td>Colour, default RGB (0.9, 0.95, 1).</td></tr>
+    <tr><th><code>_Layer2Twinkle</code> — Layer 2 Twinkle x</th><td>Range 0–2, default 1.0.</td></tr>
+  </table>
+
+  <h3>Star Layer 3 — Dense Faint — 5</h3>
+  <table class="spec">
+    <tr><th><code>_Layer3Density</code> — Layer 3 Density</th><td>Range 0–1, default 0.75. The dense faint background field.</td></tr>
+    <tr><th><code>_Layer3Size</code> — Layer 3 Size x</th><td>Range 0.2–3, default 0.75.</td></tr>
+    <tr><th><code>_Layer3Brightness</code> — Layer 3 Brightness x</th><td>Range 0–3, default 0.55.</td></tr>
+    <tr><th><code>_Layer3Color</code> — Layer 3 Colour Tint</th><td>Colour, default RGB (0.8, 0.88, 1).</td></tr>
+    <tr><th><code>_Layer3Twinkle</code> — Layer 3 Twinkle x</th><td>Range 0–2, default 1.3. Faint stars shimmer most.</td></tr>
+  </table>
+
+  <h3>Nebula Glow Clouds — 8</h3>
+  <table class="spec">
+    <tr><th><code>_NebulaAmount</code> — Nebula Amount (0 off)</th><td>Range 0–2, default 0.35. 0 skips the nebula block entirely. Low values = a whisper of glow; 1+ = fantasy sky.</td></tr>
+    <tr><th><code>_NebulaColorA</code> — Nebula Colour A (blue teal)</th><td>Colour, default RGB (0.08, 0.35, 0.55).</td></tr>
+    <tr><th><code>_NebulaColorB</code> — Nebula Colour B (purple pink)</th><td>Colour, default RGB (0.5, 0.16, 0.55).</td></tr>
+    <tr><th><code>_NebulaColorC</code> — Nebula Highlight Colour</th><td>Colour, default RGB (1.0, 0.55, 0.35). Added at the densest cloud cores.</td></tr>
+    <tr><th><code>_NebulaScale</code> — Nebula Scale</th><td>Range 0.3–5, default 1.6. Feature frequency: higher = smaller, more numerous cloud features; lower = larger, smoother clouds.</td></tr>
+    <tr><th><code>_NebulaDensity</code> — Nebula Density</th><td>Range 0–1, default 0.55. How much of the sky the clouds cover.</td></tr>
+    <tr><th><code>_NebulaContrast</code> — Nebula Contrast</th><td>Range 0.5–3.5, default 1.7. Shaping curve — higher = tighter, more separated clouds.</td></tr>
+    <tr><th><code>_NebulaSeed</code> — Nebula Seed</th><td>Range 0–100, default 21. Shifts the cloud field.</td></tr>
+  </table>
+
+  <h3>Supernova Remnant — 6</h3>
+  <table class="spec">
+    <tr><th><code>_NovaAmount</code> — Supernova Amount (0 off)</th><td>Range 0–2, default 0 (off). 0 skips the block entirely.</td></tr>
+    <tr><th><code>_NovaColor</code> — Supernova Colour</th><td>Colour, default RGB (0.45, 0.85, 1.0). Tints shell, filaments, inner glow and core.</td></tr>
+    <tr><th><code>_NovaSize</code> — Supernova Shell Size</th><td>Range 0.02–0.6, default 0.18. Radius of the shell ring in direction space.</td></tr>
+    <tr><th><code>_NovaAzimuth</code> — Supernova Azimuth (deg)</th><td>Range 0–360, default 215. Position around Y: 0 = +Z, increasing toward +X.</td></tr>
+    <tr><th><code>_NovaElevation</code> — Supernova Elevation (sin)</th><td>Range 0.05–0.95, default 0.55. Height of the remnant as sin(elevation) — 0.55 ≈ 33° up.</td></tr>
+    <tr><th><code>_NovaSharpness</code> — Supernova Shell Sharpness</th><td>Range 0.5–4, default 1.6. Higher = thinner, crisper shell ring.</td></tr>
+  </table>
+
+  <h3>Milky Way — 8</h3>
+  <table class="spec">
+    <tr><th><code>_MilkyWayAmount</code> — Milky Way Amount (0 off)</th><td>Range 0–2, default 0.85. 0 skips the block entirely.</td></tr>
+    <tr><th><code>_MilkyWayColor</code> — Milky Way Colour</th><td>Colour, default RGB (0.55, 0.62, 0.78).</td></tr>
+    <tr><th><code>_MilkyWayWidth</code> — Milky Way Width</th><td>Range 0.04–0.6, default 0.22. Thickness of the band&rsquo;s falloff.</td></tr>
+    <tr><th><code>_MilkyWayTilt</code> — Milky Way Tilt (degrees)</th><td>Range 0–90, default 62. Angle of the band&rsquo;s plane.</td></tr>
+    <tr><th><code>_MilkyWayRotation</code> — Milky Way Rotation (degrees)</th><td>Range 0–360, default 40. Rotation of the band around Y.</td></tr>
+    <tr><th><code>_DustAmount</code> — Dark Dust Lanes</th><td>Range 0–1, default 0.65. How strongly the dark lanes cut into the band.</td></tr>
+    <tr><th><code>_DustColor</code> — Dust Colour</th><td>Colour, default RGB (0.02, 0.025, 0.045). Near-black blue by default; the lanes blend toward this.</td></tr>
+    <tr><th><code>_Quality</code> — Quality (FBM octaves capped 5)</th><td>Range 1–5, default 4. Shared by nebula, Milky Way and procedural moon-surface noise. Hard-capped at 5 in code. First performance knob: 4 &rarr; 3 &rarr; 2.</td></tr>
+  </table>
+
+  <h3>Moon — 14</h3>
+  <table class="spec">
+    <tr><th><code>_MoonAmount</code> — Moon Amount (0 = off, own moon)</th><td>Range 0–1, default 1. At 0 (in code, at or below 0.001) the disc <em>and</em> glow are skipped entirely — place your own moon mesh/sprite instead.</td></tr>
+    <tr><th><code>_MoonTex</code> — Moon Texture (optional, disc or equirect)</th><td>2D texture, default grey (neutral). Optional: assign a moon image and it wraps the spherical disc. See <code>_MoonTexMode</code>.</td></tr>
+    <tr><th><code>_MoonTexStrength</code> — Moon Texture Strength (0 procedural)</th><td>Range 0–1, default 1. 1 = texture at full strength; lower blends it with the procedural maria; 0 = pure procedural.</td></tr>
+    <tr><th><code>_MoonTexMode</code> — Moon Texture Mode (0 disc, 1 equirect)</th><td>Range 0–1, default 0. <strong>0 = disc map:</strong> square image, moon disc fills the frame edge-to-edge, corners never sampled. <strong>1 = equirectangular:</strong> 2:1 wrap-around map, centre of the map faces you.</td></tr>
+    <tr><th><code>_MoonTexRotation</code> — Moon Texture Rotation (degrees)</th><td>Range 0–360, default 0. Rotates the sampled surface in the disc plane.</td></tr>
+    <tr><th><code>_MoonDirection</code> — Moon Direction (xyz)</th><td>Vector, default (0.22, 0.34, 0.8, 0). Direction <em>toward</em> the moon, normalised in the shader. Match your directional light to this by eye.</td></tr>
+    <tr><th><code>_MoonColor</code> — Moon Colour</th><td>Colour, default RGB (0.92, 0.95, 1.0). Tints disc and glow.</td></tr>
+    <tr><th><code>_MoonBrightness</code> — Moon Brightness</th><td>Range 0–2.5, default 0.85.</td></tr>
+    <tr><th><code>_MoonSize</code> — Moon Size (angular)</th><td>Range 0.008–0.12, default 0.034. Disc radius in direction space: the default is about 2&deg; of radius (roughly 4&deg; across), far larger than the real moon&rsquo;s roughly 0.5&deg; disc, so it reads clearly in a headset. Lower it toward 0.008 for a nearer-to-real scale.</td></tr>
+    <tr><th><code>_MoonPhase</code> — Moon Phase (−1..1, 0 full)</th><td>Range −1–1, default 0.25. 0 = full moon; toward ±1 the terminator eats the disc to a crescent; the sign picks the crescent side.</td></tr>
+    <tr><th><code>_MoonGlow</code> — Moon Glow</th><td>Range 0–2, default 0.5. Halo around the moon.</td></tr>
+    <tr><th><code>_MoonGlowSize</code> — Moon Glow Size</th><td>Range 0–1, default 0.45. 0 = tight halo; 1 = broad wash.</td></tr>
+    <tr><th><code>_Earthshine</code> — Earthshine (dark side)</th><td>Range 0–0.4, default 0.05. Faint lift on the unlit part of the disc instead of pure black.</td></tr>
+    <tr><th><code>_MoonSurfaceDetail</code> — Surface Detail (maria)</th><td>Range 0–1, default 0.85. Strength of the procedural surface: large maria, medium detail, crater speckle and dark mare patches. Blends under any assigned texture.</td></tr>
+  </table>
+
+  <h3>Aurora Borealis — 13</h3>
+  <table class="spec">
+    <tr><th><code>_AuroraAmount</code> — Aurora Amount (0 off)</th><td>Range 0–1.5, default 0 (off). 0 skips the block entirely.</td></tr>
+    <tr><th><code>_AuroraIntensity</code> — Aurora Intensity</th><td>Range 0–2.5, default 1.0.</td></tr>
+    <tr><th><code>_AuroraColorLow</code> — Aurora Low Colour (green)</th><td>Colour, default RGB (0.15, 1.0, 0.45). Bottom edge of the curtain.</td></tr>
+    <tr><th><code>_AuroraColorMid</code> — Aurora Mid Colour (teal)</th><td>Colour, default RGB (0.1, 0.75, 0.8).</td></tr>
+    <tr><th><code>_AuroraColorHigh</code> — Aurora High Colour (purple pink)</th><td>Colour, default RGB (0.72, 0.3, 0.95). Top of the curtain.</td></tr>
+    <tr><th><code>_AuroraHeight</code> — Aurora Height (centre elevation)</th><td>Range 0.05–0.95, default 0.42. Centre of the curtain as sin(elevation).</td></tr>
+    <tr><th><code>_AuroraWidth</code> — Aurora Width (vertical extent)</th><td>Range 0.04–0.7, default 0.26.</td></tr>
+    <tr><th><code>_AuroraAzimuth</code> — Aurora Horizon Position (azimuth deg)</th><td>Range 0–360, default 0. Where on the horizon the curtain is centred: 0 = +Z, increasing toward +X.</td></tr>
+    <tr><th><code>_AuroraSpread</code> — Aurora Spread (azimuth deg)</th><td>Range 20–180, default 130. How far around the horizon the curtain reaches.</td></tr>
+    <tr><th><code>_AuroraSpeed</code> — Aurora Speed</th><td>Range 0–2, default 0.35. Animation rate of sway and folds. 0 = frozen curtain.</td></tr>
+    <tr><th><code>_AuroraWaviness</code> — Aurora Waviness</th><td>Range 0–1.5, default 0.65. How much the curtain&rsquo;s centre line wanders up and down.</td></tr>
+    <tr><th><code>_AuroraFoldFrequency</code> — Aurora Fold Frequency</th><td>Range 1–24, default 9. Density of the vertical rays/folds.</td></tr>
+    <tr><th><code>_AuroraSoftness</code> — Aurora Softness</th><td>Range 0–1, default 0.55. 0 = sharp-edged curtain; 1 = diffuse wash.</td></tr>
+  </table>
+
+  <h3>Shooting Stars — 6</h3>
+  <table class="spec">
+    <tr><th><code>_ShootingAmount</code> — Shooting Star Chance (0 off)</th><td>Range 0–1, default 0.6. Probability a given cycle fires a meteor. 0 skips the block entirely.</td></tr>
+    <tr><th><code>_ShootingRate</code> — Shooting Star Rate</th><td>Range 0.1–3, default 1.0. How often cycles roll.</td></tr>
+    <tr><th><code>_ShootingColor</code> — Shooting Star Colour</th><td>Colour, default RGB (0.85, 0.92, 1.0).</td></tr>
+    <tr><th><code>_ShootingLength</code> — Shooting Star Length (deg)</th><td>Range 4–60, default 24. Arc length of the streak.</td></tr>
+    <tr><th><code>_ShootingSpeed</code> — Shooting Star Speed</th><td>Range 0.3–3, default 1.0.</td></tr>
+    <tr><th><code>_ShootingWidth</code> — Shooting Star Width</th><td>Range 0.001–0.02, default 0.004. Thickness of trail and head.</td></tr>
+  </table>
+
+  <h3>Optional Cubemap Base — 2</h3>
+  <table class="spec">
+    <tr><th><code>_CubeMap</code> — Base Cubemap (optional)</th><td>Cube texture, default empty. A baked or photographed sky blended underneath the procedural layers.</td></tr>
+    <tr><th><code>_CubeBlend</code> — Cubemap Blend</th><td>Range 0–1, default 0. 0 = fully procedural sky, cubemap not sampled. Raise it to mix the base in.</td></tr>
+  </table>
+  </div>
+  </details>
+</section>
+
+<section>
+  <details class="drop">
+  <summary><span><span class="drop-title"><span class="n">06</span> Cost — why skybox shaders are touchy on Quest</span><span class="drop-intro">Why a sky shader is expensive on a headset, the caps built into this one (3 star layers, FBM capped at 5 octaves, amount-0 blocks skipped), and the order to turn things down if frame time suffers.</span></span></summary>
+  <div class="drop-body">
+  <p>A skybox fragment shader runs on <strong>every pixel the sky covers, in both eyes, at 72–90 Hz</strong>. In an open world that can be most of the frame, twice over. A night sky is worse than most: stars, nebula, Milky Way and aurora are all noise-and-hash work, and naive versions (dozens of star layers, 8-octave nebulae, volumetric aurora) look fine in a desktop editor screenshot and fall apart in the headset.</p>
+  <p>This shader is built the cheap, stable way instead:</p>
+  <ul>
+    <li><strong>One fragment pass</strong> over sky pixels only. No geometry, no mesh, no particles.</li>
+    <li><strong>Star layers capped at 3</strong> in code (<code>_StarLayers</code>) — the three-layer structure is the entire star model.</li>
+    <li><strong>FBM octaves capped at 5</strong> in code (default 4 via <code>_Quality</code>), shared by the nebula, Milky Way and procedural moon surface. The loop literally cannot run more than five iterations, whatever the slider says.</li>
+    <li><strong>Amount = 0 means skipped:</strong> the nebula, supernova, Milky Way, aurora, moon and shooting-star blocks are branch-skipped entirely when their amount is 0, and the moon texture is sampled once, only inside the moon disc. Below the horizon (where those layers were multiplied by exactly 0 anyway) the nebula, supernova, Milky Way and star work is now skipped too. Full findings are in the Performance dropdown below.</li>
+    <li><strong>No GrabPass, no depth texture, no textures required, no per-frame CPU cost, no scripts.</strong> Nothing runs on the CPU at all; there is nothing to break at runtime.</li>
+    <li><strong>Float maths, fixed colour</strong> — precision spent only where low precision actually causes visible shimmer: direction, cell hashes and noise.</li>
+  </ul>
+  <div class="callout">
+    <span class="tag">If frame time suffers</span>
+    <p>In order: drop <code>_Quality</code> 4 &rarr; 3 &rarr; 2 (each octave removed is a noise layer gone from every nebula and Milky Way pixel); then <code>_StarLayers</code> 3 &rarr; 2; then reduce or switch off the aurora and nebula amounts. Do not reach for realtime reflection probes to compensate for anything; bake them (section 04).</p>
+  </div>
+  </div>
+  </details>
+</section>
+
+<section>
+  <details class="drop">
+  <summary><span><span class="drop-title">Performance — optimisation pass findings (2026-12-17)</span><span class="drop-intro">Findings first, before any claim: where this skybox actually spends GPU time at its defaults, the snapshot taken before changes, the output-identical changes made, what was deliberately not changed (no half precision), the opt-in quality knobs and their trade-offs, and the baseline test still to run on Quest. The default look is unchanged; no frame-time gain is claimed without a headset measurement.</span></span></summary>
+  <div class="drop-body">
+  <div class="callout">
+    <span class="tag">Baseline pending — read this first</span>
+    <p>Unity 2022.3.22f1 compilation and standalone Quest frame time are <strong>still unverified</strong> for this shader, before and after the optimisation pass described here. Everything below is code analysis plus exactness arguments, not a measured gain. The changes were chosen so the default image is unchanged by construction, but only a compile in Unity and a same-scene profile on the headset can prove the shader is faster — or even that the new branches help rather than cost registers. The tick steps at the end of this dropdown are that baseline test.</p>
+  </div>
+  <h3>Snapshot taken before changes</h3>
+  <table class="spec">
+    <tr><th>Page version</th><td>v4 (the previous published page version, 2026-12-16).</td></tr>
+    <tr><th><code>StarryNightQuest.shader</code> before</th><td>29,957 bytes · SHA-256 <code>2f4770c4e8f8966842424ece19c39dc2c841882f3bcded5fe6b1f497ad4917a0</code></td></tr>
+    <tr><th><code>StarryNightQuest.shader</code> after</th><td>31,953 bytes · SHA-256 <code>40206798900e75bbd83a295b9f5cb820d2581ee849336d49bd000d3ee60377ee</code> (the file is larger because of the added gates and comments, plus a later comment-only header correction noting the absent Exposure/Rotation controls and that the nebula rotates with the sky; file size is not GPU cost).</td></tr>
+    <tr><th><code>index.html</code> before</th><td>101,677 bytes · SHA-256 <code>a041f2ecd5c85c9aacf6d58741f0543f24a51fe58f31d0c9c857a4769d6bbf58</code></td></tr>
+    <tr><th><code>assets/starry-preview.png</code></th><td>137,136 bytes · SHA-256 <code>e747d84ef78b0e0879443aac38f2c4608503c2440dad7d855e4f89ede5e04906</code> — unchanged by the optimisation pass.</td></tr>
+    <tr><th>Properties</th><td>92 before, 92 after — every property line (name, label, range, default) verified byte-identical. No property added, removed or re-defaulted, so saved materials keep working.</td></tr>
+  </table>
+  <h3>Where the time goes at the defaults</h3>
+  <p>The skybox fragment runs on every sky pixel in both eyes. At the shipped defaults the supernova, aurora and cubemap base are off and already branch-skipped; what actually runs per sky pixel is:</p>
+  <ul>
+    <li><strong>Nebula + Milky Way noise — the dominant cost.</strong> Two FBM fields each (nebula cloud + colour mix; Milky Way glow + dust lanes) = 4 FBM calls. At <code>_Quality</code> 4 that is 16 value-noise evaluations, each built from 4 hashes — <strong>64 hash evaluations per sky pixel</strong>, plus the interpolation maths, in both eyes. This dwarfs everything else in the shader.</li>
+    <li><strong>Three star layers.</strong> Each layer hashes its cell once per pixel; cells that pass the density gate (at defaults, roughly 32% / 50% / 74% of pixels for layers 1 / 2 / 3) then pay a second hash, two <code>exp</code> falloffs and a twinkle <code>sin</code>.</li>
+    <li><strong>Gradient, light pollution, moon glow.</strong> One <code>pow</code> (gradient), one <code>exp</code> (pollution), one <code>pow</code> (moon glow, evaluated over the whole sky, not just near the moon), plus the sky-rotation <code>sin</code>/<code>cos</code> whose angle is the same for every pixel.</li>
+    <li><strong>Moon disc — expensive but tiny.</strong> Inside the disc only: two more FBM fields, crater noise, five mare <code>exp</code> patches and one texture sample (the default grey texture at <code>_MoonTexStrength</code> 1). It covers a small fraction of pixels, so it is not the frame cost driver.</li>
+    <li><strong>Shooting stars — mostly idle.</strong> One hash per pixel; the streak maths runs only during the short active window of a cycle that passes the chance roll.</li>
+    <li><strong>Off features still occupy the shader.</strong> There are no keywords or variants in this shader (no <code>shader_feature</code>/<code>multi_compile</code>), so the supernova, aurora and cubemap code is compiled in and the GPU allocates registers for the most complex branch even when it never executes — Unity&rsquo;s own shader-performance guidance warns about exactly this. The uniform amount branches stop the work executing; they do not shrink the program.</li>
+  </ul>
+  <h3>What was changed — output-identical only</h3>
+  <ul>
+    <li><strong>Below-horizon skip.</strong> Nebula, supernova, Milky Way and star work is now skipped where <code>dim</code> is exactly 0 — below the horizon, or where light pollution fully dims the celestial layers. Their contribution there was multiplied by 0 anyway, so the image is identical; looking down, or at a heavily polluted horizon, no longer pays for 64 hashes a pixel. The moon disc still draws below the horizon exactly as before.</li>
+    <li><strong>Exact-zero gates.</strong> Setting any of these to exactly 0 now skips its maths instead of computing a result that gets multiplied away: <code>_LightPollution</code> (the <code>exp</code>), <code>_StarBrightness</code> and each layer&rsquo;s brightness multiplier (whole layers), twinkle (the <code>sin</code>, when twinkle amount is 0), <code>_DustAmount</code> (the dust-lane FBM), <code>_MoonGlow</code> (the whole-sky glow <code>pow</code>), <code>_MoonSurfaceDetail</code> (the procedural maria FBM), and <code>_MoonTexStrength</code> (the texture sample and its UV maths — pure procedural moon now costs no sample). Aurora and shooting-star work is likewise skipped below the horizon and, for the aurora, outside its spread, where the mask was exactly 0.</li>
+    <li><strong>Integer powers as multiplies.</strong> <code>pow(x, 3)</code> (nebula highlight, star brightness) and <code>pow(x, 2)</code> (supernova shell, shooting-star trail) are written as <code>x*x*x</code> / <code>x*x</code>. <code>pow</code> is a transcendental (log/exp) on mobile GPUs; multiplies are not. Checked numerically in float32: maximum difference 0.0 over the sampled ranges (cube over 0–2, square over −10–10). A given GPU&rsquo;s <code>pow</code> may differ in the last bit from the multiply, so this is visually identical rather than bit-guaranteed on device.</li>
+    <li><strong>Moon disc bound tightened</strong> from 1.05× to exactly <code>_MoonSize</code>: the disc falloff is exactly 0 at and beyond that radius, so the old margin only shaded pixels that contributed nothing.</li>
+    <li>The web preview&rsquo;s GLSL carries the same below-horizon and exact-zero gates (except the moon-surface-detail gate, which has no visible effect in the preview) and the same integer-power multiplies, so the preview still matches the download at defaults — including the known preview differences listed under the controls (supernova azimuth, moon texture semantics, Inspector-only properties), which are unchanged.</li>
+  </ul>
+  <p>Honest scale of this: looking up at the defaults, the only savings are the integer-power multiplies and the tiny annulus around the moon disc — small. The bigger wins are conditional: looking below the horizon (where <code>dim</code> reaches exactly 0, at <code>dir.y</code> &le; &minus;0.02), heavy light pollution, or switching features to exactly 0. Nothing here touches the dominant nebula/Milky Way FBM cost at defaults, because reducing it means changing the look.</p>
+  <h3>What was deliberately not changed, and why</h3>
+  <ul>
+    <li><strong>No half precision added — anywhere.</strong> Vendor guidance (Qualcomm&rsquo;s Adreno best practices included) pushes half precision hard, and it is the known cause of star cells and the moon disc shimmering or breaking up in skyboxes: direction, cell-hash and noise maths stay <code>float</code>, and the existing <code>fixed4</code> colour uniforms/output are untouched. No half-precision conversion was made anywhere in the optimisation pass.</li>
+    <li><strong>No keyword variants.</strong> Converting the amount gates to <code>shader_feature</code> keywords would strip dead code and registers, but it changes how saved materials store their state, multiplies variants, and needs a custom editor or Udon to toggle keywords from sliders — a compatibility risk taken only with evidence it is needed. Not done.</li>
+    <li><strong>Defaults not lowered.</strong> <code>_Quality</code> stays 4 and <code>_StarLayers</code> stays 3. Fewer octaves or layers are quality reductions, so they stay opt-in (next section), never silently applied.</li>
+    <li><strong>Uniform-only maths left in the fragment shader</strong> (Milky Way plane, moon/supernova tangent bases, rotation angle). The Adreno compiler may already scalarise or hoist uniform work; moving it to vertex varyings would add interpolation and risk for an unproven gain. Left alone until a profile says otherwise.</li>
+    <li><strong>No FBM restructure, no baked sky, no texture substitution.</strong> Those change the look or the workflow, not just the cost.</li>
+  </ul>
+  <h3>Opt-in quality knobs — existing controls, defaults unchanged</h3>
+  <p>If frame time suffers on Quest, these are the levers, in order. Each is a look change you choose; none is applied for you.</p>
+  <ul>
+    <li><code>_Quality</code> 4 &rarr; 3 &rarr; 2 — removes one noise octave from every FBM field (nebula, Milky Way, moon surface). The single biggest lever: each step cuts a quarter, then a third, of the dominant hash cost. Trade-off: cloud and dust detail gets smoother and less fine.</li>
+    <li><code>_StarLayers</code> 3 &rarr; 2 &rarr; 1 — drops the dense faint layer first, then the medium layer. Trade-off: a sparser star field; raise layer 1 brightness to compensate if needed.</li>
+    <li>Amounts to exactly 0 — <code>_NebulaAmount</code>, <code>_MilkyWayAmount</code>, <code>_AuroraAmount</code>, <code>_NovaAmount</code>, <code>_ShootingAmount</code>, <code>_MoonAmount</code>, <code>_CubeBlend</code>. At 0 the block is skipped entirely (not merely multiplied away). Trade-off: the feature is gone, not dimmed.</li>
+    <li><code>_MoonTexStrength</code> 0 — pure procedural moon, now with no texture sample at all. Trade-off: no wrapped photo/map surface.</li>
+    <li><code>_DustAmount</code> 0 — skips the dust-lane FBM (one of the four). Trade-off: no dark lanes cutting the Milky Way band.</li>
+    <li><code>_TwinkleAmount</code> 0, <code>_LightPollution</code> 0, <code>_MoonGlow</code> 0 — each now skips its transcendental maths. Trade-offs: static stars, no horizon glow/dimming, no moon halo.</li>
+  </ul>
+  <h3>Baseline test — tick each step off</h3>
+  <p>This is the measurement that turns the analysis above into evidence. Ticks are saved on this device, in this browser, like the other step lists.</p>
+  <div class="steps-head">
+    <h3>Steps — tick each one off</h3>
+    <div class="steps-tools"><span class="steps-progress" data-progress="perf">0 / 6 done</span><button type="button" class="steps-reset" data-reset="perf">Reset ticks</button></div>
+  </div>
+  <ol class="steps" data-steps="perf">
+    <li class="step"><input type="checkbox" class="step-check" data-step="perf-1" aria-label="Tick off performance step 1: keep a copy of the earlier shader if comparing"><div class="step-body"><strong>If comparing against the pre-optimisation shader, keep a copy of it.</strong> That earlier file is 29,957 bytes, SHA-256 <code>2f4770c4…4917a0</code> (full hash in the snapshot table above). It is not part of the current download; this step only applies to anyone who already has it and wants a before/after swap.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="perf-2" aria-label="Tick off performance step 2: compile check"><div class="step-body"><strong>Compile check.</strong> Import the current <code>StarryNightQuest.shader</code> (31,953 bytes, SHA-256 <code>40206798…77ee</code>) into Unity <strong>2022.3.22f1</strong> / Built-in RP / Worlds SDK 3.10.6 with the Android target active, and confirm the Console shows no shader errors and the material shows all 92 properties (with any values already set on an existing material preserved).</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="perf-3" aria-label="Tick off performance step 3: default look check"><div class="step-body"><strong>Default look check.</strong> With a fresh material at defaults, compare the Scene view sky against the preview at the top of this page (allowing for the stated preview differences). Stars, Milky Way, nebula whisper, moon phase/glow and horizon pollution should match; anything visibly different is a mismatch to investigate, not a tuning difference.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="perf-4" aria-label="Tick off performance step 4: profile before and after"><div class="step-body"><strong>Profile before and after, same scene.</strong> In a Quest build of the same world, same spawn, same look direction (sky filling the view, then looking down), record frame time with the pre-optimisation shader if it is available, swap in the current one, and record again; without the earlier file, profile the current shader only and record that as the baseline. Repeat each at least twice; thermal throttling makes single runs meaningless.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="perf-5" aria-label="Tick off performance step 5: try the opt-in knobs"><div class="step-body"><strong>Only then try the opt-in knobs.</strong> <code>_Quality</code> 3, then <code>_StarLayers</code> 2, profiling each and judging the look change in the headset. Stop at the first setting that holds frame time with a look you accept.</div></li>
+    <li class="step"><input type="checkbox" class="step-check" data-step="perf-6" aria-label="Tick off performance step 6: record the result"><div class="step-body"><strong>Record the result.</strong> Note the frame times, the settings used and whether the default look matched. That record is the evidence base for later tuning of the world — and for deciding whether keyword variants are ever worth their compatibility risk.</div></li>
+  </ol>
+  <p>Research notes behind the findings: Unity&rsquo;s shader-performance guidance on branching and register allocation (<a href="https://docs.unity.com/en-us/engine/6000.0/manual/materials-and-shaders/shaders/sl-shader-performance">docs.unity.com</a>) and Qualcomm&rsquo;s Adreno best practices on instruction count, registers and foveated rendering (<a href="https://docs.qualcomm.com/doc/80-78185-2/topic/mobile_best_practices.html">docs.qualcomm.com</a>) — the latter&rsquo;s half-precision advice deliberately not followed, for the precision reasons above.</p>
+  </div>
+  </details>
+</section>
+
+<section>
+  <details class="drop">
+  <summary><span><span class="drop-title"><span class="n">07</span> Troubleshooting</span><span class="drop-intro">Fixes for the common problems: shimmering stars, a flat-looking moon, distorted stars, reflections that don&rsquo;t follow the sky, a black or pink sky, and frame-rate drops in open areas.</span></span></summary>
+  <div class="drop-body">
+  <dl>
+    <dt>Stars or the moon shimmer, crawl or break up into blocks</dt>
+    <dd>That is the low-precision failure this shader is written to avoid: direction, cell-hash and noise are <code>float</code>, only colour is <code>fixed</code>. If you have edited the shader and moved direction or hash maths into <code>fixed</code>/<code>half</code>, move it back. Do not let an AI assistant &ldquo;optimise&rdquo; the precision — see the handoff notes below.</dd>
+    <dt>The moon looks flat, like a sticker</dt>
+    <dd>Check <code>_MoonSurfaceDetail</code> hasn&rsquo;t been dragged to 0 and, if you assigned a texture, that <code>_MoonTexMode</code> matches the image: a square full-moon photo needs mode 0 (disc map); mode 1 on a square photo samples it as a wrap-around map and smears the edges to the centre. The spherical look comes from the tangent-basis disc coordinates plus limb darkening — both are automatic.</dd>
+    <dt>The moon texture looks rotated or mirrored wrong</dt>
+    <dd>Use <code>_MoonTexRotation</code> to turn the surface in the disc plane. For equirect maps (mode 1), the centre of the image is the face toward you, and disc-plane rotation cannot move an edge face to the centre — if the wrong face points at the viewer, re-centre (wrap-shift) the image in an image editor and re-import it.</dd>
+    <dt>I want my own moon — the shader moon is in the way</dt>
+    <dd>Set <code>_MoonAmount</code> to 0. The disc and its glow are skipped entirely; nothing is drawn. Place your own moon mesh or sprite freely.</dd>
+    <dt>Stars look distorted, pinched or smeared in circles</dt>
+    <dd>The material is on a mesh — a half-sphere, dome or cube. Take it off the mesh and assign it as the <strong>Skybox Material</strong> (Window &rarr; Rendering &rarr; Lighting &rarr; Environment). On the skybox there is no geometry and no UVs, so there is nothing to distort.</dd>
+    <dt>The sky is too blue / not the colours I picked</dt>
+    <dd>The gradient is exactly <code>_HorizonColor</code> &rarr; <code>_SkyColor</code> — if a preset or an old material is in the slot, you may be editing a different material than the one assigned. Also check light pollution: a high <code>_LightPollution</code> with the default warm colour tints the whole lower sky.</dd>
+    <dt>Reflections / ambient don&rsquo;t change when the sky animates</dt>
+    <dd>Expected. Probes and skybox ambient are baked snapshots of one moment (section 04). Bake once at a representative look, or give probes a custom neutral cubemap. Never switch probes to realtime on Quest to chase the sky.</dd>
+    <dt>The moon in the sky and the world&rsquo;s moonlight disagree</dt>
+    <dd>The skybox shader does not read your scene light, and your scene light does not read the shader. Align them manually: directional light rotation to <code>_MoonDirection</code>, colour toward <code>_MoonColor</code>.</dd>
+    <dt>Shooting stars / aurora are out of sync between players</dt>
+    <dd>Expected out of the box — they are time-driven per GPU, so they are local. For synced events, drive the amount properties from Udon and sync the trigger yourself; material property changes are local unless networked.</dd>
+    <dt>Sky is black or the material is pink</dt>
+    <dd>Pink = the material&rsquo;s shader failed to compile or the shader file is missing — re-import <code>StarryNightQuest.shader</code> and check the material&rsquo;s shader is <code>Quest/StarryNight</code>. Black = check that the material is actually in the Skybox Material slot (not left as the default sky), that <code>_SkyColor</code>/<code>_HorizonColor</code> are not both black, and that <code>_Brightness</code> is not at its 0.2 floor combined with very dark colours.</dd>
+    <dt>Frame rate drops in open areas</dt>
+    <dd>Open areas are where the sky covers the most pixels. Follow the order in section 06: <code>_Quality</code> down first, then <code>_StarLayers</code>, then aurora/nebula amounts.</dd>
+  </dl>
+  </div>
+  </details>
+</section>
+
+<section>
+  <details class="drop">
+  <summary><span><span class="drop-title"><span class="n">08</span> AI handoff notes</span><span class="drop-intro">Constraints to keep in front of any AI assistant you ask to modify this shader — skybox pattern, layer/octave caps, float precision, moon and aurora structure — plus the verification status.</span></span></summary>
+  <div class="drop-body">
+  <p>If you hand this shader to an AI assistant to modify, keep these constraints in front of it — they are also written in the header comment of the shader file itself:</p>
+  <ul>
+    <li>It is a <strong>skybox shader</strong>: <code>Tags { "Queue"="Background" "RenderType"="Background" "PreviewType"="Skybox" }</code>, <code>Cull Off</code>, <code>ZWrite Off</code>, and the vertex shader passes object-space position as direction — the standard Unity skybox pattern. Do not add ForwardBase passes or light loops, and do not put it on geometry.</li>
+    <li><strong>Keep star layers capped at 3 and <code>_Quality</code> capped at 5.</strong> Do not &ldquo;improve&rdquo; the sky with raymarching, extra layers or extra octaves — that is exactly what breaks Quest frame time.</li>
+    <li><strong>Keep direction, cell-hash and noise maths in <code>float</code></strong>; colour uniforms and output stay <code>fixed4</code>. Precision &ldquo;optimisations&rdquo; here cause star cells and the moon disc to shimmer and break up on Quest GPUs.</li>
+    <li>Stars must stay on the celestial sphere: keep the tangent-plane distance (radial component removed) in the star-layer function. Do not replace it with raw 3D cell distance.</li>
+    <li>Moon: keep the tangent-basis disc coordinates, <code>z = sqrt(1 − |p|²)</code> limb darkening, and both texture modes (0 = disc map, 1 = equirect). <code>_MoonAmount</code> at 0 must keep skipping disc <em>and</em> glow — that is the own-moon path.</li>
+    <li>Aurora stays direction-space (azimuth folds + elevation profile). No volume, no mesh.</li>
+    <li>Amount-gated blocks must stay gated: a block at amount 0 costs nothing. Do not hoist nebula/Milky Way/aurora work above their <code>if</code> checks, and keep the exact-zero gates and below-horizon <code>dim</code> gate from the 2026-12-17 optimisation pass (Performance dropdown below) — they are output-identical by construction.</li>
+    <li>Stereo needs nothing special: skybox direction is per-eye automatically; no instancing macros are needed for skybox materials.</li>
+    <li>Axes: Unity is left-handed, Y-up; horizon is <code>dir.y = 0</code>, zenith +Y; azimuths are degrees around Y, 0 = +Z increasing toward +X. The web preview is right-handed with its own camera convention — viewer azimuth/moon-direction differences are viewer details, not shader differences.</li>
+  </ul>
+  <p class="verify"><strong>Verification status:</strong> the preview on this page is a WebGL approximation, not a Quest render. Not yet verified: Unity 2022.3.22f1 compile and standalone Quest frame time. The shader follows the standard Unity skybox pattern and the cost caps above, but until it has been compiled in 2022.3 and profiled in a headset, treat both as untested. The web preview on this page is a WebGL2 port of the same maths — it proves the look and the controls, not the Unity frame cost.</p>
+  </div>
+  </details>
+</section>
+</main>
+
+<script>
+(function(){
+  var KEY='starry-night-steps-v1';
+  var saved={};
+  try{ saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ saved={}; }
+  function persist(){ try{ localStorage.setItem(KEY,JSON.stringify(saved)); }catch(e){} }
+  function updateProgress(name){
+    var boxes=document.querySelectorAll('input.step-check[data-step^="'+name+'-"]');
+    var done=0; boxes.forEach(function(b){ if(b.checked) done++; });
+    var label=document.querySelector('[data-progress="'+name+'"]');
+    if(label) label.textContent=done+' / '+boxes.length+' done';
+  }
+  var sections=['quick','common','route-a','route-b','route-c','finish','perf'];
+  document.querySelectorAll('input.step-check').forEach(function(box){
+    var id=box.getAttribute('data-step');
+    if(saved[id]){ box.checked=true; box.closest('li.step').classList.add('done'); }
+    box.addEventListener('change',function(){
+      if(box.checked){ saved[id]=1; } else { delete saved[id]; }
+      box.closest('li.step').classList.toggle('done',box.checked);
+      persist();
+      sections.forEach(updateProgress);
+    });
+  });
+  document.querySelectorAll('[data-reset]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var name=btn.getAttribute('data-reset');
+      document.querySelectorAll('input.step-check[data-step^="'+name+'-"]').forEach(function(box){
+        box.checked=false;
+        box.closest('li.step').classList.remove('done');
+        delete saved[box.getAttribute('data-step')];
+      });
+      persist();
+      updateProgress(name);
+    });
+  });
+  sections.forEach(updateProgress);
+})();
+</script>
+
+<script>
+
+const canvas=document.getElementById('gl'),gl=canvas.getContext('webgl2',{antialias:false});
+if(!gl){document.getElementById('wrap').style.display='none';document.getElementById('fallback').style.display='block';throw 0}
+const loseExt=gl.getExtension('WEBGL_lose_context');
+const vs=`#version 300 es
+layout(location=0) in vec2 a; out vec2 v; void main(){v=a;gl_Position=vec4(a,0.,1.);}`;
+const fs=`#version 300 es
+precision highp float; in vec2 v; out vec4 o;
+uniform vec2 uRes; uniform float uTime,uYaw,uPitch;
+uniform vec3 uSky,uHorizon,uPollCol,uCool,uWarm,uMilkyCol,uDustCol,uMoonCol;
+uniform vec3 uAurLow,uAurMid,uAurHigh,uShootCol,uNebA,uNebB,uNebC,uNovaCol;
+uniform vec3 uL1Col,uL2Col,uL3Col;
+uniform float uHorizonFade,uGradPow,uBright,uPoll,uPollH,uRotSpeed;
+uniform float uDensity,uStarBright,uStarSize,uHalo,uLayers,uTwinkle,uTwinkleSpeed,uColVar,uSeed;
+uniform float uL1D,uL1S,uL1B,uL1T,uL2D,uL2S,uL2B,uL2T,uL3D,uL3S,uL3B,uL3T;
+uniform float uNebAmt,uNebScale,uNebDensity,uNebContrast,uNebSeed;
+uniform float uNovaAmt,uNovaSize,uNovaAz,uNovaEl,uNovaSharp;
+uniform float uMilkyAmt,uMilkyWidth,uMilkyTilt,uMilkyRot,uDust,uQuality;
+uniform float uMoonAmount,uMoonTexStrength,uMoonBright,uMoonSize,uMoonPhase,uMoonGlow,uMoonGlowSize,uEarth,uMaria;
+uniform float uAurAmt,uAurInt,uAurHeight,uAurWidth,uAurAz,uAurSpread,uAurSpeed,uAurWave,uAurFold,uAurSoft;
+uniform float uShootAmt,uShootRate,uShootLen,uShootSpeed,uShootWidth;
+float hash21(vec2 p){p=fract(p*vec2(234.34,435.345));p+=dot(p,p+34.23);return fract(p.x*p.y);}
+float hash13(vec3 p){p=fract(p*0.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+vec3 hash33(vec3 p){p=fract(p*vec3(0.1031,0.1030,0.0973));p+=dot(p,p.yxz+33.33);
+ return fract((p.xxy+p.yxx)*p.zyx);}
+float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),
+            mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.55;int oct=int(clamp(uQuality,1.,5.));
+ for(int i=0;i<5;i++){if(i>=oct)break;v+=a*vnoise(p);p=p*2.03+vec2(17.3,9.1);a*=.52;}return v;}
+vec3 rotY(vec3 d,float ang){float c=cos(ang),s=sin(ang);
+ return vec3(c*d.x+s*d.z,d.y,-s*d.x+c*d.z);}
+vec3 starLayer(vec3 d,float scale,float seedOff,float layerDensity,
+               float brightMul,float sizeMul,vec3 tint,float twinkleMul){
+ if(brightMul==0.0) return vec3(0);
+ vec3 p=d*scale+seedOff+uSeed; vec3 cell=floor(p); vec3 f=fract(p)-0.5;
+ float gate=hash13(cell+7.13);
+ if(gate>uDensity*layerDensity*1.8) return vec3(0);
+ vec3 h=hash33(cell);
+ vec3 delta=f-(h-0.5)*0.72; delta-=d*dot(delta,d);
+ float dist=length(delta);
+ float radius=uStarSize*sizeMul*(0.55+0.9*h.x);
+ float core=exp(-dist*dist/max(radius*radius,1e-6));
+ float halo=exp(-dist/max(radius*3.0,1e-5))*uHalo*0.22;
+ float twAmt=clamp(uTwinkle*twinkleMul,0.,1.);
+ float tw=1.0;
+ if(twAmt>0.0) tw=1.0-twAmt*0.5+twAmt*0.5*sin(uTime*uTwinkleSpeed*(1.0+h.y*2.0)+h.y*39.0);
+ float bright=(0.3+1.9*h.x*h.x*h.x)*brightMul;
+ vec3 col=mix(vec3(1),mix(uCool,uWarm,smoothstep(0.25,0.85,h.z)),uColVar);
+ return col*tint*(core+halo)*bright*tw;
+}
+void main(){
+ vec2 uv=v*vec2(uRes.x/uRes.y,1.0);
+ vec3 dir=normalize(vec3(uv.x,uv.y,-1.4));
+ float cp=cos(uPitch),sp=sin(uPitch),cy=cos(uYaw),sy=sin(uYaw);
+ dir=vec3(dir.x,cp*dir.y-sp*dir.z,sp*dir.y+cp*dir.z);
+ dir=vec3(cy*dir.x+sy*dir.z,dir.y,-sy*dir.x+cy*dir.z);
+ float h=clamp(dir.y,-1.,1.);
+ float horizonMask=smoothstep(-0.02,uHorizonFade,h);
+ vec3 col=mix(uHorizon,uSky,pow(max(h,0.),uGradPow));
+ float poll=0.0;
+ if(uPoll!=0.0) poll=uPoll*exp(-max(h,0.)/max(uPollH,0.01))*smoothstep(-0.06,0.02,h);
+ col+=uPollCol*poll;
+ float dim=clamp(1.0-poll*0.75,0.,1.)*horizonMask;
+ vec3 cdir=rotY(dir,radians(uTime*uRotSpeed));
+ if(uNebAmt>0.001 && dim>0.0){
+  vec2 nuv=cdir.xz/(1.15+max(cdir.y,-0.4))*uNebScale*2.2+uNebSeed;
+  float neb=fbm(nuv); float neb2=fbm(nuv*1.7+31.4);
+  float cloud=pow(smoothstep(1.0-uNebDensity-0.25,1.0-uNebDensity+0.35,neb),uNebContrast);
+  vec3 ncol=mix(uNebA,uNebB,smoothstep(0.3,0.8,neb2));
+  ncol+=uNebC*cloud*cloud*cloud*0.6;
+  col+=ncol*cloud*uNebAmt*0.4*dim;
+ }
+ if(uNovaAmt>0.001 && dim>0.0){
+  float naz=radians(uNovaAz);
+  float nce=sqrt(max(1.0-uNovaEl*uNovaEl,0.0));
+  vec3 novaDir=vec3(sin(naz)*nce,uNovaEl,-cos(naz)*nce);
+  float nd=length(dir-novaDir);
+  float shellW=max(uNovaSize*0.38/uNovaSharp,0.004);
+  float shellD=(nd-uNovaSize)/shellW; float shell=exp(-shellD*shellD);
+  vec3 nt=normalize(cross(vec3(0,1,0),novaDir)+vec3(0.001,0,0));
+  vec3 nb=cross(novaDir,nt);
+  float nang=atan(dot(dir,nb),dot(dir,nt));
+  float fil=0.55+0.75*vnoise(vec2(cos(nang),sin(nang))*4.0+nd*22.0);
+  float inner=exp(-nd*nd/max(uNovaSize*uNovaSize,1e-5))*0.35;
+  float core=exp(-nd*nd/0.00012)*1.6;
+  col+=uNovaCol*(shell*fil+inner+core)*uNovaAmt*0.7*dim;
+ }
+ if(uMilkyAmt>0.001 && dim>0.0){
+  float tilt=radians(uMilkyTilt);
+  vec3 n=rotY(vec3(sin(tilt),cos(tilt),0.0),radians(uMilkyRot));
+  vec3 t1=normalize(cross(n,vec3(0,0,1))+vec3(0.001,0,0));
+  vec3 t2=cross(n,t1);
+  vec2 buv=vec2(dot(cdir,t1),dot(cdir,t2));
+  float bandDist=dot(cdir,n);
+  float band=exp(-bandDist*bandDist/max(uMilkyWidth*uMilkyWidth,1e-5));
+  float neb=fbm(buv*3.4+4.7);
+  float dustMask=0.0;
+  if(uDust!=0.0){ float dust=fbm(buv*5.3+13.1);
+   dustMask=smoothstep(0.52,0.85,dust)*band*uDust; }
+  float glow=band*(0.25+0.95*pow(neb,1.6))*(1.0-dustMask*0.85);
+  col+=uMilkyCol*glow*uMilkyAmt*0.55*dim;
+  col=mix(col,uDustCol,dustMask*0.45*dim);
+ }
+ if(dim>0.0 && uStarBright!=0.0){
+  vec3 stars=starLayer(cdir,26.0,0.0,uL1D,uL1B,uL1S,uL1Col,uL1T);
+  if(uLayers>1.5) stars+=starLayer(cdir,44.0,31.7,uL2D,uL2B,uL2S,uL2Col,uL2T);
+  if(uLayers>2.5) stars+=starLayer(cdir,72.0,67.3,uL3D,uL3B,uL3S,uL3Col,uL3T);
+  col+=stars*uStarBright*dim;
+ }
+ if(uAurAmt>0.001 && horizonMask>0.0){
+  float az=atan(dir.x,-dir.z);
+  float azDeg=degrees(az);
+  float dAz=abs(fract((azDeg-uAurAz)/360.0+0.5)-0.5)*360.0;
+  float spreadMask=smoothstep(uAurSpread,uAurSpread*0.5,dAz);
+  if(spreadMask>0.0){
+  float t=uTime*uAurSpeed;
+  vec2 circ=vec2(cos(az),sin(az));
+  float sway=vnoise(circ*2.3+vec2(t*0.35,3.7))-0.5;
+  float centre=uAurHeight+uAurWave*(0.07*sin(az*3.0+t*0.8)+0.16*sway);
+  float rel=(h-centre)/max(uAurWidth,0.01);
+  float sharp=mix(3.2,0.9,uAurSoft);
+  float profile=exp(-rel*rel*(rel<0.0?sharp*1.7:sharp));
+  float folds=vnoise(circ*uAurFold+vec2(t*0.9,h*1.6));
+  float rays=0.3+1.15*pow(folds,2.2);
+  float edge=exp(-pow((h-(centre-uAurWidth*0.55))/max(uAurWidth*0.2,0.01),2.0));
+  float vv=clamp(rel*0.5+0.5,0.,1.);
+  vec3 acol=mix(uAurLow,uAurMid,smoothstep(0.05,0.55,vv));
+  acol=mix(acol,uAurHigh,smoothstep(0.55,1.0,vv));
+  float a=uAurAmt*uAurInt*spreadMask*horizonMask*(profile*rays+edge*0.55);
+  col+=acol*a*0.6*clamp(1.0-poll*0.5,0.,1.);
+  }
+ }
+ if(uMoonAmount>0.001){
+ vec3 moonDir=normalize(vec3(0.22,0.34,-0.8));
+ if(uMoonGlow!=0.0 && horizonMask>0.0){
+  float md=max(dot(dir,moonDir),0.0);
+  col+=uMoonCol*pow(md,mix(220.0,10.0,uMoonGlowSize))*uMoonGlow*0.5*horizonMask*uMoonAmount;
+ }
+ vec3 mt=normalize(cross(vec3(0,1,0),moonDir)+vec3(0.001,0,0));
+ vec3 mb=cross(moonDir,mt);
+ vec2 mxy=vec2(dot(dir,mt),dot(dir,mb));
+ float mdist=length(mxy);
+ if(mdist<uMoonSize){
+  vec2 pp=mxy/max(uMoonSize,0.001);
+  float r2=dot(pp,pp);
+  float disc=smoothstep(1.0,0.965,sqrt(r2));
+  float z=sqrt(clamp(1.0-r2,0.,1.));
+  float sgn=uMoonPhase<0.0?-1.0:1.0;
+  float off=(1.0-abs(uMoonPhase))*2.0*sgn;
+  float lit=smoothstep(0.90,1.02,length(pp-vec2(off,0.0)));
+  float maria=fbm(pp*2.4+9.2);
+  float detail=fbm(pp*6.5+3.7);
+  float crater=vnoise(pp*26.0+11.0);
+  float mare=0.0;
+  mare+=exp(-dot(pp-vec2(-0.28,0.30),pp-vec2(-0.28,0.30))/0.055);
+  mare+=exp(-dot(pp-vec2(0.18,0.42),pp-vec2(0.18,0.42))/0.038);
+  mare+=exp(-dot(pp-vec2(-0.05,-0.12),pp-vec2(-0.05,-0.12))/0.085);
+  mare+=exp(-dot(pp-vec2(0.42,-0.28),pp-vec2(0.42,-0.28))/0.030);
+  mare+=exp(-dot(pp-vec2(-0.48,-0.38),pp-vec2(-0.48,-0.38))/0.042);
+  // viewer has no texture file: TexStrength previews detail contrast;
+  // in Unity it blends the assigned _MoonTex over this procedural base
+  float det=uMaria*mix(0.35,1.0,uMoonTexStrength);
+  float surf=clamp(0.90-det*(0.48*smoothstep(0.32,0.85,maria)
+   +0.30*smoothstep(0.38,0.9,detail)+0.22*smoothstep(0.6,0.95,crater)
+   +0.48*clamp(mare,0.,1.)),0.20,0.92);
+  float limb=0.52+0.48*pow(z,0.55);
+  col+=uMoonCol*surf*disc*uMoonBright*uMoonAmount*(lit*limb+uEarth*(1.0-lit));
+ }
+ }
+ if(uShootAmt>0.001){
+  float period=14.0/max(uShootRate,0.01);
+  float ct=uTime/period; float cycle=floor(ct); float phase=fract(ct);
+  float r1=hash21(vec2(cycle,3.1));
+  float dur=0.10/max(uShootSpeed,0.05);
+  if(r1<uShootAmt && phase<dur && horizonMask>0.0){
+   float r2=hash21(vec2(cycle,7.7)); float r3=hash21(vec2(cycle,11.3));
+   float az0=r2*6.28318; float el0=0.45+r3*0.45;
+   float ce=sqrt(max(1.0-el0*el0,0.0));
+   vec3 start=vec3(sin(az0)*ce,el0,-cos(az0)*ce);
+   vec3 east=normalize(cross(vec3(0,1,0),start));
+   vec3 north=cross(start,east);
+   float head2=r1*6.28318;
+   vec3 tang=normalize(east*cos(head2)+north*sin(head2)-vec3(0,0.35,0));
+   vec3 perpN=cross(start,tang);
+   float s=atan(dot(dir,tang),dot(dir,start));
+   float perp=asin(clamp(dot(dir,perpN),-1.0,1.0));
+   float len=radians(uShootLen);
+   float headS=(phase/dur)*len*1.4;
+   float w=max(uShootWidth,0.0005);
+   float trail=0.0;
+   if(s<headS && s>headS-len){
+    float fade=1.0-(headS-s)/len;
+    trail=fade*fade*exp(-perp*perp/(w*w));
+   }
+   float headGlow=exp(-((s-headS)*(s-headS)+perp*perp)/(w*w*4.0));
+   float life=sin(3.14159*phase/dur);
+   col+=uShootCol*(trail+headGlow*1.4)*life*horizonMask;
+  }
+ }
+ col=mix(vec3(0.015,0.02,0.03),col,smoothstep(-0.16,-0.01,h));
+ o=vec4(col*uBright,1.);
+}`;
+function sh(t,s){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);
+ if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);return x}
+let prog=null,buf=null;
+function initGL(){
+ prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));
+ gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);gl.useProgram(prog);
+ buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+ NAMES.forEach(n=>U[n]=gl.getUniformLocation(prog,n));
+}
+const NAMES=['uRes','uTime','uYaw','uPitch','uSky','uHorizon','uPollCol','uCool','uWarm','uMilkyCol','uDustCol','uMoonCol','uAurLow','uAurMid','uAurHigh','uShootCol','uNebA','uNebB','uNebC','uNovaCol','uL1Col','uL2Col','uL3Col','uHorizonFade','uGradPow','uBright','uPoll','uPollH','uRotSpeed','uDensity','uStarBright','uStarSize','uHalo','uLayers','uTwinkle','uTwinkleSpeed','uColVar','uSeed','uL1D','uL1S','uL1B','uL1T','uL2D','uL2S','uL2B','uL2T','uL3D','uL3S','uL3B','uL3T','uNebAmt','uNebScale','uNebDensity','uNebContrast','uNebSeed','uNovaAmt','uNovaSize','uNovaAz','uNovaEl','uNovaSharp','uMilkyAmt','uMilkyWidth','uMilkyTilt','uMilkyRot','uDust','uQuality','uMoonAmount','uMoonTexStrength','uMoonBright','uMoonSize','uMoonPhase','uMoonGlow','uMoonGlowSize','uEarth','uMaria','uAurAmt','uAurInt','uAurHeight','uAurWidth','uAurAz','uAurSpread','uAurSpeed','uAurWave','uAurFold','uAurSoft','uShootAmt','uShootRate','uShootLen','uShootSpeed','uShootWidth'];
+const U={};initGL();
+const P={horizonFade:.14,gradPow:.6,bright:1,poll:.12,pollH:.16,rotSpeed:.03,
+ density:.55,starBright:1.15,starSize:.05,halo:.25,layers:3,twinkle:.35,twinkleSpeed:1.6,colVar:.75,seed:7,
+ l1d:.32,l1s:1.3,l1b:1.35,l1t:.7,l2d:.5,l2s:1,l2b:.9,l2t:1,l3d:.75,l3s:.75,l3b:.55,l3t:1.3,
+ nebAmt:.35,nebScale:1.6,nebDensity:.55,nebContrast:1.7,nebSeed:21,
+ novaAmt:0,novaSize:.18,novaAz:35,novaEl:.55,novaSharp:1.6,
+ milkyAmt:.85,milkyWidth:.22,milkyTilt:62,milkyRot:40,dust:.65,quality:4,
+ moonAmount:1,moonTexStrength:1,moonBright:.85,moonSize:.034,moonPhase:.25,moonGlow:.5,moonGlowSize:.45,earth:.05,maria:.85,
+ aurAmt:0,aurInt:1,aurHeight:.42,aurWidth:.26,aurAz:0,aurSpread:130,aurSpeed:.35,aurWave:.65,aurFold:9,aurSoft:.55,
+ shootAmt:.6,shootRate:1,shootLen:24,shootSpeed:1,shootWidth:.004,
+ sky:'#020511',horizon:'#1a2b47',pollCol:'#73522e',cool:'#9ec2ff',warm:'#ffd194',
+ milkyCol:'#8c9ec7',dustCol:'#05060b',moonCol:'#ebf2ff',aurLow:'#26ff73',aurMid:'#1abfcc',
+ aurHigh:'#b84cf2',shootCol:'#d9ebff',nebA:'#14598c',nebB:'#80298c',nebC:'#ff8c59',
+ novaCol:'#73d9ff',l1Col:'#ffffff',l2Col:'#e6f2ff',l3Col:'#cce0ff'};
+const defs=[['density','Star density',0,1,.01],['starBright','Star brightness',0,3,.01],
+['starSize','Star size',.01,.2,.005],['halo','Star halo',0,1.5,.01],['layers','Star layers (max 3)',1,3,1],
+['twinkle','Twinkle amount',0,1,.01],['twinkleSpeed','Twinkle speed',0,6,.1],['colVar','Star colour variation',0,1,.01],
+['l1d','Layer 1 density (bright stars)',0,1,.01],['l1s','Layer 1 size multiplier',.2,3,.05],['l1b','Layer 1 brightness multiplier',0,3,.05],['l1t','Layer 1 twinkle multiplier',0,2,.05],
+['l2d','Layer 2 density (medium stars)',0,1,.01],['l2s','Layer 2 size multiplier',.2,3,.05],['l2b','Layer 2 brightness multiplier',0,3,.05],['l2t','Layer 2 twinkle multiplier',0,2,.05],
+['l3d','Layer 3 density (dense faint stars)',0,1,.01],['l3s','Layer 3 size multiplier',.2,3,.05],['l3b','Layer 3 brightness multiplier',0,3,.05],['l3t','Layer 3 twinkle multiplier',0,2,.05],
+['nebAmt','Nebula amount (0 = off)',0,2,.01],['nebScale','Nebula scale',.3,5,.05],['nebDensity','Nebula density',0,1,.01],
+['nebContrast','Nebula contrast',.5,3.5,.05],['novaAmt','Supernova amount (0 = off)',0,2,.01],['novaSize','Supernova size',.02,.6,.01],
+['novaAz','Supernova azimuth (degrees)',0,360,1],['novaEl','Supernova elevation',.05,.95,.01],['novaSharp','Supernova shell sharpness',.5,4,.05],
+['milkyAmt','Milky Way amount (0 = off)',0,2,.01],['milkyWidth','Milky Way width',.04,.6,.01],['milkyTilt','Milky Way tilt (degrees)',0,90,1],
+['milkyRot','Milky Way rotation (degrees)',0,360,1],['dust','Milky Way dust lanes',0,1,.01],['quality','Quality — noise octaves (max 5)',1,5,1],
+['moonAmount','Moon amount (0 off)',0,1,.01],['moonTexStrength','Moon texture strength (see note)',0,1,.01],['moonBright','Moon brightness',0,2.5,.01],['moonSize','Moon size',.008,.12,.002],['moonPhase','Moon phase (0 = full)',-1,1,.01],
+['moonGlow','Moon glow',0,2,.01],['moonGlowSize','Moon glow size',0,1,.01],['earth','Earthshine (dark side)',0,.4,.01],
+['maria','Moon surface detail',0,1,.01],
+['aurAmt','Aurora amount (0 = off)',0,1.5,.01],['aurInt','Aurora intensity',0,2.5,.01],['aurHeight','Aurora height',.05,.95,.01],
+['aurWidth','Aurora width',.04,.7,.01],['aurAz','Aurora position (degrees)',0,360,1],['aurSpread','Aurora spread (degrees)',20,180,1],
+['aurSpeed','Aurora speed',0,2,.01],['aurWave','Aurora waviness',0,1.5,.01],['aurFold','Aurora fold frequency',1,24,.5],
+['aurSoft','Aurora softness',0,1,.01],
+['shootAmt','Shooting-star chance (0 = off)',0,1,.01],['shootRate','Shooting-star rate',.1,3,.05],['shootLen','Shooting-star length (degrees)',4,60,1],
+['shootSpeed','Shooting-star speed',.3,3,.05],['shootWidth','Shooting-star width',.001,.02,.001],
+['poll','Light pollution',0,1.5,.01],['pollH','Light pollution height',.03,.8,.01],
+['horizonFade','Horizon fade height',.01,.6,.01],['gradPow','Gradient power',.2,3,.05],
+['rotSpeed','Sky rotation (degrees/sec)',0,1,.01],['bright','Overall brightness',.2,2.5,.01]];
+const cols=[['sky','Sky colour — top (zenith)'],['horizon','Horizon colour'],['pollCol','Light pollution colour'],
+['cool','Cool star colour'],['warm','Warm star colour'],['l1Col','Layer 1 colour tint'],['l2Col','Layer 2 colour tint'],['l3Col','Layer 3 colour tint'],
+['nebA','Nebula colour A (blue-teal)'],['nebB','Nebula colour B (purple-pink)'],['nebC','Nebula highlight colour'],['novaCol','Supernova colour'],
+['milkyCol','Milky Way colour'],['dustCol','Milky Way dust colour'],['moonCol','Moon colour'],
+['aurLow','Aurora low colour (green)'],['aurMid','Aurora mid colour (teal)'],['aurHigh','Aurora high colour (purple-pink)'],['shootCol','Shooting-star colour']];
+const ctl=document.getElementById('controls'),inputs={};
+defs.forEach(([k,label,mn,mx,st])=>{const r=document.createElement('div');r.className='row';
+ r.innerHTML=`<label>${label}</label><input type=range min=${mn} max=${mx} step=${st} aria-label="${label}"><span class=val></span>`;
+ const inp=r.querySelector('input'),val=r.querySelector('.val');inputs[k]={inp,val};
+ inp.oninput=()=>{P[k]=+inp.value;val.textContent=(+inp.value).toFixed(st<.01?3:2)};ctl.appendChild(r)});
+cols.forEach(([k,label])=>{const r=document.createElement('div');r.className='row';
+ r.innerHTML=`<label>${label}</label><input type=color aria-label="${label}"><span></span>`;
+ const inp=r.querySelector('input');inputs[k]={inp};inp.oninput=()=>P[k]=inp.value;ctl.appendChild(r)});
+function sync(){defs.forEach(([k,,,,st])=>{inputs[k].inp.value=P[k];
+ inputs[k].val.textContent=(+P[k]).toFixed(st<.01?3:2)});cols.forEach(([k])=>inputs[k].inp.value=P[k])}
+const presets={
+ 'Normal night':{density:.45,starBright:1,nebAmt:0,novaAmt:0,milkyAmt:.35,milkyWidth:.2,dust:.55,aurAmt:0,poll:.1,moonPhase:.3,moonGlow:.4,sky:'#020511',horizon:'#1a2b47',bright:1},
+ 'Fantasy starscape':{density:.85,starBright:1.45,nebAmt:1.4,nebDensity:.65,nebContrast:2,novaAmt:1.2,novaSize:.22,novaAz:35,novaEl:.55,milkyAmt:1.1,aurAmt:.7,aurInt:1.1,poll:0,moonPhase:.55,moonGlow:.7,sky:'#0a0430',horizon:'#3a1c5e',bright:1.1},
+ 'Clear night':{density:.55,starBright:1.15,nebAmt:.15,novaAmt:0,milkyAmt:.45,aurAmt:0,poll:.05,moonPhase:.35,moonGlow:.35,sky:'#020511',horizon:'#1a2b47'},
+ 'Milky Way':{density:.7,starBright:1.25,nebAmt:.25,novaAmt:0,milkyAmt:1.5,milkyWidth:.26,dust:.8,aurAmt:0,poll:0,moonPhase:.92,moonGlow:.08,sky:'#01030c',horizon:'#12203a'},
+ 'Moonlit':{moonAmount:1,density:.35,starBright:.8,nebAmt:.08,novaAmt:0,milkyAmt:.25,aurAmt:0,poll:.08,moonPhase:0,moonBright:1.05,moonGlow:.8,sky:'#0a1830',horizon:'#33507a'},
+ 'Light pollution':{density:.28,starBright:.7,nebAmt:0,novaAmt:0,milkyAmt:.08,aurAmt:0,poll:1.05,pollH:.3,moonPhase:.3,sky:'#101a2c',horizon:'#4a4238'},
+ 'Aurora':{density:.6,starBright:1.05,nebAmt:.1,novaAmt:0,milkyAmt:.3,aurAmt:1,aurInt:1.25,aurHeight:.45,aurWidth:.3,aurWave:.85,poll:0,moonPhase:.85,moonGlow:.12,sky:'#01040e',horizon:'#10253d'},
+ 'Nebula nova':{density:.75,starBright:1.2,nebAmt:1.25,nebDensity:.62,nebContrast:1.9,novaAmt:1.1,novaSize:.2,novaAz:35,novaEl:.55,milkyAmt:.35,aurAmt:0,poll:0,moonPhase:.8,moonGlow:.15,sky:'#03041a',horizon:'#1c2450'}};
+const pb=document.getElementById('presets');
+Object.entries(presets).forEach(([name,p])=>{const b=document.createElement('button');b.type='button';b.textContent=name;
+ b.onclick=()=>{Object.assign(P,p);sync();pb.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};pb.appendChild(b)});
+sync();
+const _qp=new URLSearchParams(location.search).get('preset');
+if(_qp&&presets[_qp]){Object.assign(P,presets[_qp]);sync()}
+let yaw=0.12,pitch=0.2,drag=false,lx=0,ly=0;
+canvas.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-lx)*.005;
+ pitch=Math.max(-.6,Math.min(1.1,pitch+(e.clientY-ly)*.005));lx=e.clientX;ly=e.clientY});
+canvas.addEventListener('pointerup',()=>drag=false);
+const hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255);
+function frame(ms){
+ if(ctxLost){raf=0;return}
+ const dpr=Math.min(devicePixelRatio||1,2),w=canvas.clientWidth*dpr,h=canvas.clientHeight*dpr;
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
+ gl.uniform2f(U.uRes,w,h);gl.uniform1f(U.uTime,ms/1000);
+ gl.uniform1f(U.uYaw,yaw);gl.uniform1f(U.uPitch,pitch);
+ const C={uSky:'sky',uHorizon:'horizon',uPollCol:'pollCol',uCool:'cool',uWarm:'warm',
+  uMilkyCol:'milkyCol',uDustCol:'dustCol',uMoonCol:'moonCol',uAurLow:'aurLow',uAurMid:'aurMid',
+  uAurHigh:'aurHigh',uShootCol:'shootCol',uNebA:'nebA',uNebB:'nebB',uNebC:'nebC',uNovaCol:'novaCol',
+  uL1Col:'l1Col',uL2Col:'l2Col',uL3Col:'l3Col'};
+ Object.entries(C).forEach(([u,k])=>gl.uniform3fv(U[u],hex(P[k])));
+ const F={uHorizonFade:'horizonFade',uGradPow:'gradPow',uBright:'bright',uPoll:'poll',uPollH:'pollH',
+  uRotSpeed:'rotSpeed',uDensity:'density',uStarBright:'starBright',uStarSize:'starSize',uHalo:'halo',
+  uLayers:'layers',uTwinkle:'twinkle',uTwinkleSpeed:'twinkleSpeed',uColVar:'colVar',uSeed:'seed',
+  uL1D:'l1d',uL1S:'l1s',uL1B:'l1b',uL1T:'l1t',uL2D:'l2d',uL2S:'l2s',uL2B:'l2b',uL2T:'l2t',
+  uL3D:'l3d',uL3S:'l3s',uL3B:'l3b',uL3T:'l3t',uNebAmt:'nebAmt',uNebScale:'nebScale',
+  uNebDensity:'nebDensity',uNebContrast:'nebContrast',uNebSeed:'nebSeed',uNovaAmt:'novaAmt',
+  uNovaSize:'novaSize',uNovaAz:'novaAz',uNovaEl:'novaEl',uNovaSharp:'novaSharp',uMilkyAmt:'milkyAmt',
+  uMilkyWidth:'milkyWidth',uMilkyTilt:'milkyTilt',uMilkyRot:'milkyRot',uDust:'dust',uQuality:'quality',
+  uMoonAmount:'moonAmount',uMoonTexStrength:'moonTexStrength',uMoonBright:'moonBright',uMoonSize:'moonSize',uMoonPhase:'moonPhase',uMoonGlow:'moonGlow',
+  uMoonGlowSize:'moonGlowSize',uEarth:'earth',uMaria:'maria',uAurAmt:'aurAmt',uAurInt:'aurInt',
+  uAurHeight:'aurHeight',uAurWidth:'aurWidth',uAurAz:'aurAz',uAurSpread:'aurSpread',uAurSpeed:'aurSpeed',
+  uAurWave:'aurWave',uAurFold:'aurFold',uAurSoft:'aurSoft',uShootAmt:'shootAmt',uShootRate:'shootRate',
+  uShootLen:'shootLen',uShootSpeed:'shootSpeed',uShootWidth:'shootWidth'};
+ Object.entries(F).forEach(([u,k])=>gl.uniform1f(U[u],P[k]));
+ gl.drawArrays(gl.TRIANGLES,0,3);raf=requestAnimationFrame(frame);
+}
+let raf=0,ctxLost=false;
+function startLoop(){if(raf||ctxLost||document.hidden)return;raf=requestAnimationFrame(frame)}
+function stopLoop(){if(raf)cancelAnimationFrame(raf);raf=0}
+canvas.addEventListener('webglcontextlost',function(e){e.preventDefault();ctxLost=true;stopLoop()});
+canvas.addEventListener('webglcontextrestored',function(){ctxLost=false;initGL();startLoop()});
+document.addEventListener('visibilitychange',function(){if(document.hidden)stopLoop();else startLoop()});
+window.addEventListener('pagehide',function(){stopLoop();if(loseExt)loseExt.loseContext()});
+window.addEventListener('pageshow',function(e){if(!e.persisted)return;if(ctxLost&&loseExt)loseExt.forceContextRestore();else startLoop()});
+startLoop();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Snow Shader</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0a0a0b; --panel:#131314; --panel2:#17181a; --diagram:#101114;
+  --line:#2c2c2f; --line-strong:#3d3d41;
+  --ink:#f2f2f0; --ink-dim:#a9a9a6; --ink-faint:#747471;
+  --snow:#8fd3ff; --snow-bright:#d6efff; --amber:#e8b34b; --amber-bright:#ffd9a0;
+  --bottom-padding:0px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+a.backlink{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 14px;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);text-decoration:none;
+  background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px}
+a.backlink:hover,a.backlink:focus-visible{color:var(--snow);border-color:var(--snow)}
+a.backlink:focus-visible{outline:2px solid var(--snow-bright);outline-offset:2px}
+.topbar{max-width:880px;margin:0 auto;padding:12px 16px 4px}
+header{max-width:880px;margin:0 auto;padding:6px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--snow);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#0a1018;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none;background:#0a1018}
+@media(min-width:760px){canvas{height:60vh}}
+#hint{max-width:880px;margin:0 auto;padding:9px 16px 2px;font-size:13px;line-height:1.55;color:var(--ink-dim)}
+#hint strong{color:var(--ink)}
+.start-box{background:var(--panel);border:1px solid var(--snow);padding:13px 15px;margin:14px 0 4px;font-size:14.5px;line-height:1.6;color:#d8d5cf}
+.start-box strong{color:var(--ink)}
+.start-box .tag{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--snow);display:block;margin-bottom:5px}
+.preview-note{max-width:880px;margin:0 auto;padding:6px 16px 2px;font-size:13.5px;line-height:1.6;color:var(--ink-dim)}
+.preview-note strong{color:var(--ink)}
+.control-help{max-width:880px;margin:0 auto;padding:10px 16px 2px}
+.control-help .callout{margin-bottom:10px}
+.control-help ul{font-size:13.5px}
+.download-card h2{border-top:none;padding-top:0;font-size:15px}
+.download-meta strong{color:var(--ink)}
+.quick-head{font-size:16px;color:var(--snow-bright)}
+.advanced-head{margin-top:34px}
+details.advanced{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 12px}
+details.advanced>summary{cursor:pointer;list-style:none;padding:14px 16px 14px 42px;position:relative;min-height:44px}
+details.advanced>summary::-webkit-details-marker{display:none}
+details.advanced>summary::before{content:"\25B8";position:absolute;left:16px;top:13px;color:var(--snow);font-size:17px;line-height:1.2}
+details.advanced[open]>summary::before{content:"\25BE"}
+details.advanced>summary:hover .adv-title,details.advanced>summary:focus-visible .adv-title{color:var(--snow)}
+details.advanced>summary:focus-visible{outline:2px solid var(--snow-bright);outline-offset:-2px}
+.adv-title{display:block;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);line-height:1.45}
+.adv-intro{display:block;font-size:13.5px;line-height:1.55;color:var(--ink-dim);margin-top:5px}
+.adv-body{padding:2px 16px 16px;border-top:1px solid var(--line)}
+.adv-body section{padding-top:12px}
+.adv-body .diagram-wrap{padding-left:0;padding-right:0}
+.done-box{background:rgba(143,211,255,.08);border:1px solid var(--snow);padding:13px 15px;margin:16px 0 0;font-size:14.5px;line-height:1.6;color:#d8d5cf}
+.done-box strong{color:var(--ink)}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+#fallback img{display:block;width:100%;max-width:390px;height:auto;margin:10px auto 2px;border:1px solid var(--line-strong)}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;
+  padding:9px 14px;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--snow);color:var(--snow)}
+#controls{max-width:880px;margin:0 auto}
+#controls details{border-top:1px solid #26272a;padding:4px 16px}
+#controls summary{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:#c9c4ba;
+  min-height:40px;display:flex;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row output{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+.row label{line-height:1.35}
+input[type=range]{width:110px;accent-color:var(--snow);min-height:32px}
+@media(min-width:760px){.row{grid-template-columns:260px 220px 50px}input[type=range]{width:220px}}
+.diagram-wrap{max-width:600px;margin:0 auto;padding:10px 16px 4px}
+.diagram-wrap svg{width:100%;height:auto;display:block;border:1px solid var(--line)}
+.diagram-cap{font-size:13px;color:var(--ink-dim);line-height:1.55;margin:10px 0 0}
+.diagram-cap b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--snow);padding:18px}
+.download-card h2{margin-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+  background:var(--snow);color:#0a1c2c;font-weight:700;font-size:15px;text-decoration:none;
+  padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn.alt{background:transparent;color:var(--snow);border:1px solid var(--snow);margin-top:10px}
+.download-btn:active{filter:brightness(.9)}
+.download-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);
+  border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--snow)}
+p{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}
+li::marker{color:var(--snow)}
+code{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:.92em;
+  background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--snow-bright);white-space:nowrap}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:42%}
+table.spec td{color:var(--ink-dim);overflow-wrap:anywhere}
+table.spec code{white-space:normal;overflow-wrap:anywhere}
+dl{margin:0 0 12px}
+dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d8d5cf;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+footer{max-width:880px;margin:0 auto;padding:0 16px 10px}
+/* --- step tick boxes (sections 1-4): small visual box, full-size tap area --- */
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;color:var(--snow)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--snow);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(143,211,255,.08)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-body strong{color:var(--ink-dim)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--snow);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;
+  padding:8px 14px;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.step-reset:active{background:#1d2a36;border-color:var(--snow)}
+.step-reset:focus-visible,.step-tick input[type=checkbox]:focus-visible{outline:2px solid var(--snow-bright);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="topbar"><a class="backlink" href="../../quest-shaders/index.html" aria-label="Back to main page">&larr; Quest Shaders</a></div>
+<header>
+  <h1>Snow Shader</h1>
+  <div class="sub">#7 SNOW &middot; VRCHAT &middot; UNITY 2022.3.22F1 &middot; BUILT-IN RP (NOT URP) &middot; WORLDS SDK 3.10.6 &middot; STANDALONE QUEST</div>
+  <p class="lede">Falling snow inside a <strong>box-shaped volume you place in the world</strong>. There is <strong>no particle system and no texture</strong>: a supplied editor tool builds a mesh of small quads, and the shader animates every flake falling, drifting and fluttering inside the box. Flake size and fall speed are in <strong>metres</strong>, so a bigger box covers more ground without stretching the snow.</p>
+  <div class="start-box"><span class="tag">Start here</span><strong>1.</strong> Try the preview and presets below. <strong>2.</strong> Download <strong>both</strong> files. <strong>3.</strong> Follow <strong>Quick apply</strong> (steps 1&ndash;3) further down this page. Extra detail is in closed dropdowns &mdash; open only what you need.<br><strong>Please note:</strong> the preview is a <strong>WebGL approximation in your browser, not a Quest render</strong>. Unity compile and Quest frame time are <strong>unverified</strong> &mdash; check the Unity Console on import and profile in-headset.</div>
+</header>
+<div id="wrap"><canvas id="gl" aria-label="Live WebGL preview of falling snow. Drag to look around."></canvas></div>
+<p id="hint"><strong>Preview:</strong> drag to look around. Snow falls inside the volume only. This is a <strong>WebGL approximation</strong> with an illustrative street background &mdash; <strong>not a render from a Quest headset</strong>, and the background is not part of the download.</p>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live snow preview can&rsquo;t run here. The still below is a real phone screenshot of this exact preview. You can still download both Unity files below and use them in Unity 2022.3 — see the setup steps for the mesh generator, volume placement and controls.<img src="assets/snow-preview.png" alt="Phone screenshot of the volumetric snow preview: soft white flakes falling over a snowy street scene at night" width="390" height="844"></p>
+<div class="section-label">Preview presets &mdash; preview only</div>
+<p class="preview-note">Each button sets the 16 preview sliders below to a ready-made look: <strong>Gentle</strong> = sparse and slow, <strong>Light snow</strong> = everyday snowfall, <strong>Blizzard</strong> = dense, fast and windy. Presets change <strong>this preview only</strong> &mdash; they do not change the downloaded files or any Unity material. To use a look in Unity, copy the slider values onto the material yourself. <strong>Note:</strong> &ldquo;Light snow&rdquo; is highlighted when the page loads, but the sliders start at the preview defaults, which differ slightly from that preset (preview defaults vs Light snow preset: Density 0.85 vs 0.7, Wind X 0.15 vs 0.2, Gust 0.25 vs 0.3) &mdash; click <strong>Light snow</strong> to apply that preset exactly.</p>
+<div class="presets" id="presets">
+  <button type="button" data-preset="gentle">Gentle</button>
+  <button type="button" data-preset="light" class="on">Light snow</button>
+  <button type="button" data-preset="blizzard">Blizzard</button>
+</div>
+<div class="section-label">Preview sliders &mdash; preview only</div>
+<p class="preview-note">These 16 sliders change <strong>the preview above only</strong>. They do not edit <code>SnowQuest.shader</code>, the generator, or a Unity material. Tap a group name (<strong>Flakes / Motion / Look</strong>) to open or close that group.</p>
+<div id="controls"></div>
+<div class="control-help">
+  <details class="advanced">
+  <summary><span class="adv-title">What each preview slider does</span><span class="adv-intro">Plain-English meaning of the 16 preview-only sliders, grouped as Flakes, Motion and Look. Closed by default &mdash; open for detail.</span></summary>
+  <div class="adv-body">
+  <ul>
+    <li><strong>Flakes:</strong> <strong>Density</strong> = approximately this fraction of the preview&rsquo;s 9,000 flakes drawn. <strong>Size min / Size max (m)</strong> = smallest and largest flake size in metres. <strong>Opacity</strong> = how solid each flake is. <strong>Softness</strong> = how softly the round flake fades at its edge (higher = softer). <strong>Stretch</strong> = vertical elongation, which reads as motion when snow falls fast.</li>
+    <li><strong>Motion:</strong> <strong>Fall speed</strong> = downward speed in m/s (straight down, &minus;Y). <strong>Wind X</strong> = sideways drift, <strong>Wind Z</strong> = drift toward/away from you, both in m/s. <strong>Gust</strong> = strength of a slow sideways swell. <strong>Flutter</strong> = amount of per-flake sway (X/Z plus a smaller Y bob; X only in Cheap mode). <strong>Cheap mode (0/1)</strong> = 0 is the normal look; 1 previews the Unity Cheap Mode trade-off (flutter sway on X only, no sparkle shimmer) &mdash; see <strong>Advanced: Performance</strong> below.</li>
+    <li><strong>Look:</strong> <strong>Brightness</strong> = overall flake brightness. <strong>Scene light</strong> = preview-only stand-in for scene lighting (see the mismatch note below). <strong>Sparkle</strong> = per-flake brightness shimmer over time (no effect while Cheap mode is 1). <strong>Far fade (m)</strong> = distance at which flakes start fading out.</li>
+  </ul>
+  </div>
+  </details>
+  <details class="advanced">
+  <summary><span class="adv-title">Preview vs Unity &mdash; differences to know</span><span class="adv-intro">Key mismatches: preview Density starts at 0.85 (Unity default 0.7), preview volume is fixed at 20 &times; 8 &times; 20 m (Unity default 20 &times; 12 &times; 20 m), and the preview draws up to 9,000 flakes (Unity generator: 3,000 / 6,000 / 12,000). Open for the full list.</span></summary>
+  <div class="adv-body">
+  <ul>
+    <li><strong>Ranges match, two defaults do not.</strong> Every preview slider that also exists in Unity uses the <strong>same range</strong> as the Unity property. Defaults also match <strong>except</strong>: preview <strong>Density starts at 0.85</strong>, the Unity material default is <strong>0.7</strong>; and preview <strong>Scene light (default 1.0)</strong> is one combined slider, while Unity splits this into <strong>Light Response (default 0.65)</strong> plus <strong>Ambient (default 0.55)</strong> &mdash; there is no single Unity value to copy Scene light into.</li>
+    <li><strong>Gust and Flutter are amount-only here.</strong> Their speeds are fixed in the preview (Gust Speed 0.35, Flutter Speed 0.55 &mdash; the Unity defaults). In Unity you also get Gust Speed and Flutter Speed sliders.</li>
+    <li><strong>Fixed in the preview, adjustable in Unity:</strong> volume size (preview fixed at 20 &times; 8 &times; 20 m; Unity default 20 &times; 12 &times; 20 m), Edge Fade (fixed 0.12), Spin Speed (fixed 0.4), flake Colour (fixed pale blue-white), Near Fade (fixed 0.45 m) and Seed (fixed 0). Unity has all of these as material properties &mdash; 25 in total, listed in <strong>Advanced: Tune it</strong> below.</li>
+    <li><strong>Cheap mode is only partly previewed.</strong> Setting it to 1 here shows the reduced flutter and the loss of sparkle shimmer (the Sparkle slider then has no effect, as in Unity). In Unity it also removes the forward-scattering brightening when you look toward the light &mdash; the preview has no such term, so that part of the trade-off only shows in Unity.</li>
+    <li><strong>Flake count differs:</strong> the preview draws up to 9,000 flakes; the Unity generator builds 3,000, 6,000 or 12,000 (6,000 recommended).</li>
+    <li><strong>Slider readouts are rounded to two decimals.</strong> Size min 0.012 m therefore shows as 0.01 and Size max 0.035 m shows as 0.04, even though the sliders themselves step by 0.001 m.</li>
+  </ul>
+  </div>
+  </details>
+</div>
+<main>
+<div class="download-wrap">
+  <div class="download-card">
+    <h2>Download both files &mdash; you need both</h2>
+    <a class="download-btn" href="assets/SnowQuest.shader" download="SnowQuest.shader">&darr;&nbsp; SnowQuest.shader &mdash; shader file</a>
+    <a class="download-btn alt" href="assets/SnowFlakeMeshGenerator.cs" download="SnowFlakeMeshGenerator.cs">&darr;&nbsp; SnowFlakeMeshGenerator.cs &mdash; editor-only generator</a>
+    <p class="download-meta"><strong>File 1 &mdash; <code>SnowQuest.shader</code></strong> (16,977 bytes). The shader itself; in Unity it appears as <strong>Quest &gt; Snow</strong> and gives your material its 25 Inspector properties. On its own it does nothing useful &mdash; it needs the flake mesh from File 2.</p>
+    <p class="download-meta"><strong>File 2 &mdash; <code>SnowFlakeMeshGenerator.cs</code></strong> (3,261 bytes). An <strong>editor-only C# tool</strong>: you run it once from a Unity menu and it builds the flake mesh and the Snow Volume object for you. The code is wrapped in <code>UNITY_EDITOR</code>, so it <strong>only runs inside the Unity editor</strong> &mdash; it is not part of a built world, adds no runtime script, and costs nothing on Quest. It does not need an <code>Editor</code> folder.</p>
+    <p class="download-meta"><strong>No textures are needed.</strong> Download both files, then follow <strong>Quick apply</strong> directly below. The shader file header also carries implementation notes for an AI assistant working in a Unity project; the generator header documents its editor menu and mesh contract.</p>
+  </div>
+</div>
+<section>
+  <h2 class="quick-head">Quick apply &mdash; generator route (start here)</h2>
+  <p>This is the normal way to use the shader: <strong>Step 1</strong> import both files and make the material, <strong>Step 2</strong> run the editor-only generator to build the flake mesh, <strong>Step 3</strong> place the volume. No Blender, no FBX, no particle system. Tick the small box beside each step as you finish it &mdash; each step section keeps its own progress count and Reset ticks button, and ticks are saved on this device where browser storage is available. The <strong>Advanced</strong> dropdowns after Step 3 are extra detail; you do not need them to get snow falling.</p>
+</section>
+<section data-steps="common">
+  <h2><span class="n">Step 1 &middot;</span> Import both files and make the material (once)</h2>
+  <p>Do this <strong>once per project</strong>: check the project, import both downloaded files, and create one material. Then continue to <strong>Step 2</strong>, where the generator builds the mesh. (Only if you are bringing your own Blender/FBX mesh instead, do Step 1, then open <strong>Advanced: Route B</strong> below, then come back for Step 3.)</p>
+  <ol>
+    <li><strong>Check the project before importing anything:</strong> Unity <strong>2022.3.22f1</strong>, <strong>Built-in Render Pipeline</strong>, the VRChat Worlds SDK <strong>3.10.6</strong>, and the Android build target for standalone Quest. This shader is <strong>Built-in RP only</strong> — it is written for the Built-in pipeline and will <strong>not</strong> work in a URP or HDRP project. VRChat world projects are Built-in, so a project started from the VRChat template is already correct; do not switch render pipelines for this.</li>
+    <li><strong>Download both files</strong> from the card above: <code>SnowQuest.shader</code> and <code>SnowFlakeMeshGenerator.cs</code>. No textures are needed.</li>
+    <li><strong>Import the shader once:</strong> in Unity&rsquo;s <strong>Project</strong> window, drag <code>SnowQuest.shader</code> into any folder under <code>Assets</code> (for example <code>Assets/Snow/</code>) — or use the top menu <strong>Assets &gt; Import New Asset&hellip;</strong>, select the file, and click <strong>Import</strong>.</li>
+    <li><strong>Import the generator once, the same way:</strong> drag <code>SnowFlakeMeshGenerator.cs</code> into the same folder (or <strong>Assets &gt; Import New Asset&hellip;</strong>). This is <strong>editor-only C#</strong>: it does <strong>not</strong> need an <code>Editor</code> folder, because the code is wrapped in <code>UNITY_EDITOR</code>. It runs only inside the Unity editor to build the mesh &mdash; it is <strong>not included in a built world</strong> and costs nothing on Quest.</li>
+    <li><strong>Wait for the import to finish, then check the Console</strong> (top menu <strong>Window &gt; General &gt; Console</strong>): there should be no red errors. If <code>Quest/Snow</code> does not appear in the shader list in the next steps, a compile error here is why — fix that first.</li>
+    <li><strong>Create the material once:</strong> in the <strong>Project</strong> window, right-click the folder &rarr; <strong>Create &gt; Material</strong>. Name it something clear, for example <code>SnowMaterial</code>.</li>
+    <li><strong>Set the material&rsquo;s shader:</strong> click the new material to select it, then in the <strong>Inspector</strong> click the <strong>Shader</strong> dropdown at the top and choose <strong>Quest &gt; Snow</strong>. All 25 properties appear (each one is explained in <strong>Advanced: Tune it</strong> below). Leave them at their defaults for now.</li>
+  </ol>
+  <p><strong>Next: Step 2</strong> &mdash; run the generator to build the flake mesh. You do not need Blender or an FBX for the normal route.</p>
+</section>
+<section data-steps="route-a">
+  <h2><span class="n">Step 2 &middot;</span> Run the generator to build the flake mesh</h2>
+  <p><strong>What the generator is, in plain terms:</strong> <code>SnowFlakeMeshGenerator.cs</code> is an <strong>editor-only tool</strong>, not part of the effect. When you click its menu item, it creates a mesh made of thousands of tiny quads (one quad per snowflake) plus a ready-made <strong>Snow Volume</strong> object in the scene. The material from Step 1 is then assigned to that object. It adds <strong>no particle system and no runtime script</strong> to a built world.</p>
+  <ol>
+    <li><strong>Run the generator from the top menu:</strong> <strong>Tools &gt; Quest Snow &gt; Generate Flake Mesh (6000)</strong>. The submenu holds <strong>three separate menu items</strong>, not a picker: <strong>Generate Flake Mesh (3000, lighter)</strong>, <strong>Generate Flake Mesh (6000)</strong> and <strong>Generate Flake Mesh (12000, blizzard)</strong>. Click the one you want — 6,000 is the sensible default (cost is explained in <strong>Advanced: Quest cost</strong> below).</li>
+    <li><strong>Check what it created:</strong> a mesh asset at <code>Assets/SnowFlakes_6000.asset</code> (the number in the file name matches the count picked; if that asset name is already taken, Unity adds a suffix to make it unique), and a new object in the <strong>Hierarchy</strong> named <strong>Snow Volume (6000 flakes)</strong>, already selected. Its <strong>Mesh Filter</strong> already points at the new mesh, and its <strong>Mesh Renderer</strong> already has shadow casting and shadow receiving off — you do not need to set either.</li>
+    <li><strong>Assign your material:</strong> with the Snow Volume object still selected, go to the <strong>Inspector &gt; Mesh Renderer &gt; Materials &gt; Element 0</strong> and drag your material from the Project window onto that slot (or click the small circle picker at the right of the slot and select the material). The object&rsquo;s material is now your <code>Quest/Snow</code> material.</li>
+    <li><strong>Continue at Step 3</strong> below to position and place the volume.</li>
+  </ol>
+  <p>You do <strong>not</strong> need to know the mesh contract for this route &mdash; the generator builds it correctly. It is documented in <strong>Advanced: Setup diagram and mesh contract</strong> below, for anyone making their own mesh.</p>
+
+</section>
+<section data-steps="place">
+  <h2><span class="n">Step 3 &middot;</span> Place the snow volume</h2>
+  <p>This placement is the same whether the generator or your own FBX built the mesh. Select the snow object in the <strong>Hierarchy</strong> and work in the <strong>Inspector &gt; Transform</strong>.</p>
+  <ol>
+    <li><strong>Position the object:</strong> the snow volume runs from the object origin to origin + <strong>Volume Size</strong> (metres, default 20 &times; 12 &times; 20), along the object&rsquo;s local axes — it is <strong>not</strong> centred on the object. To centre a default volume over an area, set the object&rsquo;s Position to the area centre minus half the volume on X and Z only — an offset of (&minus;10, 0, &minus;10). Leave Y alone here; the next step sets the height.</li>
+    <li><strong>Put the volume bottom at or slightly below the floor:</strong> adjust Position Y so the bottom of the volume sits at or just under the ground. Flakes fade out over the bottom 12% (<code>Edge Fade</code>) so they vanish before they reach the ground. There is no depth-texture soft fade on Quest, so a volume floating above the floor shows flakes cutting off in mid-air, and one sunk too deep wastes flakes underground.</li>
+    <li><strong>Do not scale the object:</strong> leave Transform Scale at (1, 1, 1). To resize the volume, change <strong>Volume Size</strong> on the material instead. Flake sizes and fall speeds are in metres; object scale would make them wrong (see <strong>Advanced: Scale and proportion</strong> below).</li>
+    <li><strong>Yaw only:</strong> rotating the object about Y (Transform Rotation Y) to align the volume to a street or courtyard is fine — but keep Rotation X and Z at 0: <strong>do not pitch or roll it</strong>. Motion is computed in the object&rsquo;s local space, so fall is world &minus;Y only while the object has no pitch or roll; tilt it and the snow falls at that tilt.</li>
+  </ol>
+  <div class="done-box"><strong>That is Quick apply finished.</strong> The Snow Volume object now has the flake mesh and the <code>Quest/Snow</code> material, placed over the chosen area at scale (1, 1, 1). The material defaults give light snowfall in a 20 &times; 12 &times; 20 m volume. To change the look, open <strong>Advanced: Tune it</strong> below; if you see no snow, open <strong>Advanced: Troubleshooting</strong>. Remember: Unity compile and Quest frame time are <strong>unverified</strong> &mdash; check the Console and profile in-headset before shipping.</div>
+</section>
+<section>
+  <h2 class="advanced-head">Advanced and extra &mdash; open only what you need</h2>
+  <p>Each box below is closed by default. Click or tap a box to open it; click again to close it. Nothing in here is required for the Quick apply route above.</p>
+</section>
+<details class="advanced">
+  <summary><span class="adv-title">Advanced: Performance &mdash; optimisation findings</span><span class="adv-intro">Where the Quest cost actually goes, the two optimisation changes in the current download (default look intended unchanged; Cheap Mode is a toggle, default off), what was deliberately not changed, and the baseline test still to run. <strong>Risk, plainly:</strong> the earlier version was not baseline-tested in Unity / on Quest before those changes, so a visual difference cannot automatically be attributed to them &mdash; the snapshot hashes and tickable baseline steps inside exist for that comparison.</span></summary>
+  <div class="adv-body">
+<section data-steps="performance-baseline">
+  <p><strong>Baseline test still pending.</strong> The optimisation changes below were made before the earlier version was baseline-tested in Unity / on Quest. The default look and behaviour are intended to be <strong>exactly as in that earlier version</strong> &mdash; the only default-path change affects flakes that Density already culled and that drew nothing &mdash; and the one quality trade-off (Cheap Mode) is <strong>off by default</strong>. Unity compile, generator run, VRChat upload and Quest frame time remain <strong>unverified</strong>, and <strong>no frame-time gain is claimed</strong> for anything below: the mechanisms are stated, the measurement is the baseline test at the end of this box.</p>
+  <p><strong>Snapshot recorded before the optimisation changes.</strong> Neither download carries a version string, so the SHA-256 hashes are the identifier. There is no README download. The generator was not changed by those optimisation changes, so meshes generated with it remain compatible with the current shader &mdash; the mesh contract is identical.</p>
+  <table class="spec">
+    <tr><th>Before optimisation changes</th><td><code>SnowQuest.shader</code> 14,430 bytes, SHA-256 <code>76d65115&hellip;57be6a0</code> (full: 76d65115b70ac3ea6bc3191ae374cb311c4a5868e6f6eb3885b70156457be6a0). <code>SnowFlakeMeshGenerator.cs</code> 3,261 bytes, SHA-256 371ca089fbf29e4b572ff951c573adb25d54133e06724b9cf01b7c2d420302dc.</td></tr>
+    <tr><th>Current download</th><td><code>SnowQuest.shader</code> 16,977 bytes, SHA-256 a633c7b1390f7206ae51cfb88eecfcb5f2ae6abb1d996828f6f32a1595f74318. <code>SnowFlakeMeshGenerator.cs</code> unchanged &mdash; same 3,261 bytes, same hash as above. The shader file is bigger because of comments and the Cheap Mode branches; file size is not GPU cost.</td></tr>
+  </table>
+  <p><strong>Where the cost goes, from the code.</strong> Target: VRChat, Unity 2022.3.22f1, Built-in RP, Worlds SDK 3.10.6, standalone Quest.</p>
+  <ul>
+    <li><strong>Draw setup is already minimal:</strong> one pass, one material, one mesh &mdash; one draw call per snow volume. No textures, no GrabPass, no depth texture, no geometry shader, no particle system, and no per-flake CPU work (the normal draw submission for one mesh remains). The generator is editor-only C# and costs nothing at runtime. The only shader variants are Unity&rsquo;s fog variants (<code>multi_compile_fog</code>); there are no feature keywords.</li>
+    <li><strong>Vertex work is the main cost, and it scales with flake count.</strong> Every flake is 4 vertices / 2 triangles, and the full per-flake maths runs on <strong>every corner</strong> &mdash; it is not shared between the 4 corners of a flake. Counts: 3,000 flakes = 12,000 vertices, 6,000 = 24,000, 12,000 = 48,000 (stereo single-pass instancing runs the vertex shader per eye). Per vertex: four hash evaluations, three <code>fmod</code> volume wraps, seven trig calls (gust 1, flutter 3, spin 2, sparkle 1), the one-directional-light term with a normalise, a <code>pow</code> for forward scattering and an SH ambient evaluation, four <code>smoothstep</code> fade terms (volume top, volume bottom, camera near, far distance), billboard expansion and fog.</li>
+    <li><strong>The volume is rarely frustum-culled in normal use.</strong> The generator sets deliberately generous mesh bounds (centred at (10, 6, 10), size 60 &times; 40 &times; 60 m) so the snowfall does not vanish merely because the object origin leaves the screen &mdash; the price is that vertex cost is paid while those generous bounds intersect the camera frustum, including views where little or no snow is visible. That trade was kept (see below).</li>
+    <li><strong>Fragment cost is small but not zero.</strong> Flakes are tiny soft discs: one <code>pow</code> for the edge falloff, a discard below alpha 0.003, premultiplied-alpha blending, ZWrite Off, no sorting between flakes. Overdraw grows with flake size and screen coverage &mdash; large Size Max values and flakes close to the camera are the expensive case, not the flake count alone.</li>
+    <li><strong>Lighting is already the cheap version:</strong> one directional light plus SH ambient, computed per flake in the vertex shader. No light loop, no point/spot lights, no shadow sampling. Nothing to remove there without changing the look.</li>
+    <li><strong>Density used to save fill only.</strong> Culled flakes previously ran the entire vertex shader and were collapsed to degenerate triangles at the very end. That was the one clear waste the optimisation changes could remove without touching the look.</li>
+  </ul>
+  <p><strong>Optimisation changes in the current download.</strong></p>
+  <ul>
+    <li><strong>Density early-out (default path, output-identical).</strong> A flake culled by Density now returns right after the first hash, as the same degenerate, behind-the-camera, alpha-0 triangles it produced before &mdash; it drew no pixels before and draws none now, so the rendered image cannot change. The remaining three hashes, motion, lighting and fades are skipped for those flakes. Honest limit: how much work the Adreno GPU actually skips depends on how vertex threads are grouped &mdash; culled and drawn flakes are interleaved in the mesh, so a thread group containing any drawn flake still issues the full path. The saving may be small; it is unmeasured.</li>
+    <li><strong>Cheap Mode toggle (new 25th property, default off).</strong> All 24 existing properties keep their names, ranges and defaults, so materials saved with the earlier version keep their values and load with Cheap Mode off. Turned on, it skips: the Z and Y flutter terms (flakes sway on X only), the sparkle shimmer (the Sparkle slider then has no effect), and the forward-scattering term (flakes no longer brighten when you look toward the light; wrap-diffuse and ambient remain). It is a plain uniform branch, <strong>not a keyword</strong>, so it adds no shader variants and requires no change to saved materials. The preview has a matching Cheap mode (0/1) slider, default 0, and every preset resets it to 0.</li>
+    <li><strong>Nothing else in those optimisation changes.</strong> The generator file, mesh contract, preview flake count (9,000), presets and every existing default were left untouched. No half-precision types were added; the pre-existing <code>fixed</code> colour types were left exactly as they were.</li>
+  </ul>
+  <p><strong>What was deliberately not changed, and why.</strong></p>
+  <ul>
+    <li><strong>Flake count / mesh density:</strong> the 3,000 / 6,000 / 12,000 generator choices already are the lever. Generating 3,000 instead of 6,000 halves the vertex count &mdash; that is arithmetic about counts, not a measured frame-time claim.</li>
+    <li><strong>Sorting flakes in the generator</strong> so Density-culled flakes sit together (which would make the early-out skip whole thread groups): rejected. It changes transparent draw order, stops working when Seed changes, and needs the GPU hash replicated exactly in C# &mdash; too much regression risk against an untested baseline for an unmeasured gain.</li>
+    <li><strong>Tightening the mesh bounds</strong> so off-screen volumes cull: rejected. Volume Size is adjustable on the material and the generator cannot know it; tighter bounds bring back the &ldquo;snow vanishes when you look away&rdquo; bug for larger volumes.</li>
+    <li><strong>Keyword toggles</strong> for gust/flutter/lighting: rejected. Each keyword doubles variants, and converting existing controls to keywords can break saved materials. The one uniform-branch toggle covers the worthwhile cases.</li>
+    <li><strong>Half precision:</strong> not added. It is instance-specific and opt-in only, never a blanket change, because it can hurt skybox and position quality. Positions, hashes and time maths stay full precision; the pre-existing <code>fixed</code> colour types are unchanged.</li>
+    <li><strong>Rewriting the maths</strong> (fewer hashes, trig identities, <code>pow(x,4)</code> as multiplies, hoisting uniform terms like the SH ambient): rejected for now. Each changes the random pattern, the rounding, or something the compiler may already do &mdash; unverifiable without a baseline and a headset profile.</li>
+    <li><strong>Cull Off, the fragment discard and the softness <code>pow</code>:</strong> kept. Billboard winding under spin/stretch and mirrored scale is unverified in Unity, the quads are tiny, and the discard is what keeps disc corners from blending.</li>
+    <li><strong>GPU instancing / structured buffers</strong> to share per-flake maths across corners: rejected. It changes the whole setup route and material workflow for VRChat Quest &mdash; a redesign, not an optimisation pass.</li>
+  </ul>
+  <p><strong>Opt-in levers, in the order to try them.</strong> 1) Generate the 3,000-flake mesh instead of 6,000 (or 6,000 instead of 12,000). 2) Lower Density &mdash; definitely saves fill, may save some vertex work. 3) Turn Cheap Mode on and accept X-only flutter, no sparkle and no toward-the-light brightening. 4) Reduce Size Max if big near-camera flakes dominate the screen. Note honestly: setting Gust, Flutter or Sparkle to zero in normal mode does <strong>not</strong> skip their maths &mdash; the amount is multiplied in &mdash; so zeroing sliders is a look change, not a performance lever, outside Cheap Mode.</p>
+  <p><strong>Baseline test &mdash; tick each step as you do it.</strong> Ticks are saved on this device where browser storage is available, like the Quick apply steps. Steps 1&ndash;3 apply when comparing against the earlier shader file; a first-time setup can start at Step 4 after Quick apply.</p>
+  <ol>
+    <li><strong>Identify the shader file in the project</strong> using the snapshot table above (size and SHA-256). Where a project already contains the earlier <code>SnowQuest.shader</code>, keep a copy aside before replacing it &mdash; that copy is the comparison point for the untested baseline.</li>
+    <li><strong>Import the current <code>SnowQuest.shader</code></strong> into a Unity 2022.3.22f1 Built-in project and check the Console: no red errors. Where a material from the earlier version exists, it should still show shader <code>Quest/Snow</code> with its saved values and <strong>Cheap Mode off</strong> at the bottom.</li>
+    <li><strong>Check the default look</strong> against the earlier file in the same scene and settings (same mesh count, Density and volume): falling, wind/gust, flutter, sparkle and toward-the-light brightening should all read the same. Any difference is a finding to record &mdash; with the baseline untested, it should not automatically be attributed to the optimisation changes.</li>
+    <li><strong>Toggle Cheap Mode on</strong> and confirm only the three stated changes: flutter sway on X only, no sparkle shimmer, no brightening looking toward the light. Toggle it <strong>off</strong> and confirm the full look returns.</li>
+    <li><strong>Profile on standalone Quest</strong> in the same scene, same viewpoint: frame time with Cheap Mode off, then on; and, if snow is a suspect, 6,000-flake mesh versus 3,000. Same scene and settings both times, or the numbers mean nothing.</li>
+    <li><strong>Decide from the measurement:</strong> leave Cheap Mode off unless the profiled gain is worth the look change in the target world. Record the numbers either way &mdash; until such a measurement exists, every performance statement on this page is mechanism, not measurement.</li>
+  </ol>
+</section>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="adv-title">Advanced: How it works</span><span class="adv-intro">Why there is no particle system, which way is down, and how the one scene light is used. Read this if you want to understand the effect before tuning it.</span></summary>
+  <div class="adv-body">
+<section>
+  <p>There is no particle system and nothing moves on the CPU. The mesh is <strong>N camera-facing quads</strong> (2 triangles each) that never change. Every vertex of a flake carries the <strong>same base position inside a unit cube</strong>; the vertex shader hashes that position into four per-flake random numbers, works out the flake&rsquo;s size, fall speed, spin and phase from them, then animates the flake <strong>falling, drifting on wind and gusts, and fluttering</strong> inside a metre-sized box — the <strong>Volume Size</strong>. Positions wrap with <code>fmod</code>, so the volume is an <strong>endless tiled repeat</strong> of falling snow: a flake that leaves the bottom re-enters at the top, faded out over the top and bottom of the volume (12% of its height at the default Edge Fade) so the wrap is not visible. Finally the quad corners are expanded <strong>in view space</strong> (a billboard), so every flake always faces the camera at its true size in metres, and the fragment shader draws one soft round disc — no texture lookup at all.</p>
+  <p><strong>Axes, stated plainly.</strong> Unity is left-handed, Y-up: <strong>+X right, +Y up, +Z forward</strong>. Snow falls along <strong>&minus;Y</strong>; Wind X / Wind Z and gust move flakes <strong>horizontally in X/Z only</strong>; flutter adds X/Z sway plus a smaller Y bob (at most a quarter of Flutter Amount), and none of them changes the fall direction — with wind, gust and flutter all at zero, flakes fall straight down. In Cheap Mode the flutter Y bob is removed with the Z sway, leaving X sway only. The motion is computed in the volume&rsquo;s object-local space, so fall is world &minus;Y only while the object has <strong>no pitch or roll</strong> (yaw about Y is fine — see Step 3). The preview above is raw WebGL2 — right-handed, Y-up, camera looking down &minus;Z — and uses the same convention: fall = &minus;Y, wind = X/Z.</p>
+  <p><strong>Scene light is deliberately minimal.</strong> In a VRChat standalone Quest world you effectively get <strong>one main directional light</strong>. This shader samples exactly that — the ForwardBase <code>_LightColor0</code> / <code>_WorldSpaceLightPos0</code> — plus a spherical-harmonics ambient term, <strong>in the vertex shader (computed per vertex, so four times per flake)</strong>: a wrap-diffuse term (flakes lit from above) plus forward scattering when you look toward the light. No extra light loop, no point or spot lights, no shadow sampling. Two sliders steer it: <strong>Light Response</strong> for the directional light and <strong>Ambient</strong> for the SH fill. That is the whole lighting model, and it is why the snow can react to the scene light and still stay cheap. (With <strong>Cheap Mode</strong> on, the forward-scattering part is skipped &mdash; see Advanced: Performance.)</p>
+  <p>The preview above is a <strong>WebGL approximation</strong> running the <strong>same vertex maths</strong> as the Unity shader &mdash; it is not a Quest render, and its street background is illustrative only — 9,000 instanced flakes, the same hash, wrap, flutter and fades — with the preview&rsquo;s Scene light slider standing in for the directional + ambient response. Shared slider values transfer to the material, subject to the Density and Scene light differences listed under the preview sliders; the Unity version adds the controls the preview does not expose (volume size, edge fade, spin, gust/flutter speeds, colour, ambient split, near fade, seed — all 25 are listed in Advanced: Tune it below).</p>
+  <div class="callout"><span class="tag">Why not FBX vertex particles?</span><p>An FBX whose particles are <strong>single vertices</strong> (one vertex per flake) <strong>cannot be expanded into quads on Quest</strong>: turning a point into a quad needs a geometry shader, which Quest / Adreno does not support in Unity, and Unity point sprites are size-capped and unreliable on Quest. The FBX route only works if each particle is exported as a <strong>small quad obeying the mesh contract in Advanced: Setup diagram and mesh contract below</strong> — e.g. a Blender particle system converted to mesh instances, each instance one quad whose 4 verts share the particle position, UVs set to the four corners, positions normalised into the unit cube. Baked FBX vertex <em>animation</em> (the Nico-style route) is a different technique: it stores per-frame vertex data, so it uses memory and bandwidth that this procedural wrap avoids, and looping or retiming means rebaking. That is why this shader animates in the vertex shader instead. No frame-time comparison between the two routes is claimed.</p></div>
+</section>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="adv-title">Advanced: Setup diagram and mesh contract</span><span class="adv-intro">A diagram of the volume placement, plus the exact mesh data the generator builds &mdash; and that any hand-made mesh must match.</span></summary>
+  <div class="adv-body">
+<section>
+<div class="diagram-wrap">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 512" role="img" aria-label="Snow volume setup diagram">
+<!-- Diagram style (shared across shader pages): dark #101114 panel, amber #e8b34b
+     accent, icy blue #8fd3ff secondary, off-white #e8e6e1 labels,
+     ui-monospace 10-11px uppercase labels with leader lines, dashed wireframe. -->
+<rect width="390" height="512" fill="#101114"/>
+<defs>
+ <marker id="arr" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+  <path d="M0,0 L7,3.5 L0,7 z" fill="#e8e6e1"/></marker>
+ <marker id="arrB" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+  <path d="M0,0 L7,3.5 L0,7 z" fill="#8fd3ff"/></marker>
+</defs>
+<!-- ===== volume box in perspective ===== -->
+<text x="24" y="26" fill="#e8b34b" font-family="ui-monospace,monospace" font-size="10">THE VOLUME — A BOX IN METRES</text>
+<!-- back face -->
+<polygon points="150,58 330,58 330,150 150,150" fill="none" stroke="#55565c" stroke-width="1.2" stroke-dasharray="4 3"/>
+<!-- front face -->
+<polygon points="96,92 276,92 276,184 96,184" fill="rgba(143,211,255,0.05)" stroke="#8fd3ff" stroke-width="1.6"/>
+<!-- depth edges -->
+<line x1="96" y1="92" x2="150" y2="58" stroke="#8fd3ff" stroke-width="1.2"/>
+<line x1="276" y1="92" x2="330" y2="58" stroke="#8fd3ff" stroke-width="1.2"/>
+<line x1="276" y1="184" x2="330" y2="150" stroke="#8fd3ff" stroke-width="1.2"/>
+<line x1="96" y1="184" x2="150" y2="150" stroke="#8fd3ff" stroke-width="1.2"/>
+<!-- flakes inside -->
+<g fill="#e8e6e1">
+ <circle cx="130" cy="112" r="2.2"/><circle cx="180" cy="100" r="1.6"/><circle cx="230" cy="118" r="2.4"/>
+ <circle cx="262" cy="102" r="1.5"/><circle cx="150" cy="146" r="1.8"/><circle cx="205" cy="152" r="2.2"/>
+ <circle cx="248" cy="142" r="1.6"/><circle cx="118" cy="166" r="1.5"/><circle cx="188" cy="172" r="1.7"/>
+ <circle cx="300" cy="86" r="1.6"/><circle cx="288" cy="128" r="2"/><circle cx="168" cy="76" r="1.5"/>
+</g>
+<!-- fall arrows -->
+<g stroke="#8fd3ff" stroke-width="1.1">
+ <line x1="180" y1="108" x2="180" y2="124" marker-end="url(#arrB)"/>
+ <line x1="230" y1="126" x2="230" y2="142" marker-end="url(#arrB)"/>
+ <line x1="150" y1="154" x2="150" y2="170" marker-end="url(#arrB)"/>
+</g>
+<!-- origin -->
+<circle cx="96" cy="184" r="4" fill="#e8b34b"/>
+<line x1="92" y1="188" x2="52" y2="212" stroke="#e8b34b" stroke-width="1"/>
+<text x="24" y="228" fill="#e8b34b" font-family="ui-monospace,monospace" font-size="10">OBJECT ORIGIN</text>
+<text x="24" y="242" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">VOLUME = ORIGIN → ORIGIN + _VolumeSize</text>
+<!-- size labels -->
+<text x="150" y="204" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="9">20 m (X)</text>
+<text x="284" y="142" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="9">12 m (Y)</text>
+<text x="366" y="52" text-anchor="end" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">20 m (Z) — DEFAULTS</text>
+<text x="24" y="262" fill="#8fd3ff" font-family="ui-monospace,monospace" font-size="9">CENTRE X/Z: OFFSET BY −HALF VOLUME → (−10, 0, −10)</text>
+<text x="24" y="276" fill="#e8b34b" font-family="ui-monospace,monospace" font-size="9">DO NOT SCALE THE OBJECT — CHANGE _VolumeSize</text>
+<!-- ===== generator quad ===== -->
+<line x1="24" y1="292" x2="366" y2="292" stroke="#33343a" stroke-width="1"/>
+<text x="24" y="310" fill="#e8b34b" font-family="ui-monospace,monospace" font-size="10">ONE FLAKE = ONE QUAD — 4 VERTS / 2 TRIS</text>
+<!-- quad -->
+<polygon points="52,330 118,330 118,396 52,396" fill="rgba(143,211,255,0.07)" stroke="#8fd3ff" stroke-width="1.6"/>
+<line x1="52" y1="330" x2="118" y2="396" stroke="#55565c" stroke-width="1" stroke-dasharray="3 3"/>
+<g fill="#e8b34b">
+ <circle cx="52" cy="330" r="3.4"/><circle cx="118" cy="330" r="3.4"/>
+ <circle cx="118" cy="396" r="3.4"/><circle cx="52" cy="396" r="3.4"/>
+</g>
+<text x="34" y="322" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="9">(0,1)</text>
+<text x="104" y="322" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="9">(1,1)</text>
+<text x="104" y="414" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="9">(1,0)</text>
+<text x="34" y="414" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="9">(0,0)</text>
+<circle cx="85" cy="363" r="3" fill="#e8e6e1"/>
+<text x="140" y="344" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="9">UV0 = QUAD CORNER (ABOVE)</text>
+<text x="140" y="360" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="9">POSITION = SAME POINT FOR ALL 4 VERTS:</text>
+<text x="140" y="376" fill="#8fd3ff" font-family="ui-monospace,monospace" font-size="9">A RANDOM POINT IN THE UNIT CUBE (0–1)</text>
+<text x="140" y="392" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">POSITION IS THE SEED — HASHED PER FLAKE</text>
+<text x="140" y="408" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">SHADER EXPANDS CORNERS IN VIEW SPACE</text>
+<!-- ===== wrap / fade strip ===== -->
+<line x1="24" y1="428" x2="366" y2="428" stroke="#33343a" stroke-width="1"/>
+<text x="24" y="446" fill="#e8b34b" font-family="ui-monospace,monospace" font-size="10">WRAP + FADE — NO POP AT THE SEAMS</text>
+<text x="24" y="462" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">FLAKES WRAP TOP↔BOTTOM (MODULO)</text>
+<text x="24" y="476" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">FADE OVER TOP + BOTTOM 12% (_EdgeFade)</text>
+<!-- ===== axes strip ===== -->
+<line x1="24" y1="486" x2="366" y2="486" stroke="#33343a" stroke-width="1"/>
+<text x="24" y="500" fill="#8fd3ff" font-family="ui-monospace,monospace" font-size="9">AXES (UNITY): +X RIGHT · +Y UP · +Z FWD — FALL = −Y</text>
+<text x="24" y="510" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">WIND/GUST X/Z · FLUTTER X/Z + Y BOB · NO PITCH/ROLL</text>
+</svg>
+<p class="diagram-cap">How the volume is placed: the snow fills the box from the <b>object origin to origin + Volume Size</b> (default 20 &times; 12 &times; 20 m). To centre the default volume over an area on X/Z, offset the object by <b>half the volume on X and Z only</b> — (&minus;10, 0, &minus;10), leaving Y to set the floor height (Step 3). <b>Never scale the object</b> to resize it: flake sizes and fall speeds are in metres, so scaling would lie about both — change <b>Volume Size</b> instead. Below: the mesh contract. Every flake is <b>one quad (4 verts / 2 tris)</b> whose four vertices share <b>one POSITION — a random point in the unit cube</b> — while <b>UV0 carries the quad corner</b>. The shader hashes the position for per-flake randomness and expands the corners into a camera-facing flake. Flakes <b>wrap with modulo</b> and <b>fade over the top and bottom 12% at the default Edge Fade</b>, so the loop does not pop.</p>
+</div>
+<p><strong>The mesh contract</strong> &mdash; what the generator builds, and what any hand-made or Blender mesh (Route B) must match exactly:</p>
+  <table class="spec">
+    <tr><th>Per flake</th><td>4 vertices, 2 triangles. One quad per flake, nothing else.</td></tr>
+    <tr><th>POSITION</th><td>Flake base position in a <strong>unit cube</strong> — each component 0&ndash;1, <strong>identical for all 4 corners</strong> of the flake. Random spread gives random snow; the position itself is the seed the shader hashes.</td></tr>
+    <tr><th>UV0</th><td>Quad corner: one of (0,0), (1,0), (1,1), (0,1). This is how the shader knows which corner to push out when it billboards the flake.</td></tr>
+    <tr><th>Not read</th><td>Normals, tangents and vertex colours are ignored — don&rsquo;t spend time on them.</td></tr>
+    <tr><th>Bounds</th><td>Set generous (the generator sets bounds centred at (10, 6, 10) with size 60 &times; 40 &times; 60 m) or Unity will frustum-cull the <em>whole</em> snowfall when the object origin leaves the screen.</td></tr>
+  </table>
+</section>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="adv-title">Advanced: Route B &mdash; your own FBX / Blender quad mesh</span><span class="adv-intro">Only for bringing your own mesh instead of using the generator. Do Step 1 first, then these steps, then Step 3.</span></summary>
+  <div class="adv-body">
+<section data-steps="route-b">
+  <p>Use this route <strong>only</strong> if you are bringing a mesh made outside Unity, instead of using the generator in Step 2. Do <strong>Step 1</strong> first, then these steps (numbering restarts here), then <strong>Step 3</strong> to place the volume. The mesh must obey the contract in <strong>Advanced: Setup diagram and mesh contract</strong> exactly; a normal modelled mesh will not work.</p>
+  <ol>
+    <li><strong>Export quads, never single vertices:</strong> each flake must be exported as a <strong>small quad (4 verts / 2 tris)</strong> — for example a Blender particle system converted to mesh instances, then baked so each instance is one quad. An FBX whose particles are <strong>single vertices</strong> cannot be expanded into quads by this shader: that needs a geometry shader, which Quest / Adreno does not support in Unity, and Unity point sprites are size-capped and unreliable on Quest.</li>
+    <li><strong>Set POSITION to the contract:</strong> all 4 vertices of each quad get the <strong>same position</strong> — the particle&rsquo;s position <strong>normalised into the unit cube</strong> (each component 0&ndash;1 across the whole set). The shader hashes this position as the per-flake seed, so it must be identical on all 4 corners.</li>
+    <li><strong>Set UV0 to the quad corners:</strong> the 4 vertices of each quad get UV0 (0,0), (1,0), (1,1), (0,1) respectively. Normals, tangents and vertex colours are not read — don&rsquo;t spend time on them.</li>
+    <li><strong>Mind the bounds:</strong> an imported FBX keeps the bounds from the file — for a unit-cube mesh that box is at most about 1 m across, so Unity can frustum-cull the whole snowfall when that small box leaves the screen, even though the snow volume is much bigger. The generator route avoids this by setting generous bounds. If FBX snow vanishes when looking away from the object, this is the likely cause: enlarge the mesh bounds (for example with a small editor script that sets <code>mesh.bounds</code> to a large box, as the generator does) before blaming the shader.</li>
+    <li><strong>Import the FBX into Unity:</strong> drag the <code>.fbx</code> file into the <strong>Project</strong> window (or <strong>Assets &gt; Import New Asset&hellip;</strong>), then drag the imported model from the Project window into the <strong>Hierarchy</strong> to place it in the scene.</li>
+    <li><strong>Assign your material:</strong> select the object in the Hierarchy, then in the <strong>Inspector &gt; Mesh Renderer &gt; Materials &gt; Element 0</strong> drag your material from the Project window onto the slot (or use the circle picker). Also set the Mesh Renderer&rsquo;s <strong>Cast Shadows</strong> and <strong>Receive Shadows</strong> to off — this shader casts and samples no shadows.</li>
+    <li><strong>Continue at Step 3</strong> (Quick apply, above) to position and place the volume.</li>
+  </ol>
+  <p>Baked FBX vertex <em>animation</em> (the Nico-style route) is a different technique for other shaders: it stores per-frame vertex data, so it uses memory and bandwidth that this procedural wrap avoids, and looping or retiming means rebaking. No frame-time comparison between the two routes is claimed.</p>
+</section>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="adv-title">Advanced: Scale and proportion &mdash; locked to metres</span><span class="adv-intro">Why flake size and fall speed stay correct at any volume size, and why you must never scale the object.</span></summary>
+  <div class="adv-body">
+<section>
+  <p>Everything in this shader is sized in <strong>real-world metres</strong>, and that is what keeps it in proportion at any volume size:</p>
+  <ul>
+    <li><strong>Flake size is locked in metres</strong> (Size Min / Size Max, default 0.012&ndash;0.035 m — real snowflake scale, slightly exaggerated so it reads in a headset). A bigger volume does <strong>not</strong> stretch flakes: the same unit-cube distribution is spread over more metres, so you get <strong>more area covered at the same flake size</strong>, not bigger flakes.</li>
+    <li><strong>Fall speed is in m/s</strong> and wind / gusts are in m/s, so motion looks the same speed in a 5 m porch volume and a 40 m plaza volume.</li>
+    <li><strong>Density is separate from size.</strong> The Density slider (and the preview&rsquo;s Density slider) draws a fraction of the flakes in the mesh — use it to thin or thicken the fall live. Culled flakes return early in the vertex shader (see <strong>Advanced: Performance</strong>), so lowering Density definitely saves fill and may save some vertex work &mdash; unmeasured on Quest. For a permanent reduction, generate a smaller mesh (Step 2).</li>
+    <li>One honest consequence of the fixed mesh: the <em>same</em> flake distribution is reused by every volume that shares that mesh (a different Seed changes the per-flake random values, not the base positions). A single huge volume is fine; for a very large world, two volumes — one wide and sparse, one smaller and denser around spawn — read better than stretching one volume thin.</li>
+  </ul>
+</section>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="adv-title">Advanced: Tune it &mdash; all 25 Unity controls</span><span class="adv-intro">Every material property with its range and default, plus a blizzard recipe and light/wind guidance.</span></summary>
+  <div class="adv-body">
+<section>
+  <p>These are the <strong>25 properties on the Unity material</strong> (Inspector, shader <code>Quest/Snow</code>), with their ranges and defaults. The preview&rsquo;s 16 sliders are a subset: ranges match where they overlap, but <strong>Density</strong> and the combined <strong>Scene light</strong> slider differ from the Unity defaults &mdash; the full list of differences is in the closed &ldquo;Preview vs Unity&rdquo; dropdown under the sliders near the top of this page. Start from a preview preset (Gentle / Light snow / Blizzard), copy the values you like onto the material, then fine-tune here.</p>
+  <table class="spec">
+    <tr><th>Volume (2)</th><td><strong>Volume Size</strong> XYZ in metres (default 20, 12, 20; the Inspector also shows a W component, which the shader does not read) — the box the snow fills, from the object origin. <strong>Edge Fade</strong> (0.01&ndash;0.4, default 0.12) — fraction of the volume height over which flakes fade at the top and bottom, hiding the wrap.</td></tr>
+    <tr><th>Flakes (7)</th><td><strong>Density</strong> (0&ndash;1, default 0.7) — approximately this fraction of flakes drawn (each flake is kept or culled by its hash). <strong>Size Min</strong> (0.002&ndash;0.1 m, default 0.012) / <strong>Size Max</strong> (0.005&ndash;0.2 m, default 0.035) — flake size range; bigger flakes also fall slightly faster, like real snow. <strong>Opacity</strong> (0&ndash;1, default 0.85). <strong>Softness</strong> (0.5&ndash;4, default 1.6) — edge falloff power of the round flake disc. <strong>Stretch</strong> (1&ndash;3, default 1.15) — vertical elongation, reads as motion at high fall speeds. <strong>Spin Speed</strong> (0&ndash;3, default 0.4) — slow per-flake rotation of the disc.</td></tr>
+    <tr><th>Motion (7)</th><td><strong>Fall Speed</strong> (0.05&ndash;4 m/s, default 0.8) — nominal speed straight down &minus;Y; each flake varies around it (larger flakes fall faster). <strong>Wind X (sideways) / Wind Z (depth)</strong> (&minus;6&ndash;6 m/s, defaults 0.15 / 0.05) — steady horizontal drift on X and Z only; vertical motion is the fall plus the small flutter bob below. <strong>Gust Amount</strong> (0&ndash;4 m/s, default 0.25) / <strong>Gust Speed</strong> (0.05&ndash;2, default 0.35) — a slow sine swell on X/Z, phased per flake and integrated so its displacement stays bounded. <strong>Flutter Amount</strong> (0&ndash;0.5 m, default 0.05) / <strong>Flutter Speed</strong> (0.05&ndash;6 Hz, default 0.55) — the sideways sway and slight bob of each flake.</td></tr>
+    <tr><th>Look (8)</th><td><strong>Colour</strong> (default pale blue-white 0.92, 0.96, 1.0; its alpha component is not read — use Opacity). <strong>Brightness</strong> (0&ndash;3, default 1.0). <strong>Light Response</strong> (0&ndash;2, default 0.65) — strength of the one directional scene light. <strong>Ambient</strong> (0&ndash;2, default 0.55) — SH / ambient fill. <strong>Sparkle</strong> (0&ndash;1, default 0.25) — per-flake brightness shimmer over time. <strong>Near Fade</strong> (0.05&ndash;3 m, default 0.45) — flakes fade before they smear across the lens. <strong>Far Fade</strong> (3&ndash;80 m, default 28) — distance at which flakes start fading out (fully faded by 1.7&times; this distance); scene fog is applied separately. <strong>Seed</strong> (0&ndash;100, default 0) — offsets every hash; change it when two volumes would otherwise fall in sync.</td></tr>
+    <tr><th>Performance (1)</th><td><strong>Cheap Mode</strong> (toggle, <strong>default off</strong>) — opt-in Quest trade-off: flutter keeps only its X sway, sparkle shimmer is removed (the Sparkle slider then has no effect), and flakes no longer brighten when you look toward the light. Leave it off for the normal look; turn it on only if profiling in-headset shows you need it. See <strong>Advanced: Performance</strong>.</td></tr>
+  </table>
+  <ul>
+    <li><strong>Blizzard recipe (the preview Blizzard preset values for the shared controls):</strong> Density 1.0, Size Min 0.008, Size Max 0.045, Opacity 0.95, Softness 1.3, Stretch 1.9, Fall Speed 1.6, Wind X 3.2, Wind Z 0.8, Gust Amount 2.2, Flutter Amount 0.16, Brightness 1.1, Sparkle 0.15, Far Fade 18, Cheap Mode off — and generate the 12,000-flake mesh. Two differences remain: the preset&rsquo;s Scene light 1.1 has no single Unity equivalent (Light Response / Ambient are separate), and the preview draws up to 9,000 flakes in a 20 &times; 8 &times; 20 m volume, not 12,000 in the Unity default volume.</li>
+    <li><strong>Light response:</strong> if the snow looks flat or glows in a dark scene, it is these two sliders. Raise Light Response in a sunlit world so flakes brighten looking toward the light (forward scattering); raise Ambient in a bright overcast world. No other lights are sampled — by design.</li>
+    <li><strong>Wind sync:</strong> use the same Wind X / Z values that bend trees or flags in the world, so everything blows the same way.</li>
+  </ul>
+</section>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="adv-title">Advanced: Quest cost &mdash; read this</span><span class="adv-intro">What the shader costs on standalone Quest, what costs nothing per flake, and which flake counts are sensible.</span></summary>
+  <div class="adv-body">
+<section>
+  <p>One pass, <strong>no textures, no GrabPass, no depth texture, no geometry shader, no particle system, and no per-flake CPU work</strong> (one normal mesh draw submission remains). Premultiplied alpha, ZWrite Off, queue Transparent+20, stereo single-pass instancing macros included. The costs that remain:</p>
+  <ul>
+    <li><strong>Vertex cost scales with flake count</strong> — 4 verts per flake. 3,000&ndash;8,000 flakes in view is a sensible Quest range; 12,000 is blizzard territory; counts above the generator&rsquo;s 12,000 maximum would need a custom mesh and testing in the target world.</li>
+    <li><strong>Fragment cost is tiny</strong> — small soft discs — but flakes do not sort against each other (fine for soft white discs) and draw over / under other transparents by queue order only.</li>
+    <li><strong>Density definitely saves fill; vertex saving is unproven</strong> — culled flakes return early in the vertex shader, before the motion and lighting maths, but how much work the GPU actually skips depends on thread grouping. For a permanent saving, generate a smaller mesh; use Density for live adjustment and per-area variation. Full findings are in <strong>Advanced: Performance</strong> above.</li>
+    <li><strong>No soft-particle fade:</strong> a flake crossing a wall or floor shows a hard intersection line. The bottom fade hides this at the floor if the volume bottom is at / below it (Step 3); keep volumes clear of mid-height geometry where possible.</li>
+    <li><strong>No shadows</strong> are cast or sampled — the generator turns both off on the renderer. Snow brightness comes from the light model in Advanced: Tune it, not shadow maps.</li>
+  </ul>
+</section>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="adv-title">Advanced: What is faked &mdash; limits</span><span class="adv-intro">What the shader deliberately does not do: no landing snow, no point lights, box-shaped volumes only.</span></summary>
+  <div class="adv-body">
+<section>
+  <ul>
+    <li>Flakes are soft round discs, not crystal geometry — correct at real snow scale, and the reason the fragment shader is nearly free.</li>
+    <li>Snow does not land, accumulate or melt: flakes fade at the volume bottom. Ground accumulation, footprints and melt are separate systems / materials, not this shader.</li>
+    <li>Only the one directional light + ambient are sampled. Point / spot lights in the world will not brighten the snow — deliberate, for Quest cost.</li>
+    <li>The volume is a box on the object&rsquo;s local axes. There is no masking by room shape; place boxes per area instead.</li>
+    <li>The preview&rsquo;s background street scene is illustrative. In Unity the snow is lit only by the light model described in Advanced: How it works, and distance blending uses the scene fog (<code>multi_compile_fog</code> is on).</li>
+  </ul>
+</section>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="adv-title">Advanced: Troubleshooting</span><span class="adv-intro">No snow, snow vanishing, wrong sizes, popping at the floor &mdash; symptom by symptom.</span></summary>
+  <div class="adv-body">
+<section>
+  <dl>
+    <dt>No snow at all</dt>
+    <dd>Check the material&rsquo;s shader is <code>Quest/Snow</code>, the mesh is the generated flake mesh (a normal cube / plane will not work — the contract in Advanced: Setup diagram and mesh contract is exact), and Density is above 0.</dd>
+    <dt>Snow vanishes when you look away from the object origin</dt>
+    <dd>Mesh bounds too small — frustum culling. Use the generator&rsquo;s mesh (bounds are set generous) or enlarge the mesh bounds.</dd>
+    <dt>Flakes huge, tiny, or falling at the wrong speed</dt>
+    <dd>The object is scaled. Reset object scale to 1 and resize with Volume Size — sizes and speeds are in metres.</dd>
+    <dt>Snow only fills a corner of the area</dt>
+    <dd>The volume runs origin &rarr; origin + Volume Size, not centred. Offset the object by &minus;VolumeSize/2 on X and Z to centre it (Step 3).</dd>
+    <dt>Flakes pop at the top or cut off at the floor</dt>
+    <dd>Raise Edge Fade a little, and put the volume bottom at or slightly below the floor so the bottom fade finishes underground.</dd>
+    <dt>Hard line where flakes cross a wall</dt>
+    <dd>Expected — there is no depth texture on Quest for soft particles. Reposition the volume so flakes don&rsquo;t cross mid-height geometry.</dd>
+    <dt>Snow too bright / glows at night</dt>
+    <dd>Lower Brightness first, then Light Response and Ambient — the snow takes its level from those, not from exposure.</dd>
+    <dt>Two volumes fall in identical patterns</dt>
+    <dd>Give the second material a different Seed. Use a dedicated material instance per volume — do not modify a shared material at runtime.</dd>
+  </dl>
+</section>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="adv-title">Advanced: Notes for an AI assistant</span><span class="adv-intro">Implementation notes for an AI working in a Unity project, and the verification status of this page.</span></summary>
+  <div class="adv-body">
+<section>
+  <p>For an AI assistant working in a Unity project with these files, the shader header carries the fuller version of these notes. In short:</p>
+  <ul>
+    <li>Pair with a snow-covered ground material (the flakes land on nothing visible otherwise) and fog matched to the flake <code>Colour</code> for distance blend. Optionally add a second, smaller / denser volume around player spawn for near-field detail instead of one huge volume.</li>
+    <li>Scene light: set <code>Light Response</code> for the world&rsquo;s single directional light and <code>Ambient</code> for SH / ambient fill. No point / spot lights are sampled; that is deliberate for Quest cost — do not add a light loop.</li>
+    <li><code>Cheap Mode</code> defaults off, so materials saved with the earlier version keep their look. Turn it on only as a measured Quest trade-off (see Advanced: Performance); do not convert it to a keyword without checking variant count, and do not add half-precision types as a blanket change.</li>
+    <li>Wind sync: drive Wind X / Z from the same values that bend trees / flags in the world. Use a dedicated material instance; do not modify a shared material at runtime.</li>
+    <li>Axes: Unity is left-handed Y-up (+X right, +Y up, +Z forward); fall is &minus;Y, wind / gust are X/Z only, and flutter is X/Z sway plus a smaller Y bob (X sway only in Cheap Mode). Motion is object-local — keep the volume object unpitched and unrolled (yaw is fine) or the fall direction tilts with it.</li>
+    <li>Ground accumulation, footprints and melt are separate systems / materials — not this shader. Do not add GrabPass, a depth texture, a geometry shader or a particle system to it; each breaks the Quest cost model.</li>
+    <li>The mesh contract in Advanced: Setup diagram and mesh contract is exact. If snow does not render, check POSITION (unit cube, same for all 4 corners) and UV0 (quad corners) before touching the shader.</li>
+  </ul>
+  <p class="verify"><strong>Verification status, stated plainly:</strong> the preview is a WebGL approximation checked in a browser at phone and desktop sizes; it is <strong>not a Quest render</strong>. Downloads serve the exact files: <code>SnowQuest.shader</code> 16,977 bytes, <code>SnowFlakeMeshGenerator.cs</code> 3,261 bytes. <strong>Not verified: Unity 2022.3.22f1 compile, generator run in Unity, VRChat Worlds SDK 3.10.6 upload, standalone Quest frame time, and the optimisation baseline comparison.</strong> Check the Unity Console on import and profile in-headset before shipping a world with it.</p>
+</section>
+  </div>
+</details>
+</main>
+<footer><a class="backlink" href="../../quest-shaders/index.html" aria-label="Back to main page">&larr; Quest Shaders</a></footer>
+<script>
+"use strict";
+const canvas=document.getElementById('gl');
+let gl=null;
+try{ gl=canvas.getContext('webgl2',{antialias:true,alpha:false}); }catch(e){ gl=null; }
+if(!gl){
+  var fb=document.getElementById('fallback'); if(fb) fb.style.display='block';
+  var hint=document.getElementById('hint'); if(hint) hint.style.display='none';
+  throw new Error('no webgl2');
+}
+
+// key,label,min,max,step,default,group — same values as the source viewer
+const CONTROLS=[
+ ['density','Density',0,1,0.01,0.85,'Flakes'],
+ ['sizeMin','Size min (m)',0.002,0.1,0.001,0.012,'Flakes'],
+ ['sizeMax','Size max (m)',0.005,0.2,0.001,0.035,'Flakes'],
+ ['opacity','Opacity',0,1,0.01,0.85,'Flakes'],
+ ['softness','Softness',0.5,4,0.05,1.6,'Flakes'],
+ ['stretch','Stretch',1,3,0.01,1.15,'Flakes'],
+ ['fall','Fall speed (down -Y)',0.05,4,0.01,0.8,'Motion'],
+ ['windX','Wind X (sideways)',-6,6,0.05,0.15,'Motion'],
+ ['windZ','Wind Z (depth)',-6,6,0.05,0.05,'Motion'],
+ ['gust','Gust',0,4,0.05,0.25,'Motion'],
+ ['flutter','Flutter',0,0.5,0.005,0.05,'Motion'],
+ ['cheap','Cheap mode (0/1)',0,1,1,0,'Motion'],
+ ['brightness','Brightness',0,3,0.05,1.0,'Look'],
+ ['light','Scene light',0,2,0.05,1.0,'Look'],
+ ['sparkle','Sparkle',0,1,0.01,0.25,'Look'],
+ ['farFade','Far fade (m)',3,80,1,28,'Look'],
+];
+const PRESETS={
+ gentle:{density:0.35,sizeMin:0.010,sizeMax:0.026,fall:0.5,windX:0.10,windZ:0.03,gust:0.15,flutter:0.06,cheap:0,opacity:0.8,softness:1.8,brightness:1.0,light:0.8,sparkle:0.3,stretch:1.05,farFade:28},
+ light:{density:0.7,sizeMin:0.012,sizeMax:0.035,fall:0.8,windX:0.2,windZ:0.05,gust:0.3,flutter:0.05,cheap:0,opacity:0.85,softness:1.6,brightness:1.0,light:1.0,sparkle:0.25,stretch:1.15,farFade:28},
+ blizzard:{density:1.0,sizeMin:0.008,sizeMax:0.045,fall:1.6,windX:3.2,windZ:0.8,gust:2.2,flutter:0.16,cheap:0,opacity:0.95,softness:1.3,brightness:1.1,light:1.1,sparkle:0.15,stretch:1.9,farFade:18},
+};
+const inputs={};
+const controlsEl=document.getElementById('controls');
+const groups={};
+CONTROLS.forEach(c=>{(groups[c[6]]=groups[c[6]]||[]).push(c);});
+Object.entries(groups).forEach(([g,cs],gi)=>{
+  const d=document.createElement('details'); if(gi===0) d.open=true;
+  const s=document.createElement('summary'); s.textContent=g; d.appendChild(s);
+  cs.forEach(c=>{
+    const row=document.createElement('div'); row.className='row';
+    const lab=document.createElement('label'); lab.textContent=c[1]; lab.htmlFor='ctl-'+c[0];
+    const inp=document.createElement('input'); inp.type='range'; inp.id='ctl-'+c[0];
+    inp.min=c[2]; inp.max=c[3]; inp.step=c[4]; inp.value=c[5];
+    const out=document.createElement('output'); out.textContent=(+c[5]).toFixed(2);
+    inp.addEventListener('input',()=>{ out.textContent=(+inp.value).toFixed(2); });
+    row.append(lab,inp,out); d.appendChild(row); inputs[c[0]]=inp;
+  });
+  controlsEl.appendChild(d);
+});
+document.querySelectorAll('[data-preset]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('[data-preset]').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    const p=PRESETS[b.dataset.preset];
+    for(const k in p) if(inputs[k]){ inputs[k].value=p[k]; inputs[k].dispatchEvent(new Event('input')); }
+  });
+});
+const val=id=>parseFloat(inputs[id].value);
+
+// ---------- background pass (verbatim from source viewer) ----------
+const bgVS=`#version 300 es
+layout(location=0) in vec2 p; out vec2 vUv;
+void main(){vUv=p*0.5+0.5;gl_Position=vec4(p,0.,1.);}`;
+const bgFS=`#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 frag;
+uniform vec2 uRes; uniform float uTime; uniform vec2 uLook;
+float hash12(vec2 p){vec3 p3=fract(vec3(p.xyx)*0.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+void main(){
+  vec2 uv=vUv; uv.x+=uLook.x*0.03; uv.y+=uLook.y*0.02;
+  float aspect=uRes.x/uRes.y;
+  vec2 p=vec2(uv.x*aspect,uv.y);
+  vec3 col=mix(vec3(0.05,0.08,0.13),vec3(0.012,0.02,0.045),smoothstep(0.25,1.0,uv.y));
+  vec2 moon=vec2(0.78*aspect,0.84);
+  float md=length(p-moon);
+  col+=vec3(0.75,0.82,0.95)*0.4*smoothstep(0.032,0.027,md);
+  col+=vec3(0.35,0.45,0.65)*0.35*exp(-md*7.0);
+  float horizon=0.30;
+  float bx=floor(uv.x*14.0);
+  float bh=0.34+hash12(vec2(bx,3.0))*0.34;
+  float building=step(uv.y,bh)*step(horizon,uv.y);
+  vec2 wg=vec2(uv.x*14.0*6.0,uv.y*46.0);
+  vec2 wid=floor(wg); vec2 wf=fract(wg);
+  float win=step(0.25,wf.x)*step(wf.x,0.75)*step(0.3,wf.y)*step(wf.y,0.8);
+  float lit=step(0.80,hash12(wid));
+  vec3 bcol=vec3(0.025,0.038,0.06)+vec3(1.0,0.72,0.38)*win*lit*0.45;
+  col=mix(col,bcol,building*0.92);
+  for(int i=0;i<3;i++){
+    float lx=(0.18+float(i)*0.32)*aspect;
+    vec2 lp=vec2(lx,0.40);
+    float d=length(p-lp);
+    col+=vec3(1.0,0.66,0.32)*0.5*exp(-d*9.0);
+    col+=vec3(1.0,0.8,0.55)*0.8*smoothstep(0.012,0.006,d);
+    col=mix(col,vec3(0.02,0.03,0.045),step(abs(p.x-lx),0.0035)*step(uv.y,0.40)*step(horizon,uv.y));
+  }
+  float ground=smoothstep(horizon,horizon-0.015,uv.y);
+  vec3 gcol=mix(vec3(0.10,0.14,0.20),vec3(0.32,0.40,0.52),pow(1.0-uv.y/horizon,1.5));
+  float spark=step(0.997,hash12(floor(vec2(uv.x*aspect,uv.y)*vec2(320.0,180.0))));
+  gcol+=vec3(0.7)*spark*smoothstep(0.0,0.12,uv.y);
+  for(int i=0;i<3;i++){
+    float lx=0.18+float(i)*0.32;
+    float d=length(vec2((uv.x-lx)*aspect,(uv.y-0.16)*2.6));
+    gcol+=vec3(0.55,0.34,0.14)*0.35*exp(-d*5.0);
+  }
+  col=mix(col,gcol,ground);
+  col=mix(col,vec3(0.10,0.14,0.20),exp(-abs(uv.y-horizon)*14.0)*0.45);
+  float vig=smoothstep(1.3,0.45,length(vUv-0.5)*1.6);
+  col*=mix(0.75,1.0,vig);
+  frag=vec4(col,1.0);
+}`;
+
+// ---------- snow pass (instanced quads, same math as Unity shader) ----------
+const FLAKES=9000;
+const snowVS=`#version 300 es
+precision highp float;
+layout(location=0) in vec2 aCorner;
+layout(location=1) in vec3 aBase;
+uniform float uTime,uDensity,uSizeMin,uSizeMax,uFall,uWindX,uWindZ,uGust,uFlutter,uCheap;
+uniform float uStretch,uFarFade,uAspect;
+uniform vec2 uLook;
+out vec2 vCorner; out float vAlpha; out float vSparkle;
+float hash13(vec3 p){p=fract(p*0.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+void main(){
+  vec3 base=aBase;
+  float r1=hash13(base*127.1);
+  float r2=hash13(base*269.5+17.0);
+  float r3=hash13(base*419.2+43.0);
+  float r4=hash13(base*733.7+91.0);
+  vec3 vol=vec3(20.0,8.0,20.0);
+  float t=uTime;
+  float size=mix(uSizeMin,uSizeMax,r2);
+  float fall=uFall*mix(0.65,1.35,r2)*mix(0.8,1.2,r3);
+  vec3 p=base*vol;
+  p.y=vol.y-mod(vol.y-p.y+t*fall,vol.y);
+  // Axes: Y up, fall is -Y. Wind/gust/flutter are X/Z (horizontal) only.
+  // Gust is a velocity (m/s); integrate it analytically so displacement
+  // stays bounded. (Bug was t*gust(t): sideways speed grew with elapsed
+  // time and swamped wind and fall.)
+  float gustOmega=0.35*6.2831;
+  float gustDisp=-cos(t*gustOmega+r1*6.2831)*uGust/gustOmega;
+  p.x=mod(p.x+t*uWindX+gustDisp,vol.x);
+  p.z=mod(p.z+t*uWindZ+gustDisp*0.6,vol.z);
+  float ph=r4*6.2831;
+  p.x+=sin(t*0.55*6.2831*mix(0.6,1.4,r1)+ph)*uFlutter;
+  if(uCheap<0.5){
+    p.z+=cos(t*0.55*5.1*mix(0.6,1.4,r3)+ph*1.7)*uFlutter*0.7;
+    p.y+=sin(t*0.55*3.7+ph*2.3)*uFlutter*0.25;
+  }
+  // camera at (10,1.7,21) looking down -Z, slight look offset
+  vec3 cam=vec3(10.0+uLook.x*1.2,1.7+uLook.y*0.5,21.0);
+  vec3 vp=p-cam;
+  float dist=length(vp);
+  float f=1.35;
+  vec2 corner=aCorner*2.0-1.0;
+  float ang=ph+t*0.4*mix(-1.0,1.0,r3);
+  float ca=cos(ang),sa=sin(ang);
+  vec2 rc=vec2(corner.x*ca-corner.y*sa,corner.x*sa+corner.y*ca);
+  vec2 ndc=vec2(vp.x*f/(uAspect*-vp.z),vp.y*f/(-vp.z));
+  ndc+=rc*vec2(size,size*uStretch)*f/(-vp.z)*vec2(1.0/uAspect,1.0);
+  float yFrac=clamp(p.y/vol.y,0.0,1.0);
+  float edge=smoothstep(0.0,0.12,yFrac)*smoothstep(1.0,0.88,yFrac);
+  float nearF=smoothstep(0.45*0.35,0.45,dist);
+  float farF=1.0-smoothstep(uFarFade,uFarFade*1.7,dist);
+  vAlpha=edge*nearF*farF;
+  vCorner=corner;
+  if(uCheap>0.5)vSparkle=0.5; else vSparkle=0.5+0.5*sin(t*mix(2.0,7.0,r4)+ph*9.0);
+  if(r1>uDensity||vp.z>-0.05){gl_Position=vec4(0.0,0.0,-10.0,1.0);vAlpha=0.0;return;}
+  gl_Position=vec4(ndc,0.0,1.0);
+}`;
+const snowFS=`#version 300 es
+precision highp float;
+in vec2 vCorner; in float vAlpha; in float vSparkle;
+uniform float uOpacity,uSoftness,uBrightness,uSparkle,uLight;
+out vec4 frag;
+void main(){
+  float r2=dot(vCorner,vCorner);
+  float disc=pow(clamp(1.0-r2,0.0,1.0),uSoftness);
+  float a=disc*uOpacity*vAlpha;
+  if(a<0.003)discard;
+  vec3 lightCol=vec3(0.42,0.50,0.66)*0.55+vec3(1.0,0.82,0.60)*0.65*uLight;
+  vec3 col=vec3(0.92,0.96,1.0)*uBrightness*(1.0+uSparkle*(vSparkle-0.5))*lightCol*1.35;
+  frag=vec4(col*a,a);
+}`;
+
+function program(vs,fs){
+  function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+  const pr=gl.createProgram();
+  gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));
+  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));
+  return pr;
+}
+let bgProg=null, snowProg=null, bgVAO=null, bgBuf=null;
+let snowVAO=null, cornerBuf=null, idxBuf=null, baseBuf=null;
+let loseExt=null;
+function initGL(){
+  loseExt=gl.getExtension('WEBGL_lose_context');
+  bgProg=program(bgVS,bgFS); snowProg=program(snowVS,snowFS);
+
+  bgVAO=gl.createVertexArray();gl.bindVertexArray(bgVAO);
+  bgBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bgBuf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+
+  snowVAO=gl.createVertexArray();gl.bindVertexArray(snowVAO);
+  cornerBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,cornerBuf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0, 1,0, 1,1, 0,1]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  idxBuf=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idxBuf);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array([0,1,2,0,2,3]),gl.STATIC_DRAW);
+  const baseData=new Float32Array(FLAKES*3);
+  let seed=12345;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+  for(let i=0;i<FLAKES*3;i++)baseData[i]=rnd();
+  baseBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,baseBuf);
+  gl.bufferData(gl.ARRAY_BUFFER,baseData,gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,0,0);
+  gl.vertexAttribDivisor(1,1);
+}
+initGL();
+
+const U=(pr,n)=>gl.getUniformLocation(pr,n);
+let lookX=0,lookY=0,dragging=false,lastX=0,lastY=0;
+canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;});
+addEventListener('pointerup',()=>dragging=false);
+addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  lookX=Math.max(-1,Math.min(1,lookX+(e.clientX-lastX)*0.003));
+  lookY=Math.max(-1,Math.min(1,lookY-(e.clientY-lastY)*0.003));
+  lastX=e.clientX;lastY=e.clientY;
+});
+
+function resize(){
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const w=canvas.clientWidth||innerWidth, h=canvas.clientHeight||innerHeight;
+  canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));
+  gl.viewport(0,0,canvas.width,canvas.height);
+}
+addEventListener('resize',resize);resize();
+const t0=performance.now();
+function frame(now){
+  if(!loopOn)return;
+  const t=(now-t0)/1000;
+  gl.disable(gl.BLEND);
+  gl.useProgram(bgProg);gl.bindVertexArray(bgVAO);
+  gl.uniform2f(U(bgProg,'uRes'),canvas.width,canvas.height);
+  gl.uniform1f(U(bgProg,'uTime'),t);
+  gl.uniform2f(U(bgProg,'uLook'),lookX,lookY);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(snowProg);gl.bindVertexArray(snowVAO);
+  const set=(n,v)=>gl.uniform1f(U(snowProg,n),v);
+  set('uTime',t);set('uDensity',val('density'));set('uSizeMin',val('sizeMin'));
+  set('uSizeMax',val('sizeMax'));set('uFall',val('fall'));set('uWindX',val('windX'));
+  set('uWindZ',val('windZ'));set('uGust',val('gust'));set('uFlutter',val('flutter'));set('uCheap',val('cheap'));
+  set('uStretch',val('stretch'));set('uFarFade',val('farFade'));
+  set('uOpacity',val('opacity'));set('uSoftness',val('softness'));
+  set('uBrightness',val('brightness'));set('uSparkle',val('sparkle'));set('uLight',val('light'));
+  set('uAspect',canvas.width/canvas.height);
+  gl.uniform2f(U(snowProg,'uLook'),lookX,lookY);
+  gl.drawElementsInstanced(gl.TRIANGLES,6,gl.UNSIGNED_SHORT,0,FLAKES);
+  rafId=requestAnimationFrame(frame);
+}
+
+// ---------- GPU release rule: stop when hidden, release on leave, restore on return ----------
+let rafId=0, loopOn=false, ctxLost=false, released=false;
+function startLoop(){ if(loopOn||ctxLost) return; loopOn=true; rafId=requestAnimationFrame(frame); }
+function stopLoop(){ loopOn=false; if(rafId) cancelAnimationFrame(rafId); rafId=0; }
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) stopLoop(); else startLoop(); });
+addEventListener('pagehide',()=>{ stopLoop(); released=true; if(loseExt) loseExt.loseContext(); });
+addEventListener('pageshow',e=>{ if(e.persisted&&released&&loseExt) loseExt.forceContextRestore(); else if(!document.hidden) startLoop(); });
+canvas.addEventListener('webglcontextlost',e=>{ e.preventDefault(); ctxLost=true; stopLoop(); });
+canvas.addEventListener('webglcontextrestored',()=>{ ctxLost=false; released=false; initGL(); resize(); if(!document.hidden) startLoop(); });
+startLoop();
+</script>
+<script>
+(function(){
+  "use strict";
+  // Discreet tick boxes for the instruction sections (1-4). Each section
+  // gets its own numbering (routes restart at 1), progress bar, reset
+  // button and localStorage key, so progress is tracked per section.
+  var sections=document.querySelectorAll("section[data-steps]");
+  sections.forEach(function(sec){
+    var key="snow-shader-steps-"+sec.getAttribute("data-steps")+"-v1";
+    var lists=sec.querySelectorAll("ol");
+    if(!lists.length)return;
+    var boxes=[];
+    var saved={};
+    try{
+      var raw=window.localStorage.getItem(key);
+      if(raw){var arr=JSON.parse(raw);for(var k=0;k<arr.length;k++){saved[arr[k]]=true;}}
+    }catch(e){saved={};}
+    var n=0;
+    lists.forEach(function(ol){
+      ol.classList.add("step-checklist");
+      var items=ol.querySelectorAll(":scope > li");
+      items.forEach(function(li){
+        n++;
+        var id="s"+n;
+        li.classList.add("step-item");
+        var num=document.createElement("span");
+        num.className="step-num";
+        num.textContent=n+".";
+        num.setAttribute("aria-hidden","true");
+        var label=document.createElement("label");
+        label.className="step-tick";
+        label.title="Mark this step done";
+        var box=document.createElement("input");
+        box.type="checkbox";
+        box.setAttribute("aria-label","Mark step "+n+" done");
+        box.dataset.stepId=id;
+        if(saved[id]){box.checked=true;li.classList.add("done");}
+        label.appendChild(box);
+        var body=document.createElement("span");
+        body.className="step-body";
+        while(li.firstChild){body.appendChild(li.firstChild);}
+        li.appendChild(num);
+        li.appendChild(label);
+        li.appendChild(body);
+        boxes.push(box);
+        box.addEventListener("change",function(){
+          li.classList.toggle("done",box.checked);
+          persist();
+          updateProgress();
+        });
+      });
+    });
+    if(!boxes.length)return;
+    var bar=document.createElement("div");
+    bar.className="step-progress";
+    bar.innerHTML='<span class="count"></span>'
+      +'<span class="track" aria-hidden="true"><span class="fill" style="display:block"></span></span>'
+      +'<button type="button" class="step-reset">Reset ticks</button>'
+      +'<span class="saved">Tap the small box beside a step when you have done it. Ticks are saved on this device where browser storage is available.</span>';
+    var intro=sec.querySelector("p");
+    if(intro&&intro.nextSibling){sec.insertBefore(bar,intro.nextSibling);}
+    else{sec.appendChild(bar);}
+    var countEl=bar.querySelector(".count");
+    var fillEl=bar.querySelector(".fill");
+    function updateProgress(){
+      var done=0;
+      boxes.forEach(function(b){if(b.checked)done++;});
+      countEl.textContent=done+" of "+boxes.length+" steps done";
+      fillEl.style.width=(boxes.length?Math.round(done/boxes.length*100):0)+"%";
+    }
+    function persist(){
+      try{
+        var arr=[];
+        boxes.forEach(function(b){if(b.checked)arr.push(b.dataset.stepId);});
+        window.localStorage.setItem(key,JSON.stringify(arr));
+      }catch(e){/* storage unavailable (e.g. private mode): ticks still work for this visit */}
+    }
+    bar.querySelector(".step-reset").addEventListener("click",function(){
+      boxes.forEach(function(b){
+        b.checked=false;
+        var li=b.closest("li");
+        if(li)li.classList.remove("done");
+      });
+      try{window.localStorage.removeItem(key);}catch(e){}
+      updateProgress();
+    });
+    updateProgress();
+  });
+})();
+</script>
+</body>
+</html>

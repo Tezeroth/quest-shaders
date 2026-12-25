@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Sand Rock Shader</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0a0a0b; --panel:#131314; --panel2:#17181a; --diagram:#101114;
+  --line:#2c2c2f; --line-strong:#3d3d41;
+  --ink:#f2f2f0; --ink-dim:#a9a9a6; --ink-faint:#747471;
+  --accent:#d8a860; --accent-bright:#f0cd8f; --amber:#e8b34b;
+  --bottom-padding:0px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+a.backlink{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);text-decoration:none;
+  background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px}
+a.backlink:hover,a.backlink:focus-visible{color:var(--accent);border-color:var(--accent)}
+a.backlink:active{filter:brightness(1.15)}
+.topbar{max-width:880px;margin:0 auto;padding:12px 16px 4px}
+header{max-width:880px;margin:0 auto;padding:6px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#101114;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none;background:#101114}
+@media(min-width:760px){canvas{height:60vh}}
+#hint{position:static;display:block;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:10px;letter-spacing:.1em;color:#e8e6e1;background:rgba(16,17,20,.62);padding:5px 8px;pointer-events:none}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+#fallback img{display:block;width:100%;max-width:390px;height:auto;margin:10px auto 2px;border:1px solid var(--line-strong)}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;
+  padding:9px 14px;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #26272a;padding:2px 0}
+#controls summary{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--accent);
+  min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+#controls summary::-webkit-details-marker{display:none}
+#controls summary::after{content:'\25B8';margin-left:auto;font-size:14px;transition:transform .15s}
+#controls details[open]>summary::after{transform:rotate(90deg)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row .val{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+.row label{line-height:1.35}
+input[type=range]{width:110px;accent-color:var(--accent);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+@media(min-width:760px){.row{grid-template-columns:260px 220px 50px}input[type=range]{width:220px}input[type=color]{width:220px}}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.diagram-wrap{max-width:640px;margin:0 auto;padding:10px 16px 4px}
+.diagram-wrap svg{width:100%;height:auto;display:block;border:1px solid var(--line)}
+.diagram-cap{font-size:13px;color:var(--ink-dim);line-height:1.55;margin:10px 0 0}
+.diagram-cap b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+  background:var(--accent);color:#241a08;font-weight:700;font-size:15px;text-decoration:none;
+  padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.download-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);
+  border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}
+li::marker{color:var(--accent)}
+code{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:.92em;
+  background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:44%}
+table.spec td{color:var(--ink-dim)}
+table.spec td code{white-space:normal}
+dl{margin:0 0 12px}
+dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d8d5cf;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+footer{max-width:880px;margin:0 auto;padding:0 16px 10px}
+/* --- step tick boxes (section 03): small visual box, full-size tap area --- */
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(216,168,96,.08)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-body strong{color:var(--ink-dim)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;
+  padding:8px 14px;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.step-reset:active{border-color:var(--accent)}
+.step-reset:focus-visible,.step-tick input[type=checkbox]:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+
+/* --- clarity pass: jump links, dropdown boxes, quick route, control labels --- */
+.jumpnav{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.jumpnav a{display:inline-flex;align-items:center;min-height:40px;padding:8px 12px;border:1px solid var(--line-strong);
+  border-radius:2px;background:var(--panel2);color:var(--ink);text-decoration:none;font-size:13px}
+.jumpnav a:hover,.jumpnav a:focus-visible{border-color:var(--accent);color:var(--accent)}
+.preset-desc{max-width:880px;margin:0 auto;padding:6px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.preset-desc b{color:var(--ink);font-weight:600}
+.row label .prop{display:block;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:10.5px;color:var(--ink-faint);letter-spacing:.04em;margin-top:1px}
+.row label .noeffect{display:block;font-size:11.5px;color:var(--amber);line-height:1.4;margin-top:2px}
+.quick-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.quick-card h2{border-top:0;padding-top:0}
+details.box{border:1px solid var(--line-strong);background:var(--panel)}
+details.box>summary{list-style:none;cursor:pointer;padding:14px 16px;min-height:52px;-webkit-tap-highlight-color:transparent}
+details.box>summary::-webkit-details-marker{display:none}
+details.box>summary .box-title{display:flex;align-items:center;gap:8px;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+details.box>summary .box-title .n{color:var(--accent)}
+details.box>summary .box-title::after{content:'\25B8';margin-left:auto;color:var(--accent);font-size:16px;transition:transform .15s}
+details.box[open]>summary .box-title::after{transform:rotate(90deg)}
+details.box>summary .box-intro{display:block;font-size:13.5px;color:var(--ink-dim);line-height:1.55;margin-top:6px;text-transform:none;letter-spacing:0}
+details.box>summary:hover .box-title,details.box>summary:focus-visible .box-title{color:var(--accent-bright)}
+.box-body{padding:4px 16px 16px;border-top:1px solid var(--line)}
+.box-body .diagram-wrap{padding:10px 0 4px}
+@media(max-width:560px){
+  table.spec th,table.spec td{display:block;width:auto}
+  table.spec th{border-bottom:0;padding-bottom:2px}
+  table.spec td{padding-top:0}
+}
+@media(prefers-reduced-motion:reduce){details.box>summary .box-title::after,#controls summary::after{transition:none}}
+</style>
+</head>
+<body>
+<nav class="topbar" aria-label="Site"><a class="backlink" href="../../quest-shaders/index.html" aria-label="Back to main page">&larr; Quest Shaders &mdash; Back to main page</a></nav>
+<header>
+  <h1>11 &middot; Sand &amp; Rock Shader</h1>
+  <div class="sub">VRCHAT WORLDS SDK 3.10.6 &middot; STANDALONE QUEST &middot; UNITY 2022.3.22F1 &middot; BUILT-IN RP &middot; <b>SAND OVER CRACKED ROCK</b> &middot; POM PARALLAX &middot; TRIPLANAR BY DEFAULT &middot; NO TEXTURES &middot; NO GRABPASS</div>
+  <p class="lede">Wind-rippled, grainy <strong>sand on top</strong>; patches where the sand has blown or worn away reveal <strong>cracked, stratified rock underneath</strong>, raymarched with <strong>parallax occlusion mapping (POM)</strong> so the cracks and strata sit in relief and shift as you move your head. <strong>Triplanar projection is on by default</strong>, so the pattern is in real-world metres and drags cleanly onto static ground, dunes, canyon walls and ruins with no usable UVs. It is the sand counterpart of the ice shader. <strong>Drag the preview</strong> to orbit, try the four presets, then follow <strong>Quick apply</strong> below &mdash; most people need nothing else on this page.</p>
+  <nav class="jumpnav" aria-label="On this page"><a href="#preview">Preview &amp; controls</a><a href="#download">Download</a><a href="#quick">Quick apply</a><a href="#full-setup">Full setup</a><a href="#reference">All 35 controls</a><a href="#cost">Performance</a></nav>
+</header>
+<div class="section-label" id="preview">Live preview &mdash; drag to orbit</div>
+<div id="wrap"><canvas id="gl"></canvas><div id="hint">DRAG TO ORBIT &mdash; WATCH THE ROCK SHIFT UNDER THE SAND</div></div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live sand &amp; rock preview can&rsquo;t run here. The still below is a real phone screenshot of this exact preview. You can still download the Unity shader below and use it in Unity 2022.3.22f1 &mdash; see the setup steps.<img src="assets/sand-preview.png" alt="Phone screenshot of the sand and rock preview: rippled sand with worn patches revealing cracked rock" width="390" height="844"></p>
+<p class="viewer-note"><b>About this preview:</b> it is a <b>WebGL approximation on a flat ground plane, not a Quest render</b>. The sun, sky, fog and reflection probe here are fixed stand-ins, so colours and sheen in Unity will differ with your scene lighting. <b>Unity 2022.3.22f1 compile and Quest frame time are unverified</b> &mdash; check the Console on import and profile in the headset.</p>
+<div class="section-label">Presets &mdash; one tap sets the preview sliders</div>
+<div class="presets" id="presets"></div>
+<p class="preset-desc"><b>Desert</b> is the shader default. <b>Canyon</b>: warmer sand, more strata. <b>Beach rock</b>: pale sand, grey wet-looking rock (higher reflection; lower roughness in Unity &mdash; roughness does not change this preview). <b>Red rock</b>: red sandstone colours, strong strata. A preset changes <b>this preview only</b> &mdash; to use it in Unity, copy the slider and colour values onto your material by hand.</p>
+<div class="section-label">Preview controls &mdash; sliders change this preview only</div>
+<p class="viewer-note">Moving a slider or colour picker <b>does not edit the downloaded file or any Unity material</b>. Groups and names match the Unity Inspector headers, and the Inspector property name (for example <code>_SandCoverage</code>) is shown under each control so you can copy values across. Tap a group heading to open or close it.</p>
+<div id="controls"></div>
+<div class="download-wrap" style="padding-top:12px"><div class="callout" style="margin:0"><span class="tag">Preview vs Unity &mdash; known mismatches</span><p>All 35 preview ranges and defaults match the shader file. The exceptions are: <b>Triplanar projection</b> is an on/off toggle in Unity but a 0&ndash;1 slider here, and it, <b>Triplanar blend sharpness</b>, <b>Triplanar world scale</b> and <b>UV scale</b> <b>do not change this flat preview at all</b> (flat ground is already the world XZ projection) &mdash; they matter in Unity, on walls, rocks and in UV mode. <b>Reflection roughness</b> also does not change this preview (its probe blur is fixed) but works in Unity. Those five controls are flagged in amber where they sit. Slider steps here are coarse and values show to 2 decimal places; colours are hex roundings of the Unity RGB defaults. Full list: section 04.</p></div></div>
+
+
+<div class="download-wrap" id="download">
+  <div class="download-card">
+    <h2><span class="n">01</span> Download</h2>
+    <a class="download-btn" href="assets/SandRockQuest.shader" download="SandRockQuest.shader">Download SandRockQuest.shader (Unity shader file)</a>
+    <p class="download-meta">One file, no textures, no scripts. <code>SandRockQuest.shader</code> &mdash; 21,078 bytes &middot; SHA-256 <code>8776d8081b9789d6360bdf24219342c823bfc616725c2600707d5e9ea55f2895</code> &middot; Shader name in Unity: <code>Quest/SandRock</code> &middot; 35 Inspector properties. The button downloads that one file to your device &mdash; it does not install anything. Then drag the file into your Unity 2022.3.22f1 project&rsquo;s Assets folder (Quick apply, step 2).</p>
+  </div>
+</div>
+<main>
+<section id="quick"><div class="quick-card">
+  <h2><span class="n">02</span> Quick apply &mdash; fastest route (triplanar, static geometry)</h2>
+  <p>For sand and rock on <strong>static</strong> ground, dunes, canyon walls or ruins &mdash; no UVs needed. Tick each step off as you do it; ticks are saved on this device. If your object <strong>moves</strong>, or you want exact UV scale on a clean flat plane, use <strong>Route B</strong> in section 03 instead. Full detail for every step is also in section 03.</p>
+  <ol class="steps" data-group="quick">
+    <li><strong>Check the project.</strong> Unity <strong>2022.3.22f1</strong>, <strong>Built-in Render Pipeline</strong> (menu <strong>Edit &rarr; Project Settings &rarr; Graphics</strong>: Scriptable Render Pipeline Settings = <strong>None</strong>), VRChat Worlds SDK 3.10.6, build target <strong>Android</strong> for standalone Quest. If the pipeline field names URP or HDRP, stop &mdash; this Built-in shader will fail to compile or render pink there.</li>
+    <li><strong>Download and import.</strong> Use the button in section 01 to get <code>SandRockQuest.shader</code>, then drag it into <code>Assets/Shaders</code> in Unity&rsquo;s Project window (create the <code>Shaders</code> folder first if needed). Open the Console: no red errors mentioning SandRock.</li>
+    <li><strong>Make the material.</strong> Right-click in the Project window &rarr; <strong>Create &rarr; Material</strong>, name it <code>SandRock</code>. With it selected, set the Inspector <strong>Shader</strong> dropdown to <strong>Quest &rarr; SandRock</strong>.</li>
+    <li><strong>Put it on static geometry.</strong> Drag the <code>SandRock</code> material onto your ground, dune, wall or ruin (or into <strong>Mesh Renderer &rarr; Materials &rarr; Element 0</strong>). The object must not move at runtime &mdash; the pattern is anchored to world space and would swim.</li>
+    <li><strong>Leave projection at the defaults.</strong> On the material, under <strong>Projection</strong>: <strong>Triplanar projection</strong> ticked on, <strong>Triplanar world scale</strong> = 1 (true world metres), <strong>Triplanar blend sharpness</strong> = 6.</li>
+    <li><strong>Light and probe.</strong> Make sure the scene has one <strong>Directional Light</strong> (menu <strong>GameObject &rarr; Light &rarr; Directional Light</strong> if not) and a <strong>baked Reflection Probe</strong> covering the surface (menu <strong>GameObject &rarr; Light &rarr; Reflection Probe</strong>, size its box over the surface, then bake). The probe gives exposed rock its sheen.</li>
+    <li><strong>Set Quest-safe parallax.</strong> Under <strong>Rock parallax</strong>: <strong>POM steps</strong> 8&ndash;12 (default 12) and <strong>POM depth</strong> about 0.2. Optional: copy a preset&rsquo;s values from the preview controls above onto the material.</li>
+    <li><strong>Check before shipping.</strong> Console still clean, then test and profile frame time in the headset. Unity compile and Quest frame time for this shader are <strong>unverified</strong> &mdash; this step is the verification.</li>
+  </ol>
+</div></section>
+
+<section id="full-setup"><details class="box"><summary><span class="box-title"><span class="n">03</span> Full setup in detail — every click</span><span class="box-intro">The complete Unity 2022.3.22f1 / VRChat setup: Part A once, then Route A (triplanar) or Route B (UV mode — use this for moving objects), then Part C. Open this if Quick apply does not fit your object, or you get stuck.</span></summary><div class="box-body">
+  <p>Exact clicks for <strong>Unity 2022.3.22f1, Built-in Render Pipeline (BIRP)</strong>, VRChat worlds on standalone Quest. Do <strong>Part A once</strong>, then follow <strong>Route A or Route B — choose one</strong> — then Part C. Each part restarts at Step 1. Menu names are exactly as they appear in Unity 2022.3.22f1. This shader is <strong>not a URP or HDRP drop-in</strong>: in a URP/HDRP project it will fail to compile or render pink.</p>
+
+  <h3>Part A · Do once — project check, import, material, light &amp; probe</h3>
+  <ol class="steps" data-group="common">
+    <li><strong>Check the Unity version.</strong> Open the project with <strong>Unity 2022.3.22f1</strong>. Unity Hub shows the version on the project&rsquo;s row; with the editor open, menu <strong>Help &rarr; About Unity</strong> shows it. Do not use Unity 6 — it is not the stable VRChat production version for this workflow.</li>
+    <li><strong>Check the render pipeline is Built-in.</strong> Menu <strong>Edit &rarr; Project Settings &rarr; Graphics</strong>: the <strong>Scriptable Render Pipeline Settings</strong> field must say <strong>None</strong>. If it names a Universal Render Pipeline (URP) or HDRP asset, stop — use a Built-in project instead (a VRChat Creator Companion world project is already Built-in).</li>
+    <li><strong>Set the Quest build target.</strong> Menu <strong>File &rarr; Build Settings</strong> &rarr; select <strong>Android</strong> in the platform list &rarr; click <strong>Switch Platform</strong> if Android is not already the active platform. Standalone Quest worlds build to Android.</li>
+    <li><strong>Download the shader</strong> from the button in section 01. It lands in your Downloads folder as <code>SandRockQuest.shader</code>.</li>
+    <li><strong>Import it (once).</strong> In Unity&rsquo;s <strong>Project</strong> window (menu <strong>Window &rarr; General &rarr; Project</strong> if you can&rsquo;t see it), right-click <strong>Assets</strong> &rarr; <strong>Create &rarr; Folder</strong> and name it <code>Shaders</code> — skip this if the folder already exists. Drag <code>SandRockQuest.shader</code> from your file explorer into <code>Assets/Shaders</code>. Unity imports it automatically.</li>
+    <li><strong>Check it imported cleanly.</strong> Click the shader file once in the Project window, then open the Console (menu <strong>Window &rarr; General &rarr; Console</strong>): there must be no red errors mentioning SandRock. A pink/magenta material later means the shader failed to compile or the pipeline is wrong — see section 07.</li>
+    <li><strong>Create the material (once).</strong> Right-click in the Project window &rarr; <strong>Create &rarr; Material</strong>. Name it <code>SandRock</code>.</li>
+    <li><strong>Put the shader on the material.</strong> With <code>SandRock</code> selected, in the Inspector click the <strong>Shader</strong> dropdown at the top (it says <strong>Standard</strong>) &rarr; hover <strong>Quest</strong> &rarr; click <strong>SandRock</strong>. The Inspector now shows the groups Colours / Sand mask / Sand surface / Rock parallax / Rock detail / Reflection / Projection / Scene — all 35 properties are listed in section 04. Change nothing yet. If <strong>Quest &rarr; SandRock</strong> is not in the dropdown, the shader did not import or compile — see section 07.</li>
+    <li><strong>Directional light.</strong> If the scene has no directional light, menu <strong>GameObject &rarr; Light &rarr; Directional Light</strong>. That one directional light (plus ambient) is the only lighting this shader responds to — it drives sun shading, ripple shadows and mica sparkle. Point and spot lights in the world will not light the sand or rock.</li>
+    <li><strong>Reflection probe.</strong> Menu <strong>GameObject &rarr; Light &rarr; Reflection Probe</strong>. Move the probe just above the surface and, in its Inspector, drag its <strong>Size</strong> box so it covers the surface area. Leave <strong>Type</strong> on <strong>Baked</strong> and bake it — the <strong>Bake</strong> button in the probe&rsquo;s Inspector, or menu <strong>Window &rarr; Rendering &rarr; Lighting &rarr; Generate Lighting</strong>. Exposed rock picks up its sheen from this probe; without one it reflects only the scene default. Sand is near-matte — the probe mainly lifts the rock.</li>
+  </ol>
+
+  <h3>Route A · Triplanar — static ground, dunes, walls &amp; ruins (default, no UVs needed)</h3>
+  <p>Follow this route <strong>or</strong> Route B, not both. Triplanar is the default because sand and rock usually go on static environment geometry whose UVs would stretch a UV-mapped pattern.</p>
+  <ol class="steps" data-group="triplanar">
+    <li><strong>Confirm triplanar is on.</strong> Select the <code>SandRock</code> material. In the Inspector, under the <strong>Projection</strong> header, the <strong>Triplanar projection</strong> toggle must be ticked (on = 1). It is on by default — leave it on.</li>
+    <li><strong>Make or pick the geometry.</strong> Quick test: menu <strong>GameObject &rarr; 3D Object &rarr; Plane</strong> creates a 10&times;10 m plane. Or select existing static geometry instead: ground, dune, canyon floor or walls, beach rock, terrain, ruins. No subdivision is needed — detail is procedural per-pixel. In this route only <strong>normals</strong> are required: no usable UVs and no tangents are needed.</li>
+    <li><strong>Keep the object still.</strong> The pattern is anchored to world space, so the object must not move or animate at runtime, or the pattern will swim across its surface. It does not need the Static checkbox for this shader — it just must not move.</li>
+    <li><strong>Assign the material.</strong> Drag the <code>SandRock</code> material from the Project window onto the object in the Scene view, <strong>or</strong> select the object, find <strong>Mesh Renderer &rarr; Materials</strong> in the Inspector, and drag <code>SandRock</code> into <strong>Element 0</strong>.</li>
+    <li><strong>Set the scale.</strong> Select the material. Under <strong>Projection</strong>, <strong>Triplanar world scale</strong> = 1 is true world metres — leave it at 1 for real-world sized patches, ripples and cracks; raise it to shrink the features, lower it to enlarge them, uniformly on all axes. <strong>Triplanar blend sharpness</strong> controls axis blending: default 6, and 4&ndash;8 is a good range — low is a soft, wide blend (can smear on 45&deg; slopes), high is a crisp axis switch (can show a seam line).</li>
+    <li>Done for this route — go to Part C.</li>
+  </ol>
+
+  <h3>Route B · UV mode — flat plane with clean UVs (also the route for moving objects)</h3>
+  <p>Cheaper than triplanar, with exact scale control — but it needs clean UVs <em>and</em> tangents, because POM marches in tangent space.</p>
+  <ol class="steps" data-group="uv">
+    <li><strong>Turn triplanar off.</strong> Select the <code>SandRock</code> material. In the Inspector, under the <strong>Projection</strong> header, untick <strong>Triplanar projection</strong> (off = 0).</li>
+    <li><strong>Make or pick the geometry.</strong> A flat surface with clean 0&ndash;1 UVs. Quick test: menu <strong>GameObject &rarr; 3D Object &rarr; Plane</strong> — a Unity Plane (10&times;10 m) has 0&ndash;1 UVs and tangents and works in this route as-is. Use this route for anything that moves: the pattern follows the UVs, not the world, so it cannot swim.</li>
+    <li><strong>Imported meshes only — set tangents.</strong> Skip this step for a Unity Plane. For a mesh imported from Blender/FBX: click the model asset in the Project window &rarr; in the Inspector open the <strong>Model</strong> tab &rarr; set the <strong>Tangents</strong> dropdown to <strong>Calculate Mikktspace</strong> &rarr; click <strong>Apply</strong> at the bottom. Missing or wrong tangents make the parallax slide in the wrong direction.</li>
+    <li><strong>Assign the material.</strong> Drag the <code>SandRock</code> material from the Project window onto the object in the Scene view, <strong>or</strong> select the object, find <strong>Mesh Renderer &rarr; Materials</strong> in the Inspector, and drag <code>SandRock</code> into <strong>Element 0</strong>.</li>
+    <li><strong>Set the scale.</strong> Select the material. Under the <strong>Scene</strong> header, set <strong>UV scale</strong> to the real-world metres your UV 0&ndash;1 span covers: a plane 20 m wide &rarr; <code>UV scale = 20</code>; a Blender ground 40 m across with 0&ndash;1 UVs &rarr; <code>UV scale = 40</code>. Get this wrong and patches and ripples will be giant or microscopic.</li>
+    <li>Done for this route — go to Part C.</li>
+  </ol>
+
+  <h3>Part C · After either route — tune &amp; check</h3>
+  <ol class="steps" data-group="tune">
+    <li><strong>Start from a preset.</strong> Pick Desert / Canyon / Beach rock / Red rock in the preview at the top of this page, read the values off the sliders, and copy them onto the material in the Inspector.</li>
+    <li><strong>Set POM cost for Quest first.</strong> On the material, under <strong>Rock parallax</strong>: keep <strong>POM steps</strong> at 8&ndash;12 on Quest (default 12; 16 is PC/showcase only).</li>
+    <li><strong>Set POM depth.</strong> Under <strong>Rock parallax</strong>, <strong>POM depth</strong> 0.12&ndash;0.25 is realistic; 0.4+ is dramatic.</li>
+    <li><strong>Wet beach rock recipe (optional).</strong> Under <strong>Reflection</strong>: raise <strong>Reflection strength</strong> and <strong>Sun specular</strong>, lower <strong>Reflection roughness</strong>. The Beach rock preset is exactly this.</li>
+    <li><strong>Judge sparkle in the headset.</strong> <strong>Mica sparkle</strong> (under Sand surface) is view-dependent by design — check it in the headset, not just in Scene view.</li>
+    <li><strong>Before shipping the world:</strong> confirm the Console is still clean, and profile frame time in the headset — see section 05. This shader has not been frame-time tested on Quest.</li>
+  </ol>
+  <p><strong>Ripple direction</strong> (Sand surface) is in degrees in the pattern plane; in triplanar mode the pattern plane is the dominant world axis plane, so on flat ground the direction is in the XZ plane.</p>
+</div></details></section>
+
+<section id="reference"><details class="box"><summary><span class="box-title"><span class="n">04</span> All 35 Inspector controls — reference</span><span class="box-intro">Every property in the shader with its range and default, grouped as the Inspector groups them. Open this when copying preview values into Unity or checking what a control does.</span></summary><div class="box-body">
+  <p>Every property in the shader, grouped exactly as the Inspector headers group them, with ranges and defaults taken from the shader code. The web preview exposes all 35 &mdash; 29 sliders plus 6 colour pickers &mdash; under the same group names.</p>
+
+  <h3>Colours — 6</h3>
+  <table class="spec">
+    <tr><th><code>_SandColor</code> — Sand colour</th><td>Colour, default RGB (0.851, 0.686, 0.435) — preview hex #d9af6f. The lit sand colour; also dusted into shallow rock hollows.</td></tr>
+    <tr><th><code>_SandShadowColor</code> — Sand shadow / trough colour</th><td>Colour, default RGB (0.561, 0.412, 0.243) — #8f693e. Ripple troughs and grain shadow; also the crumbled patch-edge lip.</td></tr>
+    <tr><th><code>_RockLightColor</code> — Rock light colour</th><td>Colour, default RGB (0.545, 0.451, 0.373) — #8b735f. The high, lit end of the rock.</td></tr>
+    <tr><th><code>_RockDarkColor</code> — Rock dark / strata colour</th><td>Colour, default RGB (0.290, 0.231, 0.184) — #4a3b2f. The deep end: strata bands and depth tint blend toward this.</td></tr>
+    <tr><th><code>_CrackColor</code> — Crack colour</th><td>Colour, default RGB (0.145, 0.110, 0.086) — #251c16. Colour inside the cracks.</td></tr>
+    <tr><th><code>_SparkleColor</code> — Sparkle / reflection tint</th><td>Colour, default RGB (1, 0.965, 0.886) — #fff6e2. Tints the mica glints, the probe reflection and the sun specular.</td></tr>
+  </table>
+
+  <h3>Sand mask — 5</h3>
+  <table class="spec">
+    <tr><th><code>_SandCoverage</code> — Sand coverage (rock shows above)</th><td>Range 0.15–0.85, default 0.52. Mask threshold: higher = more sand, less rock showing. Also a cost lever: more sand means fewer rock pixels to march — see section 05.</td></tr>
+    <tr><th><code>_PatchScale</code> — Patch scale (per metre)</th><td>Range 0.05–1.2, default 0.22. Frequency of the worn-patch field; higher = smaller, more frequent patches.</td></tr>
+    <tr><th><code>_PatchSoftness</code> — Patch edge softness</th><td>Range 0.01–0.3, default 0.06. Width of the feathered blend band at patch edges.</td></tr>
+    <tr><th><code>_EdgeCrumble</code> — Crumbled sand lip at patch edge</th><td>Range 0–1, default 0.7. Strength of the darker sand border ringed around exposed rock.</td></tr>
+    <tr><th><code>_Seed</code> — Pattern seed</th><td>Range 0–20, default 3. Offsets the patch, ripple-warp and rock fields — a different arrangement of patches, cracks and ripples, same statistics.</td></tr>
+  </table>
+
+  <h3>Sand surface — 7</h3>
+  <table class="spec">
+    <tr><th><code>_RippleScale</code> — Ripple scale (per metre)</th><td>Range 0.5–20, default 5. Ripple crests per metre.</td></tr>
+    <tr><th><code>_RippleAmount</code> — Ripple amount</th><td>Range 0–2.5, default 1. Height of the wind ripples; 0 = flat sand.</td></tr>
+    <tr><th><code>_RippleDirection</code> — Ripple direction (degrees)</th><td>Range 0–360, default 35. Direction the ripples run across, in the pattern plane (XZ on flat ground).</td></tr>
+    <tr><th><code>_RippleSharpness</code> — Ripple crest sharpness</th><td>Range 0.5–4, default 1.6. Shapes the crest profile — higher = narrower, sharper crests.</td></tr>
+    <tr><th><code>_GrainAmount</code> — Sand grain amount</th><td>Range 0–2.5, default 1. Close-up grain tooth in height and colour.</td></tr>
+    <tr><th><code>_SandNormal</code> — Sand normal detail</th><td>Range 0–2.5, default 1. Strength of the sand normal perturbation from ripples and grain.</td></tr>
+    <tr><th><code>_SandSparkle</code> — Mica sparkle</th><td>Range 0–2.5, default 0.6. View-dependent glints on individual grains. Check in headset, not just Scene view — it is view-dependent by design.</td></tr>
+  </table>
+
+  <h3>Rock parallax — 3</h3>
+  <table class="spec">
+    <tr><th><code>_PomDepth</code> — POM depth</th><td>Range 0–0.6, default 0.2. How deep the rock relief reads. 0.12–0.25 is realistic; 0.4+ is dramatic.</td></tr>
+    <tr><th><code>_PomSteps</code> — POM steps (Quest 8–12)</th><td>Range 4–16, default 12. Quality of the raymarch; the loop is hard-capped at 16. More steps = smoother grazing angles, more cost. Keep 8–12 on Quest; 16 is PC/showcase.</td></tr>
+    <tr><th><code>_RockScale</code> — Rock feature scale</th><td>Range 0.3–3, default 1. Scales the rock field (cracks and strata together) relative to the pattern.</td></tr>
+  </table>
+
+  <h3>Rock detail — 5</h3>
+  <table class="spec">
+    <tr><th><code>_CrackAmount</code> — Cracks</th><td>Range 0–1.5, default 1. Depth and presence of the Voronoi cracks in the rock heightfield.</td></tr>
+    <tr><th><code>_CrackWidth</code> — Crack width</th><td>Range 0.02–0.3, default 0.09. Width of the crack lines at the cell edges.</td></tr>
+    <tr><th><code>_StrataAmount</code> — Strata banding</th><td>Range 0–1.5, default 0.7. Strength of the sedimentary banding, in both height and colour.</td></tr>
+    <tr><th><code>_StrataScale</code> — Strata scale</th><td>Range 0.5–10, default 3. Bands per metre across the rock field.</td></tr>
+    <tr><th><code>_DepthTint</code> — Depth colour strength</th><td>Range 0–2, default 1. How strongly deeper relief darkens toward the rock dark colour.</td></tr>
+  </table>
+
+  <h3>Reflection — 4</h3>
+  <table class="spec">
+    <tr><th><code>_ReflectionStrength</code> — Reflection strength</th><td>Range 0–2, default 0.5. Strength of the reflection-probe sheen on exposed rock.</td></tr>
+    <tr><th><code>_Roughness</code> — Reflection roughness</th><td>Range 0–1, default 0.55. Probe blur: low = sharp, wet-looking reflections; high = diffuse sheen.</td></tr>
+    <tr><th><code>_FresnelPower</code> — Fresnel power</th><td>Range 1–8, default 5. How sharply the reflection concentrates at grazing angles.</td></tr>
+    <tr><th><code>_Specular</code> — Sun specular (rock sheen)</th><td>Range 0–2, default 0.6. Strength of the direct sun highlight on rock.</td></tr>
+  </table>
+
+  <h3>Projection — 3</h3>
+  <table class="spec">
+    <tr><th><code>_Triplanar</code> — Triplanar projection (static env, no UVs)</th><td>Toggle, default 1 (on). On: world-space metre projection, no UVs/tangents needed, static geometry only. Off: UV mode, cheaper, needs UVs + tangents.</td></tr>
+    <tr><th><code>_TriplanarSharpness</code> — Triplanar blend sharpness</th><td>Range 1–16, default 6. Axis blending: low = soft wide blends, high = crisp axis switch. 4–8 is a good range.</td></tr>
+    <tr><th><code>_TriplanarScale</code> — Triplanar world scale</th><td>Range 0.1–4, default 1. Resizes the whole pattern; at 1 the pattern coordinates are world metres.</td></tr>
+  </table>
+
+  <h3>Scene — 2</h3>
+  <table class="spec">
+    <tr><th><code>_SunIntensity</code> — Sun intensity</th><td>Range 0–2, default 1. Multiplier on the directional light colour inside the shader.</td></tr>
+    <tr><th><code>_UvScale</code> — UV scale (metres across UV 0–1, UV mode)</th><td>Range 0.1–200, default 20. Only used in UV mode: set it to the real-world width your UV 0–1 span covers.</td></tr>
+  </table>
+</div></details></section>
+
+<section id="cost"><details class="box"><summary><span class="box-title"><span class="n">05</span> Performance — optimisation findings</span><span class="box-intro">Findings first: the POM rock march is the cost, the default look is unchanged, and features set to exactly 0 now skip their work. Open for the cost breakdown, what changed and what did not, opt-in trade-offs, and the baseline check steps. Unity compile and Quest frame time are still unverified — no frame-time gain is claimed.</span></summary><div class="box-body">
+  <h3>Snapshot before the optimisation pass (pre-pass baseline)</h3>
+  <ul>
+    <li><code>SandRockQuest.shader</code> — 19,136 bytes, SHA-256 <code>f1dc639ce75fc212e993513025d5c6a1d9afb52958bed668f9e54658d6424e68</code>, 35 Inspector properties, shader name <code>Quest/SandRock</code>.</li>
+    <li><code>index.html</code> — 76,123 bytes, SHA-256 <code>e703f9ad02dbf46d6cfbdc34971eb668fabd06d2e4bc39d0af8d75a3117cd1bd</code>. Preview still <code>sand-preview.png</code> — 302,516 bytes, SHA-256 <code>2d4c8fbfcd3570e37d263854764801ff57b1057d1cf835c87a0c086f99ab5539</code>.</li>
+    <li>After this pass the download is 21,078 bytes, SHA-256 <code>8776d8081b9789d6360bdf24219342c823bfc616725c2600707d5e9ea55f2895</code> (section 01). The file grew because of the gates and their comments; file size is not GPU cost. All 35 properties, ranges, defaults and the four presets are unchanged, so saved materials keep their values. <strong>Baseline note:</strong> the pre-pass baseline above had no recorded visual check when the optimisation pass was done. The pass does not change the default look, so a world builder comparing the two files should see no difference at the same material values; Unity compile and Quest frame time remain unverified either way.</li>
+  </ul>
+  <h3>Where the cost is (counted from the code, not measured)</h3>
+  <p>There are no texture maps to sample — every field is procedural noise, and the noise hash is a <code>sin</code> hash, so hash evaluations are a fair static proxy for work. One value-noise call is 4 hashes; one 4-octave FBM is 16; one Voronoi cell search is 18. These counts are per pixel, worst case, before any early exit; they are <strong>not</strong> a frame-time measurement.</p>
+  <ul>
+    <li><strong>Rock POM dominates.</strong> One <code>rockHeight</code> call is about 54 hashes (base FBM 16 + Voronoi cracks 18 + strata FBM 16 + fine noise 4). The march evaluates it up to 14 times at the default 12 steps (start, each step, and the previous layer for interpolation), the rock normal 4 more times, plus hit shading (Voronoi, two FBMs, grain noise) — roughly <strong>1,058 hashes</strong> for a fully exposed rock pixel including the patch mask (32). The march breaks early once it reaches the surface, so shallow hits cost less; deep cracks at grazing angles are the worst case.</li>
+    <li><strong>Sand is cheaper but not free.</strong> One <code>sandHeight</code> call is about 40 hashes (ripple-warp FBM 16 + grain noise 8 + base FBM 16). The sand normal needs 3 calls per triplanar axis. Flat sand-only pixels were about 215 hashes including the patch mask (one triplanar axis: mask 32, sand normal 120, colour and sparkle 23, plus the duplicated height call 40); the reuse below removes 40 of those, leaving about 175.</li>
+    <li><strong>Triplanar multiplies only part of it.</strong> The patch mask (32 hashes) and sand normal (3 height calls) run per axis with blend weight at least 0.01 — flat ground pays for one axis, angled canyon walls for two, corners for three. The POM march, grain colour and sparkle already run once, on the dominant axis only (the grain inside each sand-height call still runs per axis). There is no per-axis POM to remove.</li>
+    <li><strong>The blend zone pays for both.</strong> Where the rock mask is between 0.001 and 0.999, the sand branch and the rock branch both run and are lerped. Patch edges are therefore the most expensive pixels on screen. Fully sand pixels skip the march; fully rock pixels skip the sand.</li>
+    <li><strong>Lighting is small by comparison.</strong> One directional light, ambient, one reflection-probe cubemap sample (rock pixels only), a specular <code>pow</code> and a fresnel <code>pow</code>, scene fog. No GrabPass, no depth texture, no extra passes. Variants come only from <code>multi_compile_fwdbase</code> and <code>multi_compile_fog</code>; triplanar is a runtime uniform branch, not a keyword, so both projections live in every variant.</li>
+    <li><strong>No distance fade.</strong> Cost is per covered pixel at any distance. A floor of exposed rock filling the view at a grazing angle is the worst case, near or far.</li>
+    <li><strong>Features at zero used to pay full price.</strong> Before this pass, setting ripple, grain, sand normal, sparkle, cracks, strata, reflection or specular to 0 only multiplied the result by 0 — all the noise, Voronoi, probe and <code>pow</code> work still ran.</li>
+  </ul>
+  <h3>What changed (default look unchanged)</h3>
+  <ul>
+    <li><strong>Reuse:</strong> the sand height at the dominant-axis (or UV) point was computed for the normal and then computed again for the sand colour. It is now captured and reused — one <code>sandHeight</code> call (about 40 hashes) removed from every sand or blend pixel, at every setting including the defaults. Same point, same function, same value.</li>
+    <li><strong>Exact-zero gates:</strong> ripple amount, grain amount, sand normal, mica sparkle, cracks, strata banding, reflection strength and sun specular, when set to <strong>exactly 0</strong>, now skip their work entirely. Each gate removes only a term that was multiplied by that exact 0 (for sand normal, the perturbation was exactly zero, so the geometric normal is used directly), so output is identical at zero and untouched at every other value. At the defaults none of these gates fire — they only help materials that turn a feature fully off.</li>
+    <li><strong>Nothing else:</strong> no new properties, no keyword conversion (saved materials are safe), <strong>no half precision added</strong> and existing precision untouched (half uniforms, fixed colours, float positions/noise/hash — the <code>sin</code> hash needs float). The web preview code is unchanged because the shader output is unchanged; the five preview no-op controls flagged above are still no-ops in the preview and still work in Unity.</li>
+  </ul>
+  <h3>What was not changed, and why</h3>
+  <ul>
+    <li><strong>POM steps, FBM octaves, Voronoi cells:</strong> cutting any of these changes the default look, so they stay. Fewer steps is an opt-in below, not a silent default change.</li>
+    <li><strong>Single-axis detail toggle:</strong> not added. Flat ground already pays for one axis, and the multi-axis patch/sand-normal blend on walls and corners is part of the look. UV mode (Route B) is the existing single-projection opt-in for flat planes.</li>
+    <li><strong>POM depth at 0:</strong> not gated. Even at depth 0 the march result feeds depth tint, ambient occlusion and settled-dust blending, so skipping it would change the colour.</li>
+    <li><strong>Rock normal:</strong> kept as central differences (4 height calls). Forward differences would save one call but change the normal.</li>
+    <li><strong>Previous-layer height:</strong> not cached. The interpolated point is recomputed from floating-point steps, so a cached value would not be bit-identical.</li>
+    <li><strong>Distance fade / LOD:</strong> not added — it needs a new property and changes the look at range. Use a cheaper material or mesh LOD in Unity if a distant floor is the problem.</li>
+  </ul>
+  <h3>Opt-in trade-offs (all default to the current look)</h3>
+  <ul>
+    <li><strong>POM steps 12 &rarr; 8</strong> (<code>_PomSteps</code>): the biggest lever where rock is exposed. Trade-off: coarser parallax steps, more smearing in deep cracks at grazing angles. Lower steps before depth.</li>
+    <li><strong>Turn unused features to exactly 0:</strong> now genuinely free. Cracks 0 removes the Voronoi from every march step and the hit shading; strata 0 removes its FBM the same way; reflection 0 removes the probe sample; sand normal 0 removes two of three height calls per axis. Trade-off: the feature is gone, not just faint — 0.01 still pays full price.</li>
+    <li><strong>UV mode on flat planes</strong> (Route B): one projection, no triplanar axis work. Trade-off: needs clean UVs and tangents, and the pattern follows the mesh, not the world.</li>
+    <li><strong>Raise sand coverage / limit exposed rock:</strong> fewer rock and blend pixels. Trade-off: less rock showing — an art call, not a free win.</li>
+    <li><strong>Raise triplanar sharpness:</strong> narrows the two-axis blend zone on angled geometry. Trade-off: a harder seam where the dominant axis flips.</li>
+  </ul>
+  <h3>Baseline check — tick these off in Unity / headset</h3>
+  <p>Unity 2022.3.22f1 compile and Quest frame time are <strong>unverified</strong> for this shader; these steps are the verification. Where a copy of the pre-pass file (hash above) is available, compare against it; otherwise check the current file on its own.</p>
+  <ol class="steps" data-group="performance">
+    <li><strong>Import clean.</strong> Drag <code>SandRockQuest.shader</code> into <code>Assets/Shaders</code> (replacing any earlier copy, keeping the same name). Console: no red errors mentioning SandRock, material not pink.</li>
+    <li><strong>Default look unchanged.</strong> If a pre-pass copy is available, compare at identical material values: sand, patch edges and exposed rock should look identical in Scene view and in headset, and any visible difference is a defect in the optimisation pass, not an intended change. With only the current file, check that the default Desert look renders as the preview shows (allowing for scene lighting).</li>
+    <li><strong>Zero gates look right.</strong> One at a time, set cracks, strata, reflection and sand normal to exactly 0 and back: each feature should disappear cleanly at 0 and return unchanged above 0.</li>
+    <li><strong>Profile the worst case.</strong> Exposed rock filling the view at a grazing angle, then the same view with <code>_PomSteps</code> at 8. Note the frame time for both; that comparison, on device, is the only real gain figure.</li>
+    <li><strong>Check patch edges and corners.</strong> Blend-zone pixels and two-axis walls/corners: no seams, swimming or normal flips; where a pre-pass copy is available, none of these should be new versus that baseline.</li>
+  </ol>
+  <div class="callout">
+    <span class="tag">If frame time suffers</span>
+    <p>Lower <code>_PomSteps</code> first, then <code>_PomDepth</code>, then raise <code>_SandCoverage</code>. In that order. Keep <code>_PomSteps</code> at 8–12 on Quest; 16 is for PC/showcase only. No Cull/ZWrite state is set, so Unity defaults apply (Cull Back, ZWrite On) — inside faces of open geometry will not draw.</p>
+  </div>
+</div></details></section>
+
+<section><details class="box"><summary><span class="box-title"><span class="n">06</span> Limits — what this shader does not do</span><span class="box-intro">Static-only triplanar, flat silhouettes, one directional light, and the pairing pieces that live outside this shader. Open before designing around it.</span></summary><div class="box-body">
+  <ul>
+    <li><strong>Static geometry only in triplanar mode</strong> &mdash; the pattern is world-anchored and will swim on a moving object. Use UV mode for anything that moves.</li>
+    <li><strong>POM is a heightfield illusion</strong> &mdash; relief shifts correctly with viewpoint but silhouettes stay flat, and grazing angles smear. That is the normal POM limit; more steps or less depth softens it.</li>
+    <li><strong>One directional light only</strong> (plus ambient/SH). Point and spot lights in the world will not light the sand or rock &mdash; deliberate, for Quest cost.</li>
+    <li><strong>Pairing pieces are separate:</strong> blowing-sand particles, footstep audio and heat shimmer are not part of this shader and do not belong in it.</li>
+  </ul>
+</div></details></section>
+
+<section><details class="box"><summary><span class="box-title"><span class="n">07</span> Troubleshooting</span><span class="box-intro">Stretched pattern, swimming, wrong parallax direction, pink material and the other common failures, each with its fix. Open when something looks wrong.</span></summary><div class="box-body">
+  <dl>
+    <dt>Pattern stretched or smeared on rocks or walls</dt>
+    <dd>Triplanar is off and the mesh UVs are bad. Turn <code>_Triplanar</code> on (static geometry only).</dd>
+    <dt>Pattern swims when the object moves</dt>
+    <dd>Triplanar is world-anchored. Use UV mode for moving objects.</dd>
+    <dt>Parallax slides sideways / wrong direction (UV mode)</dt>
+    <dd>Mesh tangents are missing or wrong. Reimport with <em>Tangents: Calculate Mikktspace</em>.</dd>
+    <dt>Patches / ripples huge or tiny</dt>
+    <dd>Check <code>_TriplanarScale</code>; in UV mode, <code>_UvScale</code> doesn&rsquo;t match your mesh size (section 03 — Route A step 5 or Route B step 5).</dd>
+    <dt>Rock looks flat or dark</dt>
+    <dd>No reflection probe baked, or rock colours too dark for your scene lighting. Raise the rock light colour, sun intensity or reflection strength.</dd>
+    <dt>Stretched smearing at grazing angles</dt>
+    <dd>Normal POM limit; raise steps slightly or reduce depth.</dd>
+    <dt>Sparkle too much / too little</dt>
+    <dd><code>_SandSparkle</code> &mdash; it is view-dependent by design, so judge it in headset, not just Scene view.</dd>
+    <dt>Seam line on smooth curved geometry</dt>
+    <dd>The dominant triplanar axis flipping. Raise <code>_TriplanarSharpness</code> to narrow the blend zone.</dd>
+    <dt>Material is pink / shader missing</dt>
+    <dd>The shader didn&rsquo;t compile or wasn&rsquo;t imported. Check the Unity Console on import and that the material&rsquo;s shader is set to <code>Quest/SandRock</code>.</dd>
+  </dl>
+</div></details></section>
+
+<section><details class="box"><summary><span class="box-title"><span class="n">08</span> How it works — diagram and detail</span><span class="box-intro">The layer stack (sand over POM rock), the triplanar-vs-UV choice and the light model, with the setup diagram. Open for the why behind the settings.</span></summary><div class="box-body">
+<div class="diagram-wrap">
+<svg viewBox="0 0 640 664" role="img" aria-label="Diagram: cross-section of the sand layer on top with a worn patch revealing parallax-occlusion-mapped cracked rock below, a crumbled darker sand lip at the patch edge, and settled sand dust in shallow rock hollows. Triplanar projection from world space in metres on the X, Y and Z planes blended by surface normal, versus UV mode which needs tangents and a UV scale in metres. Lighting is one directional light plus a baked reflection probe sampled by the rock.">
+  <rect x="0" y="0" width="640" height="664" fill="#101114"/>
+  <text x="16" y="26" fill="#d8a860" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" letter-spacing="2">A — CROSS-SECTION: SAND ON TOP, ROCK IN RELIEF BELOW</text>
+  <!-- rock body -->
+  <path d="M16 150 L624 150 L624 236 L16 236 Z" fill="#241c14" stroke="#3d3d41"/>
+  <!-- strata lines in rock -->
+  <path d="M16 182 Q 160 174 320 182 T 624 182" fill="none" stroke="#4a3b2f" stroke-width="3"/>
+  <path d="M16 208 Q 200 216 380 206 T 624 210" fill="none" stroke="#4a3b2f" stroke-width="3"/>
+  <!-- cracks -->
+  <path d="M120 150 L132 182 L124 210 L138 236" fill="none" stroke="#0d0a07" stroke-width="4"/>
+  <path d="M470 150 L458 178 L470 204 L460 236" fill="none" stroke="#0d0a07" stroke-width="4"/>
+  <path d="M300 182 L312 208 L306 236" fill="none" stroke="#0d0a07" stroke-width="3"/>
+  <!-- sand layer with worn patch -->
+  <path d="M16 150 L196 150 Q 210 118 250 122 Q 268 124 282 150 L624 150 L624 132 Q 470 118 320 130 Q 160 142 16 132 Z" fill="#d9af6f"/>
+  <path d="M16 138 Q 160 126 320 136 Q 470 124 624 138" fill="none" stroke="#8f693e" stroke-width="2"/>
+  <!-- crumbled lip -->
+  <path d="M196 150 Q 210 118 250 122" fill="none" stroke="#8f693e" stroke-width="5"/>
+  <path d="M282 150 Q 268 124 250 122" fill="none" stroke="#8f693e" stroke-width="5"/>
+  <!-- settled dust in hollow -->
+  <ellipse cx="352" cy="196" rx="34" ry="6" fill="#d9af6f" opacity="0.55"/>
+  <!-- labels A -->
+  <line x1="90" y1="128" x2="90" y2="96" stroke="#d8a860" stroke-width="1.5"/>
+  <text x="100" y="86" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" text-anchor="middle">SAND LAYER</text>
+  <text x="100" y="70" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" text-anchor="middle">ripples + grain + mica sparkle</text>
+  <line x1="250" y1="118" x2="250" y2="58" stroke="#d8a860" stroke-width="1.5"/>
+  <text x="250" y="48" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" text-anchor="middle">WORN PATCH</text>
+  <text x="250" y="34" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" text-anchor="middle">sand mask &gt; coverage &#8594; rock shows</text>
+  <line x1="198" y1="154" x2="70" y2="198" stroke="#e8b34b" stroke-width="1.5"/>
+  <text x="16" y="214" fill="#e8b34b" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">CRUMBLED LIP</text>
+  <text x="16" y="228" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">dark sand border at patch edge (_EdgeCrumble)</text>
+  <line x1="352" y1="202" x2="352" y2="252" stroke="#d8a860" stroke-width="1.5"/>
+  <text x="352" y="268" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" text-anchor="middle">POM ROCK — CRACKS + STRATA IN RELIEF</text>
+  <text x="352" y="282" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" text-anchor="middle">raymarched heightfield · depth tint · settled sand dust in shallow hollows</text>
+
+  <text x="16" y="322" fill="#d8a860" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" letter-spacing="2">B — PROJECTION: TRIPLANAR (DEFAULT) vs UV MODE</text>
+  <rect x="16" y="334" width="296" height="120" fill="#17181a" stroke="#3d3d41"/>
+  <text x="28" y="356" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">TRIPLANAR — _Triplanar = 1</text>
+  <text x="28" y="376" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">World-space metres on X / Y / Z planes,</text>
+  <text x="28" y="392" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">blended by pow(|normal|, sharpness).</text>
+  <text x="28" y="408" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">No UVs / tangents needed. Static only —</text>
+  <text x="28" y="424" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">pattern is world-anchored.</text>
+  <text x="28" y="440" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">_TriplanarScale = 1 = true metres.</text>
+  <rect x="328" y="334" width="296" height="120" fill="#17181a" stroke="#3d3d41"/>
+  <text x="340" y="356" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">UV MODE — _Triplanar = 0</text>
+  <text x="340" y="376" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">Cheaper; exact scale via _UvScale</text>
+  <text x="340" y="392" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">(metres across UV 0–1).</text>
+  <text x="340" y="408" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">Needs clean UVs + tangents</text>
+  <text x="340" y="424" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">(Calculate Mikktspace on import).</text>
+  <text x="340" y="440" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">Use for moving objects / clean UVs.</text>
+  <text x="16" y="478" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">POM march runs once, on the dominant axis only — per-axis POM would triple the most expensive part.</text>
+
+  <text x="16" y="512" fill="#d8a860" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" letter-spacing="2">C — LIGHT: ONE DIRECTIONAL + REFLECTION PROBE</text>
+  <line x1="60" y1="532" x2="130" y2="568" stroke="#e8b34b" stroke-width="2"/>
+  <line x1="90" y1="526" x2="160" y2="562" stroke="#e8b34b" stroke-width="2"/>
+  <line x1="120" y1="520" x2="190" y2="556" stroke="#e8b34b" stroke-width="2"/>
+  <text x="16" y="596" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">SUN — one directional light</text>
+  <text x="16" y="612" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">(ForwardBase): ripple shading,</text>
+  <text x="16" y="628" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">mica glints, rock specular.</text>
+  <text x="240" y="544" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">PROBE — bake/place a reflection probe over the surface:</text>
+  <text x="240" y="562" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">unity_SpecCube0 gives exposed rock its sheen</text>
+  <text x="240" y="580" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">(Fresnel + roughness blur). Sand is near-matte —</text>
+  <text x="240" y="598" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">probe/spec mainly lift rock. No probe = default only.</text>
+  <text x="16" y="656" fill="#a9a9a6" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">Opaque, ForwardBase, scene fog. No GrabPass, no depth texture, no external textures — all procedural.</text>
+</svg>
+<p class="diagram-cap"><b>How to read this:</b> panel A is the layer stack &mdash; a <b>sand layer</b> (wind ripples, grain, mica sparkle) sits on top, and where the procedural <b>sand mask</b> rises above the coverage threshold a <b>worn patch</b> opens, revealing <b>POM rock</b> raymarched in relief below: Voronoi cracks, strata banding, depth tint, and a dusting of <b>settled sand</b> in the shallow hollows. A darker <b>crumbled lip</b> of sand rings each patch edge. Panel B is the projection choice: <b>triplanar</b> (default) projects from world space in metres on all three axes so bad UVs cannot stretch the pattern &mdash; static geometry only; <b>UV mode</b> is cheaper but needs clean UVs and tangents. Panel C is the whole light model: <b>one directional light</b> plus a <b>baked reflection probe</b>.</p>
+</div>
+
+  <p>Two procedural heightfields share one surface. The <strong>sand heightfield</strong> is wind ripples &mdash; asymmetric crests warped by noise, running across the ripple direction &mdash; plus fine grain at two frequencies. Its gradient becomes the sand&rsquo;s normal, so ripple troughs shade into the shadow colour, and a per-grain hash drives <strong>mica sparkle</strong>: tiny view-dependent glints that fire only on the brightest grains when the sun reflection lines up.</p>
+  <p>The <strong>rock heightfield</strong> is a noise base cut by <strong>Voronoi cracks</strong> (the F2&minus;F1 cell-edge distance, so cracks follow natural cell borders) and stepped down by <strong>strata banding</strong>. Where the sand mask opens a patch, the fragment shader <strong>raymarches that heightfield (POM)</strong>: it steps the view ray through the relief in tangent space, interpolates the exact hit, and shades the rock at the hit point &mdash; which is why cracks genuinely shift against the surface as you move your head, instead of being painted on. Depth at the hit drives the depth tint and ambient occlusion, cracks darken toward the crack colour, and shallow hollows pick up a dusting of settled sand colour.</p>
+  <p>The <strong>sand mask</strong> itself is two octaves of FBM at patch scale. Below the coverage threshold you get sand; above it, rock; the softness band feathers the edge, and a separate rim term darkens the sand into a <strong>crumbled lip</strong> around each patch. Fully sand-covered pixels skip the POM march entirely &mdash; cost scales with how much rock is actually on screen.</p>
+  <p><strong>Projection.</strong> With triplanar on (the default), every field is sampled from world-space coordinates in metres on the X/Y/Z planes and blended by <code>pow(abs(worldNormal), _TriplanarSharpness)</code>. The sand mask and sand normals blend across all three axes (axes under 1% weight are skipped, so flat ground pays for one axis); the POM march runs <strong>once, on the dominant axis only</strong>. With triplanar off, the shader uses the mesh UVs scaled by <code>_UvScale</code> and marches in the mesh tangent space.</p>
+  <p><strong>Lighting</strong> is the VRChat Quest norm: one directional light in ForwardBase plus ambient, and the scene <strong>reflection probe</strong> (<code>unity_SpecCube0</code>) sampled with a roughness blur for the rock&rsquo;s Fresnel sheen and sun specular. Sand is near-matte by design; the probe and specular mainly lift exposed rock &mdash; which is what makes wet beach rock read as wet when you raise reflection and drop roughness.</p>
+</div></details></section>
+
+<section><details class="box"><summary><span class="box-title"><span class="n">09</span> Notes for an AI assistant</span><span class="box-intro">The same implementation notes carried in the shader file header, for an AI working inside the Unity project. Open only if you are handing this file to an AI.</span></summary><div class="box-body">
+  <p>If you are an AI working in the Unity project with this file, the shader header carries the authoritative version of these notes. In short:</p>
+  <ul>
+    <li>Geometry: any static environment surface &mdash; ground plane, dune, canyon floor/walls, beach rock, terrain, ruins. No subdivision needed; detail is procedural per-pixel. Normals required.</li>
+    <li>Projection: <code>_Triplanar</code> defaults ON because sand/rock usually goes on static environment geometry whose UVs would stretch a UV-mapped pattern. World-space pattern means static geometry only. Turn it OFF for a flat plane with clean authored UVs: cheaper, exact <code>_UvScale</code> control. UV mode needs tangents + UVs; if the mesh has no tangents, enable &ldquo;Tangents: Calculate Mikktspace&rdquo; on import or the parallax direction will be wrong.</li>
+    <li>Triplanar cost choice: sand mask + sand normal detail are sampled on all three axes and blended (axes with weight &lt; 0.01 skipped). The POM raymarch runs once, on the dominant axis only, rather than tripling the most expensive part; expect the parallax direction to follow the dominant axis near blend seams.</li>
+    <li>Axes: Unity left-handed, Y-up. Ripples run across <code>_RippleDirection</code> (degrees in the pattern plane; in triplanar mode the pattern plane is the dominant world axis plane, so on flat ground direction is XZ).</li>
+    <li>Cost: POM raymarch is the expensive part. <code>_PomSteps</code> defaults to 12 (range 4–16, hard-capped loop 16); use 8–12 on Quest. Cost scales with screen coverage where the rock mask is above zero; fully sand-covered pixels skip the march. Lower steps before depth. Optimisation pass: sand height at the dominant/UV point is reused, and ripple/grain/sand-normal/sparkle/cracks/strata/reflection/specular set to exactly 0 skip their work (output-identical gates). No new properties, no precision change, no half precision added. Detail: section 05, Performance.</li>
+    <li>Reflection: bake/place a reflection probe over the surface for the rock sheen. Without a probe, <code>unity_SpecCube0</code> falls back to the scene default reflection. Sand is near-matte; probe/spec mainly lift rock.</li>
+    <li>Pairing pieces (separate from this shader): blowing-sand particles, footstep audio, heat shimmer. None belongs in this shader. Do not add GrabPass or a depth texture to it.</li>
+  </ul>
+  <p class="verify">This preview is a WebGL approximation, not a Quest render. The download above serves the exact source file: <code>SandRockQuest.shader</code>, 21,078 bytes, SHA-256 <code>8776d8081b9789d6360bdf24219342c823bfc616725c2600707d5e9ea55f2895</code>. <strong>Not verified: Unity 2022.3.22f1 compile and standalone Quest frame time.</strong> Check the console on import and profile in headset before shipping a world with it.</p>
+</div></details></section>
+</main>
+<footer><a class="backlink" href="../../quest-shaders/index.html" aria-label="Back to main page">&larr; Quest Shaders &mdash; Back to main page</a></footer>
+<script>
+"use strict";
+const canvas=document.getElementById('gl');
+let gl=null;
+try{ gl=canvas.getContext('webgl2',{antialias:false}); }catch(e){ gl=null; }
+if(!gl){
+  var fb=document.getElementById('fallback'); if(fb) fb.style.display='block';
+  var hint=document.getElementById('hint'); if(hint) hint.style.display='none';
+  throw new Error('no webgl2');
+}
+const VS=`#version 300 es
+layout(location=0) in vec2 a; out vec2 vUv;
+void main(){vUv=a*0.5+0.5;gl_Position=vec4(a,0.,1.);}`;
+const FS=`#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 outCol;
+uniform vec2 uRes; uniform float uYaw,uPitch,uTime;
+uniform vec3 uSand,uSandShadow,uRockLight,uRockDark,uCrack,uSparkle;
+uniform float uCoverage,uPatchScale,uPatchSoft,uEdge,uSeed;
+uniform float uRippleScale,uRippleAmt,uRippleDir,uRippleSharp,uGrain,uSandNormal,uSandSparkle;
+uniform float uPomDepth,uPomSteps,uRockScale;
+uniform float uCrackAmt,uCrackWidth,uStrataAmt,uStrataScale,uDepthTint;
+uniform float uRefl,uRough,uFresnel,uSpec,uSun;
+float hash21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vnoise(p);p=p*2.03+vec2(17.3,9.1);a*=.5;}return s;}
+vec2 voro(vec2 p){vec2 ip=floor(p),fp=fract(p);float f1=8.,f2=8.;
+ for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j));
+ vec2 o=vec2(hash21(ip+g),hash21(ip+g+31.7));vec2 r=g+o-fp;float d=dot(r,r);
+ if(d<f1){f2=f1;f1=d;}else if(d<f2)f2=d;}
+ return vec2(sqrt(f1),sqrt(f2)-sqrt(f1));}
+float sandHeight(vec2 p){
+ float ang=radians(uRippleDir);vec2 dir=vec2(cos(ang),sin(ang));
+ float warp=(fbm(p*1.3+uSeed)-.5)*1.6;
+ float ph=dot(p,dir)*uRippleScale+warp;
+ float rip=pow(.5+.5*sin(ph*6.28318),uRippleSharp);
+ float grain=vnoise(p*70.)*.6+vnoise(p*160.)*.4;
+ return rip*.10*uRippleAmt+grain*.03*uGrain+fbm(p*3.)*.05;}
+float rockHeight(vec2 p){
+ float base=.78+.22*fbm(p*1.6+uSeed*1.7);
+ vec2 vo=voro(p*2.2+uSeed*3.1);
+ float crack=smoothstep(uCrackWidth,0.,vo.y)*uCrackAmt;
+ float strata=.5+.5*sin((p.y*uStrataScale+fbm(p*2.)*2.5)*6.28318);
+ return clamp(base-crack*.6-strata*.10*uStrataAmt+.08*vnoise(p*16.)-.04,.02,1.);}
+float patchField(vec2 p){return fbm(p*uPatchScale+uSeed*7.7)*.75+.25*fbm(p*uPatchScale*3.1-uSeed);}
+void main(){
+ vec2 ndc=vUv*2.-1.; ndc.x*=uRes.x/uRes.y;
+ float cy=cos(uYaw),sy=sin(uYaw),cp=cos(uPitch),sp=sin(uPitch);
+ vec3 fwd=normalize(vec3(sy*cp,-sp,cy*cp));
+ vec3 right=normalize(cross(fwd,vec3(0,1,0)));
+ vec3 up=cross(right,fwd);
+ vec3 ro=vec3(0.,2.2,0.);
+ vec3 rd=normalize(fwd+ndc.x*.75*right+ndc.y*.75*up);
+ vec3 sunDir=normalize(vec3(-.55,.62,.45));
+ vec3 sky=mix(vec3(.78,.72,.62),vec3(.45,.58,.72),clamp(rd.y*2.2+.25,0.,1.));
+ sky+=vec3(1.,.9,.75)*pow(max(dot(rd,sunDir),0.),180.)*1.2;
+ if(rd.y>=-0.001){outCol=vec4(sky,1.);return;}
+ float t=-ro.y/rd.y;
+ vec3 wp=ro+rd*t;
+ float fogF=1.-exp(-t*.012);
+ vec3 V=-rd;
+ vec2 p=wp.xz;
+ float patchF=patchField(p);
+ float rockMask=smoothstep(uCoverage-uPatchSoft,uCoverage+uPatchSoft,patchF);
+ float rim=smoothstep(.14,0.,abs(patchF-uCoverage))*uEdge;
+ vec3 ambient=vec3(.38,.40,.44);
+ vec3 sunCol=vec3(1.15,1.02,.86)*uSun;
+ vec3 col=vec3(0.);
+ if(rockMask<.999){
+  float e=.035;
+  float h0=sandHeight(p);
+  float hx=sandHeight(p+vec2(e,0));
+  float hz=sandHeight(p+vec2(0,e));
+  vec3 N=normalize(vec3(-(hx-h0)/e*.35*uSandNormal,1.,-(hz-h0)/e*.35*uSandNormal));
+  float dif=max(dot(N,sunDir),0.);
+  vec3 sandBase=mix(uSandShadow,uSand,clamp(.35+h0*4.,0.,1.));
+  sandBase*=.90+.18*vnoise(p*90.)*uGrain;
+  sandBase*=.94+.10*fbm(p*1.6+4.);
+  vec3 sand=sandBase*(ambient+sunCol*dif);
+  vec2 cell=floor(p*110.);float g=hash21(cell);
+  vec3 gn=normalize(vec3(hash21(cell+1.3)-.5,1.4,hash21(cell+2.9)-.5));
+  float glint=pow(max(dot(reflect(-sunDir,gn),V),0.),40.)*step(.94,g);
+  sand+=uSparkle*glint*uSandSparkle*1.6*sunCol;
+  col=sand;
+ }
+ if(rockMask>.001){
+  vec2 rp=p*uRockScale;
+  vec3 viewTan=vec3(V.x,V.z,V.y);
+  vec2 viewXY=viewTan.xy/max(viewTan.z,.12);
+  float steps=max(uPomSteps,1.);
+  vec2 delta=viewXY*uPomDepth/steps;
+  vec2 cur=rp;float layer=1.;float dl=1./steps;
+  float h=rockHeight(cur);
+  for(int s=0;s<16;s++){if(float(s)>=steps)break;if(layer<=h)break;
+   cur-=delta;layer-=dl;h=rockHeight(cur);}
+  vec2 prev=cur+delta;float hPrev=rockHeight(prev);
+  float denom=(hPrev-(layer+dl))-(h-layer);
+  float w=denom!=0.?clamp((hPrev-(layer+dl))/denom,0.,1.):.5;
+  vec2 hit=mix(prev,cur,w);
+  float depth=1.-clamp(mix(layer+dl,layer,w),0.,1.);
+  vec2 vo=voro(hit*2.2+uSeed*3.1);
+  float crackLine=smoothstep(uCrackWidth,0.,vo.y)*uCrackAmt;
+  float strata=.5+.5*sin((hit.y*uStrataScale+fbm(hit*2.)*2.5)*6.28318);
+  vec3 base=mix(uRockLight,uRockDark,clamp(depth*uDepthTint*.7+strata*.45*uStrataAmt+.25*fbm(hit*2.4),0.,1.));
+  base*=.88+.22*vnoise(hit*40.);
+  base=mix(base,uCrack,clamp(crackLine,0.,1.)*.9);
+  base=mix(base,uSand,smoothstep(.35,.05,depth)*.25*(1.-crackLine));
+  float e=.05;
+  float hx=rockHeight(hit+vec2(e,0))-rockHeight(hit-vec2(e,0));
+  float hz=rockHeight(hit+vec2(0,e))-rockHeight(hit-vec2(0,e));
+  vec3 N=normalize(vec3(-hx*1.8,1.,-hz*1.8));
+  float dif=max(dot(N,sunDir),0.);
+  float ao=1.-depth*.45-clamp(crackLine,0.,1.)*.35;
+  vec3 rock=base*(ambient+sunCol*dif)*ao;
+  float fres=pow(1.-max(dot(N,V),0.),uFresnel);
+  vec3 probe=mix(vec3(.55,.48,.38),vec3(.45,.58,.72),clamp(reflect(-V,N).y*.5+.5,0.,1.));
+  rock=mix(rock,probe*uSparkle,clamp((.04+fres)*uRefl,0.,1.)*(1.-clamp(crackLine,0.,1.)));
+  float spec=pow(max(dot(reflect(-sunDir,N),V),0.),90.);
+  rock+=uSparkle*spec*sunCol*uSpec;
+  col=mix(col,rock,rockMask);
+ }
+ col=mix(col,uSandShadow*(ambient+sunCol*.8),rim*(1.-rockMask)*.55);
+ col=mix(col,sky,fogF);
+ outCol=vec4(pow(col,vec3(.92)),1.);
+}`;
+function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+let prog=null,buf=null,U={};
+const loseExt=gl.getExtension('WEBGL_lose_context');
+let rafId=null,loopRunning=false,contextLost=false;
+function initGL(){
+ prog=gl.createProgram();
+ gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));
+ gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));
+ gl.linkProgram(prog);gl.useProgram(prog);
+ buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+ U={};const nU=gl.getProgramParameter(prog,gl.ACTIVE_UNIFORMS);
+ for(let i=0;i<nU;i++){const inf=gl.getActiveUniform(prog,i);U[inf.name]=gl.getUniformLocation(prog,inf.name);}
+}
+initGL();
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;stopLoop();});
+canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;initGL();resize();startLoop();});
+function startLoop(){if(loopRunning||contextLost||document.hidden)return;loopRunning=true;rafId=requestAnimationFrame(frame);}
+function stopLoop(){loopRunning=false;if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLoop();else startLoop();});
+addEventListener('pagehide',()=>{stopLoop();if(loseExt)loseExt.loseContext();});
+addEventListener('pageshow',e=>{if(!e.persisted)return;
+ if(contextLost){if(loseExt)loseExt.forceContextRestore();}
+ else{resize();startLoop();}});
+
+const state={sand:'#d9af6f',sandShadow:'#8f693e',rockLight:'#8b735f',rockDark:'#4a3b2f',
+ crack:'#251c16',sparkle:'#fff6e2',coverage:.52,patchScale:.22,patchSoft:.06,edge:.7,seed:3,
+ rippleScale:5,rippleAmt:1,rippleDir:35,rippleSharp:1.6,grain:1,sandNormal:1,sandSparkle:.6,
+ pomDepth:.2,pomSteps:12,rockScale:1,crackAmt:1,crackWidth:.09,strataAmt:.7,strataScale:3,
+ depthTint:1,refl:.5,rough:.55,fresnel:5,spec:.6,triplanar:1,triSharp:6,triScale:1,sun:1,uvScale:20};
+const COLORS=[['sand','Sand colour'],['sandShadow','Sand shadow / trough colour'],
+ ['rockLight','Rock light colour'],['rockDark','Rock dark / strata colour'],
+ ['crack','Crack colour'],['sparkle','Sparkle / reflection tint']];
+const GROUPS=[
+ ['SAND MASK',[['coverage','Sand coverage (rock shows above)',.15,.85],
+  ['patchScale','Patch scale (per metre)',.05,1.2],['patchSoft','Patch edge softness',.01,.3],
+  ['edge','Crumbled sand lip at patch edge',0,1],['seed','Pattern seed',0,20]]],
+ ['SAND SURFACE',[['rippleScale','Ripple scale (per metre)',.5,20],
+  ['rippleAmt','Ripple amount',0,2.5],['rippleDir','Ripple direction (degrees)',0,360],
+  ['rippleSharp','Ripple crest sharpness',.5,4],['grain','Sand grain amount',0,2.5],
+  ['sandNormal','Sand normal detail',0,2.5],['sandSparkle','Mica sparkle',0,2.5]]],
+ ['ROCK PARALLAX',[['pomDepth','POM depth',0,.6],['pomSteps','POM steps (Quest 8-12)',4,16],
+  ['rockScale','Rock feature scale',.3,3]]],
+ ['ROCK DETAIL',[['crackAmt','Cracks',0,1.5],['crackWidth','Crack width',.02,.3],
+  ['strataAmt','Strata banding',0,1.5],['strataScale','Strata scale',.5,10],
+  ['depthTint','Depth colour strength',0,2]]],
+ ['REFLECTION',[['refl','Reflection strength',0,2],['rough','Reflection roughness',0,1],
+  ['fresnel','Fresnel power',1,8],['spec','Sun specular (rock sheen)',0,2]]],
+ ['PROJECTION',[['triplanar','Triplanar projection (1=on, static env)',0,1],
+  ['triSharp','Triplanar blend sharpness',1,16],['triScale','Triplanar world scale',.1,4]]],
+ ['SCENE',[['sun','Sun intensity',0,2],['uvScale','UV scale (UV mode)',.1,200]]]];
+const PRESETS={
+ 'Desert':{},
+ 'Canyon':{sand:'#c98d54',sandShadow:'#7d522e',rockLight:'#a06a44',rockDark:'#5d3a26',
+  crack:'#2e1d12',coverage:.62,patchScale:.16,strataAmt:1.1,strataScale:4.5,crackAmt:.8,rippleAmt:.7},
+ 'Beach rock':{sand:'#e3c896',sandShadow:'#a98d5f',rockLight:'#6f6a63',rockDark:'#3c3a36',
+  crack:'#1d1c1a',coverage:.42,patchScale:.3,rippleAmt:.45,grain:.8,refl:1.1,rough:.3,spec:1.2},
+ 'Red rock':{sand:'#d99a5b',sandShadow:'#96582e',rockLight:'#b05a35',rockDark:'#6e3120',
+  crack:'#33170d',coverage:.58,patchScale:.18,strataAmt:1.3,strataScale:5,crackAmt:1.2,rippleDir:80}};
+const baseState={...state};
+const PROP={sand:'_SandColor',sandShadow:'_SandShadowColor',rockLight:'_RockLightColor',
+ rockDark:'_RockDarkColor',crack:'_CrackColor',sparkle:'_SparkleColor',coverage:'_SandCoverage',
+ patchScale:'_PatchScale',patchSoft:'_PatchSoftness',edge:'_EdgeCrumble',seed:'_Seed',
+ rippleScale:'_RippleScale',rippleAmt:'_RippleAmount',rippleDir:'_RippleDirection',
+ rippleSharp:'_RippleSharpness',grain:'_GrainAmount',sandNormal:'_SandNormal',
+ sandSparkle:'_SandSparkle',pomDepth:'_PomDepth',pomSteps:'_PomSteps',rockScale:'_RockScale',
+ crackAmt:'_CrackAmount',crackWidth:'_CrackWidth',
+ strataAmt:'_StrataAmount',strataScale:'_StrataScale',depthTint:'_DepthTint',
+ refl:'_ReflectionStrength',rough:'_Roughness',fresnel:'_FresnelPower',spec:'_Specular',
+ triplanar:'_Triplanar',triSharp:'_TriplanarSharpness',triScale:'_TriplanarScale',
+ sun:'_SunIntensity',uvScale:'_UvScale'};
+const NOEFFECT={triplanar:'On/off toggle in Unity. No visible change on this flat preview — matters in Unity.',
+ triSharp:'No visible change on this flat preview — matters in Unity.',
+ triScale:'No visible change on this flat preview — matters in Unity.',
+ uvScale:'UV mode only. No visible change on this preview — matters in Unity.',
+ rough:'No visible change in this preview (fixed probe blur) — works in Unity.'};
+function labelFor(key,name){return name+'<span class="prop">'+PROP[key]+'</span>'
+ +(NOEFFECT[key]?'<span class="noeffect">'+NOEFFECT[key]+'</span>':'');}
+const controls=document.getElementById('controls');const inputs={};
+function groupEl(title,open,count){const d=document.createElement('details');if(open)d.open=true;
+ const s=document.createElement('summary');s.textContent=title+' ('+count+')';d.append(s);controls.append(d);return d;}
+const colorGroup=groupEl('COLOURS',true,COLORS.length);
+COLORS.forEach(c=>{const row=document.createElement('div');row.className='row';
+ const lab=document.createElement('label');lab.innerHTML=labelFor(c[0],c[1]);
+ const inp=document.createElement('input');inp.type='color';inp.value=state[c[0]];
+ inp.oninput=()=>{state[c[0]]=inp.value;};
+ row.append(lab,inp);colorGroup.append(row);inputs[c[0]]=inp;});
+GROUPS.forEach((g,gi)=>{const d=groupEl(g[0],gi<2,g[1].length);
+ g[1].forEach(p=>{const row=document.createElement('div');row.className='row';
+  const lab=document.createElement('label');lab.innerHTML=labelFor(p[0],p[1]);
+  const inp=document.createElement('input');inp.type='range';
+  inp.min=p[2];inp.max=p[3];inp.step=(p[3]-p[2])/200;inp.value=state[p[0]];
+  const out=document.createElement('span');out.className='val';
+  out.textContent=(+state[p[0]]).toFixed(2);
+  inp.oninput=()=>{state[p[0]]=+inp.value;out.textContent=(+inp.value).toFixed(2);};
+  row.append(lab,inp,out);d.append(row);inputs[p[0]]=inp;inputs[p[0]+'Out']=out;});});
+const presetBar=document.getElementById('presets');
+Object.keys(PRESETS).forEach((name,idx)=>{const b=document.createElement('button');
+ b.type='button';b.textContent=name;if(idx===0)b.className='on';
+ b.title='Set the preview sliders to the '+name+' preset (preview only — copy values to Unity by hand)';
+ b.setAttribute('aria-label',b.title);
+ b.onclick=()=>{document.querySelectorAll('#presets button').forEach(x=>x.className='');b.className='on';
+  Object.assign(state,baseState,PRESETS[name]);
+  Object.keys(state).forEach(k=>{if(inputs[k]){inputs[k].value=state[k];
+   if(inputs[k+'Out'])inputs[k+'Out'].textContent=(+state[k]).toFixed(2);}});};
+ presetBar.append(b);});
+let yaw=.5,pitch=.62,drag=null;
+canvas.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;
+ yaw-=(e.clientX-drag[0])*.005;pitch=Math.min(1.35,Math.max(.12,pitch+(e.clientY-drag[1])*.005));
+ drag=[e.clientX,e.clientY];});
+canvas.addEventListener('pointerup',()=>drag=null);
+const q=new URLSearchParams(location.search);
+if(q.has('yaw'))yaw=+q.get('yaw');
+if(q.has('pitch'))pitch=+q.get('pitch');
+if(q.has('preset')){const b=[...document.querySelectorAll('#presets button')]
+ .find(x=>x.textContent===q.get('preset'));if(b)b.click();}
+function hex(h){return [parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];}
+function resize(){if(contextLost)return;const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);
+ canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);
+ gl.viewport(0,0,canvas.width,canvas.height);}
+addEventListener('resize',resize);resize();
+function frame(ts){
+ if(!loopRunning||contextLost||document.hidden){loopRunning=false;rafId=null;return;}
+ gl.uniform2f(U.uRes,canvas.width,canvas.height);
+ gl.uniform1f(U.uYaw,yaw);gl.uniform1f(U.uPitch,pitch);gl.uniform1f(U.uTime,ts*.001);
+ gl.uniform3fv(U.uSand,hex(state.sand));gl.uniform3fv(U.uSandShadow,hex(state.sandShadow));
+ gl.uniform3fv(U.uRockLight,hex(state.rockLight));gl.uniform3fv(U.uRockDark,hex(state.rockDark));
+ gl.uniform3fv(U.uCrack,hex(state.crack));gl.uniform3fv(U.uSparkle,hex(state.sparkle));
+ const m={uCoverage:'coverage',uPatchScale:'patchScale',uPatchSoft:'patchSoft',uEdge:'edge',
+  uSeed:'seed',uRippleScale:'rippleScale',uRippleAmt:'rippleAmt',uRippleDir:'rippleDir',
+  uRippleSharp:'rippleSharp',uGrain:'grain',uSandNormal:'sandNormal',uSandSparkle:'sandSparkle',
+  uPomDepth:'pomDepth',uPomSteps:'pomSteps',uRockScale:'rockScale',uCrackAmt:'crackAmt',
+  uCrackWidth:'crackWidth',uStrataAmt:'strataAmt',uStrataScale:'strataScale',
+  uDepthTint:'depthTint',uRefl:'refl',uRough:'rough',uFresnel:'fresnel',uSpec:'spec',uSun:'sun'};
+ for(const k in m)if(U[k])gl.uniform1f(U[k],state[m[k]]);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+ if(loopRunning)rafId=requestAnimationFrame(frame);else rafId=null;}
+startLoop();
+</script>
+<script>
+(function(){
+"use strict";
+var KEY="sand-rock-shader-steps-v1";
+var saved={};
+try{var raw=window.localStorage.getItem(KEY);if(raw){var parsed=JSON.parse(raw);if(parsed&&typeof parsed==="object")saved=parsed;}}catch(e){saved={};}
+function persist(){try{window.localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){/* storage unavailable: ticks still work for this visit */}}
+document.querySelectorAll("ol.steps").forEach(function(ol){
+  var group=ol.getAttribute("data-group")||"steps";
+  ol.classList.add("step-checklist");
+  var boxes=[];
+  var items=ol.querySelectorAll(":scope > li");
+  items.forEach(function(li,idx){
+    var id=group+"-"+(idx+1);
+    li.classList.add("step-item");
+    var num=document.createElement("span");
+    num.className="step-num";num.textContent=(idx+1)+".";num.setAttribute("aria-hidden","true");
+    var label=document.createElement("label");
+    label.className="step-tick";label.title="Mark this step done";
+    var box=document.createElement("input");
+    box.type="checkbox";box.setAttribute("aria-label","Mark step "+(idx+1)+" done");
+    if(saved[id]){box.checked=true;li.classList.add("done");}
+    label.appendChild(box);
+    var body=document.createElement("span");
+    body.className="step-body";
+    while(li.firstChild){body.appendChild(li.firstChild);}
+    li.appendChild(num);li.appendChild(label);li.appendChild(body);
+    boxes.push(box);
+    box.addEventListener("change",function(){
+      li.classList.toggle("done",box.checked);
+      if(box.checked){saved[id]=true;}else{delete saved[id];}
+      persist();update();
+    });
+  });
+  var bar=document.createElement("div");
+  bar.className="step-progress";
+  bar.innerHTML='<span class="count"></span>'
+    +'<span class="track" aria-hidden="true"><span class="fill" style="display:block"></span></span>'
+    +'<button type="button" class="step-reset">Reset ticks</button>'
+    +'<span class="saved">Tap the small box beside a step when you have done it. Ticks are saved on this device.</span>';
+  ol.parentNode.insertBefore(bar,ol);
+  var countEl=bar.querySelector(".count");
+  var fillEl=bar.querySelector(".fill");
+  function update(){
+    var done=0;boxes.forEach(function(b){if(b.checked)done++;});
+    countEl.textContent=done+" of "+boxes.length+" steps done";
+    fillEl.style.width=(boxes.length?Math.round(done/boxes.length*100):0)+"%";
+  }
+  bar.querySelector(".step-reset").addEventListener("click",function(){
+    boxes.forEach(function(b,i){
+      b.checked=false;
+      var li=b.closest("li");if(li)li.classList.remove("done");
+      delete saved[group+"-"+(i+1)];
+    });
+    persist();update();
+  });
+  update();
+});
+})();
+</script>
+</body>
+</html>
