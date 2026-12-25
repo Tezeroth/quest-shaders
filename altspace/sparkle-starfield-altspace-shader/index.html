@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Sparkle Starfield Shader — AltspaceVR / Quest</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0a0f;--panel:#12121a;--panel2:#181824;--line:#26263a;--line-strong:#3a3a58;--ink:#f0eef8;--ink-dim:#a8a4c0;--ink-faint:#767294;--accent:#b18cff;--accent-bright:#d6bcff;--amber:#e8b34b;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 14px;background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em;-webkit-tap-highlight-color:transparent}
+.back-nav a:active{background:#241a3d;border-color:var(--accent)}
+.back-nav a:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+.back-nav .back-sub{color:var(--ink-dim);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:66ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#000;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none;background:#000}
+@media(min-width:760px){canvas{height:62vh;min-height:420px}}
+#glStatus{display:none;background:#2a1f08;color:#f6ecd4;border-top:1px solid var(--accent);padding:12px 14px;font-size:14px;line-height:1.5}
+.hint{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;letter-spacing:.1em;color:var(--ink-dim);background:var(--panel);padding:7px 12px;text-align:center}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2a1f08;color:#f0dfba;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#cfc9e8}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button:active{background:#241a3d;border-color:var(--accent)}
+.presets button.on{border-color:var(--accent);color:var(--accent-bright)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);border-top:1px solid #1e1e30;padding:12px 0 2px;margin:10px 0 0}
+#controls .grid{display:grid;grid-template-columns:1fr;gap:2px 18px}
+@media(min-width:700px){#controls .grid{grid-template-columns:1fr 1fr}}
+.ctl{display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0;min-height:36px}
+.ctl label{flex:0 0 46%;color:#d5d0ea;line-height:1.35}
+.ctl label .prop{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;color:var(--ink-faint)}
+.ctl input[type=range]{flex:1;min-width:0;accent-color:var(--accent);min-height:32px}
+.ctl input[type=color]{width:44px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+.ctl .val{flex:0 0 42px;text-align:right;color:var(--ink-dim);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
+.ctl.toggle label{flex:1 1 auto;display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer}
+.ctl.toggle input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);cursor:pointer;flex:0 0 auto}
+.bigslider{max-width:880px;margin:0 auto;padding:12px 16px 2px}
+.bigslider label{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-bright);margin-bottom:6px}
+.bigslider input[type=range]{width:100%;height:36px;accent-color:var(--accent);cursor:pointer}
+.bigslider-scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-faint);font-family:ui-monospace,Menlo,Consolas,monospace}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;overflow-wrap:anywhere;background:var(--accent);color:#1d1038;font-weight:700;font-size:15px;text-decoration:none;padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn.secondary{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);margin-top:10px}
+.download-btn:active{filter:brightness(.9)}
+.download-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#dcd8ee;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#dcd8ee;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:44%}
+table.spec td{color:var(--ink-dim)}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(177,140,255,.08)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-body strong{color:var(--ink-dim)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);flex:1 1 100%}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.step-reset:active{background:#241a3d;border-color:var(--accent)}
+.step-reset:focus-visible,.step-tick input[type=checkbox]:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+#download,#quick-apply{scroll-margin-top:12px}
+.start-strip{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:14px 16px;margin:14px 0 2px}
+.start-strip .start-title{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-bright);display:block;margin-bottom:6px}
+.start-strip p{margin:0 0 10px;font-size:14px}
+.start-links{display:flex;gap:8px;flex-wrap:wrap}
+.start-links a{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.start-links a:active{background:#241a3d;border-color:var(--accent)}
+.start-links a:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+.preview-head{max-width:880px;margin:0 auto;padding:14px 16px 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.preview-head h2{border-top:0;padding-top:0;margin:0;font-size:13px}
+.preview-badge{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#1d1038;background:var(--amber);padding:4px 8px;border-radius:2px}
+.preview-note{max-width:880px;margin:0 auto;padding:10px 16px 0;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.preview-note b{color:var(--ink);font-weight:600}
+.preset-note,.controls-intro{max-width:880px;margin:0 auto;padding:6px 16px 0;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.preset-note b,.controls-intro b{color:var(--ink);font-weight:600}
+.controls-head{max-width:880px;margin:0 auto;padding:16px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.mismatch-flag{background:#241d0d;border:1px solid #6b5518;color:#f0d9a0;padding:10px 12px;margin:10px 0 0;font-size:13.5px;line-height:1.55}
+.mismatch-flag b{color:#ffe9b0}
+.file-guide{margin:0 0 14px;padding-left:20px;font-size:14px;color:#dcd8ee;line-height:1.6}
+.file-guide li{margin-bottom:7px}
+details.advanced{background:var(--panel);border:1px solid var(--line-strong);margin:12px 0;padding:0}
+details.advanced>summary{cursor:pointer;list-style:none;display:flex;align-items:flex-start;gap:14px;padding:15px 16px;min-height:44px;-webkit-tap-highlight-color:transparent}
+details.advanced>summary::-webkit-details-marker{display:none}
+details.advanced>summary::after{content:"\25B8";margin-left:auto;flex:0 0 auto;color:var(--accent-bright);font-size:21px;line-height:1.15}
+details.advanced[open]>summary::after{content:"\25BE"}
+details.advanced>summary:focus-visible{outline:2px solid var(--accent-bright);outline-offset:-2px}
+.summary-text{display:block;min-width:0}
+.summary-title{display:block;font-size:15.5px;font-weight:700;color:var(--ink);margin:0 0 4px;line-height:1.35}
+.summary-intro{display:block;font-size:13.5px;line-height:1.55;color:var(--ink-dim);font-weight:400}
+.advanced-body{padding:14px 16px 8px;border-top:1px solid var(--line)}
+.advanced-body>h3:first-child{margin-top:2px}
+.advanced-wrap{max-width:880px;margin:10px auto 0;padding:0 16px}
+.advanced-wrap .viewer-note{padding:0}
+@media(max-width:560px){
+  details.advanced>summary{padding:14px 13px}
+  .advanced-body{padding:12px 13px 6px}
+  table.spec th{width:38%}
+  .start-links a{flex:1 1 100%;justify-content:center}
+}
+</style>
+</head>
+<body>
+<nav class="back-nav" aria-label="Back to main page"><a href="../../quest-shaders/index.html">&larr; Quest Shaders <span class="back-sub">Back to main page</span></a></nav>
+<header>
+<h1>Sparkle Starfield Shader</h1>
+<div class="sub">ALTSPACEVR ONLY &middot; SIDEQUEST CREATOR SDK 4.0.46 &middot; UNITY 6000.3.21f1 &middot; URP 17.4.0 &middot; STANDALONE QUEST ASSUMED &middot; <b>SKYBOX + SURFACE</b> &middot; TWINKLING MULTICOLOUR STARS &middot; BOKEH + HERO STARBURST &middot; NO TEXTURE</div>
+<p class="lede">A <strong>sparkling multicolour starfield</strong> &mdash; every star glints briefly at its own rate, core swelling and spikes flaring as it flashes, then dims back &mdash; covering four reference looks: dense red/teal/gold/blue stars with four-point diffraction spikes on black, a sparser jewel field with big gold bursts, and pastel pink and aqua scenes of soft <strong>bokeh discs around a hero starburst with a rainbow halo ring</strong>. Two routes: <strong>Route A</strong> puts it on the <strong>skybox</strong> as the whole sky; <strong>Route B</strong> paints it onto a <strong>surface or model</strong> &mdash; wall, ceiling, backdrop, dome interior. Soft photographic cores and spikes, no drawn clip-art stars, no visible cell pattern, no texture. <strong>Drag the preview</strong> to look around; switch between <strong>Skybox view</strong> and <strong>Surface view</strong> below it, and try the <strong>Pastel Bokeh Halo</strong> preset.</p>
+<p class="lede"><strong>Target, plainly: AltspaceVR only, SideQuest Creator SDK 4.0.46, Unity 6000.3.21f1, URP 17.4.0, standalone Quest assumed, official Altspace constraints.</strong> The downloads are <strong>not interchangeable</strong> with the VRChat Built-in version. <strong>Unity compile, the skybox route in Altspace, Altspace upload, Quest frame time, both-eyes stereo and the visual result in a headset are unverified.</strong> Check the Console after import, read the Builder checklist, and judge the look and cost in the headset, both eyes.</p>
+<div class="start-strip">
+<span class="start-title">Start here &mdash; pick your route</span>
+<p><strong>Route A &mdash; skybox:</strong> you want the sparkle field as the whole sky. Use <code>SparkleStarfieldSkyboxAltspaceURP.shader</code>, make a material from it, and put it in the <strong>Skybox Material</strong> slot in <strong>Window &rarr; Rendering &rarr; Lighting &rarr; Environment</strong> (the standard Unity/URP skybox route; official Altspace docs are silent on skybox specifics, so this route is assumed and unverified &mdash; see the routes dropdown). <strong>Route B &mdash; surface/model:</strong> you want it on an object. Use <code>SparkleStarfieldSurfaceAltspaceURP.shader</code>, make a material, and <strong>drag it onto the object</strong>. Download the files in <strong>section 01</strong>, do the <strong>prerequisites once</strong> in Quick apply, then follow your route in <strong>section 02</strong> &mdash; each route is numbered from 1 with tick boxes. Extra detail is in the closed dropdown boxes after Quick apply; open one only if you need it.</p>
+<div class="start-links"><a href="#download">01 &mdash; Download the 3 files</a><a href="#prerequisites">Prerequisites (once)</a><a href="#route-a">Route A &mdash; Skybox steps</a><a href="#route-b">Route B &mdash; Surface steps</a></div>
+</div>
+</header>
+<div class="preview-head"><h2>Live preview</h2><span class="preview-badge">WebGL approximation &mdash; not a Quest render</span></div>
+<div id="wrap"><canvas id="gl"></canvas><div id="glStatus" role="status" aria-live="polite"></div><div class="hint">DRAG TO LOOK / ORBIT &middot; SCROLL / PINCH TO ZOOM</div></div>
+<p id="fallback"><strong>WebGL isn&rsquo;t available on this device</strong>, so the live sparkle preview can&rsquo;t run here. You can still download the Unity shaders below and use them in Unity 6000.3.21f1 / URP 17.4.0 &mdash; see <strong>Quick apply in section 02</strong>.</p>
+<p class="preview-note"><b>What this preview is &mdash; and is not:</b> it is a <b>WebGL approximation in your browser</b> running the same star maths, not a render from a Quest headset. Both shaders are <b>unverified in Unity 6000.3.21f1, in Altspace and on standalone Quest</b> &mdash; not yet compiled in Unity, Builder-validated or frame-time tested on a headset, and the visual result in a headset is unchecked. Preview-vs-Unity mismatches are flagged at the controls below. Check the Unity Console after import, read the Builder checklist, and judge cost by frame time in your scene, both eyes.</p>
+<div class="section-label">Preview view &mdash; preview only</div>
+<div class="presets" id="viewToggle">
+<button type="button" id="viewSkybox" class="on">Skybox view (Route A)</button>
+<button type="button" id="viewSurface">Surface view (Route B)</button>
+</div>
+<p class="preset-note"><b>Skybox view</b> shows the field as the whole sky, as Route A renders it. <b>Surface view</b> shows the same settings painted onto a sphere and floor, as Route B renders on a model. This switch changes the preview only &mdash; in Unity you pick the route by which shader file your material uses.</p>
+<div class="section-label">Presets &mdash; preview only</div>
+<div class="presets" id="presets"></div>
+<p class="preset-note">Tap a preset to set the preview controls to a starting look: <b>Black Multicolour Stars</b> = dense red/teal/gold/blue twinkling stars on black (the shader default), <b>Jewel Starfield</b> = sparser field with bigger gold starbursts and purple/green jewel stars, <b>Pastel Bokeh Halo</b> = pink/purple pastel sky, soft bokeh discs, hero starburst and rainbow ring, <b>Pastel Aqua Bokeh</b> = the same pastel scene in teal/blue/green. <b>Presets change this preview only</b> &mdash; they do not change the downloaded files or your Unity material. Each preset first resets every preview control to its default (performance toggles off), then applies its values. To use a look in Unity, copy the numbers into the same-named material properties by hand (exact preset values are in a dropdown after Quick apply); copying only the listed values onto an already-tuned material leaves its other values &mdash; including the performance toggles &mdash; as they were, so start from a fresh/default material for the exact preset.</p>
+<div class="controls-head">Preview controls &mdash; controls change the preview only</div>
+<p class="controls-intro">Every slider, colour and toggle below changes <b>this preview only</b>. Nothing here edits the downloaded shaders or your Unity material &mdash; copy the numbers into Unity by hand if you want the same look there. Each control is labelled with what it does and its Unity Inspector property name, range and default. The same property names are used in both shader files wherever the control exists in both.</p>
+<div style="max-width:880px;margin:0 auto;padding:0 16px"><p class="mismatch-flag"><b>Preview-vs-Unity mismatches to know:</b> (1) <b>Exposure / overall brightness</b> is one preview slider driving <code>_Exposure</code> in Skybox view and <code>_OverallBrightness</code> in Surface view &mdash; in Unity those are separate properties on separate materials. (2) <b>Rotation moves the hero in Unity but not in this preview:</b> the skybox shader rotates the view direction before placing the hero, so the hero&rsquo;s world azimuth is Hero azimuth &minus; Rotation; the preview keeps the hero fixed while Rotation turns the stars. (3) <b>Rotation</b> and <b>hero azimuth/elevation</b> exist only on the skybox shader; in Surface view the hero sits at the centre of the UV space, moved in Unity by the Inspector-only <code>_HeroCenterU/V</code>, and the preview draws the hero on its sphere only, not its floor. (4) <b>World-space triplanar</b> exists only on the surface shader and only affects Surface view; its scale <code>_WorldScale</code> is Inspector-only &mdash; the preview approximates it from Pattern scale. (5) Preview colours are picked by eye in sRGB; Unity colour properties are linear values, so copy slider numbers exactly but set Unity colours by eye against your scene. (6) The preview <b>Seed</b> slider is capped at 0&ndash;50; Unity <code>_Seed</code> is an unrestricted float. (7) The preview applies its own tone/gamma curve and, in Surface view, simple sphere/floor shading and a dimmed backdrop &mdash; Unity output has neither, so brightness and contrast will differ. (8) Preview halo brightness is not scaled by star bigness as it is in Unity, and its anti-shimmer pixel-size estimate differs slightly, so halo strength and tiny-star stability are approximate. (9) Preview toggles are uniform branches in one WebGL shader; in Unity the same toggles are shader keywords that compile code in or out (see Quest cost). (10) Additive blending, fog, shadows and scene lighting are not previewed. All other preview ranges and defaults match the Unity Inspector.</p></div>
+<div id="controls"></div>
+<div class="advanced-wrap"><details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">Preview details &mdash; what matches Unity, what does not</span><span class="summary-intro">Open this if you want the exact mapping between the preview controls and the Unity Inspector properties, including which properties exist on only one of the two shaders. You do not need it to apply the shader.</span></span></summary>
+<div class="advanced-body"><p class="viewer-note"><b>Viewer notes:</b> the preview mirrors the Unity shaders&rsquo; maths &mdash; the same three rotated star layers, palette walk, twinkle, diffraction spikes, halos, bokeh discs, hero starburst and rainbow ring, with the same anti-shimmer minimum star size. Skybox view projects view direction onto cube faces as the skybox shader does, except that its hero does not move with Rotation (in Unity the hero moves with Rotation); Surface view evaluates the field in the sphere/floor UVs (or world-space triplanar when that toggle is on), with preview-only shading and the hero on the sphere only. <b>Skybox-only properties:</b> <code>_Exposure</code>, <code>_Rotation</code>, <code>_HeroAzimuth</code>, <code>_HeroElevation</code>. <b>Surface-only properties:</b> <code>_OverallBrightness</code>, <code>_UseWorldSpace</code>, <code>_WorldScale</code>, <code>_HeroCenterU</code>, <code>_HeroCenterV</code>, and the blend controls <code>_SrcBlend</code>, <code>_DstBlend</code>, <code>_ZWrite</code>. Of those, <code>_WorldScale</code>, <code>_HeroCenterU/V</code> and the three blend controls are <b>Inspector-only</b> (no preview slider; blend behaviour is explained in the routes dropdown). Every other property is live in this preview. The preview pauses when scrolled off-screen, caps its pixel ratio for phones, and rebuilds itself if the browser drops the WebGL context.</p></div></details></div>
+<div class="download-wrap" id="download"><div class="download-card">
+<h2><span class="n">01</span> Download &mdash; 3 files</h2>
+<p>Download all three. Where each one goes:</p>
+<ul class="file-guide">
+<li><code>SparkleStarfieldSkyboxAltspaceURP.shader</code> &mdash; <strong>Route A (sky).</strong> Copy into your Unity project&rsquo;s <code>Assets</code> folder (any subfolder). In Unity its shader name is <strong>Altspace &rarr; Sparkle Starfield Skybox</strong>. Hand-written URP; Background queue, no LightMode tag (skybox draw), Exposure/Rotation.</li>
+<li><code>SparkleStarfieldSurfaceAltspaceURP.shader</code> &mdash; <strong>Route B (surface/model).</strong> Copy into <code>Assets</code> the same way. Shader name: <strong>Altspace &rarr; Sparkle Starfield Surface</strong>. Single UniversalForward pass, opaque by default.</li>
+<li><code>README.md</code> &mdash; plain-text copy of the routes, preset notes, additive-overlay steps and cost notes. Keep it with the shaders; it does not go in Unity.</li>
+</ul>
+<p><strong>Why two shader files and not one with a mode switch:</strong> in URP a skybox and a surface material are genuinely different render setups &mdash; different render queue, depth behaviour, pass/LightMode (skybox draw with no LightMode vs UniversalForward), inputs (view direction vs UV/world position) and Inspector properties (Exposure/Rotation vs blend controls). ShaderLab cannot switch that render state per material cleanly, so the technically correct shape is two files. The star maths is identical in both; each file is self-contained with no shared include to misplace. You only need the file for your route, but downloading both costs nothing.</p>
+<a class="download-btn" href="assets/SparkleStarfieldSkyboxAltspaceURP.shader" download>Download SparkleStarfieldSkyboxAltspaceURP.shader (Route A)</a>
+<a class="download-btn secondary" href="assets/SparkleStarfieldSurfaceAltspaceURP.shader" download>Download SparkleStarfieldSurfaceAltspaceURP.shader (Route B)</a>
+<a class="download-btn secondary" href="assets/README.md" download>Download README.md</a>
+<p class="download-meta">Exact files: <code>SparkleStarfieldSkyboxAltspaceURP.shader</code> &mdash; 28,702 bytes, SHA-256 <code>1823417393fac93842de5fa1e16d15c226b8e7594d98b61832c147a87e44d0fc</code>. <code>SparkleStarfieldSurfaceAltspaceURP.shader</code> &mdash; 27,216 bytes, SHA-256 <code>b1fd14bb2c7a5639858f6ffc2a4b3f66892af8a8add79bd7f12894a7022581ce</code>. <code>README.md</code> &mdash; 21,243 bytes, SHA-256 <code>5266278445a9793f72b5e1cdf543dc78eca29b4ec719df490b02840ff5376712</code>. Target: <strong>AltspaceVR only, SideQuest Creator SDK 4.0.46, Unity 6000.3.21f1, URP 17.4.0, standalone Quest assumed.</strong> Not interchangeable with the VRChat Built-in version.</p>
+</div></div>
+<main>
+<section id="quick-apply">
+<h2><span class="n">02</span> Quick apply &mdash; pick Route A or Route B</h2>
+<p>Do the <strong>prerequisites once</strong>, then follow <strong>one</strong> route. <strong>Route A</strong> makes the sparkle field the whole sky. <strong>Route B</strong> paints it onto an object. Each route is numbered from 1 and every step has a tick box &mdash; tick steps off as you go so you can see where you are. Ticks save on this device/browser.</p>
+<div class="step-progress"><span class="count" id="tickCount">0 of 33 steps ticked (5 prerequisites + 9 Route A + 9 Route B + 5 bake skybox + 5 bake surface)</span><span class="track"><span class="fill" id="tickFill" style="display:block"></span></span><button type="button" class="step-reset" id="tickReset">Reset ticks</button><span class="saved">Ticks save automatically on this device/browser.</span></div>
+
+<h3 id="prerequisites">Prerequisites &mdash; once, before either route</h3>
+<ol class="step-checklist">
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="p1" aria-label="Tick prerequisite 1"></label><span class="step-num">1.</span><span class="step-body">Unity Hub: install/open exactly <strong>Unity 6000.3.21f1</strong> with <strong>Android Build Support</strong> (SDK/NDK/OpenJDK) and <strong>Windows Build Support</strong> (IL2CPP) &mdash; the Builder builds both platforms. Create/open a <strong>Universal 3D (URP)</strong> project; do not use a Built-in RP project. This shader is AltspaceVR only and is not interchangeable with the VRChat Built-in version.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="p2" aria-label="Tick prerequisite 2"></label><span class="step-num">2.</span><span class="step-body">Install the <strong>SideQuest Creator SDK 4.0.46</strong>: download <code>Install-com.sidequest.creator-sdk-latest.unitypackage</code>, then double-click it with the project open, or use <strong>Assets &rarr; Import Package &rarr; Custom Package&hellip;</strong> and import everything. Updates: <strong>Window &rarr; Package Manager &rarr; SideQuest Creator SDK &rarr; Update</strong>.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="p3" aria-label="Tick prerequisite 3"></label><span class="step-num">3.</span><span class="step-body">Run <strong>Setup</strong>: the Setup panel opens itself; if not, <strong>Creator SDK &rarr; Setup</strong>. Press <strong>Fix All</strong> and leave every checklist item green/ticked before continuing (URP Forward on Quest, Graphics APIs, Linear colour space). Keep <strong>Strip Unused Variants</strong> ticked.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="p4" aria-label="Tick prerequisite 4"></label><span class="step-num">4.</span><span class="step-body">Download the <strong>3 files</strong> in section 01 above. You need the shader for your route (both is fine) plus the README kept with them.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="p5" aria-label="Tick prerequisite 5"></label><span class="step-num">5.</span><span class="step-body">Note your current skybox material (<strong>Window &rarr; Rendering &rarr; Lighting &rarr; Environment &rarr; Skybox Material</strong>) so you can revert Route A in one drag if you change your mind.</span></li>
+</ol>
+
+<h3 id="route-a">Route A &mdash; skybox (the whole sky)</h3>
+<ol class="step-checklist">
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="a1" aria-label="Tick Route A step 1"></label><span class="step-num">1.</span><span class="step-body">Download <code>SparkleStarfieldSkyboxAltspaceURP.shader</code> from section 01 and copy it into your Unity project&rsquo;s <code>Assets</code> folder (any subfolder is fine). Wait for Unity to import it, then check the <strong>Console</strong> (Window &rarr; General &rarr; Console) for red errors. No errors means it compiled.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="a2" aria-label="Tick Route A step 2"></label><span class="step-num">2.</span><span class="step-body">In the <strong>Project</strong> window, right-click &rarr; <strong>Create &rarr; Material</strong>. Name it something clear, e.g. <code>SparkleSky</code>.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="a3" aria-label="Tick Route A step 3"></label><span class="step-num">3.</span><span class="step-body">Select the material. At the top of the <strong>Inspector</strong>, click the <strong>Shader</strong> dropdown &rarr; <strong>Altspace &rarr; Sparkle Starfield Skybox</strong>. The Inspector fills with the sparkle controls; the material preview shows the star field.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="a4" aria-label="Tick Route A step 4"></label><span class="step-num">4.</span><span class="step-body">Open <strong>Window &rarr; Rendering &rarr; Lighting</strong>. In the Lighting window&rsquo;s <strong>Environment</strong> section, find the <strong>Skybox Material</strong> slot and drag your <code>SparkleSky</code> material into it (or click the circle picker beside the slot and choose it). Do <strong>not</strong> put this material on a sphere/cube mesh &mdash; Unity renders skybox materials on an internal box from view direction. (A per-camera Skybox component override exists in Unity/URP but is not needed; the scene skybox is the route here.)</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="a5" aria-label="Tick Route A step 5"></label><span class="step-num">5.</span><span class="step-body">Look at the <strong>Scene</strong> and <strong>Game</strong> views: the sky is now the black multicolour starfield (the default preset). If you still see the old sky, check the Skybox Material slot really holds your material and that the Scene view&rsquo;s skybox display toggle (the sky icon in the Scene view toolbar) is on.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="a6" aria-label="Tick Route A step 6"></label><span class="step-num">6.</span><span class="step-body">Tune on the material: <strong>Exposure</strong> for overall sky brightness, <strong>Rotation</strong> to turn the star field around the Y axis, then star density/size/brightness and the four palette colours. For a pastel look, turn on <strong>Bokeh discs</strong> and <strong>Hero starburst</strong> and copy the Pastel Bokeh Halo values from the preset dropdown below.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="a7" aria-label="Tick Route A step 7"></label><span class="step-num">7.</span><span class="step-body">Match your scene lighting by eye: the skybox is <strong>unlit</strong> and does not light your world by itself. Ambient/reflection capture from the sky happens at lighting generate/bake time only &mdash; twinkle and Rotation do not relight the scene &mdash; so if your Environment lighting source is <strong>Skybox</strong>, regenerate lighting after the sky looks right, or use Gradient/Color ambient for stable lighting independent of the sky. (Exposure changes only the sky&rsquo;s brightness, not scene lighting.)</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="a8" aria-label="Tick Route A step 8"></label><span class="step-num">8.</span><span class="step-body">Upload through <strong>Creator SDK &rarr; Builder</strong> (full sequence in the Upload check dropdown) and judge the look and frame time on the <strong>standalone Quest</strong> itself, <strong>both eyes</strong> &mdash; flat Play mode cannot reveal one-eye stereo faults, and tiny stars shimmer more in a headset than in the editor; if they do, raise <strong>Anti-shimmer</strong> toward 1.2 or lower <strong>Pattern scale</strong> (see the Quest cost dropdown).</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="a9" aria-label="Tick Route A step 9"></label><span class="step-num">9.</span><span class="step-body">Optional: duplicate the material (Ctrl/Cmd+D in the Project window) to keep variants &mdash; e.g. one black starfield, one pastel &mdash; and swap the Skybox Material slot to compare. Only the material in the slot is used.</span></li>
+</ol>
+
+<h3 id="route-b">Route B &mdash; surface / model (drag onto an object)</h3>
+<ol class="step-checklist">
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="b1" aria-label="Tick Route B step 1"></label><span class="step-num">1.</span><span class="step-body">Download <code>SparkleStarfieldSurfaceAltspaceURP.shader</code> from section 01 and copy it into your Unity project&rsquo;s <code>Assets</code> folder (any subfolder). Wait for import, then check the <strong>Console</strong> for red errors.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="b2" aria-label="Tick Route B step 2"></label><span class="step-num">2.</span><span class="step-body">In the <strong>Project</strong> window, right-click &rarr; <strong>Create &rarr; Material</strong>. Name it e.g. <code>SparkleWall</code>.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="b3" aria-label="Tick Route B step 3"></label><span class="step-num">3.</span><span class="step-body">Select the material and set the <strong>Shader</strong> dropdown at the top of the Inspector to <strong>Altspace &rarr; Sparkle Starfield Surface</strong>.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="b4" aria-label="Tick Route B step 4"></label><span class="step-num">4.</span><span class="step-body"><strong>Drag the material onto your object</strong> in the Scene view &mdash; a wall, ceiling, backdrop plane, dome interior or prop. (Equally fine: select the object and drag the material into its Mesh Renderer material slot in the Inspector.) The sparkle field appears across the object&rsquo;s UVs.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="b5" aria-label="Tick Route B step 5"></label><span class="step-num">5.</span><span class="step-body">Set <strong>Pattern scale</strong> first: it is star cells across the object&rsquo;s whole UV space, so a big wall wants a higher value (try 60&ndash;90) and a small prop a lower one (try 16&ndash;30). Then tune density, size, brightness and palette colours. The material is <strong>opaque</strong> by default &mdash; no transparency sorting cost.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="b6" aria-label="Tick Route B step 6"></label><span class="step-num">6.</span><span class="step-body">Check how the pattern sits: it follows the mesh&rsquo;s <strong>UVs exactly like a texture</strong> &mdash; stretched UVs stretch stars, mirrored UVs mirror the field, UV seams can cut a star. If the UVs are unsuitable, turn on <strong>World-space triplanar mapping</strong> and set <strong>World-space scale</strong> (cells per metre, try 2&ndash;4); the pattern then projects from world position and ignores UVs, at roughly 3x the fragment cost.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="b7" aria-label="Tick Route B step 7"></label><span class="step-num">7.</span><span class="step-body">For a pastel backdrop, turn on <strong>Bokeh discs</strong> and <strong>Hero starburst</strong> (the hero sits at the centre of the UV space; move it with <strong>Hero centre U/V</strong>) and copy the Pastel Bokeh Halo values from the preset dropdown below. Background gradient colours follow UV height: bottom colour at v=0, top colour at v=1.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="b8" aria-label="Tick Route B step 8"></label><span class="step-num">8.</span><span class="step-body">If the object looks invisible from inside (e.g. a dome), that is back-face culling: the material is single-sided. Flip the dome&rsquo;s normals in your modeller, or use a double-sided mesh. The sparkle material itself does not do double-sided rendering.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="b9" aria-label="Tick Route B step 9"></label><span class="step-num">9.</span><span class="step-body">Upload through <strong>Creator SDK &rarr; Builder</strong> (full sequence in the Upload check dropdown) and check on the <strong>standalone Quest</strong>, <strong>both eyes</strong>: look, shimmer (raise <strong>Anti-shimmer</strong> if tiny stars crawl), and frame time, especially if you enabled triplanar or the additive overlay mode described in the routes dropdown. Leave <strong>Cast Shadows Off</strong> on the object &mdash; this shader has no ShadowCaster pass and casts nothing.</span></li>
+</ol>
+</section>
+
+<details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">Routes in detail &mdash; skybox behaviour, UV vs world-space, additive overlay</span><span class="summary-intro">Open this for how each route actually renders: cube-face projection and rotation on the skybox, UV/triplanar behaviour and transparency/sorting on surfaces, and the exact four changes for additive overlay mode. You do not need it for the basic routes above.</span></span></summary>
+<div class="advanced-body">
+<h3>Route A &mdash; skybox, in detail</h3>
+<p><strong>Skybox route, assumed standard:</strong> Route A uses standard Unity/URP skybox assignment &mdash; per-scene via <strong>Window &rarr; Rendering &rarr; Lighting &rarr; Environment &rarr; Skybox Material</strong>, with an optional per-camera Skybox component override (not needed here). Official Altspace docs are silent on skybox/environment specifics, so this standard URP route is <strong>assumed and unverified in Altspace</strong> until it has been uploaded and checked in a headset; no Altspace-specific skybox slot is used. <strong>Fallback deviation, only if a future SDK ever refuses a skybox material:</strong> use the Surface shader on a large inverted sphere (normals flipped, or a double-sided mesh) centred on the play area, big enough to sit behind everything, Cast Shadows Off. That costs a draw call, can clip at the far plane, and the hero sits at UV centre instead of azimuth/elevation &mdash; documented here as a contingency, not the normal route, and not shown in the preview.</p>
+<p>The skybox shader renders in the <strong>Background queue</strong> with depth writing off and culling off, from <strong>view direction</strong>, in one pass with <strong>no LightMode tag</strong> (skybox materials are drawn by Unity&rsquo;s skybox draw, not URP&rsquo;s UniversalForward object pass &mdash; do not &ldquo;fix&rdquo; this by adding one). There is no geometry and no texture. Direction is projected onto the six faces of a cube (the same idea as a cubemap), and three rotated layers of jittered star points are evaluated on that projection. Star density is even across the sky, including overhead. Very close inspection at cube-face edges can show the projection changing direction; the three rotated layers mostly hide it, and stars sit in the middle of their cells so nothing is cut at an edge.</p>
+<p><strong>Exposure</strong> (<code>_Exposure</code>, 0&ndash;4, default 1) multiplies the whole sky, background included &mdash; the same job as Exposure on Unity&rsquo;s built-in skyboxes. <strong>Rotation</strong> (<code>_Rotation</code>, 0&ndash;360 degrees, default 0) turns the star field around the Y axis. One plain caveat, from the shader code: <strong>Rotation moves the hero as well as the stars</strong> &mdash; the shader rotates the view direction first, then places the hero by <strong>Hero azimuth/elevation</strong> in that rotated space, so the hero&rsquo;s world azimuth is <strong>Hero azimuth &minus; Rotation</strong>. To hold the hero at the same world direction while increasing Rotation, increase Hero azimuth by the same angle. Note the preview differs here: its hero stays fixed while its Rotation slider turns the stars.</p>
+<p>The skybox is <strong>unlit</strong> and has <strong>no fog</strong> (scene fog must not fog the sky itself; match fog colour to the background by eye). It does not light your world; ambient/reflection capture happens at generate/bake time only, so regenerate lighting after changing the sky if your ambient source is Skybox. Because the sky covers every pixel not covered by geometry, its fragment cost is always paid &mdash; see the Quest cost dropdown.</p>
+<h3>Route B &mdash; surface, in detail</h3>
+<p><strong>UV mode (default):</strong> the field is evaluated in the mesh&rsquo;s UV space. Pattern scale is cells across the whole 0&ndash;1 UV space, so the same material looks denser on a small prop than a huge wall &mdash; duplicate the material and set Pattern scale per object size. Stretched/mirrored UVs stretch/mirror the stars; seams can cut a star in half. The background gradient follows UV v (bottom colour at v=0, top at v=1) and the hero sits at <code>_HeroCenterU/V</code> in UV space.</p>
+<p><strong>World-space triplanar mode</strong> (<code>_UseWorldSpace</code>, gated, off by default): the field is projected from world position along X, Y and Z and blended by surface normal, ignoring UVs entirely. Star size is then consistent in metres everywhere (<code>_WorldScale</code>, cells per metre, default 2.5) regardless of object size or UV quality &mdash; good for rocks, odd props and merged geometry. Cost is roughly <strong>3x the fragment work</strong> of UV mode because the field is evaluated three times; the gradient and hero still follow UV space. Moving objects carry the pattern through world space (the stars stay fixed in the world, the object moves through them) &mdash; right for architecture, wrong for a held prop.</p>
+<p><strong>Transparency and sorting, plainly:</strong> default is <strong>opaque</strong> &mdash; opaque queue, depth write on, no blending. No sorting cost, no see-through overdraw beyond the pixels the object covers, and it occludes correctly. <strong>Additive overlay mode</strong> adds the sparkles over whatever is behind (a sparkle veil, a glow layer in front of a wall). To switch a material to additive, change exactly four things: <strong>Source blend &rarr; One</strong>, <strong>Destination blend &rarr; One</strong>, <strong>Depth write &rarr; Off</strong>, and <strong>Render Queue &rarr; Transparent (3000)</strong> in the material Inspector (if that field is not visible, Inspector &vellip; menu &rarr; Debug &rarr; Custom Render Queue = 3000). Set both background colours to black in additive mode or you add a coloured wash. Additive mode is transparent: it pays <strong>transparent overdraw</strong> for every covered pixel plus sorting against other transparents, so keep the covered screen area small and avoid stacking layers. To return to opaque: Source = One, Destination = Zero, Depth write = On, Render Queue = From Shader (&minus;1 in Debug). Neither shader supports fog &mdash; sparkles stay bright through scene fog. The surface shader also has <strong>no ShadowCaster/DepthOnly pass</strong>: it casts no shadows even if Cast Shadows is ticked (leave it Off), and the Windows depth texture will not contain it (SSAO/decals miss it; Quest opaque/depth textures are OFF).</p>
+</div></details>
+
+<details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">Preset values &mdash; exact numbers to copy into Unity</span><span class="summary-intro">Open this for the exact material values behind each preview preset. Black Multicolour Stars is the shader default; only values that differ from it are listed per preset. In the preview each preset resets all controls to defaults first; in Unity, start from a fresh/default material (performance toggles off) or unlisted values stay as set. Colours are set by eye in Unity.</span></span></summary>
+<div class="advanced-body">
+<p><strong>Black Multicolour Stars</strong> = the defaults in both shader files. Nothing to copy &mdash; a fresh material already looks like this. Key defaults: background black/black, palette A red <code>(1, 0.35, 0.3)</code>, B teal <code>(0.35, 1, 0.8)</code>, C gold <code>(1, 0.75, 0.35)</code>, D blue <code>(0.45, 0.6, 1)</code>, Pattern scale 42, Density 0.85, Star size 1, Brightness 1.4, Sparkle amount 0.85 @ speed 2.4, sharpness 5, Spikes 1 / length 1 / sharpness 5, Halo 0.35. Bokeh, hero, glow, diagonal spikes, triplanar (surface) and both performance toggles off. <strong>Material saved with an earlier version?</strong> It keeps its stored sparkle values (0.45 / 1.2 / 2.5), which flash far less &mdash; set Sparkle amount 0.85, Sparkle speed 2.4, Sparkle sharpness 5 on it, or make a fresh material.</p>
+<p><strong>Jewel Starfield</strong> (sparser, bigger gold bursts): Pattern scale 30, Density 0.55, Star size 1.25, Star brightness 1.7, Bright star amount 0.55, Spike amount 1.8, Spike length 1.7, Spike sharpness 7, Halo amount 0.5, Sparkle amount 0.8. Palette by eye: A gold, B violet, C emerald green, D royal blue. Background stays black.</p>
+<p><strong>Pastel Bokeh Halo</strong> (pink/purple): Background top violet-blue, bottom pink, gradient curve 1. Glow on, glow colour soft violet, amount 0.8, scale 1.2. Palette by eye: A pale pink, B warm cream-yellow, C pale sky blue, D pink; saturation 0.85, white-hot core 0.8. Pattern scale 34, Density 0.8, Star brightness 1.1, Sparkle amount 0.65, Spike amount 1.3, Halo amount 0.6. Bokeh on: amount 1.2, size 1.15, softness 0.5, rim 0.7, density 0.75, drift 0.15. Hero on: amount 1.8, size 1.05, rays 14, ray sharpness 6, ring amount 1.0, ring size 0.85, ring width 0.18. On the skybox, hero azimuth 0, elevation 18 puts it ahead and above the horizon at Rotation 0 (in Unity Rotation moves the hero; the preview hero stays fixed); on a surface it sits at UV centre.</p>
+<p><strong>Pastel Aqua Bokeh</strong> (teal/blue/green): same numbers as Pastel Bokeh Halo, colours changed: background top teal-blue, bottom mint green; glow colour pale cyan; palette A near-white mint, B warm cream-yellow, C periwinkle blue, D soft pink.</p>
+<p>Copy slider numbers exactly; set colours by eye against your scene (Unity colour properties are linear, the preview picker is sRGB, so identical hex values will not match exactly).</p>
+</div></details>
+
+<details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">All controls &mdash; every Unity property, range and default</span><span class="summary-intro">Open this for the full property table for both shaders, including skybox-only, surface-only and Inspector-only properties.</span></span></summary>
+<div class="advanced-body">
+<div id="controlsTable"></div>
+<h3>Inspector-only properties (no preview slider)</h3>
+<table class="spec">
+<tr><th>World-space scale (_WorldScale, surface only)</th><td>Range 0.2&ndash;20, default 2.5. Cells per metre in triplanar mode. The preview approximates triplanar with Pattern scale.</td></tr>
+<tr><th>Hero centre U / V (_HeroCenterU, _HeroCenterV, surface only)</th><td>Range 0&ndash;1 each, default 0.5 / 0.5. Hero position in UV space. Preview hero is centred.</td></tr>
+<tr><th>Source blend (_SrcBlend, surface only)</th><td>BlendMode enum, default One (1). Set to One for additive overlay (it already is One; the change that matters is Destination).</td></tr>
+<tr><th>Destination blend (_DstBlend, surface only)</th><td>BlendMode enum, default Zero (0) = opaque. Set to One (1) for additive overlay.</td></tr>
+<tr><th>Depth write (_ZWrite, surface only)</th><td>Off/On, default On (1). Set Off for additive overlay.</td></tr>
+<tr><th>Render Queue (material setting, surface only)</th><td>Not a shader property: set on the material. From Shader by default; Transparent (3000) for additive overlay.</td></tr>
+</table>
+</div></details>
+
+<details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">Quest cost, budgets and anti-shimmer guidance</span><span class="summary-intro">Open this for what each layer costs on standalone Quest, what is keyword-gated, the transparent-overdraw warning, and how to stop tiny stars shimmering.</span></span></summary>
+<div class="advanced-body">
+<p><strong>Where the cost is:</strong> fragment (per-pixel) work. The skybox route covers every pixel not covered by geometry, so its cost is always paid, worst when looking at open sky. The surface route costs only where the object is on screen. There are no textures, no vertex cost worth mentioning, and one draw call per material.</p>
+<p><strong>Base field:</strong> three rotated star layers. Each layer is a handful of hashes and exponentials per pixel &mdash; the design deliberately avoids any neighbour search (stars sit in the middle of their cells) to keep this cheap. <strong>Keyword-gated extras</strong> &mdash; background glow, diagonal spikes, bokeh discs, hero starburst/ring, and (surface only) world-space triplanar &mdash; are compiled out entirely when their toggle is off: off costs exactly nothing. Turn on only what the look needs. Rough ordering, cheapest first: base field &lt; +glow &lt; +diagonal spikes &lt; +hero &lt; +bokeh (two more layers) &lt; triplanar surface (field evaluated 3x).</p>
+<p><strong>Gated options, exactly as coded:</strong> in Unity, <strong>Soft background glow</strong> (<code>_USE_GLOW</code>), <strong>Diagonal spikes</strong> (<code>_USE_DIAGONAL_SPIKES</code>), <strong>Bokeh discs</strong> (<code>_USE_BOKEH</code>), <strong>Hero starburst</strong> (<code>_USE_HERO</code>), surface-only <strong>World-space triplanar</strong> (<code>_USE_WORLD_SPACE</code>) and the two performance toggles below are <code>shader_feature_local</code> keyword toggles, all <strong>off by default</strong>. Off means that code is compiled out of the material&rsquo;s variant and skipped entirely: glow value-noise, diagonal spike exponentials, both bokeh layers, hero/ring maths, or the extra triplanar projections and world-normal varying. On means the code is in the variant and runs (diagonal spikes still only inside the existing spike-weight threshold; triplanar projections with exactly zero blend weight are skipped). This differs from setting an <em>amount</em> to 0: amount-zero terms are skipped by a uniform branch at run time, but the code remains in the compiled variant while its keyword is on. A saved material stores both the float property values and its keyword state; a material saved before a toggle existed has no keyword set for it, so it behaves as off. In this preview the same toggles are uniform branches in a single WebGL shader &mdash; the look is mirrored, the compile-out is not.</p>
+<p><strong>Performance toggles &mdash; opt-in, default off, change the look:</strong> <strong>Performance: two star layers</strong> (<code>_PerfTwoLayers</code>) compiles out the finest (third) star layer in Unity &mdash; a sparser, less fine-grained field. <strong>Performance: static stars</strong> (<code>_PerfStaticStars</code>) compiles out star twinkle (phase/sine/power) &mdash; a steadier field with no sparkling variation and a still hero starburst; bokeh drift and bokeh twinkle are unchanged. Both are labelled as performance options in the Inspector and in the preview controls above, and the preview mirrors both look changes. Leave them off for the default/preset looks. No frame-time gain is claimed for either &mdash; judge by frame time in your scene, both eyes, against whatever earlier/baseline version you are comparing with, if any.</p>
+<p><strong>Transparent overdraw:</strong> only in additive overlay mode (surface route). Every covered pixel blends over what is behind, and large additive areas are a classic Quest frame-time killer. Keep additive sparkle layers small on screen, never stack several, and prefer the opaque mode or the skybox for big areas.</p>
+<p><strong>Full float, no half precision:</strong> both shaders use full float throughout. Half precision visibly banded skyboxes on Quest before, so it is never blanket-applied here &mdash; the small ALU saving is not worth gradient banding across a whole sky.</p>
+<p><strong>Anti-shimmer / aliasing, plainly:</strong> tiny bright points are the worst case for aliasing &mdash; a sub-pixel star pops in and out as your head moves. The <strong>Anti-shimmer</strong> control (default 0.8) clamps every star core to a minimum size in screen pixels and dims it to compensate, trading a slightly softer star for a stable one. Guidance: if stars crawl or sparkle harshly in the headset, first raise Anti-shimmer toward 1.0&ndash;1.4; if still harsh, lower <strong>Pattern scale</strong> (fewer, larger stars alias far less than many tiny ones) and/or raise <strong>Star size</strong>. Very high Pattern scale (90+) makes most stars sub-pixel no matter what &mdash; that end of the slider is for close-up surfaces, not skies. Twinkle sharpness at maximum also reads as flicker in VR; keep it moderate for comfort. All cost figures here are derived estimates &mdash; Quest frame time is unverified, so measure on your headset with your scene.</p>
+</div></details>
+
+<details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">Limits and troubleshooting</span><span class="summary-intro">Open this if the material is pink, the sky did not change, stars are stretched or cut at seams, spikes look clipped, or the hero is in the wrong place.</span></span></summary>
+<div class="advanced-body">
+<h3>Limits, honestly</h3>
+<ul>
+<li>Stars sit in the middle half of their grid cells so no neighbour search is needed (that is what keeps it Quest-cheap). Extremely long spikes can clip at a cell edge; lower Spike length or raise Pattern scale if you see a cut spike.</li>
+<li>One hero starburst per material, at one direction (skybox) or one UV point (surface).</li>
+<li>Skybox projection is cube-face based; close inspection at face edges can show the pattern direction changing. The three rotated layers mostly hide it.</li>
+<li>Surface material is single-sided (back faces culled) and neither shader supports fog or receiving shadows/lighting &mdash; both are unlit glow-style materials.</li>
+<li>Triplanar mode fixes the pattern in world space; moving objects move through it.</li>
+</ul>
+<h3>Troubleshooting</h3>
+<ul>
+<li><strong>Pink/magenta material, or a plain lit surface with no sparkles:</strong> the shader failed to compile, or a Built-in pipeline shader was substituted &mdash; the Builder Materials checklist flags Built-in pipeline shaders as pink. The skybox shader has <code>FallBack Off</code>, so a failure shows pink; the surface shader has <code>FallBack &quot;Diffuse&quot;</code>, so a failure or unsupported pass can instead fall back to a plain Diffuse look with no sparkles. Either way, open the Console, read the first red error, check the material&rsquo;s Shader name, re-download and replace the file, and do not rename the shader inside it.</li>
+<li><strong>Sky did not change (Route A):</strong> the material is not in the Lighting window&rsquo;s Skybox Material slot, or the Scene view skybox display toggle is off. The Game view always shows the skybox. If the Builder rejects the skybox material, note the exact checklist/Logs message before changing anything &mdash; the inverted-sphere fallback is in the routes dropdown; do not substitute the VRChat Built-in shader.</li>
+<li><strong>Shader not in the dropdown:</strong> the .shader file is not inside <code>Assets</code>, or Unity has not finished importing. Check the file is in the Project window and the Console is clear, then look under <strong>Altspace</strong> in the shader dropdown. A Built-in RP project also hides URP shaders &mdash; check the project is Universal 3D (URP) and Setup &rarr; Fix All is green.</li>
+<li><strong>Stars stretched or smeared (Route B):</strong> that is the mesh&rsquo;s UVs. Either fix the UVs, lower Pattern scale, or turn on world-space triplanar.</li>
+<li><strong>Object invisible from inside:</strong> back-face culling. Flip the mesh normals or use a double-sided mesh.</li>
+<li><strong>Additive layer washes everything out:</strong> background colours are not black, or several additive layers stack. Set both background colours to black and lower Overall brightness.</li>
+<li><strong>Hero in the wrong place:</strong> skybox &mdash; adjust Hero azimuth/elevation, remembering Rotation moves the hero in Unity (world azimuth = Hero azimuth &minus; Rotation), even though the preview hero stays fixed. Surface &mdash; adjust Hero centre U/V; remember UV v=0 is the bottom of the texture space, which may be the top of your model depending on its UVs.</li>
+<li><strong>Stars shimmer/crawl in the headset:</strong> raise Anti-shimmer, lower Pattern scale, raise Star size &mdash; see the Quest cost dropdown.</li>
+</ul>
+</div></details>
+
+<details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">Altspace custom-shader rules &mdash; what these shaders do and do not read</span><span class="summary-intro">Open this for the official Altspace constraints these hand-written URP shaders are built inside: stereo macros, no Scene Color/Depth, stencil, Safe-level scope, and the Unity 6/URP performance choices kept.</span></span></summary>
+<div class="advanced-body">
+<p><strong>Stereo / single-pass instancing:</strong> both shaders carry <code>multi_compile_instancing</code>, <code>UNITY_VERTEX_INPUT_INSTANCE_ID</code>, <code>UNITY_VERTEX_OUTPUT_STEREO</code>, <code>UNITY_SETUP_INSTANCE_ID</code>, <code>UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO</code> and <code>UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX</code> in the .shader file itself, in every pass (one pass each; the Builder VR-shaders check reads that file). Missing stereo can render in one eye only, and flat Play mode may not reveal it &mdash; check in the headset, both eyes. Skybox direction is additionally per-eye automatically, because Unity renders the internal skybox box per eye.</p>
+<p><strong>No screen textures:</strong> Quest opaque/depth textures are OFF and Scene Color / Scene Depth are Windows-only; neither shader reads them (no GrabPass, no refraction), so that restriction does not bite. No tessellation, no alpha test.</p>
+<p><strong>Passes:</strong> skybox &mdash; one Background-queue pass, no LightMode, no ShadowCaster/DepthOnly/Meta. Surface &mdash; one UniversalForward pass, no ShadowCaster/DepthOnly (casts nothing; Windows depth texture misses it). Both unlit, no fog.</p>
+<p><strong>Stencil / Safe level:</strong> no Stencil block, so neither shader writes passthrough stencil bit 128. The Safe-level BS/Mobile restriction applies to other players&rsquo; copies of custom avatars and inventory objects, not to world scene materials &mdash; no BS/Mobile replacement is needed.</p>
+<p><strong>Unity 6 / URP performance kept, within SDK constraints:</strong> <code>CBUFFER UnityPerMaterial</code> (every property, in Properties order) for SRP Batcher compatibility; local shader features so only used glow/diagonal/bokeh/hero/triplanar combinations compile; no additional-light, lightmap, APV or probe keywords; keep <strong>Strip Unused Variants</strong> ticked in Setup. All maths stays <strong>full float</strong> (no half precision) &mdash; half precision visibly banded skyboxes on Quest before, so it is never blanket-applied here.</p>
+</div></details>
+
+<details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">VRChat differences &mdash; what changed in this Altspace port, and deviations</span><span class="summary-intro">Open this if you know the VRChat sparkle starfield: properties, presets and routes as written for Altspace; the pipeline, names and upload route differ, and the files are not interchangeable.</span></span></summary>
+<div class="advanced-body">
+<p><strong>Same:</strong> three rotated star layers, four-colour palette with saturation/white-hot core, density/size/brightness/twinkle/halo, diffraction spikes, gated glow/diagonal spikes/bokeh/hero+rainbow ring/triplanar, background gradient, anti-shimmer minimum-pixel clamp, full float, Exposure/Rotation on the skybox, opaque-default surface with the same four-change additive overlay, all property ranges/defaults and the same four presets.</p>
+<p><strong>Pipeline:</strong> hand-written URP HLSL (<code>Core.hlsl</code>, <code>TransformObjectToHClip</code>/<code>TransformObjectToWorld</code>/<code>TransformObjectToWorldNormal</code>), <code>RenderPipeline=UniversalPipeline</code> tag, CBUFFER, stereo macros in every pass. Skybox pass deliberately has no LightMode; surface pass is UniversalForward. No ShadowCaster/DepthOnly added (the originals had neither). Downloads are <strong>not interchangeable</strong> between the two versions.</p>
+<p><strong>Names and routes:</strong> shaders <code>Altspace/Sparkle Starfield Skybox</code> and <code>Altspace/Sparkle Starfield Surface</code> (were <code>Quest/&hellip;</code>), files renamed <code>&hellip;AltspaceURP.shader</code>, upload through <strong>Creator SDK &rarr; Builder</strong> instead of the VRChat SDK panel. Skybox assignment uses the standard Lighting-window route, assumed for Altspace as described in the routes dropdown.</p>
+<p><strong>Deviations:</strong> no visual feature is intentionally dropped in the Altspace files as written, but Unity compile, Altspace upload and headset appearance are unverified, and preview-vs-Unity mismatches are flagged at the controls. The inverted-sphere sky fallback is documented only as a contingency if the skybox-material route is refused. The skybox hero moves with Rotation in the Altspace shader code (world azimuth = Hero azimuth &minus; Rotation); the preview hero stays fixed.</p>
+</div></details>
+
+<details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">Upload check &mdash; Builder checklist, in order</span><span class="summary-intro">Open this at upload time: the exact Builder sequence and the checklist items to read before judging the result in the headset.</span></span></summary>
+<div class="advanced-body">
+<ol>
+<li>Play-test in the editor first: sky (Route A) or surface (Route B) correct, presets copied if wanted, no pink, no Console errors. Flat Play cannot reveal one-eye stereo faults or Quest cost.</li>
+<li>Open <strong>Creator SDK &rarr; Builder</strong> (or Open Builder in Setup); stay on the <strong>World</strong> tab. Sign in via the link code if asked.</li>
+<li>Drop the .unity scene onto the drop area; pick the world or create one (Private by default). Add a spawn point if the scene has none, or players land at origin.</li>
+<li>Tick <strong>Upload after building</strong> if you want one press, then <strong>Build &amp; upload</strong>. Read the checklist and Logs pane; press Re-check after fixing anything. Watch: <strong>Materials</strong> (empty slots, broken shaders, Built-in pipeline shaders pink), <strong>VR shaders</strong> (stereo macros), <strong>Shader stripping</strong> (Strip Unused Variants), <strong>Scene size</strong> (~1M triangles / 1024 MB textures warnings), Android textures &le;2048 compressed (these shaders use none). First build is slow; later builds use the shader cache.</li>
+<li>Visit via WORLDS &rarr; MY WORLDS or Enter world. Check on PC and standalone Quest, <strong>both eyes</strong>: star look, twinkle, hero position, shimmer, 30+ seconds, frame time with sparkles filling the view. After a re-upload, wait/rejoin past the ~5-minute scene cache before judging a fix.</li>
+<li>If upload validation rejects custom shaders/materials, note the exact checklist/Logs message before changing anything &mdash; do not substitute the VRChat Built-in shader.</li>
+</ol>
+</div></details>
+
+<details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">Bake-down option &mdash; static texture instead of the live shader (manual, no bake script)</span><span class="summary-intro">Open this only if you are considering replacing the live sparkle field with a baked cubemap (sky) or texture (surface). The downloads contain no bake script or bake pass &mdash; capture is manual/external &mdash; and baking loses the live animation. You do not need this for the normal routes.</span></span></summary>
+<div class="advanced-body">
+<p><strong>What is and is not supplied:</strong> the 3 downloads are the two live shaders and the README. Neither shader contains a bake script, editor tool or bake pass, and no capture code is supplied here. Baking means capturing the look yourself with a manual/external method (for example your own Unity editor capture to a RenderTexture/cubemap, or an external renderer) and then using a standard textured material. The skybox and surface bake routes below are separate &mdash; each restarts at Step 1 with its own tick boxes. <strong>No frame-time gain is claimed:</strong> a baked texture trades fragment maths for texture memory and sampling; judge by frame time and memory in your scene, both eyes, against the live version or any earlier/baseline version you are comparing with, if any.</p>
+<p><strong>What baking loses, either route:</strong> live star twinkle and bokeh drift (frozen at the capture moment), live preset/slider changes (any look change means re-baking), the anti-shimmer minimum-pixel clamp (resolution and mipmaps take over), and detail beyond the baked resolution. The hero/ring become part of the static image. There is no parallax in the live skybox to lose (it is direction-only); on a surface, triplanar world-space behaviour is lost because the pattern is fixed into the texture/UVs.</p>
+<h3>Bake route A &mdash; skybox to cubemap (restarts at Step 1)</h3>
+<ol class="step-checklist">
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="bakeA1" aria-label="Tick bake skybox step 1"></label><span class="step-num">1.</span><span class="step-body">Set the live skybox material to the exact look to keep (preset values, colours, hero position, Rotation &mdash; remembering Rotation moves the hero in Unity). Decide the capture moment: twinkle and bokeh drift will be frozen as captured.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="bakeA2" aria-label="Tick bake skybox step 2"></label><span class="step-num">2.</span><span class="step-body">Capture a cubemap manually/externally with your own tool &mdash; no bake script is included in the downloads. Start at <strong>1024 &times; 1024 per face</strong>; use 2048 per face only if the sky will be inspected closely and the memory budget allows (six faces: 1024/face is about 25 MB uncompressed RGBA before mipmaps, 2048/face about 100 MB; ASTC compression on Android reduces this substantially). Keep faces at or below 2048 for the Android texture guidance in the upload checklist.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="bakeA3" aria-label="Tick bake skybox step 3"></label><span class="step-num">3.</span><span class="step-body">Import the capture into <code>Assets</code> as a cubemap: Texture Shape <strong>Cube</strong>, sRGB colour texture, mipmaps on, and ASTC compression for Android (platform defaults otherwise). Check the six faces are oriented as captured &mdash; a rotated or swapped face puts the hero in the wrong place.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="bakeA4" aria-label="Tick bake skybox step 4"></label><span class="step-num">4.</span><span class="step-body">Create a material with Unity&rsquo;s standard <strong>Skybox/Cubemap</strong> shader, assign the cubemap (Tint/Exposure/Rotation on that shader, if used, act on the whole baked sky including the hero), and put it in <strong>Window &rarr; Rendering &rarr; Lighting &rarr; Environment &rarr; Skybox Material</strong>. This is the same assumed-standard skybox route as Route A and is equally unverified in Altspace.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="bakeA5" aria-label="Tick bake skybox step 5"></label><span class="step-num">5.</span><span class="step-body">Check in the headset, both eyes: hero position, face seams, banding in pastel gradients, shimmer, memory and frame time. Keep the live material/file if you may revert or re-bake; only the material in the Skybox Material slot is used.</span></li>
+</ol>
+<h3>Bake route B &mdash; surface to texture (restarts at Step 1)</h3>
+<ol class="step-checklist">
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="bakeB1" aria-label="Tick bake surface step 1"></label><span class="step-num">1.</span><span class="step-body">Set the live surface material to the exact look to keep, on the target object&rsquo;s UV layout. If the live look uses world-space triplanar, note that baking fixes that projection into the UV texture &mdash; afterwards the pattern moves with the object and no longer re-projects from world position.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="bakeB2" aria-label="Tick bake surface step 2"></label><span class="step-num">2.</span><span class="step-body">Capture/render the field to a texture matching the mesh UVs, manually/externally with your own tool &mdash; no bake script is included. Start at <strong>1024 &times; 1024</strong>, or 2048 &times; 2048 for a large close-up wall if memory allows (about 16 MB uncompressed RGBA before mipmaps at 2048; ASTC on Android reduces this). Capture padding beyond UV islands so mipmaps do not bleed background colour across seams.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="bakeB3" aria-label="Tick bake surface step 3"></label><span class="step-num">3.</span><span class="step-body">Import the texture into <code>Assets</code>: sRGB colour texture, mipmaps on, ASTC compression for Android, wrap mode matching the UVs (Clamp for a single backdrop layout, Repeat only if the UVs tile).</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="bakeB4" aria-label="Tick bake surface step 4"></label><span class="step-num">4.</span><span class="step-body">Create the replacement material and assign the texture as its base map: <strong>URP Unlit</strong> is closest to the live shader&rsquo;s unlit look; <strong>URP Lit</strong> will shade it with scene lighting and shadows, which changes the look (and only then do shadow/lighting settings matter). Drag it onto the object in place of the live sparkle material.</span></li>
+<li class="step-item"><label class="step-tick"><input type="checkbox" data-tick="bakeB5" aria-label="Tick bake surface step 5"></label><span class="step-num">5.</span><span class="step-body">Check in the headset, both eyes: UV seams, hero position, banding, shimmer at distance, memory and frame time. Keep the live material/file if you may revert or re-bake with different values.</span></li>
+</ol>
+</div></details>
+
+<details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">Performance options &mdash; gated toggles and exact-zero skips</span><span class="summary-intro">Open this for what the two opt-in performance toggles skip, how keyword gating differs from setting an amount to 0, and which zero-valued terms are skipped automatically. No frame-time gain is claimed.</span></span></summary>
+<div class="advanced-body">
+<p><strong>Target:</strong> SideQuest Creator SDK 4.0.46, Unity 6000.3.21f1, URP 17.4.0, standalone Quest assumed explicitly. <strong>No frame-time gain is claimed</strong> for any option here. Unity compile, Altspace upload, the skybox route, Quest frame time, both-eyes stereo and the headset visual result are unverified. If comparing with an earlier/baseline version, measure both in the same scene, both eyes.</p>
+<h3>Properties, as coded</h3>
+<ul>
+<li><strong>54 skybox / 58 surface properties.</strong> Shared properties have the same ranges and defaults in both files; skybox-only and surface-only properties are listed in the preview details and all-controls dropdowns. Existing property names are preserved, so a material saved with an earlier version keeps its stored values &mdash; including the old, weaker sparkle values, so update those three numbers (see Preset values); toggles it predates default to off.</li>
+<li><strong>Skybox fill:</strong> one Background-queue pass, Cull Off, ZWrite Off, no LightMode, <code>FallBack Off</code>. It shades every pixel not covered by geometry, in both eyes &mdash; fullscreen fill is the dominant cost, worst looking at open sky. The Lighting &rarr; Environment &rarr; Skybox Material route is assumed standard URP; official Altspace docs are silent on skybox specifics, so it is unverified in Altspace. The inverted sphere is a fallback contingency only.</li>
+<li><strong>Surface:</strong> one UniversalForward pass, Cull Back, opaque by default (Geometry queue, depth write on, no blending &mdash; no sorting cost, cost only where on screen, both eyes), <code>FallBack &quot;Diffuse&quot;</code>. Additive overlay pays transparent overdraw + sorting; keep it small, never stack. No ShadowCaster/DepthOnly/Meta pass in either shader (one pass each).</li>
+<li><strong>Layers:</strong> at defaults glow/diagonal/bokeh/hero are keyword-off, so exactly <strong>3 star layers</strong> per field evaluation (2 with the two-layers performance toggle on). Worst case: 3 star + 2 bokeh layers + glow (2 value-noise octaves = 8 hashes) + hero/ring + diagonal spikes. Surface triplanar worst case is 3 field evaluations: <strong>9 star + 6 bokeh layers + 3 glow evaluations</strong>, hero once; triplanar is roughly 3&times; UV fragment cost, gated off by default, with exactly-zero-weight projections skipped.</li>
+<li><strong>Per star layer:</strong> a density hash test first (empty cells return early &mdash; a per-cell branch, divergent within a quad), then centre/colour/size/sparkle phase+rate hashes, palette walk, sparkle glint sine/power, core/spike/halo exponentials. Per-cell values are recomputed per pixel; skybox hero azimuth/elevation trig and tangent/bitangent are likewise uniform maths recomputed per pixel while the hero is on, and the surface hero has no distance early-out. These are known costs of the code as written, not measured Quest figures.</li>
+<li><strong>Anti-shimmer:</strong> a <code>fwidth</code> derivative gives pixel size; core radius is clamped to a minimum pixel size with brightness compensation. Derivative cost is paid once per coordinate set (3&times; in triplanar, taken unconditionally).</li>
+<li><strong>No Quest Scene Color/Depth dependence:</strong> neither shader reads scene colour, scene depth, opaque/depth textures or GrabPass; no refraction, tessellation, stencil or fog. Stereo/single-pass instancing macros are present in every pass (one pass each), in the .shader files themselves.</li>
+</ul>
+<h3>Exact-zero skips (automatic, output-identical)</h3>
+<p>Only terms that are exactly zero are skipped by uniform branches: glow/bokeh/hero/ring/diagonal-spike/white-core/bokeh-rim amounts at 0, twinkle amount 0, palette mix 0 (skips the B/C/D palette walk), saturation/ring-saturation 1, gradient power 1 (skips the power), rotation 0, star brightness 0 (skips all star layers), exposure/overall-brightness 0 (early black), halo/white-core when bigness is 0, triplanar projections whose blend weight is exactly 0, and the surface world-normal varying/transform in UV mode (keyword-gated). Pre-existing approximate thresholds also remain: spikes only when bigness&sup2; &times; spike amount &gt; 0.001, halo only when amount &gt; 0.001, skybox hero only when facing &gt; 0.05. At the shipped defaults most exact-zero skips are inactive (amounts are non-zero), so default look and cost are essentially unchanged &mdash; the saving appears when a material turns a feature&rsquo;s amount to 0 while leaving its keyword on. Turning the keyword toggle itself off goes further: that code is compiled out of the variant entirely (see Quest cost).</p>
+<h3>Opt-in performance toggles (quality-changing, default off)</h3>
+<p><code>_PerfTwoLayers</code> (&ldquo;Performance: two star layers&rdquo;) is a keyword toggle in both shaders: on, the finest (third) star layer is compiled out and skipped &mdash; <strong>look change: sparser, less fine-grained field</strong>. <code>_PerfStaticStars</code> (&ldquo;Performance: static stars&rdquo;) is a keyword toggle in both shaders: on, star twinkle phase/sine/power is compiled out and skipped &mdash; <strong>look change: steadier field, no sparkling variation, still hero starburst</strong>, with bokeh drift/twinkle unchanged. Both default off in Unity and in the preview, so defaults and presets are unchanged, and <strong>the preview mirrors both look changes</strong> (as uniform branches &mdash; the preview shader always contains the code). A saved material stores each toggle&rsquo;s float value and keyword state; materials saved before these toggles existed behave as off. <strong>No half precision is used</strong>; full float is preserved throughout, especially in the skybox, because half precision can band sky gradients &mdash; that choice is scoped to these shaders and is not a blanket rule for other materials.</p>
+</div></details>
+
+<details class="advanced">
+<summary><span class="summary-text"><span class="summary-title">Verification status &mdash; what has and has not been checked</span><span class="summary-intro">Open this for exactly what was verified from the shader code for this page and what remains unverified in Unity, Altspace and on Quest.</span></span></summary>
+<div class="advanced-body">
+<ul>
+<li><strong>Verified from the code:</strong> shader names/menus (<code>Altspace/Sparkle Starfield Skybox</code>, <code>Altspace/Sparkle Starfield Surface</code>), 54 skybox / 58 surface properties with their labels, ranges and defaults, keyword gates and exact-zero skips, one pass per shader with its queue/blend/ZWrite/Cull/fog/shadow behaviour, 3 star layers (2 with the performance toggle), 2 bokeh layers, hero/ring maths, stereo macros and CBUFFER order, preset values against the preview controls, and the download filenames/sizes/SHA-256 on the download card.</li>
+<li><strong>Visual result: unverified.</strong> The four presets (black multicolour, jewel, pastel bokeh halo, pastel aqua bokeh) have not been checked in Unity, in Altspace or in a headset. The preview is a WebGL approximation, not a Unity or Quest render, and its mismatches are flagged at the controls &mdash; including that the preview hero stays fixed under Rotation while the Unity hero moves.</li>
+<li><strong>Skybox route: assumed, unverified.</strong> Official Altspace docs are silent on skybox/environment specifics, so the standard Unity/URP Lighting-window Skybox Material route is assumed. The inverted-sphere fallback is a contingency only.</li>
+<li><strong>Unity compile: unverified.</strong> Neither shader has been compiled in Unity 6000.3.21f1 / URP 17.4.0. Check the Console after import.</li>
+<li><strong>Altspace upload: unverified.</strong> Not Builder-validated under Creator SDK 4.0.46. Documented custom-shader support is not the same as these files having passed validation.</li>
+<li><strong>Stereo: macros present, headset check unverified.</strong> Both shaders carry the stereo/single-pass instancing macros in their only pass. Missing stereo can render in one eye only, and flat Play mode may not reveal it &mdash; check in the headset, both eyes.</li>
+<li><strong>Quest frame time: unverified.</strong> No standalone Quest measurement exists; every cost statement on this page is a derived estimate. Measure in your scene, both eyes, with sparkles filling the view.</li>
+<li><strong>Bake-down: manual/external, unverified.</strong> No bake script is included; the baked-material routes in the bake dropdown have not been tested in Unity, Altspace or on Quest, and no frame-time gain is claimed for them.</li>
+</ul>
+</div></details>
+
+<p class="verify">Sparkle Starfield Shader &mdash; AltspaceVR only, SideQuest Creator SDK 4.0.46, Unity 6000.3.21f1, URP 17.4.0, standalone Quest assumed explicitly. Downloads not interchangeable with the VRChat Built-in version. Unity compile, skybox route in Altspace, Altspace upload, Quest frame time, both-eyes stereo and headset visual result unverified.</p>
+</main>
+<script>
+(function(){
+"use strict";
+/* ---------- control definitions: single source for controls + table ---------- */
+var GROUPS=[
+ {name:"Features (keyword gated in Unity — off costs nothing)",controls:[
+  {id:"useGlow",label:"Soft background glow on",prop:"_UseGlow",type:"toggle",def:0,note:"Keyword toggle in Unity, off by default: off compiles the glow value-noise out and skips it entirely; preview mirrors the look with a uniform branch"},
+  {id:"useDiagonal",label:"Diagonal spikes on (8-point stars)",prop:"_UseDiagonalSpikes",type:"toggle",def:0,note:"Keyword toggle in Unity, off by default: off compiles the diagonal spike exponentials out; on, they run only inside the spike-weight threshold. Preview mirrors the look with a uniform branch"},
+  {id:"useBokeh",label:"Bokeh discs on",prop:"_UseBokeh",type:"toggle",def:0,note:"Keyword toggle in Unity, off by default: off compiles both bokeh layers out and skips them entirely; preview mirrors the look with a uniform branch"},
+  {id:"useHero",label:"Hero starburst + rainbow ring on",prop:"_UseHero",type:"toggle",def:0,note:"Keyword toggle in Unity, off by default: off compiles hero/ring maths out and skips it entirely; preview mirrors the look with a uniform branch"},
+  {id:"useWorldSpace",label:"World-space triplanar on (surface shader only)",prop:"_UseWorldSpace",type:"toggle",def:0,note:"Surface shader only, keyword toggle off by default: off compiles triplanar projections and the world-normal varying out (single UV evaluation); on is roughly 3x fragment cost. Affects Surface view only in this preview, as a uniform branch"}]},
+ {name:"Performance \u2014 opt-in, changes the look, off by default (preview mirrors Unity)",controls:[
+  {id:"perfTwoLayers",label:"Performance: two star layers (drops finest layer \u2014 sparser field)",prop:"_PerfTwoLayers",type:"toggle",def:0,note:"Opt-in quality change, off by default. In Unity a keyword toggle: on compiles the finest (third) star layer out and skips it — sparser field. Preview mirrors the look with a uniform branch. Saved materials store the value and keyword state; older materials default off"},
+  {id:"perfStaticStars",label:"Performance: static stars (no sparkle glints \u2014 steadier field)",prop:"_PerfStaticStars",type:"toggle",def:0,note:"Opt-in quality change, off by default. In Unity a keyword toggle: on compiles star sparkle glints out and skips them and stills the hero pulse — steadier field; bokeh drift/twinkle unchanged. Preview mirrors the look with a uniform branch. Saved materials store the value and keyword state; older materials default off"}]},
+ {name:"Skybox / overall",controls:[
+  {id:"exposure",label:"Exposure (skybox) / overall brightness (surface)",prop:"_Exposure / _OverallBrightness",min:0,max:4,step:0.01,def:1,note:"Separate properties on the two Unity materials; one preview slider drives both views"},
+  {id:"rotation",label:"Skybox rotation (degrees around Y, skybox only)",prop:"_Rotation",min:0,max:360,step:1,def:0,note:"Skybox shader only. In Unity Rotation moves the stars and the hero (world azimuth = Hero azimuth - Rotation); in this preview the hero stays fixed"},
+  {id:"seed",label:"Seed (reshuffles every star)",prop:"_Seed",min:0,max:50,step:1,def:7,note:"Any float in Unity; preview slider 0–50"}]},
+ {name:"Background gradient and glow",controls:[
+  {id:"bgTop",label:"Background colour — top",prop:"_BgColorTop",type:"color",def:"#000000"},
+  {id:"bgBottom",label:"Background colour — bottom",prop:"_BgColorBottom",type:"color",def:"#000000"},
+  {id:"bgPower",label:"Background gradient curve",prop:"_BgGradientPower",min:0.2,max:4,step:0.01,def:1},
+  {id:"glowColor",label:"Glow colour",prop:"_GlowColor",type:"color",def:"#40265c"},
+  {id:"glowAmount",label:"Glow amount",prop:"_GlowAmount",min:0,max:2,step:0.01,def:0.35},
+  {id:"glowScale",label:"Glow scale",prop:"_GlowScale",min:0.2,max:6,step:0.01,def:1.4}]},
+ {name:"Star colours — four-colour palette",controls:[
+  {id:"colorA",label:"Star colour A",prop:"_StarColorA",type:"color",def:"#ff594d"},
+  {id:"colorB",label:"Star colour B",prop:"_StarColorB",type:"color",def:"#59ffcc"},
+  {id:"colorC",label:"Star colour C",prop:"_StarColorC",type:"color",def:"#ffbf59"},
+  {id:"colorD",label:"Star colour D",prop:"_StarColorD",type:"color",def:"#7399ff"},
+  {id:"paletteMix",label:"Palette mix (0 = colour A only, 1 = full palette)",prop:"_PaletteMix",min:0,max:1,step:0.01,def:1},
+  {id:"saturation",label:"Star colour saturation",prop:"_ColorSaturation",min:0,max:2,step:0.01,def:1},
+  {id:"whiteCore",label:"White-hot core amount",prop:"_WhiteCoreAmount",min:0,max:1,step:0.01,def:0.65}]},
+ {name:"Stars",controls:[
+  {id:"patternScale",label:"Pattern scale (cells across face / UV space)",prop:"_PatternScale",min:4,max:120,step:0.5,def:42},
+  {id:"density",label:"Star density (fraction of cells with a star)",prop:"_StarDensity",min:0,max:1,step:0.01,def:0.85},
+  {id:"starSize",label:"Star core size",prop:"_StarSize",min:0.2,max:3,step:0.01,def:1},
+  {id:"starBrightness",label:"Star brightness",prop:"_StarBrightness",min:0,max:4,step:0.01,def:1.4},
+  {id:"brightAmount",label:"Bright star amount (how many stars are large)",prop:"_BrightStarAmount",min:0,max:1,step:0.01,def:0.35},
+  {id:"antiShimmer",label:"Anti-shimmer (minimum star size in pixels)",prop:"_AntiShimmer",min:0,max:2,step:0.01,def:0.8}]},
+ {name:"Sparkle glints",controls:[
+  {id:"twinkleAmount",label:"Sparkle amount (glint strength)",prop:"_TwinkleAmount",min:0,max:1,step:0.01,def:0.85,note:"Each star flashes briefly at its own rate: brightness, core size, white core and spike length/flare all peak together, then it dims back. 0 = steady stars"},
+  {id:"twinkleSpeed",label:"Sparkle speed",prop:"_TwinkleSpeed",min:0,max:6,step:0.01,def:2.4,note:"Base rate; every star multiplies it by its own random 0.55-2.05x so the field never pulses in unison"},
+  {id:"twinkleSharpness",label:"Sparkle sharpness (brief flashes vs gentle breathing)",prop:"_TwinkleSharpness",min:1,max:8,step:0.1,def:5,note:"Higher = shorter, rarer flashes against a dimmer field; 1 = slow gentle breathing"}]},
+ {name:"Diffraction spikes and halo",controls:[
+  {id:"spikeAmount",label:"Spike amount",prop:"_SpikeAmount",min:0,max:3,step:0.01,def:1},
+  {id:"spikeLength",label:"Spike length",prop:"_SpikeLength",min:0.2,max:3,step:0.01,def:1},
+  {id:"spikeSharpness",label:"Spike sharpness (thin vs soft spikes)",prop:"_SpikeSharpness",min:1,max:12,step:0.1,def:5},
+  {id:"diagonalAmount",label:"Diagonal spike amount",prop:"_DiagonalSpikeAmount",min:0,max:2,step:0.01,def:0.45},
+  {id:"haloAmount",label:"Star halo amount",prop:"_HaloAmount",min:0,max:2,step:0.01,def:0.35},
+  {id:"haloSize",label:"Star halo size",prop:"_HaloSize",min:0.2,max:3,step:0.01,def:1}]},
+ {name:"Bokeh discs (gated)",controls:[
+  {id:"bokehAmount",label:"Bokeh amount",prop:"_BokehAmount",min:0,max:3,step:0.01,def:1},
+  {id:"bokehSize",label:"Bokeh disc size",prop:"_BokehSize",min:0.2,max:3,step:0.01,def:1},
+  {id:"bokehSoftness",label:"Bokeh softness (edge feather)",prop:"_BokehSoftness",min:0.05,max:1,step:0.01,def:0.45},
+  {id:"bokehRim",label:"Bokeh rim brightness (bright disc edge)",prop:"_BokehRimAmount",min:0,max:2,step:0.01,def:0.6},
+  {id:"bokehDensity",label:"Bokeh density",prop:"_BokehDensity",min:0,max:1,step:0.01,def:0.7},
+  {id:"bokehDrift",label:"Bokeh drift speed",prop:"_BokehDrift",min:0,max:1,step:0.01,def:0.15}]},
+ {name:"Hero starburst and rainbow ring (gated)",controls:[
+  {id:"heroColor",label:"Hero colour",prop:"_HeroColor",type:"color",def:"#ffe6b3"},
+  {id:"heroAmount",label:"Hero amount",prop:"_HeroAmount",min:0,max:4,step:0.01,def:1.6},
+  {id:"heroSize",label:"Hero size",prop:"_HeroSize",min:0.2,max:3,step:0.01,def:1},
+  {id:"heroAzimuth",label:"Hero azimuth (degrees, skybox only)",prop:"_HeroAzimuth",min:-180,max:180,step:1,def:0,note:"Skybox shader only; surface hero sits at UV centre (Inspector-only _HeroCenterU/V)"},
+  {id:"heroElevation",label:"Hero elevation (degrees, skybox only)",prop:"_HeroElevation",min:-80,max:80,step:1,def:18,note:"Skybox shader only"},
+  {id:"heroRays",label:"Hero ray count",prop:"_HeroRayCount",min:4,max:24,step:1,def:12},
+  {id:"heroRaySharpness",label:"Hero ray sharpness",prop:"_HeroRaySharpness",min:1,max:16,step:0.1,def:6},
+  {id:"ringAmount",label:"Rainbow ring amount",prop:"_RingAmount",min:0,max:3,step:0.01,def:0.8},
+  {id:"ringSize",label:"Rainbow ring size (radius)",prop:"_RingSize",min:0.1,max:2,step:0.01,def:0.85},
+  {id:"ringWidth",label:"Rainbow ring width",prop:"_RingWidth",min:0.02,max:0.6,step:0.01,def:0.16},
+  {id:"ringSaturation",label:"Rainbow ring saturation",prop:"_RingSaturation",min:0,max:2,step:0.01,def:1}]}
+];
+var state={};
+var inputs={};
+GROUPS.forEach(function(g){g.controls.forEach(function(c){state[c.id]=c.def;});});
+var viewMode=0; /* 0 skybox, 1 surface */
+
+var PASTEL={useGlow:1,glowAmount:0.8,glowScale:1.2,saturation:0.85,whiteCore:0.8,patternScale:34,density:0.8,starBrightness:1.1,spikeAmount:1.3,haloAmount:0.6,useBokeh:1,bokehAmount:1.2,bokehSize:1.15,bokehSoftness:0.5,bokehRim:0.7,bokehDensity:0.75,bokehDrift:0.15,useHero:1,heroAmount:1.8,heroSize:1.05,heroRays:14,heroRaySharpness:6,ringAmount:1.0,ringSize:0.85,ringWidth:0.18,twinkleAmount:0.65};
+var PRESETS=[
+ {name:"Black Multicolour Stars",values:{}},
+ {name:"Jewel Starfield",values:{patternScale:30,density:0.55,starSize:1.25,starBrightness:1.7,brightAmount:0.55,spikeAmount:1.8,spikeLength:1.7,spikeSharpness:7,haloAmount:0.5,twinkleAmount:0.8,colorA:"#ffcf87",colorB:"#b26bff",colorC:"#3dff9e",colorD:"#5f7dff"}},
+ {name:"Pastel Bokeh Halo",values:Object.assign({},PASTEL,{bgTop:"#7d6fe0",bgBottom:"#ef8fc9",glowColor:"#b48cff",colorA:"#ffd9ec",colorB:"#fff3b0",colorC:"#a8e6ff",colorD:"#ffb3e2"})},
+ {name:"Pastel Aqua Bokeh",values:Object.assign({},PASTEL,{bgTop:"#4fa8d8",bgBottom:"#7fe0c3",glowColor:"#7fd8ff",colorA:"#eafff5",colorB:"#ffe9a8",colorC:"#a8c8ff",colorD:"#ffc4ec"})}
+];
+function defaults(){var d={};GROUPS.forEach(function(g){g.controls.forEach(function(c){d[c.id]=c.def;});});return d;}
+
+/* ---------- build controls UI ---------- */
+var controlsEl=document.getElementById("controls");
+function fmt(v){return (Math.round(v*1000)/1000).toString();}
+GROUPS.forEach(function(g){
+ var h=document.createElement("h2");h.textContent=g.name;controlsEl.appendChild(h);
+ var grid=document.createElement("div");grid.className="grid";controlsEl.appendChild(grid);
+ g.controls.forEach(function(c){
+  var row=document.createElement("div");row.className="ctl"+(c.type==="toggle"?" toggle":"");
+  if(c.type==="toggle"){
+   var lab=document.createElement("label");
+   var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!c.def;cb.id="ctl-"+c.id;
+   lab.appendChild(cb);
+   var span=document.createElement("span");span.innerHTML=c.label+'<span class="prop">'+c.prop+' &middot; Unity default '+(c.def?"on":"off")+'</span>';
+   lab.appendChild(span);row.appendChild(lab);
+   cb.addEventListener("change",function(){state[c.id]=cb.checked?1:0;clearPreset();});
+   inputs[c.id]=cb;
+  }else if(c.type==="color"){
+   var lab2=document.createElement("label");lab2.htmlFor="ctl-"+c.id;
+   lab2.innerHTML=c.label+'<span class="prop">'+c.prop+' &middot; set by eye in Unity</span>';
+   var col=document.createElement("input");col.type="color";col.value=c.def;col.id="ctl-"+c.id;
+   var val=document.createElement("span");val.className="val";val.textContent=c.def;
+   row.appendChild(lab2);row.appendChild(col);row.appendChild(val);
+   col.addEventListener("input",function(){state[c.id]=col.value;val.textContent=col.value;clearPreset();});
+   inputs[c.id]=col;inputs[c.id+"Val"]=val;
+  }else{
+   var lab3=document.createElement("label");lab3.htmlFor="ctl-"+c.id;
+   lab3.innerHTML=c.label+'<span class="prop">'+c.prop+' &middot; '+c.min+'&ndash;'+c.max+' &middot; default '+c.def+'</span>';
+   var rng=document.createElement("input");rng.type="range";rng.min=c.min;rng.max=c.max;rng.step=c.step;rng.value=c.def;rng.id="ctl-"+c.id;
+   var val2=document.createElement("span");val2.className="val";val2.textContent=fmt(c.def);
+   row.appendChild(lab3);row.appendChild(rng);row.appendChild(val2);
+   rng.addEventListener("input",function(){state[c.id]=parseFloat(rng.value);val2.textContent=fmt(state[c.id]);clearPreset();});
+   inputs[c.id]=rng;inputs[c.id+"Val"]=val2;
+  }
+  grid.appendChild(row);
+ });
+});
+function syncInputs(){
+ GROUPS.forEach(function(g){g.controls.forEach(function(c){
+  var el=inputs[c.id];if(!el)return;
+  if(c.type==="toggle")el.checked=!!state[c.id];
+  else{el.value=state[c.id];var v=inputs[c.id+"Val"];if(v)v.textContent=(c.type==="color")?state[c.id]:fmt(state[c.id]);}
+ });});
+}
+var presetBtns=[];
+function clearPreset(){presetBtns.forEach(function(b){b.classList.remove("on");});}
+var presetsEl=document.getElementById("presets");
+PRESETS.forEach(function(p,i){
+ var b=document.createElement("button");b.type="button";b.textContent=p.name;
+ if(i===0)b.classList.add("on");
+ b.addEventListener("click",function(){
+  var d=defaults();Object.keys(p.values).forEach(function(k){d[k]=p.values[k];});
+  state=d;syncInputs();clearPreset();b.classList.add("on");
+ });
+ presetsEl.appendChild(b);presetBtns.push(b);
+});
+
+/* ---------- view toggle ---------- */
+var viewSkyBtn=document.getElementById("viewSkybox"),viewSurfBtn=document.getElementById("viewSurface");
+viewSkyBtn.addEventListener("click",function(){viewMode=0;viewSkyBtn.classList.add("on");viewSurfBtn.classList.remove("on");});
+viewSurfBtn.addEventListener("click",function(){viewMode=1;viewSurfBtn.classList.add("on");viewSkyBtn.classList.remove("on");});
+
+/* ---------- all-controls table from same definitions ---------- */
+(function(){
+ var html='<table class="spec">';
+ GROUPS.forEach(function(g){g.controls.forEach(function(c){
+  var range=c.type==="toggle"?("Keyword toggle, default "+(c.def?"on":"off")):(c.type==="color"?"Colour, set by eye in Unity (linear values)":"Range "+c.min+"&ndash;"+c.max+", default "+c.def);
+  html+="<tr><th>"+c.label+" ("+c.prop+")</th><td>"+range+(c.note?". "+c.note:"")+".</td></tr>";
+ });});
+ html+="</table>";
+ document.getElementById("controlsTable").innerHTML=html;
+})();
+
+/* ---------- tick boxes with persistence ---------- */
+(function(){
+ var KEY="sparkle-starfield-altspace-shader-ticks-v1";
+ var boxes=Array.prototype.slice.call(document.querySelectorAll("input[data-tick]"));
+ var saved={};
+ try{saved=JSON.parse(window.localStorage.getItem(KEY)||"{}");}catch(e){saved={};}
+ boxes.forEach(function(b){if(saved[b.getAttribute("data-tick")])b.checked=true;});
+ function refresh(){
+  var done=0;
+  boxes.forEach(function(b){
+   var li=b.closest(".step-item");if(li)li.classList.toggle("done",b.checked);
+   if(b.checked)done++;
+  });
+  document.getElementById("tickCount").textContent=done+" of "+boxes.length+" steps ticked (5 prerequisites + 9 Route A + 9 Route B + 5 bake skybox + 5 bake surface)";
+  document.getElementById("tickFill").style.width=(boxes.length?Math.round(done/boxes.length*100):0)+"%";
+ }
+ function persist(){
+  var out={};boxes.forEach(function(b){if(b.checked)out[b.getAttribute("data-tick")]=1;});
+  try{window.localStorage.setItem(KEY,JSON.stringify(out));}catch(e){}
+ }
+ boxes.forEach(function(b){b.addEventListener("change",function(){persist();refresh();});});
+ document.getElementById("tickReset").addEventListener("click",function(){
+  boxes.forEach(function(b){b.checked=false;});persist();refresh();
+ });
+ refresh();
+})();
+
+/* ---------- WebGL preview (approximation of the Unity maths) ---------- */
+var canvas=document.getElementById("gl");
+var statusEl=document.getElementById("glStatus");
+var fallbackEl=document.getElementById("fallback");
+var gl=null,prog=null,uniforms={},rafId=0,visible=true,contextLost=false;
+var yaw=0.0,pitch=0.12,fov=1.05;
+var VERT="attribute vec2 aPos;varying vec2 vUv;void main(){vUv=aPos*0.5+0.5;gl_Position=vec4(aPos,0.0,1.0);}";
+var FRAG=[
+"precision highp float;",
+"varying vec2 vUv;",
+"uniform vec2 uRes;uniform float uTime;uniform int uView;",
+"uniform float uYaw,uPitch,uFov;",
+"uniform float uExposure,uRotation,uSeed,uBgPower,uGlowAmount,uGlowScale;",
+"uniform vec3 uBgTop,uBgBottom,uGlowColor,uColorA,uColorB,uColorC,uColorD,uHeroColor;",
+"uniform float uPaletteMix,uSaturation,uWhiteCore;",
+"uniform float uPatternScale,uDensity,uStarSize,uStarBrightness,uBrightAmount,uAntiShimmer;",
+"uniform float uTwinkleAmount,uTwinkleSpeed,uTwinkleSharpness;",
+"uniform float uSpikeAmount,uSpikeLength,uSpikeSharpness,uDiagonalAmount,uHaloAmount,uHaloSize;",
+"uniform float uBokehAmount,uBokehSize,uBokehSoftness,uBokehRim,uBokehDensity,uBokehDrift;",
+"uniform float uHeroAmount,uHeroSize,uHeroAzimuth,uHeroElevation,uHeroRays,uHeroRaySharpness;",
+"uniform float uRingAmount,uRingSize,uRingWidth,uRingSaturation;",
+"uniform float uUseGlow,uUseDiagonal,uUseBokeh,uUseHero,uUseWorldSpace;",
+"uniform float uPerfTwoLayers,uPerfStaticStars;",
+"float hash21(vec2 p){p=fract(p*vec2(0.3183099,0.3678794))+uSeed*0.173;p*=17.0;return fract(p.x*p.y*(p.x+p.y));}",
+"vec2 hash22(vec2 p){float n=hash21(p);return vec2(n,hash21(p+19.19));}",
+"float valueNoise(vec2 p){vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);",
+" float a=hash21(i);float b=hash21(i+vec2(1.0,0.0));float c=hash21(i+vec2(0.0,1.0));float d=hash21(i+vec2(1.0,1.0));",
+" return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}",
+"vec3 paletteColour(float t){vec3 col=uColorA;",
+" col=mix(col,uColorB,smoothstep(0.18,0.42,t));col=mix(col,uColorC,smoothstep(0.45,0.68,t));",
+" col=mix(col,uColorD,smoothstep(0.72,0.95,t));col=mix(uColorA,col,uPaletteMix);",
+" float grey=dot(col,vec3(0.299,0.587,0.114));return max(mix(vec3(grey),col,uSaturation),vec3(0.0));}",
+"vec3 starLayer(vec2 uv,float scale,float layerSeed,float pixelSize,float brightnessScale){",
+" vec2 p=uv*scale;vec2 cell=floor(p);vec2 f=fract(p);",
+" vec2 rnd=hash22(cell+layerSeed);if(rnd.x>uDensity)return vec3(0.0);",
+" vec2 centre=0.28+0.44*hash22(cell+layerSeed+7.31);vec2 d=f-centre;float dist=length(d);",
+" float colourPick=hash21(cell+layerSeed+3.17);float sizePick=hash21(cell+layerSeed+5.53);",
+" float bigness=pow(sizePick,mix(6.0,1.6,uBrightAmount));",
+" float brightness=(0.12+1.5*bigness)*brightnessScale;",
+ " float glint=0.0;float sparkleAmt=0.0;",
+ " if(uPerfStaticStars<0.5&&uTwinkleAmount!=0.0){sparkleAmt=uTwinkleAmount;",
+ "  float phase=hash21(cell+layerSeed+9.87)*6.2831853;",
+ "  float rate=0.55+1.5*hash21(cell+layerSeed+13.73);",
+ "  float wave=0.5+0.5*sin(uTime*uTwinkleSpeed*rate+phase);",
+ "  glint=pow(wave,uTwinkleSharpness);",
+ "  brightness*=mix(1.0,0.45+2.0*glint,sparkleAmt);}",
+" vec3 col=paletteColour(colourPick);",
+" float coreR=(0.012+0.05*bigness)*uStarSize*mix(1.0,0.78+0.6*glint,sparkleAmt);",
+" float minR=uAntiShimmer*pixelSize*scale;float rEff=max(coreR,minR);",
+" float core=exp(-(dist*dist)/(rEff*rEff));core*=(coreR*coreR)/(rEff*rEff)*0.85+0.15;",
+" vec3 result=col*core*brightness;",
+" result+=vec3(1.0)*core*core*bigness*uWhiteCore*brightness*mix(1.0,0.35+1.8*glint,sparkleAmt);",
+" float spikeWeight=bigness*bigness*uSpikeAmount;",
+" if(spikeWeight>0.001){float len=(0.10+0.34*bigness)*uSpikeLength*mix(1.0,0.5+1.1*glint,sparkleAmt);",
+"  float thin=uSpikeSharpness*(2.2-1.4*bigness);",
+"  float spikes=exp(-abs(d.x)/len)*exp(-abs(d.y)*thin*6.0)+exp(-abs(d.y)/len)*exp(-abs(d.x)*thin*6.0);",
+"  if(uUseDiagonal>0.5){vec2 rd=vec2(d.x-d.y,d.x+d.y)*0.7071068;",
+"   spikes+=(exp(-abs(rd.x)/(len*0.8))*exp(-abs(rd.y)*thin*6.0)+exp(-abs(rd.y)/(len*0.8))*exp(-abs(rd.x)*thin*6.0))*uDiagonalAmount;}",
+"  result+=col*spikes*spikeWeight*brightness*0.55*mix(1.0,0.3+2.5*glint,sparkleAmt);}",
+" if(uHaloAmount>0.001){float haloR=(0.05+0.16*bigness)*uHaloSize;",
+"  result+=col*exp(-dist/haloR)*bigness*uHaloAmount*brightness*0.35;}",
+" return result;}",
+"vec3 bokehLayer(vec2 uv,float scale,float layerSeed,float drift){",
+" vec2 p=uv*scale+drift;vec2 cell=floor(p);vec2 f=fract(p);",
+" vec2 rnd=hash22(cell+layerSeed);if(rnd.x>uBokehDensity)return vec3(0.0);",
+" vec2 centre=0.3+0.4*hash22(cell+layerSeed+4.71);float dist=length(f-centre);",
+" float radius=(0.10+0.20*rnd.y)*uBokehSize;float edge=max(uBokehSoftness*radius,0.001);",
+" float disc=1.0-smoothstep(radius-edge,radius+edge,dist);",
+" float rim=exp(-pow((dist-radius)/(edge*0.9+0.001),2.0))*uBokehRim;",
+" vec3 col=paletteColour(hash21(cell+layerSeed+8.23));",
+" float tw=0.65+0.55*pow(0.5+0.5*sin(uTime*uTwinkleSpeed*(0.4+0.8*rnd.y)+rnd.y*6.2831853),3.0);",
+" return col*(disc*0.55+rim*0.6)*uBokehAmount*tw;}",
+"vec2 rot2(vec2 p,float a){float s=sin(a),c=cos(a);return vec2(p.x*c-p.y*s,p.x*s+p.y*c);}",
+"vec3 sparkleField(vec2 uv,float pixelSize){vec3 col=vec3(0.0);",
+" if(uUseGlow>0.5){float glow=valueNoise(uv*uGlowScale)*0.65+valueNoise(uv*uGlowScale*2.7+31.0)*0.35;",
+"  col+=uGlowColor*pow(clamp(glow,0.0,1.0),2.2)*uGlowAmount;}",
+" vec3 stars=vec3(0.0);",
+" stars+=starLayer(rot2(uv,0.0),uPatternScale,0.0,pixelSize,1.0);",
+" stars+=starLayer(rot2(uv,0.7),uPatternScale*1.9,41.0,pixelSize,0.75);",
+" if(uPerfTwoLayers<0.5)stars+=starLayer(rot2(uv,-1.15),uPatternScale*3.7,83.0,pixelSize,0.5);",
+" col+=stars*uStarBrightness;",
+" if(uUseBokeh>0.5){float drift=uTime*uBokehDrift*0.02;",
+"  col+=bokehLayer(rot2(uv,0.35),uPatternScale*0.30,121.0,drift);",
+"  col+=bokehLayer(rot2(uv,-0.9),uPatternScale*0.55,167.0,-drift*0.7)*0.7;}",
+" return col;}",
+"vec3 heroField(vec2 hd){float r=length(hd)/max(uHeroSize,0.001);float ang=atan(hd.y,hd.x);",
+" float core=exp(-r*r*14.0)*2.2+exp(-r*3.2)*0.8;",
+" float rays=pow(abs(cos(ang*uHeroRays*0.5)),uHeroRaySharpness)*exp(-r*2.4);",
+" float crossSpike=exp(-abs(hd.x)*26.0/uHeroSize)*exp(-abs(hd.y)*2.2/uHeroSize)",
+"  +exp(-abs(hd.y)*26.0/uHeroSize)*exp(-abs(hd.x)*2.2/uHeroSize);",
+" float heroGlint=pow(0.5+0.5*sin(uTime*uTwinkleSpeed*1.7),3.0);",
+ " float heroPulse=uPerfStaticStars>0.5?1.0:mix(1.0,0.7+0.7*heroGlint,uTwinkleAmount);",
+ " vec3 col=uHeroColor*(core+(rays*0.85+crossSpike*0.9)*heroPulse)*uHeroAmount;",
+" float ringBand=exp(-pow((r-uRingSize)/max(uRingWidth,0.001),2.0));",
+" vec3 rainbow=0.5+0.5*cos(6.2831853*(r*1.15+vec3(0.0,0.33,0.67)));",
+" float grey=dot(rainbow,vec3(0.299,0.587,0.114));",
+" rainbow=max(mix(vec3(grey),rainbow,uRingSaturation),vec3(0.0));",
+" col+=rainbow*ringBand*uRingAmount*0.55;return col;}",
+"vec3 skyboxColour(vec3 dir){",
+" float ra=radians(uRotation);float rs=sin(ra),rc=cos(ra);",
+" vec3 d=vec3(dir.x*rc+dir.z*rs,dir.y,-dir.x*rs+dir.z*rc);",
+" float h=pow(clamp(d.y*0.5+0.5,0.0,1.0),uBgPower);",
+" vec3 col=mix(uBgBottom,uBgTop,h);",
+" vec3 ad=abs(d);vec2 uv;float faceId;",
+" if(ad.x>=ad.y&&ad.x>=ad.z){uv=d.zy/ad.x;faceId=d.x>0.0?1.0:2.0;}",
+" else if(ad.y>=ad.z){uv=d.xz/ad.y;faceId=d.y>0.0?3.0:4.0;}",
+" else{uv=d.xy/ad.z;faceId=d.z>0.0?5.0:6.0;}",
+" uv=uv*0.5+0.5;vec2 faceOffset=vec2(faceId*13.73,faceId*7.91);",
+" float pixelSize=length(vec2(dFdx(uv.x),dFdy(uv.y)));",
+" col+=sparkleField(uv+faceOffset,pixelSize);",
+" if(uUseHero>0.5){float az=radians(uHeroAzimuth);float el=radians(uHeroElevation);",
+"  vec3 heroDir=vec3(sin(az)*cos(el),sin(el),cos(az)*cos(el));",
+"  float facing=dot(dir,heroDir);",
+"  if(facing>0.05){vec3 tangent=normalize(cross(vec3(0.0,1.0,0.0),heroDir)+vec3(0.0001,0.0,0.0));",
+"   vec3 bitangent=cross(heroDir,tangent);",
+"   vec2 hd=vec2(dot(dir,tangent),dot(dir,bitangent))/facing;",
+"   col+=heroField(hd);}}",
+" return col;}",
+"vec3 surfaceColour(vec3 ro,vec3 rd){",
+" vec3 col=mix(uBgBottom*0.35,uBgTop*0.35,clamp(rd.y*0.5+0.5,0.0,1.0));",
+" float tBest=1e9;vec3 hitPos=vec3(0.0);vec3 hitN=vec3(0.0,1.0,0.0);vec2 hitUv=vec2(0.0);float hitKind=0.0;",
+" vec3 oc=ro;float b=dot(oc,rd);float c=dot(oc,oc)-2.25;float disc=b*b-c;",
+" if(disc>0.0){float t=-b-sqrt(disc);if(t>0.1){tBest=t;hitPos=ro+rd*t;hitN=normalize(hitPos);hitKind=1.0;",
+"  hitUv=vec2(atan(hitN.x,hitN.z)/6.2831853+0.5,asin(clamp(hitN.y,-1.0,1.0))/3.14159265+0.5);}}",
+" if(rd.y<-0.001){float t=(-1.7-ro.y)/rd.y;if(t>0.1&&t<tBest){tBest=t;hitPos=ro+rd*t;hitN=vec3(0.0,1.0,0.0);hitKind=2.0;",
+"  hitUv=hitPos.xz*0.14+0.5;}}",
+" if(hitKind>0.5){float h=pow(clamp(hitUv.y,0.0,1.0),uBgPower);",
+"  vec3 surf=mix(uBgBottom,uBgTop,h);",
+"  float pixelSize=length(vec2(dFdx(hitUv.x),dFdy(hitUv.y)));",
+"  if(uUseWorldSpace>0.5){vec3 w=pow(abs(hitN),vec3(4.0));w/=(w.x+w.y+w.z);",
+"   float s=2.5/max(uPatternScale,0.001)*uPatternScale/42.0;",
+"   vec2 uvX=hitPos.zy*s;vec2 uvY=hitPos.xz*s;vec2 uvZ=hitPos.xy*s;",
+"   surf+=sparkleField(uvX,length(vec2(dFdx(uvX.x),dFdy(uvX.y))))*w.x;",
+"   surf+=sparkleField(uvY,length(vec2(dFdx(uvY.x),dFdy(uvY.y))))*w.y;",
+"   surf+=sparkleField(uvZ,length(vec2(dFdx(uvZ.x),dFdy(uvZ.y))))*w.z;}",
+"  else{surf+=sparkleField(hitUv,pixelSize);}",
+"  if(uUseHero>0.5&&hitKind<1.5){surf+=heroField((hitUv-vec2(0.5))*2.0);}",
+"  float shade=hitKind<1.5?(0.55+0.45*max(hitN.y,0.0)):0.85;",
+"  col=surf*shade;}",
+" return col;}",
+"void main(){vec2 ndc=vUv*2.0-1.0;ndc.x*=uRes.x/uRes.y;",
+" float cy=cos(uYaw),sy=sin(uYaw),cp=cos(uPitch),sp=sin(uPitch);",
+" vec3 fwd=vec3(sy*cp,sp,cy*cp);vec3 right=normalize(cross(fwd,vec3(0.0,1.0,0.0)));",
+" vec3 up=cross(right,fwd);",
+" vec3 rd=normalize(fwd+ (ndc.x*right+ndc.y*up)*tan(uFov*0.5));",
+" vec3 col;",
+" if(uView==0){col=skyboxColour(rd);}",
+" else{vec3 ro=-fwd*4.6+vec3(0.0,0.35,0.0);vec3 rd2=normalize(fwd+(ndc.x*right+ndc.y*up)*tan(uFov*0.5));",
+"  col=surfaceColour(ro,rd2);}",
+" col*=uExposure;",
+" col=col/(1.0+col*0.35);",
+" gl_FragColor=vec4(pow(max(col,vec3(0.0)),vec3(0.85)),1.0);}"
+].join("\n");
+
+function hexRgb(hex){
+ var n=parseInt(hex.slice(1),16);
+ return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255];
+}
+function compile(type,src){
+ var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){throw new Error(gl.getShaderInfoLog(s));}
+ return s;
+}
+function initGL(){
+ gl=canvas.getContext("webgl",{antialias:true,alpha:false})||canvas.getContext("experimental-webgl");
+ if(!gl){fallbackEl.style.display="block";return false;}
+ var ext=gl.getExtension("OES_standard_derivatives");
+ prog=gl.createProgram();
+ gl.attachShader(prog,compile(gl.VERTEX_SHADER,VERT));
+ gl.attachShader(prog,compile(gl.FRAGMENT_SHADER,"#extension GL_OES_standard_derivatives : enable\n"+FRAG));
+ gl.linkProgram(prog);
+ if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){throw new Error(gl.getProgramInfoLog(prog));}
+ gl.useProgram(prog);
+ var buf=gl.createBuffer();
+ gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+ var loc=gl.getAttribLocation(prog,"aPos");
+ gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+ var names=["uRes","uTime","uView","uYaw","uPitch","uFov","uExposure","uRotation","uSeed","uBgPower","uGlowAmount","uGlowScale","uBgTop","uBgBottom","uGlowColor","uColorA","uColorB","uColorC","uColorD","uHeroColor","uPaletteMix","uSaturation","uWhiteCore","uPatternScale","uDensity","uStarSize","uStarBrightness","uBrightAmount","uAntiShimmer","uTwinkleAmount","uTwinkleSpeed","uTwinkleSharpness","uSpikeAmount","uSpikeLength","uSpikeSharpness","uDiagonalAmount","uHaloAmount","uHaloSize","uBokehAmount","uBokehSize","uBokehSoftness","uBokehRim","uBokehDensity","uBokehDrift","uHeroAmount","uHeroSize","uHeroAzimuth","uHeroElevation","uHeroRays","uHeroRaySharpness","uRingAmount","uRingSize","uRingWidth","uRingSaturation","uUseGlow","uUseDiagonal","uUseBokeh","uUseHero","uUseWorldSpace","uPerfTwoLayers","uPerfStaticStars"];
+ uniforms={};names.forEach(function(n){uniforms[n]=gl.getUniformLocation(prog,n);});
+ return true;
+}
+function resize(){
+ var dpr=Math.min(window.devicePixelRatio||1,window.innerWidth<760?1.5:2);
+ var w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+ if(gl)gl.viewport(0,0,canvas.width,canvas.height);
+}
+var startT=performance.now();
+function frame(){
+ rafId=0;
+ if(!gl||contextLost||!visible)return;
+ resize();
+ var t=(performance.now()-startT)/1000;
+ gl.uniform2f(uniforms.uRes,canvas.width,canvas.height);
+ gl.uniform1f(uniforms.uTime,t);
+ gl.uniform1i(uniforms.uView,viewMode);
+ gl.uniform1f(uniforms.uYaw,yaw);gl.uniform1f(uniforms.uPitch,pitch);gl.uniform1f(uniforms.uFov,fov);
+ var s=state;
+ gl.uniform1f(uniforms.uExposure,s.exposure);gl.uniform1f(uniforms.uRotation,s.rotation);
+ gl.uniform1f(uniforms.uSeed,s.seed);gl.uniform1f(uniforms.uBgPower,s.bgPower);
+ gl.uniform1f(uniforms.uGlowAmount,s.glowAmount);gl.uniform1f(uniforms.uGlowScale,s.glowScale);
+ var cols={uBgTop:s.bgTop,uBgBottom:s.bgBottom,uGlowColor:s.glowColor,uColorA:s.colorA,uColorB:s.colorB,uColorC:s.colorC,uColorD:s.colorD,uHeroColor:s.heroColor};
+ Object.keys(cols).forEach(function(k){var c=hexRgb(cols[k]);gl.uniform3f(uniforms[k],c[0],c[1],c[2]);});
+ gl.uniform1f(uniforms.uPaletteMix,s.paletteMix);gl.uniform1f(uniforms.uSaturation,s.saturation);
+ gl.uniform1f(uniforms.uWhiteCore,s.whiteCore);
+ gl.uniform1f(uniforms.uPatternScale,s.patternScale);gl.uniform1f(uniforms.uDensity,s.density);
+ gl.uniform1f(uniforms.uStarSize,s.starSize);gl.uniform1f(uniforms.uStarBrightness,s.starBrightness);
+ gl.uniform1f(uniforms.uBrightAmount,s.brightAmount);gl.uniform1f(uniforms.uAntiShimmer,s.antiShimmer);
+ gl.uniform1f(uniforms.uTwinkleAmount,s.twinkleAmount);gl.uniform1f(uniforms.uTwinkleSpeed,s.twinkleSpeed);
+ gl.uniform1f(uniforms.uTwinkleSharpness,s.twinkleSharpness);
+ gl.uniform1f(uniforms.uSpikeAmount,s.spikeAmount);gl.uniform1f(uniforms.uSpikeLength,s.spikeLength);
+ gl.uniform1f(uniforms.uSpikeSharpness,s.spikeSharpness);gl.uniform1f(uniforms.uDiagonalAmount,s.diagonalAmount);
+ gl.uniform1f(uniforms.uHaloAmount,s.haloAmount);gl.uniform1f(uniforms.uHaloSize,s.haloSize);
+ gl.uniform1f(uniforms.uBokehAmount,s.bokehAmount);gl.uniform1f(uniforms.uBokehSize,s.bokehSize);
+ gl.uniform1f(uniforms.uBokehSoftness,s.bokehSoftness);gl.uniform1f(uniforms.uBokehRim,s.bokehRim);
+ gl.uniform1f(uniforms.uBokehDensity,s.bokehDensity);gl.uniform1f(uniforms.uBokehDrift,s.bokehDrift);
+ gl.uniform1f(uniforms.uHeroAmount,s.heroAmount);gl.uniform1f(uniforms.uHeroSize,s.heroSize);
+ gl.uniform1f(uniforms.uHeroAzimuth,s.heroAzimuth);gl.uniform1f(uniforms.uHeroElevation,s.heroElevation);
+ gl.uniform1f(uniforms.uHeroRays,s.heroRays);gl.uniform1f(uniforms.uHeroRaySharpness,s.heroRaySharpness);
+ gl.uniform1f(uniforms.uRingAmount,s.ringAmount);gl.uniform1f(uniforms.uRingSize,s.ringSize);
+ gl.uniform1f(uniforms.uRingWidth,s.ringWidth);gl.uniform1f(uniforms.uRingSaturation,s.ringSaturation);
+ gl.uniform1f(uniforms.uUseGlow,s.useGlow);gl.uniform1f(uniforms.uUseDiagonal,s.useDiagonal);
+ gl.uniform1f(uniforms.uUseBokeh,s.useBokeh);gl.uniform1f(uniforms.uUseHero,s.useHero);
+ gl.uniform1f(uniforms.uUseWorldSpace,s.useWorldSpace);
+ gl.uniform1f(uniforms.uPerfTwoLayers,s.perfTwoLayers);gl.uniform1f(uniforms.uPerfStaticStars,s.perfStaticStars);
+ gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+ rafId=requestAnimationFrame(frame);
+}
+function kick(){if(!rafId&&gl&&visible&&!contextLost)rafId=requestAnimationFrame(frame);}
+
+/* pointer orbit + pinch/wheel zoom */
+var pointers={},lastPinch=0;
+canvas.addEventListener("pointerdown",function(e){pointers[e.pointerId]={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointermove",function(e){
+ var p=pointers[e.pointerId];if(!p)return;
+ var ids=Object.keys(pointers);
+ if(ids.length===1){
+  yaw-=(e.clientX-p.x)*0.005;
+  pitch=Math.max(-1.35,Math.min(1.35,pitch+(e.clientY-p.y)*0.005));
+ }
+ p.x=e.clientX;p.y=e.clientY;
+ if(ids.length===2){
+  var a=pointers[ids[0]],b=pointers[ids[1]];
+  var d=Math.hypot(a.x-b.x,a.y-b.y);
+  if(lastPinch>0){fov=Math.max(0.35,Math.min(1.6,fov*lastPinch/d));}
+  lastPinch=d;
+ }
+});
+function endPointer(e){delete pointers[e.pointerId];if(Object.keys(pointers).length<2)lastPinch=0;}
+canvas.addEventListener("pointerup",endPointer);
+canvas.addEventListener("pointercancel",endPointer);
+canvas.addEventListener("wheel",function(e){
+ e.preventDefault();
+ fov=Math.max(0.35,Math.min(1.6,fov*(e.deltaY>0?1.08:0.93)));
+},{passive:false});
+
+if("IntersectionObserver" in window){
+ new IntersectionObserver(function(entries){
+  visible=entries[0].isIntersecting;kick();
+ },{threshold:0.02}).observe(canvas);
+}
+canvas.addEventListener("webglcontextlost",function(e){
+ e.preventDefault();contextLost=true;
+ statusEl.textContent="The preview lost its WebGL context (this can happen on phones when switching apps). It will rebuild itself when the browser restores it.";
+ statusEl.style.display="block";
+});
+canvas.addEventListener("webglcontextrestored",function(){
+ contextLost=false;statusEl.style.display="none";
+ try{if(initGL())kick();}catch(err){fallbackEl.style.display="block";}
+});
+try{
+ if(initGL())kick();
+}catch(err){
+ fallbackEl.style.display="block";
+ statusEl.textContent="Preview failed to start: "+err.message;
+ statusEl.style.display="block";
+}
+})();
+</script>
+</body>
+</html>

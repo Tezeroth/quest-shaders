@@ -1,0 +1,1492 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Rusted Weathered Metal &mdash; AltspaceVR Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0a0b;--panel:#131314;--panel2:#17181a;--line:#2c2c2f;--line-strong:#3d3d41;
+--ink:#f2f2f0;--ink-dim:#a9a9a6;--ink-faint:#747471;--accent:#d96c33;--accent-bright:#f0a878;--amber:#e8b34b;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:10px 14px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--ink);text-decoration:none;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em;-webkit-tap-highlight-color:transparent}
+.back-nav a:active{border-color:var(--accent);color:var(--accent)}
+.back-nav a .back-sub{color:var(--ink-dim);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px;line-height:1.7}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:linear-gradient(#1a2436,#2c3a4f 52%,#14181f 78%,#0c0d0f);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:300px;touch-action:none;background:#1a2436}
+@media(max-width:759px){canvas{min-height:405px}}
+@media(min-width:760px){canvas{height:58vh}}
+#hint{position:static;display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;letter-spacing:.1em;color:var(--ink-dim);background:var(--panel);padding:8px 16px;text-align:center;border-bottom:1px solid var(--line)}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #26272a;padding:2px 0}
+#controls summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--accent);min-height:40px;display:flex;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+input[type=range]{width:110px;accent-color:var(--accent);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+select{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:6px 8px;font:inherit;font-size:12px;width:110px}
+@media(min-width:760px){.row{grid-template-columns:300px 220px 50px}input[type=range]{width:220px}input[type=color]{width:220px}select{width:220px}}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#240f02;font-weight:700;font-size:15px;text-decoration:none;padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.dl-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dl-row a{flex:1 1 160px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;border-radius:2px;text-align:center}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+a{color:var(--accent-bright)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:34%}
+table.spec td{color:var(--ink-dim)}
+table.spec td:first-of-type{width:33%}
+@media(max-width:640px){table.spec th,table.spec td{display:block;width:auto;border-bottom:0;padding:4px 0}table.spec tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}}
+dl{margin:0 0 12px}dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d8d5cf;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(217,108,51,.09)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+
+.toprow{max-width:880px;margin:0 auto;padding:12px 16px 0;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.toprow .back-nav{margin:0;padding:0}
+.burger{position:relative}
+.burger summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em}
+.burger summary::-webkit-details-marker{display:none}
+.burger nav{position:absolute;right:0;left:auto;max-width:calc(100vw - 32px);top:calc(100% + 6px);z-index:20;display:flex;flex-direction:column;min-width:260px;background:var(--panel);border:1px solid var(--line-strong)}
+.burger nav a{color:var(--ink);text-decoration:none;padding:11px 14px;font-size:13.5px;border-bottom:1px solid var(--line);min-height:40px;display:flex;align-items:center}
+.eyebrow{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.warn{margin:10px 0 0;padding:9px 12px;background:#2c2210;border:1px solid #6b5518;color:#ecd9a0;font-size:13px;line-height:1.5}
+.hash{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;color:var(--ink-faint);word-break:break-all;line-height:1.6}
+.diagram{width:100%;height:auto;display:block;border:1px solid var(--line-strong);background:#101114;margin:12px 0}
+.tblwrap{overflow-x:auto}
+@media(max-width:640px){table.spec th,table.spec td{padding:7px 6px;font-size:12.5px}}
+
+.start-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.start-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.start-card h2{margin-top:0;border-top:0;padding-top:0;font-size:16px;color:var(--ink)}
+.start-card h3{margin-top:22px}
+.drop{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 10px}
+.drop>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:flex-start;padding:13px 14px;min-height:44px;-webkit-tap-highlight-color:transparent}
+.drop>summary::-webkit-details-marker{display:none}
+.drop-arrow{flex:0 0 auto;color:var(--accent);font-size:15px;line-height:1.5;transition:transform .15s}
+.drop[open]>summary .drop-arrow{transform:rotate(90deg)}
+.drop-head{display:block;min-width:0}
+.drop-title{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);line-height:1.5}
+.drop-lead{font-size:13.5px;color:var(--ink-dim);margin:14px 0 6px;line-height:1.6}
+.drop-body{padding:2px 14px 14px;border-top:1px solid var(--line)}
+.drop-body h3:first-child{margin-top:12px}
+.drop-body .step-progress{margin-top:12px}
+.hash-drop{margin-top:4px}
+.preset-desc{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.preset-desc b{color:var(--ink)}
+.controls-note{max-width:880px;margin:0 auto;padding:4px 16px 0;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.controls-note b{color:var(--ink)}
+.jump-start{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;padding:10px 14px;background:var(--accent);color:#240f02;font-weight:700;font-size:14px;text-decoration:none;border-radius:2px}
+</style>
+</head>
+<body>
+<div class="toprow">
+<nav class="back-nav"><a href="../../quest-shaders/index.html">&larr; Quest Shaders</a></nav>
+<details class="burger"><summary>&#9776; Sections</summary><nav aria-label="Sections">
+<a href="#start">01 Start here &mdash; quick apply</a><a href="#routes">02 Other routes &amp; upload</a><a href="#how">03 Metal sets &amp; how it works</a><a href="#preset-values">04 Preset values</a><a href="#props">05 All 42 properties</a><a href="#cost">06 Quest cost</a><a href="#budgets">07 Quest budgets</a><a href="#limits">08 Limits &amp; VRChat differences</a><a href="#verify">09 Verification &amp; references</a>
+</nav></details></div>
+<header>
+<div class="eyebrow">AltspaceVR shader series &middot; 23</div>
+<h1>Rusted Weathered Metal</h1>
+<div class="sub">AltspaceVR &middot; Unity 6000.3.21f1 &middot; URP 17.4.0 &middot; Creator SDK 4.0.46 &middot; standalone Quest assumed</div>
+<p class="warn"><strong>AltspaceVR only</strong> &mdash; SideQuest Creator SDK 4.0.46, Unity 6000.3.21f1, URP 17.4.0, standalone Quest assumed. <strong>Not interchangeable</strong> with the VRChat Built-in version (Unity 2022.3.22f1 / Built-in RP / VRChat Worlds SDK 3.10.6): that file will not work here, and this file will not work there. Same 23 metal sets, five patterns and controls; no textures in either version. Unity compile, Editor GUI/bake run, Altspace upload, in-headset look, both-eyes stereo and Quest frame time are unverified.</p>
+<p class="lede">One drag-and-drop metal material &mdash; <strong>23 selectable PBR sets</strong>, <strong>fully procedural, zero texture memory</strong>. Live smart masks drive edge rust and bright wear, up-facing pooling, gravity streaks and cavity rust; patterns: plate + rivets, corrugated, diamond tread, panel seams. <strong>Drag the preview</strong> to orbit, run the presets, then use Start here below the controls.</p>
+<a class="jump-start" href="#start">Start here &mdash; download &amp; quick apply &darr;</a>
+</header>
+<div id="wrap"><canvas id="gl"></canvas></div>
+<div id="hint">DRAG TO ORBIT &mdash; PINCH OR SCROLL TO ZOOM</div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live preview can&rsquo;t run here. You can still download the shader in Start here below and use it in Unity 6000.3.21f1.</p>
+<div class="section-label">Presets &mdash; 23 metal sets (preview only)</div>
+<p class="controls-note">Preset buttons and every slider, colour and select below change <strong>this WebGL preview only &mdash; they do not change the download</strong>. To use a look in Unity, pick the same set from the material&rsquo;s Preset PBR Set dropdown (or type the values from section 04). <strong>Preview is a WebGL approximation, not a Unity URP / Quest render.</strong></p>
+<div class="presets" id="presets"></div>
+<p class="preset-desc" id="preset-desc" aria-live="polite"><b>Selected: Rusty Farm Gate.</b> Green paint peeling off bars and finials, orange edge bloom, streaks down the rails. This is the shipped default value set for a new material in Unity; preview lighting differs from Unity.</p>
+<div class="section-label">Controls &mdash; 33 sliders + 4 colours + Pattern/Projection selects</div>
+<p class="controls-note">39 of the 42 Unity properties are shown here; each changes the preview in the mode where it applies (for example UV scale in UV projection, blend sharpness in triplanar, rivet radius on the riveted tank/plate pattern). Checked against the downloadable shader: <strong>every range and default matches Unity</strong> &mdash; no preview-only ranges. Colour pickers show hex (Paint #33523f, Metal #777c80, Rust dark #3f1f0e, Rust bright #a85624 at defaults; 8-bit rounding of the shader&rsquo;s float defaults). <strong>Not shown:</strong> <code>_Preset</code> (mirrored by the preset buttons above; the shader itself does not read it &mdash; the Editor GUI writes the values) and hidden <code>_BakeMode</code> / <code>_BakePeriod</code> (bake window only; bake output is not previewed). Sun azimuth/elevation in the last group are viewer-only &mdash; in Unity that light is your directional light. Open a group to change its controls.</p>
+<div id="controls"></div>
+<p class="drop-lead" style="max-width:880px;margin-left:auto;margin-right:auto;padding-left:16px;padding-right:16px"><strong>Open this if the preview and Unity look different</strong> and you want to know exactly why: lighting, shadows, probe reflections, colour output, preview geometry, and what a preset button resets versus the Unity dropdown.</p>
+<details class="drop" style="max-width:min(848px,calc(100% - 32px));margin-left:auto;margin-right:auto"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Preview parity &mdash; what differs from Unity</span></span></summary>
+<div class="drop-body">
+<p class="viewer-note"><b>Preview is a WebGL approximation, not a Unity URP / Quest render.</b>
+Same material values and controls as the VRChat version &mdash; the Altspace change is the URP pipeline underneath, so the rendered look is not identical; ambient/probe reflection magnitude may need retuning in Unity (polished gold/silver most sensitive), and baked lightmaps do not land on the procedural material (SH ambient per renderer; baked URP Lit pieces do receive them).
+The preview runs the same procedural maths over a display yard: a <b>gate with railings and finials</b>, a <b>corrugated panel</b>, a <b>riveted tank</b> with domed top, a <b>sphere</b> on a bevelled plinth, a <b>fluted cast-iron column</b>, a bevelled block and a bent pipe &mdash; bevels and curves at several radii so the curvature mask graduates. As in Unity, pieces carry duplicate materials: the panel always uses <b>Pattern = Corrugated</b> and the tank <b>Plate + Rivets</b>; the Pattern control (and pattern presets) apply to the gate, sphere, column, block and pipe. Drag to orbit, pinch or scroll to zoom. <b>Rusty Farm Gate is active on load</b>, and load state is the shipped default value set for a new material in Unity. Preset buttons reset all 39 shown values to defaults, apply only the set&rsquo;s listed values, then restore projection, rotation, seed, POM depth/steps/fade, blend sharpness and UV scale X/Y &mdash; the same reset scope as the Unity Inspector dropdown. Colour pickers are hex (Paint #33523f, Metal #777c80, Rust dark #3f1f0e, Rust bright #a85624 at shipped defaults &mdash; 8-bit rounding of the shader float defaults); typing the same hex into Unity&rsquo;s sRGB-aware picker gives the corresponding material colour; lighting and output still differ. Preview UVs are authored at 0.5 units per metre, so in UV projection <b>UV Scale 2</b> (the Inspector default) is true feature size here; in Unity UV scale is metres per UV unit of your unwrap. Pattern and Projection selects both work (all five patterns, triplanar/UV live); mode-specific controls act in their mode. The panel and tank keep their pattern overrides when presets change, while their other values follow the controls. Three properties are not shown: <code>_Preset</code> (mirrored by the preset buttons; read by the Editor GUI, not by the shader) and hidden <code>_BakeMode</code> / <code>_BakePeriod</code> (bake window only; bake output is not previewed). Sun azimuth &minus;38 / elevation 40 are viewer-only; in Unity that light is your directional light.
+Divergences to know about: preview sun only &mdash; one sun (1.0, 0.86, 0.68)&times;2.3 plus a procedural sky, GGX specular, extra occlusion darkening of the whole preview colour, <b>no shadow casting/receiving, no fog and no lamp response</b>, and fake ground contact shading. Unity instead uses a power specular term, main-light shadow receiving/casting (hard, one cascade on Quest), additional Forward lamps, SampleSH ambient, a baked reflection probe and scene fog; occlusion there affects indirect light only. Brightness/specular will differ, especially polished gold/silver. Preview output is <code>col/(1+col&times;0.85)</code> then pow 0.4545 (no Unity linear&rarr;sRGB/tonemapping/colour grading). The preview also evaluates some noise that Unity skips at exact-zero settings; that is a cost difference, not an intended colour difference. The test geometry is procedural and not in the download; in Unity the material goes on your metalwork and none of the preview scenery values apply. Unity 6 / URP performance features are documented in section 03 (SRP Batcher CBUFFER, half4, [loop] POM, probe atlas variants, explicit shadow/depth passes, instancing), within Altspace SDK constraints.</p>
+</div></details>
+<div class="start-wrap"><div class="start-card" id="start">
+<h2><span class="n">01</span> Start here &mdash; quick apply (the default route)</h2>
+<p><strong>AltspaceVR only:</strong> SideQuest Creator SDK <strong>4.0.46</strong>, Unity <strong>6000.3.21f1</strong>, URP <strong>17.4.0</strong>, <strong>standalone Quest assumed</strong>. These downloads are <strong>not interchangeable</strong> with the VRChat Built-in version (Unity 2022.3.22f1 / Built-in RP / VRChat Worlds SDK 3.10.6) &mdash; do not put the VRChat file in an Altspace project, or this file in a VRChat project. Unity compile, Editor GUI/bake run, Altspace upload, in-headset look, both-eyes stereo and Quest frame time are <strong>unverified</strong>.</p>
+<h3 id="download">Download &mdash; four individual files, no zip</h3>
+<p>There is no zip to unzip and no textures, mesh or generator: the metal is fully procedural and costs zero texture memory. Download all four files, then put them in the folders named in the prerequisites below.</p>
+<a class="download-btn" href="assets/RustedMetalAltspaceURP.shader" download="RustedMetalAltspaceURP.shader">Download the shader &mdash; RustedMetalAltspaceURP.shader (40,457 bytes)</a>
+<div class="dl-row">
+<a href="assets/RustedMetalAltspaceShaderGUI.cs" download="RustedMetalAltspaceShaderGUI.cs">Editor preset script &mdash; RustedMetalAltspaceShaderGUI.cs (18,502 bytes)</a>
+<a href="assets/RustedMetalAltspaceBakeWindow.cs" download="RustedMetalAltspaceBakeWindow.cs">Editor bake script &mdash; RustedMetalAltspaceBakeWindow.cs (4,706 bytes)</a>
+<a href="assets/README.md" download="README.md">README &mdash; README.md (58,266 bytes)</a>
+</div>
+<p class="download-meta"><strong>What each file does.</strong> <code>RustedMetalAltspaceURP.shader</code> is the material shader itself, named <strong>Altspace/RustedMetal</strong> in Unity, with no texture slots. <code>RustedMetalAltspaceShaderGUI.cs</code> adds the 23-set <strong>Preset PBR Set</strong> dropdown at the top of the material Inspector. <code>RustedMetalAltspaceBakeWindow.cs</code> adds the <strong>Altspace &gt; Bake Rusted Metal</strong> menu that bakes PBR textures for distant pieces (check tile seams as described in Route C). <code>README.md</code> is the written guide with every preset value.</p>
+<p class="download-meta"><strong>Editor scripts &mdash; folder requirement, editor-only.</strong> Use <code>Assets/AltspaceShaders/RustedMetal/</code> for the shader and <code>Assets/AltspaceShaders/RustedMetal/Editor/</code> for both <code>.cs</code> files. The exact requirement is that each <code>.cs</code> file sits in a folder named <code>Editor</code> inside <code>Assets</code>; otherwise the Preset PBR Set dropdown and bake menu will not appear. They are <strong>editor-only</strong>: they do not run in the published world and the scripts themselves do not upload with it &mdash; only the material values they write and any textures they bake go into the world. Without them the shader still works, but changing <code>_Preset</code> alone does nothing because the shader does not read it; type preset values from section 04.</p>
+<p class="drop-lead"><strong>Open this only to verify a download</strong> byte-for-byte against the file on this page.</p>
+<details class="drop hash-drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">File sizes &amp; SHA-256 hashes</span></span></summary>
+<div class="drop-body"><p class="hash">RustedMetalAltspaceURP.shader &middot; 40457 bytes &middot; SHA-256 6e4773ddaa4e24026d95d5008dc19bcb825e57ced9f5e1f8a479d2fd6afab522<br>
+RustedMetalAltspaceShaderGUI.cs &middot; 18502 bytes &middot; SHA-256 0ab9a60396d77ef2f6d8bb8a997593ca33aa52a5b4e492c4aa28540b6ccf5d8a<br>
+RustedMetalAltspaceBakeWindow.cs &middot; 4706 bytes &middot; SHA-256 edb6abb4288f4ec966d0bd6133d599019cffdf1434f6cbabe03de343fe482bae<br>
+README.md &middot; 58266 bytes &middot; SHA-256 3088beabc11672ab15165599e367366c3c1657c97c532190298e2a01da687840</p></div></details>
+<h3>Which projection, and bake or not? Plain version, before the steps</h3>
+<p><strong>Triplanar (the default, quick route below):</strong> the pattern is projected from the world in metres, so it flows over gates, railings, tanks and castings with no UV unwrap needed and true feature sizes. The piece must stay <strong>static</strong> &mdash; because the pattern is world-anchored, a moving piece swims through it. Diagonal/curved faces can blend two or three projections, so triplanar costs more per pixel there; an axis is skipped when <code>pow(abs(normal component), Blend sharpness) &lt; 0.004</code> (component below about 0.40 at the default sharpness 6).</p>
+<p><strong>UV (Route C dropdown, section 02):</strong> the pattern follows the mesh unwrap, so it sticks to moving pieces and is evaluated once &mdash; the cheapest route, and the right one for hero props with a clean unwrap. Stretched UVs stretch the rust, and seams can show where UV islands meet.</p>
+<p><strong>Procedural vs bake-down:</strong> this shader is procedural &mdash; all 23 sets cost zero texture memory, paint/rust/wear stay live, and the edge/streak/pooling masks react to the actual placed mesh; the cost is per-pixel maths. Baking (Route C) freezes one set into textures for a plain URP Lit material: cheaper shading, but roughly 1&ndash;1.9&nbsp;MB per 1K three-map set (albedo/normal/mask) or 4&ndash;7.5&nbsp;MB per 2K set (ASTC + mips, estimate; the optional Height map is extra), and placed-object edge/streak/pooling masks are <strong>not</strong> in the bake. Keep gates, castings and hero pieces procedural; bake distant sheet, plate and tread. Neither is claimed to beat the other in frame time without profiling your scene in headset.</p>
+<h3>Setup &mdash; common prerequisites (once)</h3>
+<p>Do these once per project, in order, ticking each step off. Then Quick apply below is all you need for a static gate, railing, door, cladding panel, tank or panel.</p>
+<ol class="step-checklist" data-group="common">
+<li>Download <code>RustedMetalAltspaceURP.shader</code>, <code>RustedMetalAltspaceShaderGUI.cs</code>, <code>RustedMetalAltspaceBakeWindow.cs</code> and this README. No textures, no mesh, no generator, no package.</li>
+<li>Unity Hub: install/open exactly Unity 6000.3.21f1 with Android Build Support (SDK/NDK/OpenJDK) and Windows Build Support (IL2CPP).</li>
+<li>Create/open a Universal 3D (URP) project. Do not use a Built-in RP project.</li>
+<li>Install the Creator SDK: download <code>Install-com.sidequest.creator-sdk-latest.unitypackage</code>, then double-click it with the project open, or use Assets &gt; Import Package &gt; Custom Package... and import everything. Updates: Window &gt; Package Manager &gt; SideQuest Creator SDK &gt; Update.</li>
+<li>Run Setup: the Setup panel opens itself; if not, Creator SDK &gt; Setup. Press Fix All. Checklist includes Universal Render Pipeline (Forward on Quest; Forward suggested or Forward+ on Windows — pick Forward on Windows too if you want lamp response on metal), Graphics APIs, Linear color space, .NET Standard 2.1 and Active Input Handling Both (restart Unity if it changed) — leave every item green/ticked before continuing. Keep <strong>Strip Unused Variants</strong> ticked (Project Settings &gt; Graphics &gt; URP &gt; Additional Shader Stripping Settings) and keep <strong>Probe Blending</strong> and <strong>Box Projection</strong> enabled in the URP assets including the Android asset. On the Android renderer, Soft Shadows / Screen Space Ambient Occlusion / Decal features should be off (Quest app has hard shadows only, no SSAO/decals) to cut variants.</li>
+<li>In the Project window make a folder <code>Assets/AltspaceShaders/RustedMetal/</code> and drag the shader into it. Make <code>Assets/AltspaceShaders/RustedMetal/Editor/</code> and drag both <code>.cs</code> files into that Editor folder. Wait for the import spinner to stop. Check Console (Window &gt; General &gt; Console): no shader or script errors. If pink/errors, use the exact Console line to identify the import or shader error.</li>
+<li>Make the material: right-click in <code>Assets/AltspaceShaders/RustedMetal/</code> &gt; Create &gt; Material, name it <code>Metal_RustyGate</code>. Select it, set Shader (top of Inspector) to <strong>Altspace/RustedMetal</strong>. Green peeling paint should appear immediately — there are no texture slots to fill.</li>
+<li>Pick a starting look from the <strong>Preset PBR Set</strong> dropdown at the top of the material Inspector — twenty-three sets plus Custom; tweak any value afterwards and it stays tweaked. Applying a set resets the 30 paint/metal/rust/wear/pattern/pattern-scale/anti-repeat/relief/grain values to defaults first, then applies the set; projection, blend sharpness, UV scale, rotation, seed and POM are left alone. Custom leaves the current values unchanged. No dropdown = the Editor folder is not inside Assets (step 6); the shader still works, but <code>_Preset</code> alone does not apply a set, so type values from section 04 (Preset values).</li>
+<li>Scene prerequisites before judging the look: Linear colour space (step 5), real metre scale (player eye height ~1.6 m), one main Directional Light as the sun, a baked reflection probe over the metalwork (Route D), and a spawn point (GameObject &gt; BS &gt; Player &gt; Spawn Point). Keep metalwork within ~200 m of the origin and on the Default layer (layers 25+ belong to the app).</li>
+<li>Then do <strong>Quick apply</strong> directly below (Route A, the default). Patterned pieces, moving/baked pieces, light/probe tuning and upload are separate dropdown routes in section 02 &mdash; open those only when you need them.</li>
+</ol>
+<h3>Quick apply &mdash; drag onto static metalwork (Route A, default; numbering restarts)</h3>
+<p>This is the default route: create the material in prerequisite step 7, pick a preset, and drag the material onto the gate, railings, door, cladding, tank or panel. Numbering restarts here.</p>
+<ol class="step-checklist" data-group="route-a">
+<li>Drag the material onto gates, railings, tanks, castings. <strong>Triplanar is the default</strong>: true metres, no UVs or tangents needed, rust/wear follow edges and up-facing surfaces live.</li>
+<li>Keep the piece <strong>static</strong> — the pattern is world-anchored, so a moving mesh swims through it. Moving pieces go on Route C.</li>
+<li>Judge feature size at eye height against a doorway: Pattern scale smaller = bigger features. Plate size / rivet radius are true metres. Projection rotation turns the pattern (streaks stay gravity-vertical regardless).</li>
+<li>Pick preset on the material. Duplicate per piece type and change <strong>Variation seed</strong> on each copy so rust/paint differ. Edge Rust / Edge Wear balance decides bloom vs bright rub — polished sets want Edge Wear high, Rust amount low.</li>
+<li>Thin bars/finials: curvature mask is strongest there by design. If a razor edge reads as a hard line, bevel the mesh or lower Edge Rust/Wear a little; broad flats staying clean is correct, not a fault.</li>
+<li>Renderer settings: <strong>Cast Shadows On</strong> where the piece should shadow walls/ground (Off saves the shadow draw), <strong>Receive Shadows On</strong>, <strong>Light Probes Blend Probes</strong> only if you bake light probes for per-area ambient (one ambient per renderer), <strong>Reflection Probes Blend Probes</strong> so baked probe reflections blend (Route D). Colliders: Mesh Collider on large static pieces, <strong>not Convex</strong> (Builder checklist warns on convex large floors/walls).</li>
+</ol>
+</div></div>
+<main>
+<p><strong>How this page is laid out:</strong> preview and controls first, then <strong>01 Start here</strong> (download, prerequisites once, quick apply &mdash; kept open). Everything extra is in closed dropdown boxes below &mdash; each box says what is inside and when to open it; click the arrow box to open it. Tick steps off as you go: ticks save on this device, each checklist has its own progress bar and Reset ticks button, and numbering restarts for each separate route. 62 tick boxes in total.</p>
+<section id="routes">
+<h2><span class="n">02</span> Other routes &amp; upload</h2>
+<p>Only open these when the quick route in section 01 is not enough: patterned pieces, moving or baked pieces, lighting/probe tuning, and the final upload check.</p>
+<p class="drop-lead"><strong>Open this if</strong> a piece needs a built-in pattern &mdash; corrugated sheet, riveted plate, diamond tread or panel seams. One material cannot be corrugated and plain at once, so each pattern gets its own duplicate material.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Route B &mdash; Pattern duplicates (numbering restarts)</span></span></summary>
+<div class="drop-body">
+<ol class="step-checklist" data-group="route-b">
+<li>Duplicate the material per pattern, name it e.g. <code>Metal_Corrugated</code>, <code>Metal_TankPlate</code>, <code>Metal_Tread</code>, <code>Metal_Drum</code>. Set <strong>Pattern</strong> on each duplicate; the plain duplicate stays Pattern None.</li>
+<li>Corrugated: 76 mm pitch fixed by the pattern; Seam / profile depth sets trough depth/cavity. Run corrugations the way the sheet was hung — rotate the mesh or Projection rotation, and check streaks still fall vertically.</li>
+<li>Plate + Rivets: Plate size = plate pitch in metres, Rivet radius true metres, seams collect rust/occlusion, rivet halos rust first. Panel Seams is the same plates without rivets (drums, doors, hull strakes).</li>
+<li>Diamond Tread: bars polish bright via crest wear, valleys collect rust/grime; Plate size sets tread cell (plate/4). Walkway pieces usually want Up-facing pooling high.</li>
+<li>Match preset/seed family across duplicates of one object (tank shell + lid + pipes) so it reads as one material; change seed per object, not per piece.</li>
+<li>Check pattern scale from the ground all round: rivets not swallowed by POM at grazing angles, corrugation troughs not aliasing at distance (anti-alias fade is built in).</li>
+</ol>
+</div></details>
+
+<p class="drop-lead"><strong>Open this if</strong> the metal moves (a swinging gate, a vehicle), is a hero piece with a clean unwrap, or you want to bake distant sheet/plate to textures. Explains UV mode, the hybrid near/far split, and the bake-down steps.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Route C &mdash; UV / hybrid + bake-down (numbering restarts)</span></span></summary>
+<div class="drop-body">
+<ol class="step-checklist" data-group="route-c">
+<li>UV mode for moving/hero pieces: unwrap cleanly with even texel density. Duplicate the material, set <strong>Projection = UV</strong>, set <strong>UV scale X/Y</strong> to pattern metres per UV unit (a 2 m panel across UV 0–1 wants UV scale 2). Pattern sticks when the object moves; one evaluation, so this is the cheap route; seams where islands meet. Smart masks (edge/up/streak) still work in UV.</li>
+<li>Triplanar sharpness: Blend sharpness 6 to start; raise it if diagonal faces smear — also cheaper (fewer blended axes). Lower only if blend seams show on curved castings.</li>
+<li>Hybrid whole world: near/hero metal procedural (Routes A/B), distant sheet/plate/tread baked with the bake-down checklist directly below, same preset values so they match.</li>
+<li>One limit: the procedural shader does <strong>not sample Unity lightmaps/APV</strong>. Baked lighting reaches it only as SH ambient per renderer plus the reflection probe. If a piece needs baked shadow detail on itself, bake that piece to URP Lit (which receives lightmaps) or light it realtime.</li>
+<li>Profile in headset before shipping: stand where the most metalwork fills both eyes, looking along a corrugated/plate surface at a grazing angle (POM active), heaviest rust on. First knobs in section 06 (Quest cost), in order.</li>
+</ol>
+<h3>Bake-down — numbering restarts</h3>
+<p><strong>Gated by choice, not by a shader keyword:</strong> baking is an Editor action. It freezes the assigned material into textures; it does not add a runtime toggle or keyword, and the procedural material remains available unchanged once the window restores it.</p>
+<ol class="step-checklist" data-group="route-c-bake">
+<li>Duplicate the material for baking and set its preset, pattern, seed and layer values first. The window temporarily changes the assigned material, so a copy keeps the working material separate. <strong>Projection is ignored</strong> by the bake branch; <strong>Pattern scale is forced to 1</strong> and <strong>Projection rotation to 0</strong> during the bake; seed and the other layer values are frozen into the maps. POM is not baked as parallax; Relief scales the baked normal strength.</li>
+<li>Open <strong>Altspace &gt; Bake Rusted Metal</strong>. Assign the copy to <strong>Metal material</strong> (selecting it in the Project window does not fill this field). Set <strong>Texture size</strong> to 512, 1024 (default) or 2048, and <strong>Plates across</strong> from 1 to 8 (default 2).</li>
+<li>Press <strong>Bake tileable PBR set</strong>. The button is enabled only when the assigned material uses shader <code>Altspace/RustedMetal</code>. It writes four square PNGs to <code>Assets/RustedMetalBakes/</code>: <code>&lt;material name with spaces replaced by _&gt;_Albedo.png</code>, <code>_Normal.png</code>, <code>_Height.png</code> and <code>_Mask.png</code> (Mask R=roughness, G=metallic, B=occlusion). The report gives the tile size in metres and the URP Lit tiling. Tile metres = Plates across × max(Plate size, 0.05), even for Pattern None; Corrugated rounds that to whole 0.076 m pitches.</li>
+<li>Check restoration on the assigned material: <code>_BakeMode</code> and <code>_BakePeriod</code> back to 0, and UV scale X/Y, Pattern scale and Rotation back to their pre-bake values. Restoration is not protected if the bake is interrupted or errors; if a piece shows flat channels, set <code>_BakeMode</code>/<code>_BakePeriod</code> to 0 and restore those four values manually.</li>
+<li>Create the baked material: Create &gt; Material, Shader <strong>Universal Render Pipeline/Lit</strong>, Base Map = Albedo, Normal Map = Normal. Import Albedo as sRGB, Normal as a Normal map, Mask/Height with sRGB off, and set Wrap Mode Repeat on every map used. For a UV 0–1 plane, tiling is (width / tile metres, height / tile metres) from the window report. Repack Mask for URP Lit Metallic/Occlusion maps or set scalars by eye (section 03). Height is optional in URP Lit Height Map/parallax and is not the procedural POM. Android import: Max Size ≤2048, compressed. Bake colour-space/orientation results are unverified until run in Unity.</li>
+<li>Check the tile seam and the losses before use. Noise frequencies snap to the tile period, but pitting cell jitter and plate/tread tone hashes are not period-wrapped, so a seam can show when Pitting is above 0.01 or Plate/Tread tone is active. Edge and streak inputs bake at 0 and the up-facing input is fixed at 0.25, so placed-object edge wear/rust, gravity streaks and true up-facing pooling are lost. Preset and seed are frozen; triplanar projection, live smart masks and procedural POM are lost. Rivets are frozen into the maps when Pattern is Plate + Rivets, with no live rivet/POM relief. Memory estimate: about 1–1.9 MB at 1K or 4–7.5 MB at 2K for albedo+normal+mask with ASTC and mips; Height is extra.</li>
+</ol>
+</div></details>
+
+<p class="drop-lead"><strong>Open this for every world, after applying the material:</strong> sun and shadow settings, the baked reflection probe polished metal needs, lamp limits on Quest, and POM (parallax) tuning order.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Route D &mdash; Light, probe and POM tuning (every route, numbering restarts)</span></span></summary>
+<div class="drop-body">
+<ol class="step-checklist" data-group="route-d">
+<li>One <strong>Directional Light</strong> as the sun, shadows on. This material receives its shadow (hard, one cascade, 1024 map on Quest) and casts. No shadow on metal = Receive Shadows off, light shadows off, or Windows screen-space shadows fallback.</li>
+<li>Add a <strong>Reflection Probe</strong> over the metalwork, Type <strong>Baked</strong>, bake it (Window &gt; Rendering &gt; Lighting). Realtime probes do not update on Quest and Builder flags them. Bare, worn and polished metal (gold/silver/copper) reads this probe; black/flat metal = no probe or probe not baked. Lower Metallic only if the world truly has no probes.</li>
+<li>Set scene ambient/environment to sit with your sky. Point/spot lamps light the metal in Forward — Quest allows at most 4 extra lights per object and only the main directional casts shadows, so lamps add light but no lamp shadows.</li>
+<li>Relief first: <strong>Relief strength</strong> + <strong>Surface grain</strong> cost almost nothing; Relief 0 skips derivative relief and Grain 0 skips grain noise. Then POM (default on at 8 steps; <strong>POM steps ≤0.5 is the gated-off state</strong>, a uniform branch rather than a keyword): start at defaults <strong>POM steps 8, depth 0.012, fade 20 m</strong>; look along plate/corrugation at a grazing angle — seams/rivets/troughs should occlude. Steps 12 only if frame time allows; 16–24 is PC/hero territory. Tight frame time: steps down, then 0 (off), raise Relief a little.</li>
+<li><strong>Gated weathering dials (uniform branches, no keyword):</strong> Pitting (default 0.55), Scratches (default 0.3) and Salt (default 0) skip their noise at values ≤0.01; the saved material value is the gate. Turning one down removes that layer from the look and is visible in the Inspector and preview. Wet darkens and sheens everything; Dust only lands up-facing.</li>
+<li>Walk it at eye height in Play mode, close up and from across the space: plate/rivet size against a doorway, edge bloom on finials vs clean flats, streaks vertical, no shimmer at distance (shimmer usually means metalwork far from origin or extreme Relief).</li>
+<li>Duplicate materials per preset/pattern rather than editing one shared material for every piece; change Seed per duplicate. Each material slot/submesh is a separate draw — share where the look is identical (SRP Batcher can reduce material-bind cost, it does not merge draws).</li>
+</ol>
+</div></details>
+
+<p class="drop-lead"><strong>Open this when the world is ready to publish:</strong> Builder checks, bundle size, build-and-upload order, and the first in-headset checks on standalone Quest.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Route &mdash; upload check (numbering restarts)</span></span></summary>
+<div class="drop-body">
+<ol class="step-checklist" data-group="upload">
+<li>Creator SDK &gt; Builder. Sign in if uploading (Sign in opens altvr.app/link). Drop your scene in, pick/create the world (Private by default), press <strong>Re-check</strong>. Clear <strong>Materials</strong> (empty slots, Built-in/pink shaders), <strong>VR shaders</strong> (eye pass-through), <strong>Reflection probes</strong> (realtime flagged; Probe Blending/Box Projection), <strong>Scene size</strong> and <strong>Android textures</strong> items before building.</li>
+<li>Read the scene stats against the budgets in section 07 (~1M triangles / 1024 MB textures warnings). Procedural metal is one forward draw per renderer material slot/submesh (+ shadow draw if Cast Shadows On) and zero texture memory; baked pieces add their texture set. Fragment coverage, not draw count, is the procedural cost.</li>
+<li><strong>Analyze bundle</strong> (Android) for download size. Keep <code>asset.world</code> under <strong>300 MB</strong> until the 1 GiB vs 300 MB docs conflict resolves (see budgets).</li>
+<li><strong>Build &amp; upload</strong> signed in (Build alone does not upload unless Upload after building is ticked; Upload all can send a stale existing <code>asset.world</code> — build first). Wait out the ~5-minute scene cache before judging a re-upload.</li>
+<li>Join the world on standalone Quest. First look: metalwork in <strong>both eyes</strong> (one eye only = stereo problem), not pink, edge bloom on finials/bevels, streaks vertical, sun shadow landing on pieces, polished metal reflecting (probe baked).</li>
+<li>Frame check at the worst view: most metalwork filling both eyes, grazing angle along plate/corrugation, heaviest rust on. If it judders, first knobs in section 06 (Quest cost), in order, then re-upload.</li>
+<li>Check the Windows/desktop build too if you publish for it: same materials; Forward there keeps lamp response (Forward+ additional lights are not looped); screen-space shadows (if your Windows renderer enables them) fall back to unshadowed metal — stated, not a bug to chase in the material.</li>
+</ol>
+</section>
+</div></details>
+
+</section>
+<section id="how">
+<h2><span class="n">03</span> Metal sets &amp; how it works</h2>
+<p>Background only &mdash; you do not need any of this to apply the material. Open a box if you want to know what the 23 sets are, how the rust/paint/wear layers are built, or how this AltspaceVR version differs in workflow from the VRChat one.</p>
+<p class="drop-lead"><strong>Open this before judging the look</strong> if edges weather too much or too little, a moving piece swims, or the Preset PBR Set dropdown is missing. Covers static triplanar, duplicate-per-pattern, the Editor folder, lighting scope and what is not verified.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Read this first &mdash; the three things that decide whether it works</span></span></summary>
+<div class="drop-body">
+<p>AltspaceVR port #23 of Quest/RustedMetal (Quest Shader #23). One drag-and-drop procedural rusted/weathered metal smart material: twenty-three PBR sets (Rusty Farm Gate, Black Cast Iron, Corten Weathering Steel, Galvanized Corrugated Sheet, Ship Hull Plate, Old Car Enamel Red, Industrial Grey Beam, Bare Mill-Scale Steel, Copper Verdigris, Bronze Tarnished, White Enamel Rust Bleed, Riveted Water Tank, Diamond Tread Walkway, Railway Iron, Farm Machinery Red, Blue Barrel Drum, Forge/Burnt Iron, Seaside Railing, Bronze Polished, Gold Tarnished, Gold Polished, Silver Tarnished, Silver Polished), five patterns (none, plate + rivets, corrugated 76 mm pitch, diamond tread, panel seams), smart masks computed live from the mesh (curvature edge rust/wear, up-facing pooling, gravity streaks, cavity), flaking paint, pitting, scratches, salt, grime, dust, wet, derivative relief and gated parallax occlusion mapping (POM). <strong>Fully procedural: no textures at all, zero texture memory.</strong> Same 42 properties, ranges, defaults and 23 presets as the VRChat version, rewritten for URP includes and HLSL syntax. <strong>No GrabPass, no Scene Color, no Scene Depth / depth texture read, no opaque texture, no tessellation, no runtime scripts</strong> — one opaque forward pass plus ShadowCaster and DepthOnly. 1 Unity unit = 1 m; default Rusty Farm Gate green paint, plate size 0.6 m, rivet radius 16 mm.</p>
+<p><strong>Read this first:</strong> three things decide whether this works.</p>
+<ol><li><strong>Triplanar by default, static metalwork.</strong> True-metre features, no UVs or tangents needed, pattern evaluated per contributing axis. The pattern is world-anchored, so a moving gate/vehicle swims — moving pieces need UV mode (Route C, section 02), which is also the cheap one-evaluation route for hero props. Keep metalwork within ~200 m of the world origin (world-space hashing loses precision far out). Edge masks come from the mesh itself: bevelled/chamfered edges and real curves weather hardest; razor-sharp low-poly edges give a thin hard line — bevel hero edges if you can.</li><li><strong>Duplicate per pattern/piece type.</strong> Corrugated sheet, riveted tank/hull, tread walkway and panel-seam drum are material duplicates with Pattern set (Route B) — one material cannot be corrugated and plain at once. Change Variation seed per duplicate so neighbouring pieces do not read as copies.</li><li><strong>Keep the Editor folder.</strong> <code>Editor/RustedMetalAltspaceShaderGUI.cs</code> adds the twenty-three-set <strong>Preset PBR Set</strong> dropdown (plus Custom); <code>Editor/RustedMetalAltspaceBakeWindow.cs</code> adds <strong>Altspace &gt; Bake Rusted Metal</strong> (tileable PBR bake for distant sheet/plate). Both editor-only: C# does not run in published Altspace worlds, but values they write / textures they bake upload with the world. Without them the shader still works, but <code>_Preset</code> alone does not apply a set; type preset values from Preset values below. They must sit in a folder named <code>Editor</code> inside <code>Assets</code>.</li></ol>
+<p><strong>Lighting scope:</strong> main directional <strong>receiving its shadow</strong> + additional Forward lamps (Quest: at most 4 extra lights per object, only the main directional casts shadows) + SH ambient + baked reflection probe (bare/worn/polished metal lives by it; without a baked probe metallic areas fall back to the scene default reflection and read flat/black). There is <strong>no lightmap sampling</strong> in this shader (a stated deviation from the Built-in surface original), so baked light/shadow detail does not land on the metal itself. Plan scene lighting around that (Route D).</p>
+<p><strong>Unity 6 / URP performance features:</strong> all 42 properties in one <code>UnityPerMaterial</code> CBUFFER in Properties order for <strong>SRP Batcher</strong> material binding; <code>half4</code> output (the only half-precision output type; the material maths is float); <code>[loop]</code> on the POM march; URP reflection-probe blending / box-projection / atlas fragment variants; explicit ShadowCaster + DepthOnly passes with <code>FallBack Off</code>; and <code>multi_compile_instancing</code> variants. No custom keywords beyond URP&#x27;s own light/probe/fog/instancing variants. No frame-time gain is claimed for these features without an in-headset comparison.</p>
+<p><strong>Not verified:</strong> Unity 6000.3.21f1 compile, Editor GUI/bake compile and bake run, Altspace Builder upload validation, in-Altspace look, both-eyes stereo and Quest frame time (see section 09, Verification status).</p>
+</div></details>
+
+<p class="drop-lead"><strong>Open this to choose a set:</strong> all 23 metal sets described in one line each, plus the plain memory trade-off between procedural sets (0&nbsp;MB) and baked texture sets.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Selectable PBR sets &amp; the memory trade-off</span></span></summary>
+<div class="drop-body">
+<p>The 23 presets are <strong>selectable PBR sets</strong>: preset buttons above, or the <strong>Preset PBR Set dropdown at the top of the material Inspector</strong> (Editor script in the download; tweak afterwards and it stays tweaked). Copper Verdigris, the bronze pair and the gold/silver pairs reuse the rust layer as patina and tarnish, with Edge Wear rubbing back to bright metal; the polished variants keep tarnish near zero and roughness low, so they live or die by the baked reflection probe.</p>
+<table class="spec">
+<tr><th>1. Rusty Farm Gate</th><td>Green paint peeling off bars and finials, orange edge bloom, streaks down the rails.</td></tr>
+<tr><th>2. Black Cast Iron</th><td>No paint: near-black cast metal, deep pitting, rust blooming on curves and edges.</td></tr>
+<tr><th>3. Corten Weathering Steel</th><td>Even protective rust skin, fine-grained, no paint, little streaking.</td></tr>
+<tr><th>4. Galvanized Corrugated Sheet</th><td>Pale spangled zinc, white corrosion in the troughs, light rust at cut edges.</td></tr>
+<tr><th>5. Ship Hull Plate</th><td>Dark blue-black paint over riveted plate, heavy streak bleed, salt.</td></tr>
+<tr><th>6. Old Car Enamel Red</th><td>Glossy red enamel chipping to bright steel and rust spots, fine scratches.</td></tr>
+<tr><th>7. Industrial Grey Beam</th><td>Grey machinery paint, polished edges, grime underneath, dust on top.</td></tr>
+<tr><th>8. Bare Mill-Scale Steel</th><td>Blue-grey mill scale flaking to bright steel, light edge rust.</td></tr>
+<tr><th>9. Copper Verdigris</th><td>Teal patina over copper, polished bright on edges and high spots.</td></tr>
+<tr><th>10. Bronze Tarnished</th><td>Brown-green tarnish in the recesses, bright rubbed bronze on edges and high spots.</td></tr>
+<tr><th>11. White Enamel, Rust Bleed</th><td>Chalked white enamel, rust bleeding through chips and streaking down.</td></tr>
+<tr><th>12. Riveted Water Tank</th><td>Pale grey-green paint on riveted plate, streaks from every seam.</td></tr>
+<tr><th>13. Diamond Tread Walkway</th><td>Worn tread bars polished bright, rust and grime in the valleys.</td></tr>
+<tr><th>14. Railway Iron</th><td>Dark rusted rail steel, bright worn running surfaces, heavy pitting.</td></tr>
+<tr><th>15. Farm Machinery Red</th><td>Tractor red faded and flaking, oily grime, dust caked on top.</td></tr>
+<tr><th>16. Blue Barrel Drum</th><td>Blue drum paint over panel seams, rust rings and streak bleed.</td></tr>
+<tr><th>17. Forge / Burnt Iron</th><td>Black forge scale, ash-white salt, deep pits, almost no bright metal.</td></tr>
+<tr><th>18. Seaside Railing</th><td>White paint, salt crust, heavy edge rust and streaks &mdash; coastal railings.</td></tr>
+<tr><th>19. Bronze Polished</th><td>Warm polished bronze, mirror-ish high spots, faint tarnish only in recesses.</td></tr>
+<tr><th>20. Gold Tarnished</th><td>Dulled, browned gold with tarnish in the recesses, rubbed bright on edges.</td></tr>
+<tr><th>21. Gold Polished</th><td>Bright polished gold, low roughness, near-mirror reflections, minimal tarnish.</td></tr>
+<tr><th>22. Silver Tarnished</th><td>Black-grey silver tarnish pooling in recesses, polished bright where handled.</td></tr>
+<tr><th>23. Silver Polished</th><td>Bright polished silver, lowest roughness in the set, faint handling marks.</td></tr>
+</table>
+<table class="spec">
+<tr><th></th><td><strong>Procedural sets (this shader)</strong></td><td><strong>Baked / texture PBR sets</strong></td></tr>
+<tr><th>Memory</th><td>0&nbsp;MB for all 23 sets.</td><td>&asymp;1&ndash;1.9&nbsp;MB per 1K albedo+normal+mask set, &asymp;4&ndash;7.5&nbsp;MB at 2K (ASTC + mips, estimate; Height extra).</td></tr>
+<tr><th>Cost instead</th><td>Fragment maths; UV route cheapest, triplanar up to 3 evaluations, POM gated.</td><td>Bandwidth + memory; cheapest shading.</td></tr>
+<tr><th>Flexibility</th><td>Paint, rust, wear, pattern, size live; seed per prop; masks fit the actual mesh.</td><td>Fixed per set/seed; placed-object edge/streak/pooling masks and live POM not baked.</td></tr>
+<tr><th>Lighting</th><td>Main-light shadow + Forward lamps + SH ambient + baked probe; <strong>no lightmap sample</strong>.</td><td>Baked URP Lit pieces do receive lightmaps.</td></tr>
+</table>
+</div></details>
+
+<p class="drop-lead"><strong>Open this to understand the look:</strong> the layer stack (bare metal, rust, paint, wear, salt/grime/dust/wet), the smart masks that follow edges, tops, streaks and cavities, and a diagram of the five patterns.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">How it works</span></span></summary>
+<div class="drop-body">
+<p>Smart masks per fragment, no baked curvature map: <strong>edge/curvature</strong> from screen-space derivatives of the world normal over the world-position footprint (curvature in 1/metres) — bevels, bar/pipe curves, finials and facet edges get rust bloom and/or bright worn metal, broad flats and gentle tank curves get little; <strong>up-facing pooling</strong> rust/dust on ledges and tops, grime underneath; <strong>gravity streaks</strong> running vertically down near-vertical faces, over paint too; <strong>cavity</strong> rust/occlusion in seams, rivet halos, corrugation troughs and pits. Layers: bare metal → rust crust (dark centre to bright orange edge, pitted) → flaking/faded paint, rust bursting through → edge wear and scratches back to bright metal → salt, grime, dust, wet. Metallic/roughness follow the layers (rust and paint dielectric and rough; worn edges smooth metal). Copper, bronze, gold and silver sets reuse the rust layer as patina/tarnish with Edge Wear rubbing back to bright metal. Relief is a heightfield: derivative bump when Relief is non-zero, gated POM over seams/rivets/corrugation/tread/rust crust. <strong>Gated options are uniform branches, not keywords:</strong> Pitting/Scratches/Salt skip their noise at ≤0.01 (defaults 0.55 / 0.3 / 0), POM skips at steps ≤0.5 (default 8), Paint coverage 0 skips paint noise (chip noise still runs), Grain 0 skips grain noise, Streaks 0 skips streak noise, and Relief 0 skips derivative relief. Other dials change masks or colours without a dedicated noise gate; rust noise still runs at Rust amount 0. No Voronoi pattern anywhere (pitting is jittered cell points, not a Voronoi cell look).</p>
+<svg class="diagram" viewBox="0 0 840 540" role="img" aria-label="Diagram: the layer stack from bare metal through rust crust, flaking paint and edge wear to salt, grime, dust and wet; smart-mask callouts on a gate with finials and a riveted tank showing curvature edge rust, up-facing pooling, gravity streaks and cavity rust; the five pattern swatches none, plate plus rivets, corrugated, diamond tread and panel seams; triplanar versus UV projection; and a strip of the twenty-three preset metal colours.">
+<rect width="840" height="540" fill="#101114"/>
+<g font-family="monospace" font-size="12" fill="#c9c4ba"><text x="30" y="24">LAYER STACK (BOTTOM TO TOP)</text><text x="470" y="24">SMART MASKS - GATE + TANK</text><text x="30" y="248">FIVE PATTERNS</text><text x="30" y="382">TRIPLANAR (DEFAULT, STATIC) vs UV (MOVING / HERO)</text><text x="30" y="466">23 PRESET SETS</text></g>
+<rect x="30" y="56" width="180" height="26" fill="#cfd2cc" stroke="#101114"/><text x="218" y="73" font-family="monospace" font-size="10.5" fill="#a9a9a6">salt / grime / dust / wet</text><rect x="30" y="86" width="180" height="26" fill="#d7d9db" stroke="#101114"/><text x="218" y="103" font-family="monospace" font-size="10.5" fill="#a9a9a6">edge wear + scratches</text><rect x="30" y="116" width="180" height="26" fill="#33523f" stroke="#101114"/><text x="218" y="133" font-family="monospace" font-size="10.5" fill="#a9a9a6">flaking, faded paint</text><rect x="30" y="146" width="180" height="26" fill="#a85624" stroke="#101114"/><text x="218" y="163" font-family="monospace" font-size="10.5" fill="#a9a9a6">rust crust (dark centre, bright edge)</text><rect x="30" y="176" width="180" height="26" fill="#777c80" stroke="#101114"/><text x="218" y="193" font-family="monospace" font-size="10.5" fill="#a9a9a6">bare metal</text>
+<rect x="470" y="86" width="7" height="110" fill="#33523f" stroke="#57c8c0" stroke-dasharray="3 3"/><path d="M466 86 L473 62 L481 86 Z" fill="#a85624"/><rect x="496" y="86" width="7" height="110" fill="#33523f" stroke="#57c8c0" stroke-dasharray="3 3"/><path d="M492 86 L499 62 L507 86 Z" fill="#a85624"/><rect x="522" y="86" width="7" height="110" fill="#33523f" stroke="#57c8c0" stroke-dasharray="3 3"/><path d="M518 86 L525 62 L533 86 Z" fill="#a85624"/><rect x="548" y="86" width="7" height="110" fill="#33523f" stroke="#57c8c0" stroke-dasharray="3 3"/><path d="M544 86 L551 62 L559 86 Z" fill="#a85624"/><rect x="574" y="86" width="7" height="110" fill="#33523f" stroke="#57c8c0" stroke-dasharray="3 3"/><path d="M570 86 L577 62 L585 86 Z" fill="#a85624"/><rect x="600" y="86" width="7" height="110" fill="#33523f" stroke="#57c8c0" stroke-dasharray="3 3"/><path d="M596 86 L603 62 L611 86 Z" fill="#a85624"/><rect x="660" y="86" width="120" height="110" fill="#7d8a80" stroke="#57c8c0" stroke-dasharray="3 3"/><path d="M660 86 Q720 52 780 86" fill="#7d8a80" stroke="#57c8c0"/><path d="M660 141 H780 M720 86 V196" stroke="#3f1f0e" stroke-width="2"/><circle cx="672" cy="132" r="3" fill="#3f1f0e"/><circle cx="672" cy="150" r="3" fill="#3f1f0e"/><circle cx="690" cy="132" r="3" fill="#3f1f0e"/><circle cx="690" cy="150" r="3" fill="#3f1f0e"/><circle cx="708" cy="132" r="3" fill="#3f1f0e"/><circle cx="708" cy="150" r="3" fill="#3f1f0e"/><circle cx="726" cy="132" r="3" fill="#3f1f0e"/><circle cx="726" cy="150" r="3" fill="#3f1f0e"/><circle cx="744" cy="132" r="3" fill="#3f1f0e"/><circle cx="744" cy="150" r="3" fill="#3f1f0e"/><circle cx="762" cy="132" r="3" fill="#3f1f0e"/><circle cx="762" cy="150" r="3" fill="#3f1f0e"/>
+<g font-family="monospace" font-size="10.5" fill="#57c8c0"><text x="452" y="52">curvature: finials/bars bloom</text><text x="452" y="216">streaks fall vertically</text><text x="660" y="216" fill="#e8b34b">cavity: seams + rivet halos</text></g>
+<g font-family="monospace" font-size="10.5" fill="#e8b34b"><text x="30" y="226">up-facing tops pool rust + dust; grime underneath</text></g>
+<rect x="30" y="262" width="120" height="64" fill="#5c6468"/><text x="30" y="344" font-family="monospace" font-size="10" fill="#a9a9a6">NONE</text><rect x="192" y="262" width="120" height="64" fill="#4c5054"/><path d="M192 294 H312 M252 262 V326" stroke="#101114" stroke-width="3"/><circle cx="210" cy="274" r="4" fill="#d7d9db"/><circle cx="294" cy="274" r="4" fill="#d7d9db"/><circle cx="210" cy="314" r="4" fill="#d7d9db"/><circle cx="294" cy="314" r="4" fill="#d7d9db"/><text x="192" y="344" font-family="monospace" font-size="10" fill="#a9a9a6">PLATE + RIVETS</text><path d="M354 326 q10 -64 20 0 q10 -64 20 0 q10 -64 20 0 q10 -64 20 0 q10 -64 20 0 q10 -64 20 0" fill="none" stroke="#a8adb0" stroke-width="7"/><text x="354" y="344" font-family="monospace" font-size="10" fill="#a9a9a6">CORRUGATED 76 MM</text><rect x="516" y="262" width="120" height="64" fill="#7c8085"/><path d="M534 282 l14 -8 M576 282 l14 -8 M618 282 l14 -8 M534 306 l14 -8 M576 306 l14 -8 M618 306 l14 -8" stroke="#d7d9db" stroke-width="5"/><text x="516" y="344" font-family="monospace" font-size="10" fill="#a9a9a6">DIAMOND TREAD</text><rect x="678" y="262" width="120" height="64" fill="#274b73"/><path d="M678 294 H798 M738 262 V326" stroke="#101114" stroke-width="3"/><text x="678" y="344" font-family="monospace" font-size="10" fill="#a9a9a6">PANEL SEAMS</text>
+<g stroke="#57c8c0" fill="none" stroke-dasharray="5 4"><path d="M60 440 L150 396 L240 440 L150 452 Z"/><path d="M150 396 V452 M60 440 H240"/></g>
+<g stroke="#e8b34b" fill="none"><rect x="330" y="396" width="130" height="52"/><path d="M330 422 H460 M395 396 V448"/></g>
+<g font-family="monospace" font-size="10.5" fill="#a9a9a6"><text x="52" y="462">world-anchored, true metres, no UVs</text><text x="330" y="462">unwrap + UV scale, sticks when moving</text><text x="560" y="420">bevel hero edges: curvature</text><text x="560" y="436">mask graduates on bevels/curves</text></g>
+<rect x="30" y="478" width="30" height="26" fill="#33523f" stroke="#101114"/><rect x="64" y="478" width="30" height="26" fill="#2e2f31" stroke="#101114"/><rect x="98" y="478" width="30" height="26" fill="#9c5527" stroke="#101114"/><rect x="132" y="478" width="30" height="26" fill="#a8adb0" stroke="#101114"/><rect x="166" y="478" width="30" height="26" fill="#1d2733" stroke="#101114"/><rect x="200" y="478" width="30" height="26" fill="#7e1d18" stroke="#101114"/><rect x="234" y="478" width="30" height="26" fill="#5c6468" stroke="#101114"/><rect x="268" y="478" width="30" height="26" fill="#3d4652" stroke="#101114"/><rect x="302" y="478" width="30" height="26" fill="#5fae9b" stroke="#101114"/><rect x="336" y="478" width="30" height="26" fill="#8a6a34" stroke="#101114"/><rect x="370" y="478" width="30" height="26" fill="#d8d5cc" stroke="#101114"/><rect x="404" y="478" width="30" height="26" fill="#7d8a80" stroke="#101114"/><rect x="438" y="478" width="30" height="26" fill="#7c8085" stroke="#101114"/><rect x="472" y="478" width="30" height="26" fill="#6d7073" stroke="#101114"/><rect x="506" y="478" width="30" height="26" fill="#8c2f1d" stroke="#101114"/><rect x="540" y="478" width="30" height="26" fill="#274b73" stroke="#101114"/><rect x="574" y="478" width="30" height="26" fill="#33302e" stroke="#101114"/><rect x="608" y="478" width="30" height="26" fill="#cfd2cc" stroke="#101114"/><rect x="642" y="478" width="30" height="26" fill="#b0793f" stroke="#101114"/><rect x="676" y="478" width="30" height="26" fill="#b08d3e" stroke="#101114"/><rect x="710" y="478" width="30" height="26" fill="#c9a227" stroke="#101114"/><rect x="744" y="478" width="30" height="26" fill="#b9bcbe" stroke="#101114"/><rect x="778" y="478" width="30" height="26" fill="#d7d9db" stroke="#101114"/>
+</svg>
+</div></details>
+
+<p class="drop-lead"><strong>Open this to decide triplanar vs UV and procedural vs baked in full:</strong> side-by-side comparison, bake sizes, what baking loses (smart masks), and how to repack the bake mask for URP Lit. The short version is in Start here, before the steps.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Projection / bake &mdash; which route, and why</span></span></summary>
+<div class="drop-body">
+<p>Plainly, the two projections and the bake choice:</p>
+<div class="tblwrap"><table class="spec">
+<tr><th></th><th>Triplanar (default, Route A)</th><th>UV (Route C)</th></tr>
+<tr><th>Best for</th><td>Static gates, railings, tanks, castings, sculpted masses, no usable unwrap</td><td>Moving objects, hero props, clean unwrap, cheap one-evaluation route</td></tr>
+<tr><th>Setup cost</th><td>None: drag on, true metres</td><td>Unwrap, UV Scale X/Y per mesh</td></tr>
+<tr><th>Shading cost</th><td>Pattern per contributing axis (up to 3; axis skipped when pow(abs(normal component), Blend sharpness) &lt; 0.004)</td><td>Pattern once — cheapest</td></tr>
+<tr><th>Gains</th><td>Flows over corners/curves, no UV-island seams, smart masks still live</td><td>Pattern sticks when object moves; smart masks still live</td></tr>
+<tr><th>Watch out</th><td>World-anchored: moving swims; diagonal faces can blend projections</td><td>Stretched UVs stretch rust/pattern; seams where islands meet</td></tr>
+</table></div>
+<p><strong>Bake-down vs procedural:</strong> this shader is procedural — all 23 sets cost zero texture memory, paint/rust/wear stay live, smart masks react to the actual placed mesh, and the cost is fragment maths (see Cost / limits). <strong>Altspace &gt; Bake Rusted Metal</strong> writes Albedo, Normal, Height and Mask PNGs for a plain URP Lit material. Tile metres = Plates across × max(Plate size, 0.05), with Corrugated rounded to whole 0.076 m pitches; Pattern scale is forced to 1, Rotation to 0 and Projection ignored during the bake, while preset, pattern and seed are frozen. Noise frequencies snap to whole cells across the tile, but pitting jitter and plate/tread tone hashes are not period-wrapped, so check the seam when those are active rather than assuming a seamless tile. Memory is roughly 4–7.5 MB for a 2K albedo+normal+mask ASTC set with mips (estimate), ~1–1.9 MB at 1K; Height is extra. Edge and streak inputs bake at 0 and up-facing input is fixed at 0.25, so placed-object edge/streak/pooling behaviour, triplanar projection, live preset/seed changes and procedural POM are lost; rivets remain only as frozen map detail. Keep gates, castings and hero pieces procedural, bake sheet/plate/tread; hybrid: procedural near, baked far. Neither is claimed to beat the other in frame time without profiling the scene in headset. This shader does not sample lightmaps, so a baked URP Lit piece is also the route if baked AO/contact shadow on the piece itself is essential. <strong>Mask repack for URP Lit:</strong> the bake mask is R=roughness, G=metallic, B=occlusion. URP Lit wants a Metallic map (R=metallic, A=smoothness) and an Occlusion map (G=occlusion), so either set Metallic/Smoothness scalars by eye and skip the mask, or repack in an image editor: Metallic map R = mask G, A = 1 − mask R; Occlusion map G = mask B. Import Albedo as sRGB, Normal as a Normal map, Mask/Height with sRGB off, and Wrap Mode Repeat on every map used.</p>
+</div></details>
+
+<p class="drop-lead"><strong>Open this if</strong> you are unsure whether custom shaders are allowed in AltspaceVR worlds, or why the VRChat Built-in file renders pink here.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Custom shaders in AltspaceVR (documented)</span></span></summary>
+<div class="drop-body">
+<p>Custom URP / Shader Graph shaders work in worlds subject to the stereo and screen-texture rules above. Built-in RP shaders (including the VRChat <code>Quest/RustedMetal</code> file) render <strong>pink</strong> in URP and are flagged by the Builder Materials check — do not drop the VRChat file into an Altspace project. C# scripts do not run in published worlds; the Editor preset/bake scripts only write material values / bake textures in the editor. Keep <strong>Strip Unused Variants</strong> ticked and <strong>Probe Blending</strong> / <strong>Box Projection</strong> on in URP assets including Android, or baked probes will not blend/box-project even though the app has both on. Your project&#x27;s URP assets decide which shader variants the world carries.</p>
+</div></details>
+
+<p class="drop-lead"><strong>Open this to check your project setup:</strong> exact SDK, Unity and URP versions, Forward rendering, stereo and screen-texture rules, and Builder sign-in &mdash; as checked 16 Dec 2026.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Target workflow (checked 16 Dec 2026)</span></span></summary>
+<div class="drop-body">
+<ul><li>Relaunched AltspaceVR Creator SDK <strong>4.0.46</strong> (SideQuest package registry, published 13 Dec 2026; checked 16 Dec 2026 against official altvr.app docs + SideQuestVR/CreatorSDK docs). GitHub main/docs may lag (4.0.44/4.0.45 wording) — installer/registry is authoritative for latest.</li><li>Unity <strong>6000.3.21f1</strong> exactly, URP <strong>17.4.0</strong>, Universal 3D template. Android + Windows Build Support (spaces build for both). Linear colour space, .NET Standard 2.1, Active Input Handling Both (restart Unity after changing it).</li><li>Forward rendering on Quest; Forward (suggested) or Forward+ on Windows. This shader&#x27;s additional-light loop runs in Forward; in Windows Forward+ lamps will not light the metal (main directional, ambient and probe still do) — use Forward on Windows if lamp response matters.</li><li>Custom URP shaders are supported in worlds. Hand-written shaders must pass the eye index or they render in one eye only — the stereo macros are in this <code>.shader</code> file, in every pass, where the Builder VR-shaders check can read them. Flat-screen Play mode does not reveal a one-eye problem; check in headset.</li><li>Quest opaque/depth screen textures are <strong>OFF</strong>: Scene Color / Scene Depth effects do not work there. This shader never reads them. It does not write passthrough stencil bit 128.</li><li>The 15-shader <code>BS/Mobile/...</code> Safe restriction applies to other players&#x27; avatars/inventory, <strong>not</strong> world scene materials — it does not block this shader in a world.</li><li>Builder sign-in: Creator SDK &gt; Builder, <strong>Sign in</strong> opens altvr.app/link with a code; building works signed out, uploads need sign-in. Build output is <code>Assets/WebRoot/asset.world</code>. Builder-created worlds are <strong>Private</strong> by default.</li></ul>
+</div></details>
+
+<p class="drop-lead"><strong>Open this to check what each downloaded file is</strong> and where it belongs in your Assets folder.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Files</span></span></summary>
+<div class="drop-body">
+<ul><li><code>RustedMetalAltspaceURP.shader</code> — Shader <code>Altspace/RustedMetal</code>. No texture slots.</li><li><code>Editor/RustedMetalAltspaceShaderGUI.cs</code> — Preset PBR Set dropdown. Keep in an <code>Editor</code> folder inside Assets. Renamed from the VRChat <code>RustedMetalShaderGUI</code> so both can sit in one project; preset names/values/logic carried over.</li><li><code>Editor/RustedMetalAltspaceBakeWindow.cs</code> — <strong>Altspace &gt; Bake Rusted Metal</strong> PBR texture bake. Renamed from <code>RustedMetalBakeWindow</code>; bake logic identical, menu/shader name updated.</li><li><code>README.md</code> — written guide with routes and preset values.</li><li>No textures, no mesh, no generator, no zip required.</li></ul>
+</section>
+</div></details>
+
+</section>
+<section id="preset-values">
+<h2><span class="n">04</span> Preset values</h2>
+<p class="drop-lead"><strong>Open this only if the Preset PBR Set dropdown is missing</strong> in Unity (Editor folder not inside Assets) and you need to type a set&rsquo;s values into the material by hand. Otherwise use the dropdown.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Preset values (type into the material if no Editor dropdown)</span></span></summary>
+<div class="drop-body">
+<p>Defaults (Rusty Farm Gate): Paint #33523F cover 0.72 rough 0.5 fade 0.35 flaking 0.6; Metal #777C80 rough 0.42 metallic 1; Rust amount 0.55 scale 1 dark #3F1F0E bright #A85624 edge 0.65 up 0.45 streaks 0.5 pitting 0.55; EdgeWear 0.45 Scratches 0.3 Grime 0.3 Dust 0.25 Salt 0 Wet 0; Pattern None plate 0.6 rivet 0.016 seam 0.7; Projection Triplanar patternScale 1 sharpness 6 UV 2/2 rotation 0 seed 7 antiRepeat 0.5; Relief 1 Grain 0.5 POM depth 0.012 steps 8 fade 20. Values not listed per preset = defaults after that reset. Applying a preset with the Editor <strong>Preset PBR Set</strong> dropdown resets the 30 paint/metal/rust/wear/pattern/patternScale/antiRepeat/relief/grain values to defaults first, then applies its list; projection, sharpness, UV scale, rotation, seed and POM are untouched. <strong>Custom</strong> leaves current values unchanged. Without the Editor GUI, changing <code>_Preset</code> alone does not apply anything.</p>
+<ul><li><strong>Rusty Farm Gate</strong> — Green paint peeling off bars and finials, orange edge bloom, streaks down the rails. defaults.</li><li><strong>Black Cast Iron</strong> — No paint: near-black cast metal, deep pitting, rust blooming on curves and edges. _PaintCover 0, _MetalColor #2E2F31, _MetalRoughness 0.62, _RustAmount 0.48, _RustScale 1.5, _EdgeRust 0.85, _UpRust 0.6, _Streaks 0.35, _Pitting 0.9, _EdgeWear 0.3, _Scratches 0.1, _Grime 0.45, _Dust 0.35, _Grain 0.85, _Relief 1.2.</li><li><strong>Corten Weathering Steel</strong> — Even protective rust skin, fine-grained, no paint, little streaking. _PaintCover 0, _MetalColor #5A4A42, _MetalRoughness 0.7, _RustAmount 0.96, _RustScale 2.2, _RustDark #4E2A16, _RustBright #9C5527, _EdgeRust 0.3, _UpRust 0.35, _Streaks 0.25, _Pitting 0.35, _EdgeWear 0.08, _Scratches 0.05, _Grime 0.2, _Dust 0.15, _Grain 0.7.</li><li><strong>Galvanized Corrugated Sheet</strong> — Pale spangled zinc, white corrosion in the troughs, light rust at cut edges. _PaintCover 0, _MetalColor #A8ADB0, _MetalRoughness 0.48, _RustAmount 0.22, _RustScale 1.3, _EdgeRust 0.55, _UpRust 0.3, _Streaks 0.4, _Pitting 0.25, _EdgeWear 0.5, _Scratches 0.35, _Grime 0.25, _Dust 0.2, _Salt 0.65, _Pattern 2, _Grain 0.35.</li><li><strong>Ship Hull Plate</strong> — Dark blue-black paint over riveted plate, heavy streak bleed, salt. _PaintColor #1D2733, _PaintCover 0.8, _PaintRoughness 0.62, _PaintFade 0.2, _Flaking 0.45, _MetalColor #4C5054, _RustAmount 0.5, _RustScale 0.8, _EdgeRust 0.6, _UpRust 0.35, _Streaks 0.9, _Pitting 0.6, _EdgeWear 0.25, _Scratches 0.2, _Grime 0.55, _Dust 0.1, _Salt 0.35, _Pattern 1, _PlateSize 0.9, _RivetSize 0.02.</li><li><strong>Old Car Enamel Red</strong> — Glossy red enamel chipping to bright steel and rust spots, fine scratches. _PaintColor #7E1D18, _PaintCover 0.86, _PaintRoughness 0.24, _PaintFade 0.3, _Flaking 0.75, _MetalColor #8B8F93, _MetalRoughness 0.32, _RustAmount 0.34, _RustScale 1.8, _EdgeRust 0.7, _UpRust 0.3, _Streaks 0.3, _Pitting 0.4, _EdgeWear 0.65, _Scratches 0.55, _Grime 0.3, _Dust 0.2, _Grain 0.25, _Relief 0.8.</li><li><strong>Industrial Grey Beam</strong> — Grey machinery paint, polished edges, grime underneath, dust on top. _PaintColor #5C6468, _PaintCover 0.78, _PaintRoughness 0.55, _PaintFade 0.25, _Flaking 0.4, _RustAmount 0.32, _EdgeRust 0.5, _UpRust 0.4, _Streaks 0.35, _Pitting 0.35, _EdgeWear 0.8, _Scratches 0.45, _Grime 0.5, _Dust 0.45.</li><li><strong>Bare Mill-Scale Steel</strong> — Blue-grey mill scale flaking to bright steel, light edge rust. _PaintColor #3D4652, _PaintCover 0.55, _PaintRoughness 0.6, _PaintFade 0.15, _Flaking 0.85, _MetalColor #93979B, _MetalRoughness 0.3, _RustAmount 0.28, _RustScale 1.4, _EdgeRust 0.6, _UpRust 0.35, _Streaks 0.3, _Pitting 0.3, _EdgeWear 0.7, _Scratches 0.6, _Grime 0.25, _Dust 0.2, _Grain 0.4.</li><li><strong>Copper Verdigris</strong> — Teal patina over copper, polished bright on edges and high spots. _PaintCover 0, _MetalColor #A05C33, _MetalRoughness 0.38, _RustAmount 0.82, _RustScale 1.2, _RustDark #1E4A3F, _RustBright #5FAE9B, _EdgeRust 0.35, _UpRust 0.55, _Streaks 0.45, _Pitting 0.3, _EdgeWear 0.85, _Scratches 0.25, _Grime 0.25, _Dust 0.15, _Salt 0.15, _Grain 0.4.</li><li><strong>Bronze Tarnished</strong> — Brown-green tarnish in the recesses, bright rubbed bronze on edges and high spots. _PaintCover 0, _MetalColor #8A6A34, _MetalRoughness 0.34, _RustAmount 0.62, _RustScale 1.1, _RustDark #3A2C16, _RustBright #6F7D4A, _EdgeRust 0.3, _UpRust 0.4, _Streaks 0.2, _Pitting 0.25, _EdgeWear 0.9, _Scratches 0.3, _Grime 0.4, _Dust 0.2, _Grain 0.35.</li><li><strong>White Enamel, Rust Bleed</strong> — Chalked white enamel, rust bleeding through chips and streaking down. _PaintColor #D8D5CC, _PaintCover 0.84, _PaintRoughness 0.42, _PaintFade 0.5, _Flaking 0.7, _RustAmount 0.46, _RustScale 1.6, _EdgeRust 0.75, _UpRust 0.4, _Streaks 0.85, _Pitting 0.5, _EdgeWear 0.4, _Scratches 0.35, _Grime 0.35, _Dust 0.25.</li><li><strong>Riveted Water Tank</strong> — Pale grey-green paint on riveted plate, streaks from every seam. _PaintColor #7D8A80, _PaintCover 0.76, _PaintRoughness 0.58, _PaintFade 0.45, _Flaking 0.5, _RustAmount 0.5, _RustScale 0.9, _EdgeRust 0.6, _UpRust 0.65, _Streaks 0.8, _Pitting 0.55, _EdgeWear 0.3, _Scratches 0.2, _Grime 0.4, _Dust 0.3, _Pattern 1, _PlateSize 0.75, _RivetSize 0.018.</li><li><strong>Diamond Tread Walkway</strong> — Worn tread bars polished bright, rust and grime in the valleys. _PaintCover 0, _MetalColor #7C8085, _MetalRoughness 0.45, _RustAmount 0.42, _RustScale 1.7, _EdgeRust 0.5, _UpRust 0.7, _Streaks 0.1, _Pitting 0.45, _EdgeWear 0.95, _Scratches 0.5, _Grime 0.6, _Dust 0.4, _Pattern 3, _PlateSize 0.6, _Relief 1.2.</li><li><strong>Railway Iron</strong> — Dark rusted rail steel, bright worn running surfaces, heavy pitting. _PaintCover 0, _MetalColor #6D7073, _MetalRoughness 0.36, _RustAmount 0.72, _RustScale 1.5, _RustDark #38200F, _EdgeRust 0.45, _UpRust 0.3, _Streaks 0.25, _Pitting 0.85, _EdgeWear 0.95, _Scratches 0.65, _Grime 0.55, _Dust 0.3, _Grain 0.7.</li><li><strong>Farm Machinery Red</strong> — Tractor red faded and flaking, oily grime, dust caked on top. _PaintColor #8C2F1D, _PaintCover 0.7, _PaintRoughness 0.52, _PaintFade 0.55, _Flaking 0.8, _RustAmount 0.52, _RustScale 1.3, _EdgeRust 0.8, _UpRust 0.5, _Streaks 0.45, _Pitting 0.6, _EdgeWear 0.6, _Scratches 0.5, _Grime 0.65, _Dust 0.55, _Grain 0.55.</li><li><strong>Blue Barrel Drum</strong> — Blue drum paint over panel seams, rust rings and streak bleed. _PaintColor #274B73, _PaintCover 0.8, _PaintRoughness 0.48, _PaintFade 0.4, _Flaking 0.65, _RustAmount 0.48, _RustScale 1.2, _EdgeRust 0.85, _UpRust 0.7, _Streaks 0.7, _Pitting 0.55, _EdgeWear 0.5, _Scratches 0.45, _Grime 0.45, _Dust 0.3, _Pattern 4, _PlateSize 0.45.</li><li><strong>Forge / Burnt Iron</strong> — Black forge scale, ash-white salt, deep pits, almost no bright metal. _PaintCover 0, _MetalColor #33302E, _MetalRoughness 0.72, _RustAmount 0.58, _RustScale 1.9, _RustDark #2C1A0E, _RustBright #7A4520, _EdgeRust 0.6, _UpRust 0.5, _Streaks 0.15, _Pitting 0.95, _EdgeWear 0.2, _Scratches 0.15, _Grime 0.7, _Dust 0.4, _Salt 0.3, _Grain 0.9, _Relief 1.3.</li><li><strong>Seaside Railing</strong> — White paint, salt crust, heavy edge rust and streaks — coastal railings. _PaintColor #CFD2CC, _PaintCover 0.74, _PaintRoughness 0.55, _PaintFade 0.5, _Flaking 0.75, _RustAmount 0.62, _RustScale 1.4, _EdgeRust 0.9, _UpRust 0.55, _Streaks 0.9, _Pitting 0.7, _EdgeWear 0.35, _Scratches 0.3, _Grime 0.4, _Dust 0.2, _Salt 0.7.</li><li><strong>Bronze Polished</strong> — Warm polished bronze, mirror-ish high spots, faint tarnish only in recesses. _PaintCover 0, _MetalColor #B0793F, _MetalRoughness 0.16, _RustAmount 0.08, _RustScale 1.1, _RustDark #3A2C16, _RustBright #6F7D4A, _EdgeRust 0.15, _UpRust 0.2, _Streaks 0.05, _Pitting 0.08, _EdgeWear 0.7, _Scratches 0.2, _Grime 0.1, _Dust 0.12, _Grain 0.15, _Relief 0.7.</li><li><strong>Gold Tarnished</strong> — Dulled, browned gold with tarnish in the recesses, rubbed bright on edges. _PaintCover 0, _MetalColor #B08D3E, _MetalRoughness 0.38, _RustAmount 0.38, _RustScale 1.2, _RustDark #4A3418, _RustBright #7D5F2A, _EdgeRust 0.35, _UpRust 0.4, _Streaks 0.15, _Pitting 0.2, _EdgeWear 0.85, _Scratches 0.25, _Grime 0.35, _Dust 0.2, _Salt 0.05, _Grain 0.25.</li><li><strong>Gold Polished</strong> — Bright polished gold, low roughness, near-mirror reflections, minimal tarnish. _PaintCover 0, _MetalColor #C9A227, _MetalRoughness 0.12, _RustAmount 0.04, _RustScale 1.2, _RustDark #4A3418, _RustBright #7D5F2A, _EdgeRust 0.1, _UpRust 0.1, _Streaks 0.03, _Pitting 0.04, _EdgeWear 0.6, _Scratches 0.18, _Grime 0.06, _Dust 0.1, _Grain 0.12, _Relief 0.65.</li><li><strong>Silver Tarnished</strong> — Black-grey silver tarnish pooling in recesses, polished bright where handled. _PaintCover 0, _MetalColor #B9BCBE, _MetalRoughness 0.35, _RustAmount 0.55, _RustScale 1.3, _RustDark #1C1C1E, _RustBright #5A5A5E, _EdgeRust 0.4, _UpRust 0.45, _Streaks 0.2, _Pitting 0.15, _EdgeWear 0.9, _Scratches 0.3, _Grime 0.3, _Dust 0.18, _Salt 0.1, _Grain 0.2.</li><li><strong>Silver Polished</strong> — Bright polished silver, lowest roughness in the set, faint handling marks. _PaintCover 0, _MetalColor #D7D9DB, _MetalRoughness 0.08, _RustAmount 0.03, _RustScale 1.3, _RustDark #1C1C1E, _RustBright #5A5A5E, _EdgeRust 0.08, _UpRust 0.08, _Streaks 0.03, _Pitting 0.03, _EdgeWear 0.5, _Scratches 0.22, _Grime 0.05, _Dust 0.08, _Grain 0.1, _Relief 0.6.</li></ul>
+</div></details>
+
+</section>
+<section id="props">
+<h2><span class="n">05</span> All 42 properties</h2>
+<p class="drop-lead"><strong>Open this as a reference</strong> when you need an exact property name, range or default, or to check a preview slider against Unity. The 39 preview controls match this list and the downloadable shader in range and default; the 3 properties not in the preview are named at the end.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Inspector properties &mdash; every property, range and default</span></span></summary>
+<div class="drop-body">
+<h3>Inspector properties</h3>
+<p>42 properties in shader order, including the <code>[Enum(...)]</code> preset/pattern/projection attributes and the hidden <code>_BakeMode</code> / <code>_BakePeriod</code>. The Editor GUI labels the preset control <strong>Preset PBR Set</strong> and hides <code>_Preset</code>, <code>_BakeMode</code> and <code>_BakePeriod</code> from its property list.</p>
+<div class="tblwrap"><table class="spec">
+<tr><th>Property</th><th>Label</th><th>Range</th><th>Default</th></tr>
+<tr><th>_Preset</th><td>Preset (applies set, then tweak freely)</td><td>Float</td><td>1</td></tr>
+<tr><th>_PaintColor</th><td>Paint colour</td><td>Color</td><td>(0.0331, 0.0844, 0.0497, 1)</td></tr>
+<tr><th>_PaintCover</th><td>Paint coverage</td><td>Range(0, 1)</td><td>0.72</td></tr>
+<tr><th>_PaintRoughness</th><td>Paint roughness</td><td>Range(0.05, 1)</td><td>0.5</td></tr>
+<tr><th>_PaintFade</th><td>Paint fade / chalking</td><td>Range(0, 1)</td><td>0.35</td></tr>
+<tr><th>_Flaking</th><td>Paint flaking / chips</td><td>Range(0, 1)</td><td>0.6</td></tr>
+<tr><th>_MetalColor</th><td>Metal colour</td><td>Color</td><td>(0.1845, 0.2016, 0.2159, 1)</td></tr>
+<tr><th>_MetalRoughness</th><td>Metal roughness</td><td>Range(0.05, 1)</td><td>0.42</td></tr>
+<tr><th>_Metallic</th><td>Metallic (bare metal)</td><td>Range(0, 1)</td><td>1</td></tr>
+<tr><th>_RustAmount</th><td>Rust amount</td><td>Range(0, 1)</td><td>0.55</td></tr>
+<tr><th>_RustScale</th><td>Rust scale</td><td>Range(0.2, 4)</td><td>1</td></tr>
+<tr><th>_RustDark</th><td>Rust dark (old centre)</td><td>Color</td><td>(0.0497, 0.0137, 0.0044, 1)</td></tr>
+<tr><th>_RustBright</th><td>Rust bright (fresh edge)</td><td>Color</td><td>(0.3916, 0.0931, 0.0176, 1)</td></tr>
+<tr><th>_EdgeRust</th><td>Edge / curvature rust</td><td>Range(0, 1)</td><td>0.65</td></tr>
+<tr><th>_UpRust</th><td>Up-facing pooling rust</td><td>Range(0, 1)</td><td>0.45</td></tr>
+<tr><th>_Streaks</th><td>Gravity rust streaks</td><td>Range(0, 1)</td><td>0.5</td></tr>
+<tr><th>_Pitting</th><td>Pitting</td><td>Range(0, 1)</td><td>0.55</td></tr>
+<tr><th>_EdgeWear</th><td>Edge wear (bright metal)</td><td>Range(0, 1)</td><td>0.45</td></tr>
+<tr><th>_Scratches</th><td>Scratches</td><td>Range(0, 1)</td><td>0.3</td></tr>
+<tr><th>_Grime</th><td>Grime</td><td>Range(0, 1)</td><td>0.3</td></tr>
+<tr><th>_Dust</th><td>Dust (up-facing)</td><td>Range(0, 1)</td><td>0.25</td></tr>
+<tr><th>_Salt</th><td>Salt / white corrosion</td><td>Range(0, 1)</td><td>0</td></tr>
+<tr><th>_Wet</th><td>Wet (darken + sheen)</td><td>Range(0, 1)</td><td>0</td></tr>
+<tr><th>_Pattern</th><td>Pattern</td><td>Float</td><td>0</td></tr>
+<tr><th>_PlateSize</th><td>Plate size (m)</td><td>Range(0.15, 2)</td><td>0.6</td></tr>
+<tr><th>_RivetSize</th><td>Rivet radius (m)</td><td>Range(0.005, 0.06)</td><td>0.016</td></tr>
+<tr><th>_SeamDepth</th><td>Seam / profile depth</td><td>Range(0, 1)</td><td>0.7</td></tr>
+<tr><th>_Projection</th><td>Projection</td><td>Float</td><td>0</td></tr>
+<tr><th>_PatternScale</th><td>Pattern scale (x, smaller = bigger features)</td><td>Range(0.25, 4)</td><td>1</td></tr>
+<tr><th>_BlendSharpness</th><td>Triplanar blend sharpness</td><td>Range(1, 16)</td><td>6</td></tr>
+<tr><th>_UVScale</th><td>UV scale X (m per UV unit)</td><td>Range(0.1, 20)</td><td>2</td></tr>
+<tr><th>_UVScaleY</th><td>UV scale Y (m per UV unit)</td><td>Range(0.1, 20)</td><td>2</td></tr>
+<tr><th>_Rotation</th><td>Projection rotation (deg)</td><td>Range(-90, 90)</td><td>0</td></tr>
+<tr><th>_Seed</th><td>Variation seed</td><td>Range(0, 100)</td><td>7</td></tr>
+<tr><th>_AntiRepeat</th><td>Anti-repeat macro variation</td><td>Range(0, 1)</td><td>0.5</td></tr>
+<tr><th>_Relief</th><td>Relief strength (normal)</td><td>Range(0, 2)</td><td>1</td></tr>
+<tr><th>_Grain</th><td>Surface grain</td><td>Range(0, 1)</td><td>0.5</td></tr>
+<tr><th>_POMDepth</th><td>POM depth (m)</td><td>Range(0, 0.05)</td><td>0.012</td></tr>
+<tr><th>_POMSteps</th><td>POM steps (0 = off)</td><td>Range(0, 24)</td><td>8</td></tr>
+<tr><th>_POMFadeDistance</th><td>POM fade distance (m)</td><td>Range(2, 60)</td><td>20</td></tr>
+<tr><th>_BakeMode</th><td>Bake Mode</td><td>Float</td><td>0</td></tr>
+<tr><th>_BakePeriod</th><td>Bake Period (m)</td><td>Float</td><td>0</td></tr>
+</table></div>
+<p>Colour defaults as hex: Paint <code>#33523F</code>, Metal <code>#777C80</code>, Rust dark <code>#3F1F0E</code>, Rust bright <code>#A85624</code>. Pattern: 0 None, 1 Plate + Rivets, 2 Corrugated, 3 Diamond Tread, 4 Panel Seams. Projection: 0 Triplanar, 1 UV. <code>_Preset</code> is an Editor-GUI marker (default 1 = Rusty Farm Gate; 0 = Custom; the shader does not read it). <code>_BakeMode</code> (0 normal, 1 albedo, 2 normal, 3 height, 4 mask) and <code>_BakePeriod</code> (tile metres, 0 outside baking) are hidden bake-window values and must be 0 in a published world.</p>
+</section>
+</div></details>
+
+</section>
+<section id="cost">
+<h2><span class="n">06</span> Quest cost</h2>
+<p class="drop-lead"><strong>Open this for Quest cost:</strong> findings first — what actually costs on standalone Quest, the gated options, exact-zero early-outs, and what was deliberately not changed. No frame-time gain is claimed.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Performance &mdash; gated options and cost findings</span></span></summary>
+<div class="drop-body">
+<h3>Performance &mdash; gated options and cost findings</h3>
+<p>Target: SideQuest Creator SDK 4.0.46, Unity 6000.3.21f1, URP 17.4.0, <strong>standalone Quest assumed explicitly</strong>. <strong>No frame-time gain is claimed</strong> &mdash; counts are shader invocations, not measured frame times. If an earlier build is used as a baseline, compare the same scene, view, materials and headset conditions; a difference in counts alone does not prove a frame-time difference.</p>
+<h4>Gated options &mdash; no separate Performance property</h4>
+<p><strong>There is no new Performance property and no custom keyword gate.</strong> The cheaper options are the existing labelled material controls below. They are <strong>uniform branches</strong>: the value is saved in the material, the same shader variant runs, and the branch skips the named work when the threshold is met. That differs from a keyword variant, which would compile separate shader variants and store a keyword state. The Inspector labels and preview controls use the same names and defaults; changing a gate changes the look as stated.</p>
+<ul>
+<li><strong>POM steps</strong> (<code>_POMSteps</code>, default 8, on): steps ≤0.5 skips the whole POM march. Look change: seams/rivets/corrugation lose parallax occlusion; derivative Relief remains. POM also skips when faded depth is ≤0.0004 m or the maximum offset is ≤0.5 mm.</li>
+<li><strong>Pitting</strong> (default 0.55, on): ≤0.01 skips the 3×3 jittered-cell pit mask (18 hash per plane). Look change: pits and their darkening/roughness/height effect disappear.</li>
+<li><strong>Scratches</strong> (default 0.3, on): ≤0.01 skips scratch evaluation (up to 8 hash per plane; macro noise may still run for anti-repeat/grime/dust). Look change: bright scratch lines disappear.</li>
+<li><strong>Salt / white corrosion</strong> (default 0, off): ≤0.01 skips its fbm2 (8 hash per plane). Raising it adds white corrosion and the noise cost.</li>
+<li><strong>Paint coverage 0</strong> skips paint fbm (12 hash per plane; chip noise still runs for rust colour), <strong>Grain 0</strong> skips grain noise (4 hash), <strong>Streaks 0</strong> skips streak noise (4 hash per fragment), and <strong>Relief 0</strong> skips derivative normal perturbation. Each removes its visible layer/effect.</li>
+<li><strong>UV instead of triplanar</strong> and <strong>bake-down</strong> are route choices, not toggles: UV evaluates one plane; baking replaces procedural shading with textures and loses live smart masks/POM as described in Route C.</li>
+</ul>
+<h4>Findings &mdash; what actually costs, in order</h4>
+<ul>
+<li><strong>Procedural noise per plane.</strong> One plane evaluation was ~82 hash at defaults before the scratch early-out (macro fbm 12, rust fbm 12 + fine fbm2 8, paint fbm 12 + chip fbm2 8, pitting 3&times;3 jittered cells 18, scratches fbm2 8, grain vnoise 4; salt fbm2 8 gated off at default; plate/tread tone adds 1 hash). Zero texture taps &mdash; cost is fragment maths &times; screen coverage &times; both eyes, plus overdraw where metalwork overlaps.</li>
+<li><strong>Triplanar multiplies it.</strong> Each contributing axis is a full plane evaluation; an axis is skipped when <code>pow(abs(normal component), Blend sharpness) &lt; 0.004</code> (component below about 0.40 at sharpness 6). On the pre-early-out count, two axes are ~164 hash and three ~246. UV is one plane. Curved/diagonal pieces near camera are the expensive case.</li>
+<li><strong>POM march.</strong> Once, on the dominant plane, gated by steps ≤0.5, faded depth ≤0.0004 m, or maximum offset ≤0.5&nbsp;mm. Each step is a height evaluation (pattern + fbm rust crust, ~12 hash, plus plate/tread tone hash where applicable); the current 8-step worst case is about 9 evaluations before the colour stack.</li>
+<li><strong>Pattern detail.</strong> Plate + rivets pays four centre distances per plane only near the rivet inset lines (interiors early-out); diamond tread a hash + rotation; corrugated a sine. Edge wear, streaks and cavity are masks inside the plane evaluation (streak vnoise 4 hash once per fragment; curvature from <code>fwidth</code> of the normal &mdash; no extra noise).</li>
+<li><strong>Normal / PBR / probe.</strong> Derivative relief (<code>ddx</code>/<code>ddy</code>, no extra plane evaluations), main-light shadow sampling through URP, a reflection-probe sample unless roughness is exactly 1, SampleSH ambient unless metallic is exactly 1, and per additional Forward light (Quest max 4/object) a diffuse + specular evaluation. Metallic is honoured in that maths; polished presets live by the probe sample.</li>
+<li><strong>Passes / overdraw.</strong> Opaque (RenderType Opaque, Queue Geometry, no Blend statement, Cull Back, ZWrite On, forward ZTest default LEqual, fog in UniversalForward only): one UniversalForward draw per renderer material slot/submesh, plus ShadowCaster when casting and DepthOnly where URP requests depth; no DepthNormals and <code>FallBack Off</code>. No Scene Color / Scene Depth read, no GrabPass and no Stencil block. Stereo macros are present in all three passes; both-eyes rendering remains unverified in headset.</li>
+<li><strong>Editor GUI / bake are not runtime cost.</strong> Preset GUI and bake window are Editor-only C# and do not run in published worlds. <code>_Preset</code> is read by the GUI, not the shader; <code>_BakeMode</code> / <code>_BakePeriod</code> must return to 0 after baking.</li>
+</ul>
+<h4>Applied &mdash; output-identical exact-zero / early-out / reuse only</h4>
+<ul>
+<li>Scratch breaks <code>fbm2</code> (8 hash/plane) skipped where the scratch line mask is exactly 0 &mdash; most pixels, so that noise usually does not run now. The ~82-hash figure above is the count before this early-out.</li>
+<li>POM reuses the previous step&rsquo;s height for the interpolation endpoint instead of re-evaluating it: one fewer ~12-hash evaluation per march that takes a step (8-step worst case ~9 evaluations, ~108 hash, was ~10 / ~120).</li>
+<li>Triplanar AA footprints from one componentwise <code>fwidth(wp)</code> instead of three calls; identical values.</li>
+<li>Per-light <code>f0</code> / shininess / diffuse hoisted out of the light loop (identical expressions, computed once); back-facing lights early-out where <code>saturate(dot(n, l))</code> is exactly 0.</li>
+<li>SampleSH skipped at metallic exactly 1 and the probe sample skipped at roughness exactly 1, where their terms are multiplied by exactly 0.</li>
+<li>Exact-zero noise gates: macro fbm when anti-repeat, grime and dust are 0 and scratches are ≤0.01; paint fbm at Paint coverage &le; 0 (mask provably 0 there); grain at Grain 0; streak vnoise at Streaks 0 or exactly up/down faces; POM crust fbm at Rust amount 0; derivative relief at Relief 0 (returns the normal; old code was undefined only for degenerate fragments).</li>
+<li>Rivet centre distances skipped where the distance to the nearest inset line proves rivet and halo are both exactly 0 (plate interiors).</li>
+</ul>
+<h4>Not applied, deliberately</h4>
+<p>No half precision added and no precision blanket-converted: existing precision is preserved, including <code>half4</code> output and float material maths. No existing control was keyword-converted, so saved materials keep the same 42 properties and no new keyword state is introduced. <strong>No new Performance property was added</strong> because the gated options above already exist as labelled Inspector/preview controls. Fewer fbm octaves, pitting cells 2&times;2, or a keyword variant per pattern would change the look or variant count and are not included.</p>
+<p>Current download sizes and hashes are in Start here (File sizes &amp; SHA-256 hashes). Unity compile, Editor GUI/bake run, Altspace upload, in-headset look, both-eyes stereo and Quest frame time remain unverified.</p>
+</div></details>
+
+<p class="drop-lead"><strong>Open this if Quest frame time suffers</strong> or before filling a view with metalwork: what one plane evaluation costs, why triplanar and POM cost more, and the order to turn things down. Counts are shader invocations, not measured frame times.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Cost / limits (stated plainly) &mdash; POM and triplanar cost, first knobs to turn down</span></span></summary>
+<div class="drop-body">
+<h3>Cost / limits (stated plainly)</h3>
+<p>Opaque, one forward draw per renderer material slot/submesh (+ shadow draw if Cast Shadows On), <strong>zero texture taps</strong>, metal screen coverage × fragment maths in both eyes. One plane evaluation <strong>~82 hash/pixel at defaults</strong> (macro fbm 12, rust fbm 12 + fine fbm2 8, paint fbm 12 + chip fbm2 8, pitting 3×3 jittered cells 18, scratches fbm2 8, grain vnoise 4; vnoise = 4 hash, fbm = 12, fbm2 = 8; salt fbm2 8 gated off at default, pattern tone +1 hash on plate/tread; count before the scratch early-out &mdash; the scratch breaks fbm2 usually skips where the line mask is 0, see Performance above). UV = one plane ~82. Triplanar pays per blended axis (axis skipped when pow(abs(normal component), Blend sharpness) &lt; 0.004): two axes <strong>~164</strong>, three <strong>~246</strong> on that count — curved/diagonal pieces near camera are the expensive case, UV hero pieces the cheap one. POM march once on the dominant plane, gated (steps ≤0.5 / faded depth ≤0.0004 m / maximum offset ≤0.5 mm skips it); default 8 steps worst case <strong>~9 height evaluations ≈ 108 hash</strong> (fbm rust crust per step) before the colour stack, at grazing angles within fade distance — POM is not cheap here, dial it first. Pitting and Scratches at ≤0.01 gate their noise off (up to ~26 hash/plane before the scratch early-out). Plus reflection-probe and main-light shadow sampling through URP, and per additional light a diffuse+specular evaluation (Quest max 4). Invocation counts, not measured frame times. First knobs if Quest frame time suffers, in order: <strong>POM steps down then 0</strong> (raise Relief), Pitting/Scratches/Salt to <strong>≤0.01</strong> on background pieces, UV instead of triplanar on hero pieces, sharpness up, <strong>bake distant sheet/plate</strong> (Route C), smaller metal coverage. Limits: static-only triplanar (moving = UV), no lightmap/APV sample, one SH ambient per renderer, Cull Back undersides, relief/POM shading-only (silhouettes do not move), no displacement/tessellation, ~200 m from origin, <code>_BakeMode</code>/<code>_BakePeriod</code> must stay 0 in worlds, curvature mask needs bevels/curves to graduate (razor edges = thin line).</p>
+</section>
+</div></details>
+
+</section>
+<section id="budgets">
+<h2><span class="n">07</span> Quest budgets</h2>
+<p class="drop-lead"><strong>Open this before publishing</strong> to check the whole-space triangle, texture-memory, light, shadow and file-size budgets this material has to fit inside.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Standalone Quest budgets (official docs, checked 16 Dec 2026)</span></span></summary>
+<div class="drop-body">
+<h3>Standalone Quest budgets (official docs, checked 16 Dec 2026)</h3>
+<ul><li>Scene warnings (not hard caps): <strong>~1,000,000 triangles</strong> and <strong>~1,024 MB texture memory</strong> for the whole space. Procedural metal adds <strong>0 MB</strong> for all 23 sets; baked sets are what add up (~4–7.5 MB per 2K albedo+normal+mask ASTC set with mips, estimate; Height extra). No checklist measures fragment coverage — that is the procedural cost.</li><li>Android textures <strong>≤2048 px, compressed</strong> (uncompressed ≥1024 px warned). Bite only on your baked sets: bake at 1024 unless a hero piece needs 2048.</li><li><strong>Strip Unused Variants</strong> ticked; <strong>Probe Blending</strong> and <strong>Box Projection</strong> on in URP assets including Android.</li><li>Quest rendering: Forward, <strong>at most 4 extra lights per object</strong> beyond the main directional (looped in Forward), <strong>only the main directional casts shadows</strong>, hard shadows, one cascade, 1024 px shadow map. Realtime reflection probes do not update on Quest.</li><li>File sizes: <code>asset.world</code> <strong>300 MB plan</strong> (Publishing docs say 1 GiB, Troubleshooting says 300 MB — unresolved conflict, plan to the lower figure), <code>index.html</code>/script <strong>10 MB</strong> each, other web files <strong>50 MB</strong> each.</li><li><strong>No official draw-call limit found</strong> in the docs searched. Each material slot/submesh is a separate draw; SRP Batcher (CBUFFER layout) can reduce bind cost but does not merge draws.</li></ul>
+</section>
+</div></details>
+
+</section>
+<section id="limits">
+<h2><span class="n">08</span> Limits &amp; VRChat differences</h2>
+<p class="drop-lead"><strong>Open this to see what this shader does not do:</strong> animated rain/snow/day-night changes, lightmaps/APV/decals on the procedural material, and mirror/camera cost.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Separate pieces (not in this shader)</span></span></summary>
+<div class="drop-body">
+<ul><li>Rain/wetness animation, snow settling, day/night tint changes are separate Altspace JS / Visual Scripting work, not included and unverified here. No runtime scripts; C# does not run in published worlds (Editor preset/bake scripts excepted).</li><li>Baked lightmaps, APV, decals and SSAO do not land on the procedural material (no lightmap sample, no DepthNormals pass). Bake a piece to textures (Route C) if you need them.</li><li>Mirrors, scene cameras and browsers redraw the world; metal cost multiplies there. Few, small, disable when nobody near.</li></ul>
+</div></details>
+
+<p class="drop-lead"><strong>Open this if you know the VRChat version</strong> and want every difference stated plainly: pipeline rewrite, lighting equivalents, the one lighting-scope change (no lightmap sampling), and what is unchanged.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Deviations from VRChat version (stated plainly)</span></span></summary>
+<div class="drop-body">
+<ul><li><strong>Material feature set carried over:</strong> 23 sets, five patterns and 42 properties. The URP lighting model is not identical to Built-in Standard, and one lighting-scope change below (lightmaps) is stated plainly.</li><li>Pipeline: Built-in surface shader (<code>#pragma surface surf Standard vertex:vert</code>, target 3.0) → hand-written URP HLSL (target 3.5, Core.hlsl + Lighting.hlsl), CBUFFER UnityPerMaterial (all 42 properties in Properties order, <code>_Preset</code>/<code>_BakeMode</code>/ <code>_BakePeriod</code> included; the GUI reads <code>_Preset</code>, the bake window writes the bake pair, and the shader reads only the bake pair), half4 output, material maths/constants carried over, with exact-zero early-outs that do not change valid-input output. Tags are RenderType Opaque, Queue Geometry and RenderPipeline=UniversalPipeline; LOD 300; Cull Back / ZWrite On; no Blend statement; UniversalForward + ShadowCaster + DepthOnly passes; FallBack Off; no DepthNormals; scene fog via MixFog in UniversalForward only. Bake modes output unlit channels directly instead of via surface Emission (same channel maths). CustomEditor renamed <code>RustedMetalShaderGUI</code> → <code>RustedMetalAltspaceShaderGUI</code>, bake window <code>RustedMetalBakeWindow</code> → <code>RustedMetalAltspaceBakeWindow</code>, menu <code>Quest &gt; Bake Rusted Metal</code> → <code>Altspace &gt; Bake Rusted Metal</code>, so both versions coexist; preset/bake logic and values carried over, with Altspace names and URP Lit guidance. Baked-set guidance updated Standard → URP Lit with mask repack (above).</li><li>Lighting equivalents: Standard PBS (metallic/smoothness = 1 − roughness/occlusion) → explicit diffuse+specular (F0 0.04 dielectric, albedo-tinted and diffuse-scaled when metallic) for main directional with shadow (GetMainLight(shadowCoord), _MAIN_LIGHT_SHADOWS/_CASCADE, no _SCREEN variant) + additional Forward lights (no lamp shadows; Windows Forward+ not looped) + SampleSH ambient + GlossyEnvironmentReflection probe (occlusion on indirect). Shadow receiving/casting preserved. <strong>Lightmap/APV sampling is not carried over</strong> — SH ambient per renderer only. Probe/ambient magnitude may differ slightly — retune scene ambient/probe, not a drastic change. Polished gold/silver are the sensitive case: check them against the baked probe first.</li><li>Unity 6/URP performance features are documented above (SRP Batcher CBUFFER, half4, [loop], probe atlas variants, explicit shadow/depth passes, instancing) </li><li>Instructions: Altspace Setup/Builder/budgets replace VRChat guidance; no Udon; events rerouted to JS/Visual Scripting as unverified separate pieces. Route/preset values are listed in sections 02 and 04.</li><li>The 42 properties, 23 presets, five patterns, smart masks, gating thresholds, POM gates and bake channels/period are as listed on this page.</li></ul>
+</section>
+</div></details>
+
+</section>
+<section id="verify">
+<h2><span class="n">09</span> Verification &amp; references</h2>
+<p><strong>Not verified:</strong> Unity 6000.3.21f1 compile, Editor preset/bake script compile and bake run, AltspaceVR upload, in-Altspace look, both-eyes stereo and Quest frame time. The preview controls, ranges, defaults and preset values match the downloadable shader and Editor preset script as listed here; download filenames, sizes and hashes are listed in Start here.</p>
+<p class="drop-lead"><strong>Open this for the exact verification status:</strong> what the code and page establish and what has not been run in Unity, AltspaceVR or Quest.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">Verification status (honest)</span></span></summary>
+<div class="drop-body">
+<p>Code-level checks: 42 shader properties, 39 preview controls, 23 preset value sets, gated thresholds, three passes (UniversalForward, ShadowCaster, DepthOnly), stereo macros in every pass, and no Scene Color/Scene Depth/GrabPass/Stencil code. <strong>NOT verified:</strong> Unity 6000.3.21f1 shader compile, Editor GUI/bake-window compile and bake run, Altspace Builder upload validation, in-Altspace look (incl. probe reflections, shadow landing, lamp response), both-eyes stereo and Quest frame time.</p>
+</div></details>
+
+<p class="drop-lead"><strong>Open this on your first test</strong> in Unity and in headset: a tick-box checklist of what to look at and the likely cause of each problem (pink, one eye only, black polished metal, swimming pattern).</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">First test checklist / likely errors</span></span></summary>
+<div class="drop-body">
+<ol class="step-checklist" data-group="first-test">
+<li>Console clean on import; material preview shows green peeling paint, not pink/flat colour. Pink = Built-in file, wrong pipeline, or shader error — use the first Console line to identify it.</li>
+<li>Preset PBR Set dropdown present and switching sets changes paint/metal/rust/pattern; projection, blend sharpness, UV scale, rotation, seed and POM untouched by preset switches; Custom leaves values unchanged. No dropdown = Editor folder not inside Assets. <strong>Altspace &gt; Bake Rusted Metal</strong> menu present.</li>
+<li>Metalwork in both eyes on Quest; pattern does not swim when you move your head. One eye only = stereo problem.</li>
+<li>Feature size from the ground: plate 0.6 m, rivets 16 mm, corrugation 76 mm pitch against a doorway. Too big/small everywhere = mesh not metre scale or Pattern scale changed.</li>
+<li>Smart masks read correctly: finials/bars/bevels weather hardest, tank/sphere gently, flats cleanest; streaks vertical on every face; dust only on tops, grime underneath.</li>
+<li>Patterns: rivets seated in plate corners, corrugation troughs collect rust, tread bars bright, panel seams rusted. Pattern on wrong piece = duplicate not assigned (Route B).</li>
+<li>Relief/POM: at a grazing angle seams/rivets/troughs occlude; head-on flat is correct. Swimming at grazing = POM depth down first, then steps.</li>
+<li>Paint/rust layers: paint flakes to metal, rust bursts through, scratches cut bright, salt white where set. Pitting/Scratches/Salt at ≤0.01 are gated off; Salt/Wet defaults are 0. Seed change per piece visibly re-rolls rust.</li>
+<li>Sun shadow lands on pieces and metal casts onto walls/ground. No shadow = Receive/Cast Shadows off, light shadows off, or Windows screen-space shadows fallback.</li>
+<li>Lamp test: point/spot lights the metal in Forward (Quest max 4 extra/object, no lamp shadows). Dark under lamps on Windows = Forward+ (switch to Forward).</li>
+<li>Polished gold/silver/copper reflect the probe, not black plastic; worn edges bright. Flat/black = no baked reflection probe or probe Type not Baked. Rebake (Route D).</li>
+<li>Moving piece test if any: UV duplicate sticks, no swimming. Swimming = still triplanar (Route C step 1).</li>
+<li>Bake test: assign a material copy in Altspace &gt; Bake Rusted Metal, Texture size 1024, Plates across 2, press Bake tileable PBR set — four named PNGs in Assets/RustedMetalBakes, tiling report sane, assigned material restored (<code>_BakeMode</code>/<code>_BakePeriod</code> 0 and UV/Pattern/Rotation restored, piece not flat channels). Check the URP Lit tile seam (especially Pitting above 0.01 and plate/tread tone), normal orientation and colour space; placed-object smart masks are not expected in the bake.</li>
+<li>Worst-view frame check in headset (upload check step 6): grazing plate/corrugation, heaviest rust, both eyes. Judder = POM steps down/0, layers off on background, bake distant sheet — in that order. Builder checklist clean: Materials, VR shaders, Reflection probes, Scene size, Android textures.</li>
+<li>Windows build checked if published: not pink, reflections, lamp response in Forward and shadows as expected there (screen-space shadow fallback noted in upload check step 7).</li>
+</ol>
+</div></details>
+
+<p class="drop-lead"><strong>Open this for sources:</strong> the AltspaceVR/Unity documentation versions checked and the techniques used. No third-party code copied.</p>
+<details class="drop"><summary><span class="drop-arrow" aria-hidden="true">&#9656;</span><span class="drop-head"><span class="drop-title">References</span></span></summary>
+<div class="drop-body">
+<ul><li>AltspaceVR Creator SDK 4.0.46 / Unity 6000.3.21f1 / URP 17.4.0, official docs checked 16 Dec 2026: altvr.app Creator docs + SideQuestVR/CreatorSDK GitHub Docs (installation/builder/publishing/rendering/performance). Additional-light loop pattern: Unity URP manual, &quot;Render additional lights in a shader in URP&quot; (Forward path; Forward+ LIGHT_LOOP deliberately not used — Quest is Forward).</li><li>Technique: derivative curvature smart masks, up-facing pooling, gravity streaks, cavity masks, triplanar/UV projection, derivative-bump relief, gated POM, uniform-gated weathering, procedural preset PBR sets at zero texture memory, Editor bake with snapped noise frequencies and the seam caveats in Route C. No third-party code copied.</li></ul>
+<p class="verify">Unity 6000.3.21f1 compile, Editor GUI/bake compile and run, Altspace upload, in-headset look, both-eyes stereo and Quest frame time are <strong>not verified</strong>. Preview is a WebGL approximation, not a Unity URP / Quest render.</p>
+</section>
+</div></details>
+
+</section>
+</main>
+<script type="application/json" id="metal-data">
+{"params": [{"id": "paintColor", "unity": "_PaintColor", "label": "Paint colour", "group": "Paint layer", "type": "color", "def": "#33523f"}, {"id": "paintCover", "unity": "_PaintCover", "label": "Paint coverage", "group": "Paint layer", "type": "range", "def": 0.72, "min": 0, "max": 1, "step": 0.01}, {"id": "paintRough", "unity": "_PaintRoughness", "label": "Paint roughness", "group": "Paint layer", "type": "range", "def": 0.5, "min": 0.05, "max": 1, "step": 0.01}, {"id": "paintFade", "unity": "_PaintFade", "label": "Paint fade / chalking", "group": "Paint layer", "type": "range", "def": 0.35, "min": 0, "max": 1, "step": 0.01}, {"id": "flaking", "unity": "_Flaking", "label": "Paint flaking / chips", "group": "Paint layer", "type": "range", "def": 0.6, "min": 0, "max": 1, "step": 0.01}, {"id": "metalColor", "unity": "_MetalColor", "label": "Metal colour", "group": "Base metal", "type": "color", "def": "#777c80"}, {"id": "metalRough", "unity": "_MetalRoughness", "label": "Metal roughness", "group": "Base metal", "type": "range", "def": 0.42, "min": 0.05, "max": 1, "step": 0.01}, {"id": "metallic", "unity": "_Metallic", "label": "Metallic (bare metal)", "group": "Base metal", "type": "range", "def": 1, "min": 0, "max": 1, "step": 0.01}, {"id": "rustAmount", "unity": "_RustAmount", "label": "Rust amount", "group": "Rust / corrosion", "type": "range", "def": 0.55, "min": 0, "max": 1, "step": 0.01}, {"id": "rustScale", "unity": "_RustScale", "label": "Rust scale", "group": "Rust / corrosion", "type": "range", "def": 1, "min": 0.2, "max": 4, "step": 0.05}, {"id": "rustDark", "unity": "_RustDark", "label": "Rust dark (old centre)", "group": "Rust / corrosion", "type": "color", "def": "#3f1f0e"}, {"id": "rustBright", "unity": "_RustBright", "label": "Rust bright (fresh edge)", "group": "Rust / corrosion", "type": "color", "def": "#a85624"}, {"id": "edgeRust", "unity": "_EdgeRust", "label": "Edge / curvature rust", "group": "Rust / corrosion", "type": "range", "def": 0.65, "min": 0, "max": 1, "step": 0.01}, {"id": "upRust", "unity": "_UpRust", "label": "Up-facing pooling rust", "group": "Rust / corrosion", "type": "range", "def": 0.45, "min": 0, "max": 1, "step": 0.01}, {"id": "streaks", "unity": "_Streaks", "label": "Gravity rust streaks", "group": "Rust / corrosion", "type": "range", "def": 0.5, "min": 0, "max": 1, "step": 0.01}, {"id": "pitting", "unity": "_Pitting", "label": "Pitting", "group": "Rust / corrosion", "type": "range", "def": 0.55, "min": 0, "max": 1, "step": 0.01}, {"id": "edgeWear", "unity": "_EdgeWear", "label": "Edge wear (bright metal)", "group": "Wear and dirt", "type": "range", "def": 0.45, "min": 0, "max": 1, "step": 0.01}, {"id": "scratches", "unity": "_Scratches", "label": "Scratches", "group": "Wear and dirt", "type": "range", "def": 0.3, "min": 0, "max": 1, "step": 0.01}, {"id": "grime", "unity": "_Grime", "label": "Grime", "group": "Wear and dirt", "type": "range", "def": 0.3, "min": 0, "max": 1, "step": 0.01}, {"id": "dust", "unity": "_Dust", "label": "Dust (up-facing)", "group": "Wear and dirt", "type": "range", "def": 0.25, "min": 0, "max": 1, "step": 0.01}, {"id": "salt", "unity": "_Salt", "label": "Salt / white corrosion", "group": "Wear and dirt", "type": "range", "def": 0, "min": 0, "max": 1, "step": 0.01}, {"id": "wet", "unity": "_Wet", "label": "Wet (darken + sheen)", "group": "Wear and dirt", "type": "range", "def": 0, "min": 0, "max": 1, "step": 0.01}, {"id": "pattern", "unity": "_Pattern", "label": "Pattern", "group": "Pattern", "type": "select", "def": 0, "options": ["None", "Plate + Rivets", "Corrugated", "Diamond Tread", "Panel Seams"]}, {"id": "plateSize", "unity": "_PlateSize", "label": "Plate size (m)", "group": "Pattern", "type": "range", "def": 0.6, "min": 0.15, "max": 2, "step": 0.01}, {"id": "rivetSize", "unity": "_RivetSize", "label": "Rivet radius (m)", "group": "Pattern", "type": "range", "def": 0.016, "min": 0.005, "max": 0.06, "step": 0.001}, {"id": "seamDepth", "unity": "_SeamDepth", "label": "Seam / profile depth", "group": "Pattern", "type": "range", "def": 0.7, "min": 0, "max": 1, "step": 0.01}, {"id": "projection", "unity": "_Projection", "label": "Projection", "group": "Projection", "type": "select", "def": 0, "options": ["Triplanar", "UV"]}, {"id": "patternScale", "unity": "_PatternScale", "label": "Pattern scale (x, smaller = bigger features)", "group": "Projection", "type": "range", "def": 1, "min": 0.25, "max": 4, "step": 0.05}, {"id": "triSharp", "unity": "_BlendSharpness", "label": "Triplanar blend sharpness", "group": "Projection", "type": "range", "def": 6, "min": 1, "max": 16, "step": 0.5}, {"id": "uvScale", "unity": "_UVScale", "label": "UV scale X (m per UV unit)", "group": "Projection", "type": "range", "def": 2, "min": 0.1, "max": 20, "step": 0.1}, {"id": "uvScaleY", "unity": "_UVScaleY", "label": "UV scale Y (m per UV unit)", "group": "Projection", "type": "range", "def": 2, "min": 0.1, "max": 20, "step": 0.1}, {"id": "rotation", "unity": "_Rotation", "label": "Projection rotation (deg)", "group": "Projection", "type": "range", "def": 0, "min": -90, "max": 90, "step": 1}, {"id": "seed", "unity": "_Seed", "label": "Variation seed", "group": "Projection", "type": "range", "def": 7, "min": 0, "max": 100, "step": 1}, {"id": "antiRepeat", "unity": "_AntiRepeat", "label": "Anti-repeat macro variation", "group": "Projection", "type": "range", "def": 0.5, "min": 0, "max": 1, "step": 0.01}, {"id": "relief", "unity": "_Relief", "label": "Relief strength (normal)", "group": "Relief and POM", "type": "range", "def": 1, "min": 0, "max": 2, "step": 0.05}, {"id": "grain", "unity": "_Grain", "label": "Surface grain", "group": "Relief and POM", "type": "range", "def": 0.5, "min": 0, "max": 1, "step": 0.01}, {"id": "pomDepth", "unity": "_POMDepth", "label": "POM depth (m)", "group": "Relief and POM", "type": "range", "def": 0.012, "min": 0, "max": 0.05, "step": 0.001}, {"id": "pomSteps", "unity": "_POMSteps", "label": "POM steps (0 = off)", "group": "Relief and POM", "type": "range", "def": 8, "min": 0, "max": 24, "step": 1}, {"id": "pomFade", "unity": "_POMFadeDistance", "label": "POM fade distance (m)", "group": "Relief and POM", "type": "range", "def": 20, "min": 2, "max": 60, "step": 1}], "presets": [{"name": "Rusty Farm Gate", "desc": "Green paint peeling off bars and finials, orange edge bloom, streaks down the rails.", "values": {}}, {"name": "Black Cast Iron", "desc": "No paint: near-black cast metal, deep pitting, rust blooming on curves and edges.", "values": {"paintCover": 0, "metalColor": "#2e2f31", "metalRough": 0.62, "rustAmount": 0.48, "rustScale": 1.5, "edgeRust": 0.85, "upRust": 0.6, "streaks": 0.35, "pitting": 0.9, "edgeWear": 0.3, "scratches": 0.1, "grime": 0.45, "dust": 0.35, "grain": 0.85, "relief": 1.2}}, {"name": "Corten Weathering Steel", "desc": "Even protective rust skin, fine-grained, no paint, little streaking.", "values": {"paintCover": 0, "metalColor": "#5a4a42", "metalRough": 0.7, "rustAmount": 0.96, "rustScale": 2.2, "rustDark": "#4e2a16", "rustBright": "#9c5527", "edgeRust": 0.3, "upRust": 0.35, "streaks": 0.25, "pitting": 0.35, "edgeWear": 0.08, "scratches": 0.05, "grime": 0.2, "dust": 0.15, "grain": 0.7}}, {"name": "Galvanized Corrugated Sheet", "desc": "Pale spangled zinc, white corrosion in the troughs, light rust at cut edges.", "values": {"paintCover": 0, "metalColor": "#a8adb0", "metalRough": 0.48, "rustAmount": 0.22, "rustScale": 1.3, "edgeRust": 0.55, "upRust": 0.3, "streaks": 0.4, "pitting": 0.25, "edgeWear": 0.5, "scratches": 0.35, "grime": 0.25, "dust": 0.2, "salt": 0.65, "pattern": 2, "grain": 0.35}}, {"name": "Ship Hull Plate", "desc": "Dark blue-black paint over riveted plate, heavy streak bleed, salt.", "values": {"paintColor": "#1d2733", "paintCover": 0.8, "paintRough": 0.62, "paintFade": 0.2, "flaking": 0.45, "metalColor": "#4c5054", "rustAmount": 0.5, "rustScale": 0.8, "edgeRust": 0.6, "upRust": 0.35, "streaks": 0.9, "pitting": 0.6, "edgeWear": 0.25, "scratches": 0.2, "grime": 0.55, "dust": 0.1, "salt": 0.35, "pattern": 1, "plateSize": 0.9, "rivetSize": 0.02}}, {"name": "Old Car Enamel Red", "desc": "Glossy red enamel chipping to bright steel and rust spots, fine scratches.", "values": {"paintColor": "#7e1d18", "paintCover": 0.86, "paintRough": 0.24, "paintFade": 0.3, "flaking": 0.75, "metalColor": "#8b8f93", "metalRough": 0.32, "rustAmount": 0.34, "rustScale": 1.8, "edgeRust": 0.7, "upRust": 0.3, "streaks": 0.3, "pitting": 0.4, "edgeWear": 0.65, "scratches": 0.55, "grime": 0.3, "dust": 0.2, "grain": 0.25, "relief": 0.8}}, {"name": "Industrial Grey Beam", "desc": "Grey machinery paint, polished edges, grime underneath, dust on top.", "values": {"paintColor": "#5c6468", "paintCover": 0.78, "paintRough": 0.55, "paintFade": 0.25, "flaking": 0.4, "rustAmount": 0.32, "edgeRust": 0.5, "upRust": 0.4, "streaks": 0.35, "pitting": 0.35, "edgeWear": 0.8, "scratches": 0.45, "grime": 0.5, "dust": 0.45}}, {"name": "Bare Mill-Scale Steel", "desc": "Blue-grey mill scale flaking to bright steel, light edge rust.", "values": {"paintColor": "#3d4652", "paintCover": 0.55, "paintRough": 0.6, "paintFade": 0.15, "flaking": 0.85, "metalColor": "#93979b", "metalRough": 0.3, "rustAmount": 0.28, "rustScale": 1.4, "edgeRust": 0.6, "upRust": 0.35, "streaks": 0.3, "pitting": 0.3, "edgeWear": 0.7, "scratches": 0.6, "grime": 0.25, "dust": 0.2, "grain": 0.4}}, {"name": "Copper Verdigris", "desc": "Teal patina over copper, polished bright on edges and high spots.", "values": {"paintCover": 0, "metalColor": "#a05c33", "metalRough": 0.38, "rustAmount": 0.82, "rustScale": 1.2, "rustDark": "#1e4a3f", "rustBright": "#5fae9b", "edgeRust": 0.35, "upRust": 0.55, "streaks": 0.45, "pitting": 0.3, "edgeWear": 0.85, "scratches": 0.25, "grime": 0.25, "dust": 0.15, "salt": 0.15, "grain": 0.4}}, {"name": "Bronze Tarnished", "desc": "Brown-green tarnish in the recesses, bright rubbed bronze on edges and high spots.", "values": {"paintCover": 0, "metalColor": "#8a6a34", "metalRough": 0.34, "rustAmount": 0.62, "rustScale": 1.1, "rustDark": "#3a2c16", "rustBright": "#6f7d4a", "edgeRust": 0.3, "upRust": 0.4, "streaks": 0.2, "pitting": 0.25, "edgeWear": 0.9, "scratches": 0.3, "grime": 0.4, "dust": 0.2, "grain": 0.35}}, {"name": "White Enamel, Rust Bleed", "desc": "Chalked white enamel, rust bleeding through chips and streaking down.", "values": {"paintColor": "#d8d5cc", "paintCover": 0.84, "paintRough": 0.42, "paintFade": 0.5, "flaking": 0.7, "rustAmount": 0.46, "rustScale": 1.6, "edgeRust": 0.75, "upRust": 0.4, "streaks": 0.85, "pitting": 0.5, "edgeWear": 0.4, "scratches": 0.35, "grime": 0.35, "dust": 0.25}}, {"name": "Riveted Water Tank", "desc": "Pale grey-green paint on riveted plate, streaks from every seam.", "values": {"paintColor": "#7d8a80", "paintCover": 0.76, "paintRough": 0.58, "paintFade": 0.45, "flaking": 0.5, "rustAmount": 0.5, "rustScale": 0.9, "edgeRust": 0.6, "upRust": 0.65, "streaks": 0.8, "pitting": 0.55, "edgeWear": 0.3, "scratches": 0.2, "grime": 0.4, "dust": 0.3, "pattern": 1, "plateSize": 0.75, "rivetSize": 0.018}}, {"name": "Diamond Tread Walkway", "desc": "Worn tread bars polished bright, rust and grime in the valleys.", "values": {"paintCover": 0, "metalColor": "#7c8085", "metalRough": 0.45, "rustAmount": 0.42, "rustScale": 1.7, "edgeRust": 0.5, "upRust": 0.7, "streaks": 0.1, "pitting": 0.45, "edgeWear": 0.95, "scratches": 0.5, "grime": 0.6, "dust": 0.4, "pattern": 3, "plateSize": 0.6, "relief": 1.2}}, {"name": "Railway Iron", "desc": "Dark rusted rail steel, bright worn running surfaces, heavy pitting.", "values": {"paintCover": 0, "metalColor": "#6d7073", "metalRough": 0.36, "rustAmount": 0.72, "rustScale": 1.5, "rustDark": "#38200f", "edgeRust": 0.45, "upRust": 0.3, "streaks": 0.25, "pitting": 0.85, "edgeWear": 0.95, "scratches": 0.65, "grime": 0.55, "dust": 0.3, "grain": 0.7}}, {"name": "Farm Machinery Red", "desc": "Tractor red faded and flaking, oily grime, dust caked on top.", "values": {"paintColor": "#8c2f1d", "paintCover": 0.7, "paintRough": 0.52, "paintFade": 0.55, "flaking": 0.8, "rustAmount": 0.52, "rustScale": 1.3, "edgeRust": 0.8, "upRust": 0.5, "streaks": 0.45, "pitting": 0.6, "edgeWear": 0.6, "scratches": 0.5, "grime": 0.65, "dust": 0.55, "grain": 0.55}}, {"name": "Blue Barrel Drum", "desc": "Blue drum paint over panel seams, rust rings and streak bleed.", "values": {"paintColor": "#274b73", "paintCover": 0.8, "paintRough": 0.48, "paintFade": 0.4, "flaking": 0.65, "rustAmount": 0.48, "rustScale": 1.2, "edgeRust": 0.85, "upRust": 0.7, "streaks": 0.7, "pitting": 0.55, "edgeWear": 0.5, "scratches": 0.45, "grime": 0.45, "dust": 0.3, "pattern": 4, "plateSize": 0.45}}, {"name": "Forge / Burnt Iron", "desc": "Black forge scale, ash-white salt, deep pits, almost no bright metal.", "values": {"paintCover": 0, "metalColor": "#33302e", "metalRough": 0.72, "rustAmount": 0.58, "rustScale": 1.9, "rustDark": "#2c1a0e", "rustBright": "#7a4520", "edgeRust": 0.6, "upRust": 0.5, "streaks": 0.15, "pitting": 0.95, "edgeWear": 0.2, "scratches": 0.15, "grime": 0.7, "dust": 0.4, "salt": 0.3, "grain": 0.9, "relief": 1.3}}, {"name": "Seaside Railing", "desc": "White paint, salt crust, heavy edge rust and streaks \u2014 coastal railings.", "values": {"paintColor": "#cfd2cc", "paintCover": 0.74, "paintRough": 0.55, "paintFade": 0.5, "flaking": 0.75, "rustAmount": 0.62, "rustScale": 1.4, "edgeRust": 0.9, "upRust": 0.55, "streaks": 0.9, "pitting": 0.7, "edgeWear": 0.35, "scratches": 0.3, "grime": 0.4, "dust": 0.2, "salt": 0.7}}, {"name": "Bronze Polished", "desc": "Warm polished bronze, mirror-ish high spots, faint tarnish only in recesses.", "values": {"paintCover": 0, "metalColor": "#b0793f", "metalRough": 0.16, "rustAmount": 0.08, "rustScale": 1.1, "rustDark": "#3a2c16", "rustBright": "#6f7d4a", "edgeRust": 0.15, "upRust": 0.2, "streaks": 0.05, "pitting": 0.08, "edgeWear": 0.7, "scratches": 0.2, "grime": 0.1, "dust": 0.12, "grain": 0.15, "relief": 0.7}}, {"name": "Gold Tarnished", "desc": "Dulled, browned gold with tarnish in the recesses, rubbed bright on edges.", "values": {"paintCover": 0, "metalColor": "#b08d3e", "metalRough": 0.38, "rustAmount": 0.38, "rustScale": 1.2, "rustDark": "#4a3418", "rustBright": "#7d5f2a", "edgeRust": 0.35, "upRust": 0.4, "streaks": 0.15, "pitting": 0.2, "edgeWear": 0.85, "scratches": 0.25, "grime": 0.35, "dust": 0.2, "salt": 0.05, "grain": 0.25}}, {"name": "Gold Polished", "desc": "Bright polished gold, low roughness, near-mirror reflections, minimal tarnish.", "values": {"paintCover": 0, "metalColor": "#c9a227", "metalRough": 0.12, "rustAmount": 0.04, "rustScale": 1.2, "rustDark": "#4a3418", "rustBright": "#7d5f2a", "edgeRust": 0.1, "upRust": 0.1, "streaks": 0.03, "pitting": 0.04, "edgeWear": 0.6, "scratches": 0.18, "grime": 0.06, "dust": 0.1, "grain": 0.12, "relief": 0.65}}, {"name": "Silver Tarnished", "desc": "Black-grey silver tarnish pooling in recesses, polished bright where handled.", "values": {"paintCover": 0, "metalColor": "#b9bcbe", "metalRough": 0.35, "rustAmount": 0.55, "rustScale": 1.3, "rustDark": "#1c1c1e", "rustBright": "#5a5a5e", "edgeRust": 0.4, "upRust": 0.45, "streaks": 0.2, "pitting": 0.15, "edgeWear": 0.9, "scratches": 0.3, "grime": 0.3, "dust": 0.18, "salt": 0.1, "grain": 0.2}}, {"name": "Silver Polished", "desc": "Bright polished silver, lowest roughness in the set, faint handling marks.", "values": {"paintCover": 0, "metalColor": "#d7d9db", "metalRough": 0.08, "rustAmount": 0.03, "rustScale": 1.3, "rustDark": "#1c1c1e", "rustBright": "#5a5a5e", "edgeRust": 0.08, "upRust": 0.08, "streaks": 0.03, "pitting": 0.03, "edgeWear": 0.5, "scratches": 0.22, "grime": 0.05, "dust": 0.08, "grain": 0.1, "relief": 0.6}}]}
+</script>
+<script>
+"use strict";
+var DATA = JSON.parse(document.getElementById("metal-data").textContent);
+var PARAMS = DATA.params, PRESETS = DATA.presets;
+var state = {};
+PARAMS.forEach(function(p){ state[p.id] = p.def; });
+var sun = { az: -38, el: 40 };
+var PRESERVE = ["projection","rotation","seed","pomDepth","pomSteps","pomFade","triSharp","uvScale","uvScaleY"];
+var inputs = {};
+
+function fmt(p, v){
+  if (p.type === "color") return v;
+  if (p.type === "select") return p.options[v];
+  var s = (p.step >= 1) ? String(Math.round(v)) : v.toFixed(p.step < 0.01 ? 3 : 2);
+  return s;
+}
+function buildControls(){
+  var host = document.getElementById("controls");
+  var groups = [], byGroup = {};
+  PARAMS.forEach(function(p){
+    if (!byGroup[p.group]){ byGroup[p.group] = []; groups.push(p.group); }
+    byGroup[p.group].push(p);
+  });
+  groups.forEach(function(g, gi){
+    var det = document.createElement("details");
+    if (gi < 3) det.open = true;
+    var sum = document.createElement("summary");
+    sum.textContent = g + " \u2014 " + byGroup[g].length + " controls";
+    det.appendChild(sum);
+    byGroup[g].forEach(function(p){
+      var row = document.createElement("div"); row.className = "row";
+      var lab = document.createElement("label"); lab.textContent = p.label;
+      lab.htmlFor = "ctl-" + p.id;
+      var val = document.createElement("span"); val.className = "val";
+      var input;
+      if (p.type === "color"){
+        input = document.createElement("input"); input.type = "color";
+      } else if (p.type === "select"){
+        input = document.createElement("select");
+        p.options.forEach(function(o, i){
+          var opt = document.createElement("option");
+          opt.value = i; opt.textContent = o; input.appendChild(opt);
+        });
+      } else {
+        input = document.createElement("input"); input.type = "range";
+        input.min = p.min; input.max = p.max; input.step = p.step;
+      }
+      input.id = "ctl-" + p.id;
+      input.addEventListener("input", function(){
+        state[p.id] = (p.type === "color") ? input.value : parseFloat(input.value);
+        val.textContent = fmt(p, state[p.id]);
+        markCustom();
+      });
+      inputs[p.id] = { input: input, val: val, param: p };
+      row.appendChild(lab); row.appendChild(input); row.appendChild(val);
+      det.appendChild(row);
+    });
+    host.appendChild(det);
+  });
+  // Viewer-only sun controls.
+  var det = document.createElement("details");
+  var sum = document.createElement("summary");
+  sum.textContent = "Viewer sun (preview only)";
+  det.appendChild(sum);
+  [["az","Sun azimuth (deg)",-180,180],["el","Sun elevation (deg)",5,85]].forEach(function(cfg){
+    var row = document.createElement("div"); row.className = "row";
+    var lab = document.createElement("label"); lab.textContent = cfg[1];
+    lab.htmlFor = "ctl-sun-" + cfg[0];
+    var input = document.createElement("input"); input.type = "range";
+    input.id = "ctl-sun-" + cfg[0];
+    input.min = cfg[2]; input.max = cfg[3]; input.step = 1; input.value = sun[cfg[0]];
+    var val = document.createElement("span"); val.className = "val";
+    val.textContent = sun[cfg[0]];
+    input.addEventListener("input", function(){
+      sun[cfg[0]] = parseFloat(input.value); val.textContent = input.value;
+    });
+    row.appendChild(lab); row.appendChild(input); row.appendChild(val);
+    det.appendChild(row);
+  });
+  host.appendChild(det);
+}
+function syncControls(){
+  PARAMS.forEach(function(p){
+    var rec = inputs[p.id];
+    rec.input.value = state[p.id];
+    rec.val.textContent = fmt(p, state[p.id]);
+  });
+}
+var presetBtns = [];
+function markCustom(){
+  presetBtns.forEach(function(b){ b.classList.remove("on"); b.setAttribute("aria-pressed","false"); });
+  var d = document.getElementById("preset-desc");
+  if (d) d.innerHTML = "<b>Selected: Custom.</b> You changed a preview control, so this no longer matches a named set. Preview only \u2014 the download is unchanged; copy the values into the Unity material if you want this look there.";
+}
+function applyPreset(i){
+  var keep = {};
+  PRESERVE.forEach(function(id){ keep[id] = state[id]; });
+  PARAMS.forEach(function(p){ state[p.id] = p.def; });
+  var vals = PRESETS[i].values;
+  Object.keys(vals).forEach(function(k){ state[k] = vals[k]; });
+  PRESERVE.forEach(function(id){ state[id] = keep[id]; });
+  syncControls();
+  presetBtns.forEach(function(b, j){ b.classList.toggle("on", j === i); b.setAttribute("aria-pressed", j === i ? "true" : "false"); });
+  var d = document.getElementById("preset-desc");
+  if (d) d.innerHTML = "<b>Selected: " + PRESETS[i].name + ".</b> " + PRESETS[i].desc + (i === 0 ? " This is the shipped default value set for a new material in Unity; preview lighting differs from Unity." : " Preview only \u2014 pick the same set from the Preset PBR Set dropdown in Unity to use it there.");
+}
+function buildPresets(){
+  var host = document.getElementById("presets");
+  PRESETS.forEach(function(pr, i){
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = pr.name; b.title = pr.desc; b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+    b.addEventListener("click", function(){ applyPreset(i); });
+    host.appendChild(b); presetBtns.push(b);
+  });
+  presetBtns[0].classList.add("on");
+}
+buildControls();
+buildPresets();
+syncControls();
+
+/* Tick checklists: discreet tick beside each step, progress + reset per
+   part, ticks saved on this device (requested progress marking). */
+document.querySelectorAll("ol.step-checklist").forEach(function(ol){
+  var group = ol.getAttribute("data-group"), KEY = "rusted-weathered-metal-altspace-shader-ticks-" + group;
+  var saved = [];
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch(e){ saved = []; }
+  var items = Array.prototype.slice.call(ol.children);
+  var boxes = [];
+  items.forEach(function(li, i){
+    li.className = "step-item";
+    var num = document.createElement("span"); num.className = "step-num";
+    num.textContent = (i + 1) + ".";
+    var tick = document.createElement("label"); tick.className = "step-tick";
+    var box = document.createElement("input"); box.type = "checkbox";
+    box.checked = !!saved[i];
+    box.setAttribute("aria-label", "Mark step " + (i + 1) + " done");
+    tick.appendChild(box);
+    var body = document.createElement("span"); body.className = "step-body";
+    while (li.firstChild) body.appendChild(li.firstChild);
+    li.appendChild(num); li.appendChild(tick); li.appendChild(body);
+    li.classList.toggle("done", box.checked);
+    boxes.push(box);
+    box.addEventListener("change", function(){
+      li.classList.toggle("done", box.checked);
+      save(); update();
+    });
+  });
+  var bar = document.createElement("div"); bar.className = "step-progress";
+  var count = document.createElement("span"); count.className = "count";
+  var track = document.createElement("div"); track.className = "track";
+  var fill = document.createElement("div"); fill.className = "fill";
+  track.appendChild(fill);
+  var reset = document.createElement("button");
+  reset.type = "button"; reset.className = "step-reset"; reset.textContent = "Reset ticks";
+  var savedNote = document.createElement("span"); savedNote.className = "saved";
+  savedNote.textContent = "Ticks save on this device.";
+  bar.appendChild(count); bar.appendChild(track); bar.appendChild(reset); bar.appendChild(savedNote);
+  ol.parentNode.insertBefore(bar, ol);
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(boxes.map(function(b){ return b.checked ? 1 : 0; }))); } catch(e){}
+  }
+  function update(){
+    var done = boxes.filter(function(b){ return b.checked; }).length;
+    count.textContent = done + " / " + boxes.length + " done";
+    fill.style.width = (boxes.length ? (done / boxes.length * 100) : 0) + "%";
+  }
+  reset.addEventListener("click", function(){
+    boxes.forEach(function(b, i){
+      b.checked = false;
+      items[i].classList.remove("done");
+    });
+    save(); update();
+  });
+  update();
+});
+
+/* ================= WebGL2 preview =================
+   Same material maths as the Altspace URP shader (and the VRChat original): layers, smart masks
+   (curvature edge, up-facing pooling, gravity streaks, cavity), patterns,
+   derivative normal relief and gated POM. Panel/tank carry duplicate
+   materials (Corrugated / Plate+Rivets) via a per-vertex pattern override,
+   exactly as Route B tells you to set up in Unity. */
+(function(){
+var canvas = document.getElementById("gl");
+var gl = canvas.getContext("webgl2", { alpha: true, antialias: true });
+if (!gl){ document.getElementById("fallback").style.display = "block"; return; }
+
+var VS = `#version 300 es
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNor;
+layout(location=2) in vec2 aUV;
+layout(location=3) in float aPat;
+layout(location=4) in float aMat;
+uniform mat4 uMVP;
+out vec3 vWP; out vec3 vN; out vec2 vUV;
+flat out float vPat; flat out float vMat;
+void main(){
+  vWP = aPos; vN = aNor; vUV = aUV; vPat = aPat; vMat = aMat;
+  gl_Position = uMVP * vec4(aPos, 1.0);
+}`;
+
+var FS = `#version 300 es
+precision highp float;
+in vec3 vWP; in vec3 vN; in vec2 vUV;
+flat in float vPat; flat in float vMat;
+out vec4 fragColor;
+uniform vec3 uCam; uniform vec3 uSunDir;
+uniform vec3 uPaintColor; uniform float uPaintCover; uniform float uPaintRough;
+uniform float uPaintFade; uniform float uFlaking;
+uniform vec3 uMetalColor; uniform float uMetalRough; uniform float uMetallic;
+uniform float uRustAmount; uniform float uRustScale;
+uniform vec3 uRustDark; uniform vec3 uRustBright;
+uniform float uEdgeRust; uniform float uUpRust; uniform float uStreaks; uniform float uPitting;
+uniform float uEdgeWear; uniform float uScratches; uniform float uGrime;
+uniform float uDust; uniform float uSalt; uniform float uWet;
+uniform float uPattern; uniform float uPlateSize; uniform float uRivetSize; uniform float uSeamDepth;
+uniform float uProjection; uniform float uPatternScale; uniform float uTriSharp;
+uniform float uUVScale; uniform float uUVScaleY; uniform float uRotation;
+uniform float uSeed; uniform float uAntiRepeat;
+uniform float uRelief; uniform float uGrain;
+uniform float uPomDepth; uniform float uPomSteps; uniform float uPomFade;
+
+float hash21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+float vnoise(vec2 p){
+  vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+  float a = hash21(i), b = hash21(i+vec2(1,0)), c = hash21(i+vec2(0,1)), d = hash21(i+vec2(1,1));
+  return mix(mix(a,b,f.x), mix(c,d,f.x), f.y);
+}
+float fbm(vec2 p){ return vnoise(p)*0.55 + vnoise(p*2.0+13.7)*0.30 + vnoise(p*4.0+7.3)*0.15; }
+float fbm2(vec2 p){ return vnoise(p)*0.65 + vnoise(p*2.0+9.1)*0.35; }
+vec2 rot2cs(vec2 p, vec2 cs){ return vec2(cs.x*p.x-cs.y*p.y, cs.y*p.x+cs.x*p.y); }
+
+struct Pat { float h; float seam; float rivet; float halo; float crest; float tone; };
+Pat patternField(vec2 q, int pat){
+  Pat r; r.h=0.0; r.seam=0.0; r.rivet=0.0; r.halo=0.0; r.crest=0.0; r.tone=0.5;
+  if (pat==1 || pat==4){
+    vec2 cell = q / uPlateSize;
+    vec2 f = fract(cell);
+    float dEdge = min(min(f.x,1.0-f.x), min(f.y,1.0-f.y)) * uPlateSize;
+    r.seam = smoothstep(0.014, 0.002, dEdge);
+    r.h -= r.seam * 0.55 * uSeamDepth;
+    r.tone = hash21(floor(cell) + uSeed*3.17);
+    if (pat==1){
+      float spacing = uPlateSize*0.25;
+      float inset = clamp(uPlateSize*0.09, 0.03, 0.09);
+      vec2 base = floor(cell)*uPlateSize;
+      vec2 c1 = vec2(round(q.x/spacing)*spacing, base.y+inset);
+      vec2 c2 = vec2(round(q.x/spacing)*spacing, base.y+uPlateSize-inset);
+      vec2 c3 = vec2(base.x+inset, round(q.y/spacing)*spacing);
+      vec2 c4 = vec2(base.x+uPlateSize-inset, round(q.y/spacing)*spacing);
+      float d = min(min(length(q-c1),length(q-c2)), min(length(q-c3),length(q-c4)));
+      r.rivet = smoothstep(uRivetSize, uRivetSize*0.45, d);
+      r.h += r.rivet*0.6;
+      r.halo = smoothstep(uRivetSize*3.4, uRivetSize*1.15, d)*(1.0-r.rivet);
+      r.crest = r.rivet;
+    }
+  } else if (pat==2){
+    float ph = sin(q.x*82.67);
+    r.h += ph*0.48*uSeamDepth;
+    r.crest = smoothstep(0.55,0.95,ph);
+    r.seam = smoothstep(-0.55,-0.95,ph);
+  } else if (pat==3){
+    float s = uPlateSize*0.25;
+    vec2 g = q/s;
+    vec2 id = floor(g);
+    vec2 f = fract(g)-0.5;
+    float parity = fract((id.x+id.y)*0.5)*2.0;
+    float ang = mix(0.7854,-0.7854,parity);
+    vec2 uv = rot2cs(f, vec2(cos(ang),sin(ang)));
+    vec2 dd = max(abs(uv)-vec2(0.30,0.055), 0.0);
+    float bar = smoothstep(0.10,0.015,length(dd));
+    r.h += bar*0.55*uSeamDepth;
+    r.crest = bar;
+    r.tone = hash21(id + uSeed*1.31);
+  }
+  return r;
+}
+float pitMask(vec2 p){
+  vec2 id = floor(p);
+  float best = 8.0;
+  for (int j=-1;j<=1;j++) for (int i=-1;i<=1;i++){
+    vec2 c = id + vec2(float(i),float(j));
+    vec2 pt = c + vec2(hash21(c+11.3), hash21(c+27.9));
+    best = min(best, length(p-pt));
+  }
+  return smoothstep(0.34,0.07,best);
+}
+float scratchMask(vec2 p, float macro){
+  float y = p.y*90.0 + macro*7.0;
+  float f = abs(fract(y)-0.5);
+  float line = smoothstep(0.482,0.5,f);
+  float breaks = smoothstep(0.42,0.72, fbm2(p*2.5+41.7));
+  return line*breaks;
+}
+struct Surf { vec3 albedo; float height; float roughness; float metallic; float occlusion; };
+Surf evalPlane(vec2 q, float edgeF, float upF, float streakM, float aa, int pat){
+  vec2 sp = q + uSeed*17.31;
+  float macro = fbm(sp*0.35);
+  Pat pf = patternField(q, pat);
+  float rustN = fbm(sp*(2.6*uRustScale));
+  float rustFine = fbm2(sp*(14.0*uRustScale)+31.7);
+  float rustField = rustN*0.72 + rustFine*0.28;
+  float rustThresh = 1.08 - uRustAmount*0.95;
+  float rustMask = smoothstep(rustThresh, rustThresh+0.22,
+      rustField + edgeF*uEdgeRust*0.27
+                + upF*uUpRust*0.24*(0.4+0.6*rustN)
+                + pf.seam*0.22*uRustAmount
+                + pf.halo*0.30*uRustAmount);
+  rustMask = clamp(rustMask + streakM*(0.35+0.65*rustFine), 0.0, 1.0);
+  float paintN = fbm(sp*3.4+57.3);
+  float chipN = fbm2(sp*26.0+91.2);
+  float paintField = paintN*0.62 + chipN*0.38;
+  float paintThresh = 1.02 - uPaintCover*1.12;
+  float paintMask = smoothstep(paintThresh, paintThresh+0.16,
+      paintField - uFlaking*0.20*smoothstep(0.55,0.82,chipN)*aa);
+  paintMask *= 1.0 - edgeF*uEdgeWear*0.85;
+  paintMask *= 1.0 - pf.crest*uEdgeWear*0.45;
+  paintMask *= 1.0 - rustMask*0.78;
+  float pit = 0.0;
+  if (uPitting > 0.01)
+    pit = pitMask(sp*(38.0*uRustScale)) * uPitting * (0.25+0.75*rustMask) * aa;
+  float scratch = 0.0;
+  if (uScratches > 0.01)
+    scratch = scratchMask(sp, macro) * uScratches * aa;
+  float saltM = 0.0;
+  if (uSalt > 0.01)
+    saltM = smoothstep(0.60,0.85, fbm2(sp*9.0+123.4)) * uSalt;
+  float grainN = vnoise(sp*160.0);
+  float toneVar = mix(1.0, 0.80+0.40*macro, uAntiRepeat)
+                * mix(1.0, 0.90+0.20*pf.tone, step(0.5,float(pat))*0.7);
+  vec3 metalCol = uMetalColor * toneVar * (0.88+0.24*grainN*uGrain);
+  float rustAge = clamp(rustFine*0.85 + (rustField-rustThresh)*1.1, 0.0, 1.0);
+  vec3 rustCol = mix(uRustDark, uRustBright, rustAge) * (0.75+0.5*chipN) * toneVar;
+  vec3 paintPale = mix(uPaintColor, vec3(0.55,0.55,0.52), 0.45);
+  vec3 paintCol = mix(uPaintColor, paintPale, uPaintFade*(0.35+0.65*paintN))
+                * (0.85+0.30*paintN) * toneVar;
+  vec3 brightMetal = metalCol*1.45 + 0.06;
+  vec3 albedo = metalCol;
+  albedo = mix(albedo, rustCol, rustMask);
+  albedo = mix(albedo, paintCol, paintMask*(1.0-rustMask*0.85));
+  albedo = mix(albedo, rustCol*0.92, streakM*0.55*(1.0-rustMask));
+  float wearM = clamp(edgeF*uEdgeWear + pf.crest*uEdgeWear*0.55, 0.0, 1.0)
+              * (1.0-rustMask*0.85);
+  albedo = mix(albedo, brightMetal, wearM*0.8);
+  albedo = mix(albedo, brightMetal, scratch*(1.0-rustMask*0.6));
+  albedo = mix(albedo, vec3(0.62,0.63,0.60), saltM*0.8);
+  float grimeM = uGrime * smoothstep(0.52,0.85,1.0-macro) * (0.45+0.55*(1.0-upF));
+  albedo *= 1.0 - grimeM*0.55;
+  float dustM = uDust * upF * smoothstep(0.38,0.75,macro);
+  albedo = mix(albedo, vec3(0.42,0.38,0.32), dustM*0.7);
+  albedo *= 1.0 - pit*0.45;
+  albedo *= 1.0 - uWet*0.35;
+  float roughness = uMetalRough;
+  roughness = mix(roughness, uPaintRough, paintMask);
+  roughness = mix(roughness, 0.96, rustMask);
+  roughness = mix(roughness, 0.22, clamp(wearM+scratch,0.0,1.0)*0.85);
+  roughness = clamp(roughness + saltM*0.25 + dustM*0.3 + pit*0.2, 0.0, 1.0);
+  roughness *= 1.0 - uWet*0.55;
+  float metallic = uMetallic*(1.0-paintMask)*(1.0-rustMask)*(1.0-saltM);
+  metallic = clamp(metallic + uMetallic*clamp(wearM+scratch,0.0,1.0), 0.0, 1.0);
+  float occlusion = clamp(1.0 - pf.seam*0.45*uSeamDepth - pit*0.5
+                            - rustMask*0.16 - grimeM*0.25 - pf.halo*0.15, 0.0, 1.0);
+  float height = 0.55 + pf.h*0.5 + rustMask*(0.08+0.18*rustFine)
+               - pit*0.24 + paintMask*0.05 + (grainN-0.5)*0.10*uGrain*aa;
+  Surf s; s.albedo=albedo; s.height=height; s.roughness=roughness;
+  s.metallic=metallic; s.occlusion=occlusion;
+  return s;
+}
+float heightField(vec2 q, int pat){
+  Pat pf = patternField(q, pat);
+  float crust = fbm(q*(2.6*uRustScale) + uSeed*17.31);
+  return 0.55 + pf.h*0.5 + crust*0.16*uRustAmount;
+}
+vec2 pomMarch(vec2 p, vec2 marchDir, float depth, float steps, int pat){
+  float layerH = 1.0/steps;
+  float curLayer = 0.0;
+  vec2 delta = marchDir*depth/steps;
+  vec2 curP = p;
+  float curH = heightField(curP, pat);
+  for (int i=0;i<24;i++){
+    if (curLayer >= curH || i >= int(steps)) break;
+    curP -= delta;
+    curH = heightField(curP, pat);
+    curLayer += layerH;
+  }
+  vec2 prevP = curP + delta;
+  float afterH = curH - curLayer;
+  float beforeH = heightField(prevP, pat) - curLayer + layerH;
+  float w = afterH / max(afterH-beforeH, 0.0001);
+  return mix(curP, prevP, clamp(w,0.0,1.0)) - p;
+}
+vec3 perturbNormal(vec3 wp, vec3 n, float height, float strength){
+  vec3 dpx = dFdx(wp), dpy = dFdy(wp);
+  float dhx = dFdx(height), dhy = dFdy(height);
+  vec3 r1 = cross(dpy,n), r2 = cross(n,dpx);
+  float det = dot(dpx,r1);
+  vec3 grad = sign(det)*(dhx*r1 + dhy*r2);
+  return normalize(abs(det)*n - strength*grad);
+}
+vec3 skyEnv(vec3 d){
+  float t = clamp(d.y*0.5+0.5, 0.0, 1.0);
+  vec3 col = mix(vec3(0.10,0.11,0.13), vec3(0.36,0.46,0.62), pow(t,1.4));
+  col += vec3(1.0,0.82,0.58) * pow(max(dot(d,uSunDir),0.0), 90.0) * 2.2;
+  col += vec3(0.9,0.7,0.5) * pow(max(dot(d,uSunDir),0.0), 6.0) * 0.22;
+  return col;
+}
+void main(){
+  vec3 wp = vWP;
+  vec3 n = normalize(vN);
+  vec3 viewDir = normalize(uCam - wp);
+  float camDist = length(uCam - wp);
+  if (vMat > 0.5){
+    // Ground: dark yard surface, contact shading blobs, radial fade.
+    float g = fbm(wp.xz*2.4);
+    vec3 alb = mix(vec3(0.028,0.029,0.032), vec3(0.055,0.056,0.06), g);
+    float blob = 1.0;
+    blob *= 1.0 - 0.55*exp(-pow(length((wp.xz-vec2(-0.95,-0.1))*vec2(0.85,1.5)),2.0));
+    blob *= 1.0 - 0.55*exp(-pow(length((wp.xz-vec2(0.95,-0.4))*vec2(0.85,1.5)),2.0));
+    blob *= 1.0 - 0.6*exp(-pow(length(wp.xz-vec2(1.02,0.5))*1.7,2.0));
+    blob *= 1.0 - 0.55*exp(-pow(length(wp.xz-vec2(0.02,0.78))*2.2,2.0));
+    blob *= 1.0 - 0.5*exp(-pow(length(wp.xz-vec2(-0.08,-0.55))*2.4,2.0));
+    blob *= 1.0 - 0.5*exp(-pow(length(wp.xz-vec2(-1.05,0.62))*1.9,2.0));
+    float ndl = max(dot(n,uSunDir),0.0);
+    vec3 col = alb*(0.35+1.5*ndl)*blob + alb*skyEnv(vec3(0,1,0))*0.5*blob;
+    float fade = smoothstep(7.5,3.2,length(wp.xz));
+    col = col/(1.0+col);
+    fragColor = vec4(pow(col, vec3(0.4545)), fade);
+    return;
+  }
+  int pat = vPat < -0.5 ? int(floor(uPattern+0.5)) : int(floor(vPat+0.5));
+  float rotRad = radians(uRotation);
+  vec2 rotCS = vec2(cos(rotRad), sin(rotRad));
+  float curv = length(fwidth(n)) / max(length(fwidth(wp)), 0.00001);
+  float edgeF = smoothstep(2.0, 30.0, curv);
+  float upF = clamp(n.y, 0.0, 1.0);
+  float horiz = (abs(n.x)*wp.z + abs(n.z)*wp.x) / max(abs(n.x)+abs(n.z), 0.001);
+  float streakN = vnoise(vec2(horiz*26.0, wp.y*1.25));
+  float streakM = uStreaks*(1.0-abs(n.y))*smoothstep(0.58,0.86,streakN)
+                * (0.30+0.70*uRustAmount) * 0.75;
+  int proj = int(floor(uProjection+0.5));
+  float pomDepth = uPomDepth * clamp(1.0 - camDist/max(uPomFade,0.01), 0.0, 1.0);
+  vec2 pUV = rot2cs(vec2(vUV.x*uUVScale, vUV.y*uUVScaleY)*uPatternScale, rotCS);
+  if (uPomSteps > 0.5 && pomDepth > 0.0004){
+    vec3 axisU, axisV; vec2 planeP;
+    if (proj==1){ axisU=vec3(1,0,0); axisV=vec3(0,1,0); planeP=pUV; }
+    else {
+      vec3 an = abs(n);
+      if (an.x>=an.y && an.x>=an.z){ axisU=vec3(0,0,1); axisV=vec3(0,1,0); }
+      else if (an.y>=an.z){ axisU=vec3(1,0,0); axisV=vec3(0,0,-1); }
+      else { axisU=vec3(1,0,0); axisV=vec3(0,1,0); }
+      planeP = rot2cs(vec2(dot(wp,axisU),dot(wp,axisV))*uPatternScale, rotCS);
+    }
+    vec2 viewP = rot2cs(vec2(dot(viewDir,axisU),dot(viewDir,axisV)), rotCS);
+    float viewN = max(abs(dot(viewDir,n)), 0.18);
+    vec2 marchDir = viewP/viewN;
+    if (dot(marchDir,marchDir)*pomDepth*pomDepth > 2.5e-7){
+      float steps = clamp(floor(uPomSteps+0.5), 1.0, 24.0);
+      vec2 off = pomMarch(planeP, marchDir, pomDepth*uPatternScale, steps, pat);
+      if (proj==1){ pUV = planeP + off; }
+      else {
+        vec2 offW = rot2cs(off, vec2(rotCS.x,-rotCS.y)) / max(uPatternScale,0.001);
+        wp += axisU*offW.x + axisV*offW.y;
+      }
+    }
+  }
+  Surf s;
+  if (proj==0){
+    vec3 w = pow(abs(n), vec3(uTriSharp));
+    w *= step(0.004, w);
+    w /= max(w.x+w.y+w.z, 0.0001);
+    float aaX = clamp(1.0 - length(fwidth(wp.zy))*220.0, 0.0, 1.0);
+    float aaY = clamp(1.0 - length(fwidth(wp.xz))*220.0, 0.0, 1.0);
+    float aaZ = clamp(1.0 - length(fwidth(wp.xy))*220.0, 0.0, 1.0);
+    Surf sx; sx.albedo=vec3(0); sx.height=0.0; sx.roughness=0.0; sx.metallic=0.0; sx.occlusion=0.0;
+    Surf sy=sx, sz=sx;
+    if (w.x>0.0) sx = evalPlane(rot2cs(vec2(wp.z*sign(n.x),wp.y)*uPatternScale,rotCS), edgeF, upF, streakM, aaX, pat);
+    if (w.y>0.0) sy = evalPlane(rot2cs(vec2(wp.x,-wp.z*sign(n.y))*uPatternScale,rotCS), edgeF, upF, streakM, aaY, pat);
+    if (w.z>0.0) sz = evalPlane(rot2cs(vec2(wp.x*sign(n.z),wp.y)*uPatternScale,rotCS), edgeF, upF, streakM, aaZ, pat);
+    s.albedo = sx.albedo*w.x + sy.albedo*w.y + sz.albedo*w.z;
+    s.height = sx.height*w.x + sy.height*w.y + sz.height*w.z;
+    s.roughness = sx.roughness*w.x + sy.roughness*w.y + sz.roughness*w.z;
+    s.metallic = sx.metallic*w.x + sy.metallic*w.y + sz.metallic*w.z;
+    s.occlusion = sx.occlusion*w.x + sy.occlusion*w.y + sz.occlusion*w.z;
+  } else {
+    float aa = clamp(1.0 - length(fwidth(pUV))*220.0, 0.0, 1.0);
+    s = evalPlane(pUV, edgeF, upF, streakM, aa, pat);
+  }
+  vec3 pn = perturbNormal(vWP, n, s.height, 0.02*uRelief);
+  // Lighting: one sun + sky reflection (preview only; Unity uses Standard PBS).
+  vec3 F0 = mix(vec3(0.04), s.albedo, s.metallic);
+  vec3 hv = normalize(uSunDir + viewDir);
+  float ndl = max(dot(pn,uSunDir), 0.0);
+  float ndv = max(dot(pn,viewDir), 0.0);
+  float ndh = max(dot(pn,hv), 0.0);
+  float alpha = max(s.roughness*s.roughness, 0.001);
+  float D = alpha*alpha / max(3.14159*pow(ndh*ndh*(alpha*alpha-1.0)+1.0,2.0), 0.0001);
+  float G = (ndl/(ndl*(1.0-alpha*0.5)+alpha*0.5)) * (ndv/(ndv*(1.0-alpha*0.5)+alpha*0.5));
+  vec3 F = F0 + (1.0-F0)*pow(1.0-max(dot(hv,viewDir),0.0), 5.0);
+  vec3 spec = D*G*F / max(4.0*ndl*ndv, 0.001);
+  vec3 sunCol = vec3(1.0,0.86,0.68)*2.3;
+  vec3 col = s.albedo*(1.0-s.metallic)*ndl*sunCol/3.14159*3.14159
+           + spec*ndl*sunCol;
+  vec3 refl = reflect(-viewDir, pn);
+  vec3 env = skyEnv(refl);
+  vec3 envF = F0 + (max(vec3(1.0-s.roughness),F0)-F0)*pow(1.0-ndv,5.0);
+  col += env * envF * (1.0-s.roughness*0.75) * s.occlusion;
+  col += s.albedo * skyEnv(pn) * 0.38 * (1.0-s.metallic) * s.occlusion;
+  col *= mix(0.55, 1.0, s.occlusion);
+  col = col/(1.0+col*0.85);
+  fragColor = vec4(pow(col, vec3(0.4545)), 1.0);
+}`;
+
+function compile(type, src){
+  var sh = gl.createShader(type);
+  gl.shaderSource(sh, src); gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS))
+    console.error(gl.getShaderInfoLog(sh));
+  return sh;
+}
+var prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog);
+if (!gl.getProgramParameter(prog, gl.LINK_STATUS)){
+  console.error(gl.getProgramInfoLog(prog));
+  document.getElementById("fallback").style.display = "block";
+  return;
+}
+gl.useProgram(prog);
+var U = {};
+["uMVP","uCam","uSunDir","uPaintColor","uPaintCover","uPaintRough","uPaintFade","uFlaking",
+ "uMetalColor","uMetalRough","uMetallic","uRustAmount","uRustScale","uRustDark","uRustBright",
+ "uEdgeRust","uUpRust","uStreaks","uPitting","uEdgeWear","uScratches","uGrime","uDust",
+ "uSalt","uWet","uPattern","uPlateSize","uRivetSize","uSeamDepth","uProjection",
+ "uPatternScale","uTriSharp","uUVScale","uUVScaleY","uRotation","uSeed","uAntiRepeat",
+ "uRelief","uGrain","uPomDepth","uPomSteps","uPomFade"].forEach(function(name){
+  U[name] = gl.getUniformLocation(prog, name);
+});
+
+/* ---- geometry: gate/railings, corrugated panel, tank, sphere, column,
+        bevelled block, bent pipe. UVs at 0.5 units per metre. ---- */
+var verts = [], groundVerts = [];
+function push(arr, p, n, uv, pat, mat){
+  arr.push(p[0],p[1],p[2], n[0],n[1],n[2], uv[0]*0.5, uv[1]*0.5, pat, mat);
+}
+function tri(arr, a,b,c, na,nb,nc, ua,ub,uc, pat, mat){
+  push(arr,a,na,ua,pat,mat); push(arr,b,nb,ub,pat,mat); push(arr,c,nc,uc,pat,mat);
+}
+function quad(arr, a,b,c,d, na,nb,nc,nd, ua,ub,uc,ud, pat, mat){
+  tri(arr,a,b,c,na,nb,nc,ua,ub,uc,pat,mat);
+  tri(arr,a,c,d,na,nc,nd,ua,uc,ud,pat,mat);
+}
+function xform(p, m){ // m: [cosY,sinY, tx,ty,tz, tiltZ?] simple yaw+translate
+  var x = p[0]*m[0] + p[2]*m[1], z = -p[0]*m[1] + p[2]*m[0];
+  return [x+m[2], p[1]+m[3], z+m[4]];
+}
+function xnorm(n, m){
+  return [n[0]*m[0] + n[2]*m[1], n[1], -n[0]*m[1] + n[2]*m[0]];
+}
+var IDENT = [1,0,0,0,0];
+function yaw(deg, tx,ty,tz){
+  var r = deg*Math.PI/180;
+  return [Math.cos(r), Math.sin(r), tx,ty,tz];
+}
+/* Rounded (bevelled) box centred at origin, half extents h, bevel radius r. */
+function roundedBox(h, r, seg, m, pat){
+  var faces = [
+    {n:[0,0,1], u:[1,0,0], v:[0,1,0]}, {n:[0,0,-1], u:[-1,0,0], v:[0,1,0]},
+    {n:[1,0,0], u:[0,0,-1], v:[0,1,0]}, {n:[-1,0,0], u:[0,0,1], v:[0,1,0]},
+    {n:[0,1,0], u:[1,0,0], v:[0,0,-1]}, {n:[0,-1,0], u:[1,0,0], v:[0,0,1]}
+  ];
+  function mapPt(p){
+    var q = [Math.max(-(h[0]-r),Math.min(h[0]-r,p[0])),
+             Math.max(-(h[1]-r),Math.min(h[1]-r,p[1])),
+             Math.max(-(h[2]-r),Math.min(h[2]-r,p[2]))];
+    var d = [p[0]-q[0], p[1]-q[1], p[2]-q[2]];
+    var l = Math.hypot(d[0],d[1],d[2]);
+    if (l < 1e-6) return {p:p, n:[0,1,0]};
+    return {p:[q[0]+d[0]/l*r, q[1]+d[1]/l*r, q[2]+d[2]/l*r],
+            n:[d[0]/l, d[1]/l, d[2]/l]};
+  }
+  faces.forEach(function(f){
+    var hu = Math.abs(f.u[0])*h[0]+Math.abs(f.u[1])*h[1]+Math.abs(f.u[2])*h[2];
+    var hv = Math.abs(f.v[0])*h[0]+Math.abs(f.v[1])*h[1]+Math.abs(f.v[2])*h[2];
+    var grid = [];
+    for (var j=0;j<=seg;j++){
+      grid.push([]);
+      for (var i=0;i<=seg;i++){
+        var a = -hu + 2*hu*i/seg, b = -hv + 2*hv*j/seg;
+        var p = [f.n[0]*(Math.abs(f.n[0])*h[0]+Math.abs(f.n[1])*h[1]+Math.abs(f.n[2])*h[2]) + f.u[0]*a + f.v[0]*b,
+                 f.n[1]*(Math.abs(f.n[0])*h[0]+Math.abs(f.n[1])*h[1]+Math.abs(f.n[2])*h[2]) + f.u[1]*a + f.v[1]*b,
+                 f.n[2]*(Math.abs(f.n[0])*h[0]+Math.abs(f.n[1])*h[1]+Math.abs(f.n[2])*h[2]) + f.u[2]*a + f.v[2]*b];
+        var mp = mapPt(p);
+        if (Math.hypot(p[0]-mp.p[0],p[1]-mp.p[1],p[2]-mp.p[2]) < 1e-9 &&
+            Math.abs(a) < hu-r && Math.abs(b) < hv-r) mp.n = f.n;
+        grid[j].push({p:xform(mp.p,m), n:xnorm(mp.n,m), uv:[a,b]});
+      }
+    }
+    for (var j2=0;j2<seg;j2++) for (var i2=0;i2<seg;i2++){
+      var A=grid[j2][i2], B=grid[j2][i2+1], C=grid[j2+1][i2+1], D=grid[j2+1][i2];
+      quad(verts, A.p,B.p,C.p,D.p, A.n,B.n,C.n,D.n, A.uv,B.uv,C.uv,D.uv, pat, 0);
+    }
+  });
+}
+/* Cylinder between two points (caps included). flute: radial ripple count/amp. */
+function cylinder(p0, p1, rad, seg, pat, fluteN, fluteAmp, radTop){
+  var axis = [p1[0]-p0[0], p1[1]-p0[1], p1[2]-p0[2]];
+  var len = Math.hypot(axis[0],axis[1],axis[2]);
+  axis = axis.map(function(x){ return x/len; });
+  var ref = Math.abs(axis[1]) > 0.9 ? [1,0,0] : [0,1,0];
+  var u = [axis[1]*ref[2]-axis[2]*ref[1], axis[2]*ref[0]-axis[0]*ref[2], axis[0]*ref[1]-axis[1]*ref[0]];
+  var ul = Math.hypot(u[0],u[1],u[2]); u = u.map(function(x){ return x/ul; });
+  var v = [axis[1]*u[2]-axis[2]*u[1], axis[2]*u[0]-axis[0]*u[2], axis[0]*u[1]-axis[1]*u[0]];
+  var rT = (radTop === undefined) ? rad : radTop;
+  function ring(t, radHere){
+    var c = [p0[0]+axis[0]*len*t, p0[1]+axis[1]*len*t, p0[2]+axis[2]*len*t];
+    var pts = [];
+    for (var i=0;i<=seg;i++){
+      var th = i/seg*Math.PI*2;
+      var rr = radHere + (fluteN ? Math.cos(th*fluteN)*fluteAmp : 0);
+      var dir = [u[0]*Math.cos(th)+v[0]*Math.sin(th),
+                 u[1]*Math.cos(th)+v[1]*Math.sin(th),
+                 u[2]*Math.cos(th)+v[2]*Math.sin(th)];
+      pts.push({p:[c[0]+dir[0]*rr, c[1]+dir[1]*rr, c[2]+dir[2]*rr],
+                n:dir, uv:[th*radHere, t*len]});
+    }
+    return pts;
+  }
+  var A = ring(0, rad), B = ring(1, rT);
+  for (var i=0;i<seg;i++)
+    quad(verts, A[i].p,A[i+1].p,B[i+1].p,B[i].p, A[i].n,A[i+1].n,B[i+1].n,B[i].n,
+         A[i].uv,A[i+1].uv,B[i+1].uv,B[i].uv, pat, 0);
+  // caps (flat fans)
+  [[p0, [-axis[0],-axis[1],-axis[2]], A, true],
+   [p1, axis, B, false]].forEach(function(cap){
+    for (var i=0;i<seg;i++){
+      var a=cap[2][i], b=cap[2][i+1];
+      if (cap[3]) tri(verts, cap[0],b.p,a.p, cap[1],cap[1],cap[1],
+                      [0,0],[b.p[0]-cap[0][0],b.p[2]-cap[0][2]],[a.p[0]-cap[0][0],a.p[2]-cap[0][2]], pat, 0);
+      else tri(verts, cap[0],a.p,b.p, cap[1],cap[1],cap[1],
+               [0,0],[a.p[0]-cap[0][0],a.p[2]-cap[0][2]],[b.p[0]-cap[0][0],b.p[2]-cap[0][2]], pat, 0);
+    }
+  });
+}
+function sphere(c, rad, segU, segV, pat, squashY){
+  squashY = squashY || 1;
+  function pt(i,j){
+    var th = i/segU*Math.PI*2, ph = j/segV*Math.PI;
+    var d = [Math.sin(ph)*Math.cos(th), Math.cos(ph), Math.sin(ph)*Math.sin(th)];
+    return {p:[c[0]+d[0]*rad, c[1]+d[1]*rad*squashY, c[2]+d[2]*rad],
+            n:[d[0], d[1]/squashY, d[2]], uv:[th*rad, ph*rad]};
+  }
+  for (var j=0;j<segV;j++) for (var i=0;i<segU;i++){
+    var A=pt(i,j), B=pt(i+1,j), C=pt(i+1,j+1), D=pt(i,j+1);
+    var nl = function(n){ var l=Math.hypot(n[0],n[1],n[2]); return [n[0]/l,n[1]/l,n[2]/l]; };
+    quad(verts, A.p,B.p,C.p,D.p, nl(A.n),nl(B.n),nl(C.n),nl(D.n),
+         A.uv,B.uv,C.uv,D.uv, pat, 0);
+  }
+}
+/* Torus arc in the XY plane (pipe bend / column rings), centre c. */
+function torus(c, R, r, a0, a1, segA, segB, pat, flat){
+  function pt(i,j){
+    var a = a0 + (a1-a0)*i/segA, b = j/segB*Math.PI*2;
+    var ring = [Math.cos(a), Math.sin(a), 0];
+    var dir = flat
+      ? [ring[0]*Math.cos(b), Math.sin(b), ring[1]*Math.cos(b)]
+      : [ring[0]*Math.cos(b), ring[1]*Math.cos(b), Math.sin(b)];
+    var cen = flat ? [c[0]+ring[0]*R, c[1], c[2]+ring[1]*R]
+                   : [c[0]+ring[0]*R, c[1]+ring[1]*R, c[2]];
+    return {p:[cen[0]+dir[0]*r, cen[1]+dir[1]*r, cen[2]+dir[2]*r],
+            n:dir, uv:[a*R, b*r]};
+  }
+  for (var i=0;i<segA;i++) for (var j=0;j<segB;j++){
+    var A=pt(i,j), B=pt(i+1,j), C=pt(i+1,j+1), D=pt(i,j+1);
+    quad(verts, A.p,B.p,C.p,D.p, A.n,B.n,C.n,D.n, A.uv,B.uv,C.uv,D.uv, pat, 0);
+  }
+}
+function bar(p0, p1, rad, pat){ cylinder(p0, p1, rad, 14, pat); }
+
+/* Gate with railings + finials (left), yawed toward viewer. */
+(function gate(){
+  var m = yaw(14, -0.98, 0, -0.05);
+  var T = function(p){ return xform(p, m); };
+  var W = 0.58, H = 1.42;
+  // posts with ball tops
+  [-W, W].forEach(function(x){
+    bar(T([x,0,0]), T([x,H+0.06,0]), 0.038, -1);
+    var bp = T([x,H+0.13,0]);
+    sphere(bp, 0.062, 20, 14, -1);
+  });
+  // rails
+  [0.16, 0.78, H].forEach(function(y){
+    bar(T([-W,y,0]), T([W,y,0]), y===H?0.03:0.024, -1);
+  });
+  // vertical bars + finial cones
+  for (var i=0;i<7;i++){
+    var x = -W+0.14 + i*(2*W-0.28)/6;
+    bar(T([x,0.10,0]), T([x,H+0.10,0]), 0.017, -1);
+    cylinder(T([x,H+0.10,0]), T([x,H+0.24,0]), 0.032, 12, -1, 0, 0, 0.001);
+  }
+  // diagonal brace + hinge plates
+  bar(T([-W+0.03,0.20,0.012]), T([W-0.03,0.74,0.012]), 0.016, -1);
+  [0.35, 1.15].forEach(function(y){
+    roundedBox([0.09,0.05,0.014], 0.012, 4,
+               yaw(14, -0.98+ ( -W+0.05)*Math.cos(14*Math.PI/180),
+                       y, -0.05 - (-W+0.05)*Math.sin(14*Math.PI/180)), -1);
+  });
+})();
+
+/* Corrugated panel (back right) — duplicate material, Pattern=Corrugated. */
+(function panel(){
+  var m = yaw(-12, 0.92, 0.78, -0.48);
+  roundedBox([0.64,0.68,0.03], 0.025, 10, m, 2);
+  // angle frame + legs
+  var T = function(p){ return xform(p, m); };
+  bar(T([-0.66,-0.70,0]), T([-0.66,0.70,0]), 0.026, -1);
+  bar(T([0.66,-0.70,0]), T([0.66,0.70,0]), 0.026, -1);
+  bar(T([-0.66,0.70,0]), T([0.66,0.70,0]), 0.026, -1);
+  bar(T([-0.58,-0.68,-0.02]), T([-0.58,-1.28,-0.30]), 0.022, -1);
+  bar(T([0.58,-0.68,-0.02]), T([0.58,-1.28,-0.30]), 0.022, -1);
+})();
+
+/* Riveted tank (front right) — duplicate material, Pattern=Plate+Rivets. */
+(function tank(){
+  var c = [1.02, 0, 0.52], R = 0.40;
+  cylinder([c[0],0.34,c[2]], [c[0],1.16,c[2]], R, 40, 1);
+  sphere([c[0],1.16,c[2]], R, 40, 12, 1, 0.42);
+  torus([c[0],0.36,c[2]], R-0.01, 0.028, 0, Math.PI*2, 40, 10, 1, true);
+  torus([c[0],1.14,c[2]], R-0.01, 0.024, 0, Math.PI*2, 40, 10, 1, true);
+  for (var i=0;i<3;i++){
+    var a = i/3*Math.PI*2 + 0.5;
+    bar([c[0]+Math.cos(a)*R*0.82, 0.40, c[2]+Math.sin(a)*R*0.82],
+        [c[0]+Math.cos(a)*R*1.02, 0.0, c[2]+Math.sin(a)*R*1.02], 0.03, -1);
+  }
+  // outlet pipe + elbow bend toward viewer
+  bar([c[0]-0.1,0.52,c[2]+R-0.02], [c[0]-0.1,0.52,c[2]+R+0.22], 0.045, -1);
+  torus([c[0]-0.1,0.36,c[2]+R+0.22], 0.16, 0.045, Math.PI/2, Math.PI, 14, 14, -1, false);
+})();
+
+/* Fluted cast-iron column (centre back). */
+(function column(){
+  var c = [-0.08, 0, -0.58];
+  roundedBox([0.21,0.07,0.21], 0.03, 6, yaw(0,c[0],0.07,c[2]), -1);
+  torus([c[0],0.20,c[2]], 0.135, 0.032, 0, Math.PI*2, 36, 10, -1, true);
+  cylinder([c[0],0.20,c[2]], [c[0],1.62,c[2]], 0.115, 60, -1, 12, 0.007);
+  torus([c[0],1.64,c[2]], 0.135, 0.034, 0, Math.PI*2, 36, 10, -1, true);
+  cylinder([c[0],1.64,c[2]], [c[0],1.80,c[2]], 0.115, 36, -1, 0, 0, 0.17);
+  roundedBox([0.20,0.055,0.20], 0.025, 6, yaw(0,c[0],1.86,c[2]), -1);
+})();
+
+/* Sphere on bevelled plinth (front centre) + bevelled block (front left). */
+roundedBox([0.34,0.09,0.34], 0.035, 8, yaw(18, 0.02, 0.09, 0.78), -1);
+sphere([0.02,0.48,0.78], 0.30, 40, 28, -1);
+roundedBox([0.30,0.15,0.20], 0.045, 8, yaw(-24, -1.05, 0.15, 0.62), -1);
+roundedBox([0.22,0.11,0.16], 0.035, 8, yaw(10, -1.02, 0.41, 0.60), -1);
+/* Bent pipe leaning by the block: straight + torus bend + straight. */
+bar([-0.52,0.05,0.88], [-0.52,0.62,0.88], 0.042, -1);
+torus([-0.36,0.62,0.88], 0.16, 0.042, Math.PI, Math.PI/2, 16, 14, -1, false);
+bar([-0.36,0.78,0.88], [0.02,0.78,0.88], 0.042, -1);
+
+/* Ground disc. */
+(function ground(){
+  var seg = 48, R = 8;
+  for (var i=0;i<seg;i++){
+    var a0=i/seg*Math.PI*2, a1=(i+1)/seg*Math.PI*2;
+    tri(groundVerts, [0,0,0],
+        [Math.cos(a0)*R,0,Math.sin(a0)*R], [Math.cos(a1)*R,0,Math.sin(a1)*R],
+        [0,1,0],[0,1,0],[0,1,0], [0,0],[0,0],[0,0], -1, 1);
+  }
+})();
+
+function makeBuffer(data){
+  var buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+  return { buf: buf, count: data.length/10 };
+}
+var mesh = makeBuffer(verts), ground = makeBuffer(groundVerts);
+function bindMesh(m){
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.buf);
+  var stride = 10*4;
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,stride,0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,3,gl.FLOAT,false,stride,12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,2,gl.FLOAT,false,stride,24);
+  gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3,1,gl.FLOAT,false,stride,32);
+  gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4,1,gl.FLOAT,false,stride,36);
+}
+
+/* ---- camera / orbit ---- */
+var yawA = 0.32, pitchA = 0.26, dist = 4.15;
+var target = [0, 0.78, 0];
+var pointers = {}, pinchD = 0;
+canvas.addEventListener("pointerdown", function(e){
+  canvas.setPointerCapture(e.pointerId);
+  pointers[e.pointerId] = [e.clientX, e.clientY];
+});
+canvas.addEventListener("pointermove", function(e){
+  if (!pointers[e.pointerId]) return;
+  var prev = pointers[e.pointerId];
+  pointers[e.pointerId] = [e.clientX, e.clientY];
+  var ids = Object.keys(pointers);
+  if (ids.length === 2){
+    var a = pointers[ids[0]], b = pointers[ids[1]];
+    var d = Math.hypot(a[0]-b[0], a[1]-b[1]);
+    if (pinchD > 0) dist = Math.max(2.2, Math.min(9, dist * pinchD / d));
+    pinchD = d;
+  } else {
+    yawA -= (e.clientX - prev[0]) * 0.006;
+    pitchA = Math.max(0.04, Math.min(1.25, pitchA + (e.clientY - prev[1]) * 0.005));
+  }
+});
+function endPointer(e){ delete pointers[e.pointerId]; pinchD = 0; }
+canvas.addEventListener("pointerup", endPointer);
+canvas.addEventListener("pointercancel", endPointer);
+canvas.addEventListener("wheel", function(e){
+  e.preventDefault();
+  dist = Math.max(2.2, Math.min(9, dist * (1 + Math.sign(e.deltaY)*0.08)));
+}, { passive: false });
+
+function hexLinear(hex){
+  var c = [1,3,5].map(function(i){ return parseInt(hex.substr(i,2),16)/255; });
+  return c.map(function(x){ return x <= 0.04045 ? x/12.92 : Math.pow((x+0.055)/1.055, 2.4); });
+}
+function mat4MVP(cam, aspect){
+  var f = 1/Math.tan(21*Math.PI/180), near = 0.1, far = 40;
+  var proj = [f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1,
+              0,0,2*far*near/(near-far),0];
+  var fwd = [target[0]-cam[0], target[1]-cam[1], target[2]-cam[2]];
+  var fl = Math.hypot(fwd[0],fwd[1],fwd[2]); fwd = fwd.map(function(x){return x/fl;});
+  // right = normalize(cross(fwd, worldUp))
+  var right = [-fwd[2], 0, fwd[0]];
+  var rl = Math.hypot(right[0],right[1],right[2]) || 1;
+  right = right.map(function(x){return x/rl;});
+  var up = [right[1]*fwd[2]-right[2]*fwd[1],
+            right[2]*fwd[0]-right[0]*fwd[2],
+            right[0]*fwd[1]-right[1]*fwd[0]];
+  var view = [
+    right[0], up[0], -fwd[0], 0,
+    right[1], up[1], -fwd[1], 0,
+    right[2], up[2], -fwd[2], 0,
+    -(right[0]*cam[0]+right[1]*cam[1]+right[2]*cam[2]),
+    -(up[0]*cam[0]+up[1]*cam[1]+up[2]*cam[2]),
+    (fwd[0]*cam[0]+fwd[1]*cam[1]+fwd[2]*cam[2]), 1
+  ];
+  var out = new Float32Array(16);
+  for (var c=0;c<4;c++) for (var r=0;r<4;r++){
+    var s = 0;
+    for (var k=0;k<4;k++) s += proj[k*4+r] * view[c*4+k];
+    out[c*4+r] = s;
+  }
+  return out;
+}
+function resize(){
+  var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  var w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== Math.round(w*dpr) || canvas.height !== Math.round(h*dpr)){
+    canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr);
+  }
+  gl.viewport(0,0,canvas.width,canvas.height);
+  return w/Math.max(h,1);
+}
+var lastKey = "";
+function frame(){
+  requestAnimationFrame(frame);
+  // Render on demand only: the scene is static, so redraw solely when a
+  // control, preset, sun slider, camera move or resize changes something.
+  // Keeps low-end phones (and software-GL audit browsers) from saturating
+  // on a heavy triplanar+POM fragment shader at 60 fps for a still image.
+  var key = JSON.stringify(state) + "|" + sun.az + "," + sun.el + "|" +
+            yawA.toFixed(4) + "," + pitchA.toFixed(4) + "," + dist.toFixed(3) +
+            "|" + canvas.clientWidth + "x" + canvas.clientHeight;
+  if (key === lastKey) return;
+  lastKey = key;
+  var aspect = resize();
+  var fitDist = dist * (aspect < 1 ? Math.min(1.9, 1.18/Math.pow(aspect,0.65)) : 1);
+  var cam = [target[0] + fitDist*Math.cos(pitchA)*Math.sin(yawA),
+             target[1] + fitDist*Math.sin(pitchA),
+             target[2] + fitDist*Math.cos(pitchA)*Math.cos(yawA)];
+  gl.clearColor(0,0,0,0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.uniformMatrix4fv(U.uMVP, false, mat4MVP(cam, aspect));
+  gl.uniform3fv(U.uCam, cam);
+  var az = sun.az*Math.PI/180, el = sun.el*Math.PI/180;
+  gl.uniform3fv(U.uSunDir, [Math.cos(el)*Math.sin(az), Math.sin(el), Math.cos(el)*Math.cos(az)]);
+  var F = function(name, id){ gl.uniform1f(U[name], state[id]); };
+  var C = function(name, id){ gl.uniform3fv(U[name], hexLinear(state[id])); };
+  C("uPaintColor","paintColor"); F("uPaintCover","paintCover");
+  F("uPaintRough","paintRough"); F("uPaintFade","paintFade"); F("uFlaking","flaking");
+  C("uMetalColor","metalColor"); F("uMetalRough","metalRough"); F("uMetallic","metallic");
+  F("uRustAmount","rustAmount"); F("uRustScale","rustScale");
+  C("uRustDark","rustDark"); C("uRustBright","rustBright");
+  F("uEdgeRust","edgeRust"); F("uUpRust","upRust"); F("uStreaks","streaks");
+  F("uPitting","pitting"); F("uEdgeWear","edgeWear"); F("uScratches","scratches");
+  F("uGrime","grime"); F("uDust","dust"); F("uSalt","salt"); F("uWet","wet");
+  F("uPattern","pattern"); F("uPlateSize","plateSize"); F("uRivetSize","rivetSize");
+  F("uSeamDepth","seamDepth"); F("uProjection","projection");
+  F("uPatternScale","patternScale"); F("uTriSharp","triSharp");
+  F("uUVScale","uvScale"); F("uUVScaleY","uvScaleY"); F("uRotation","rotation");
+  F("uSeed","seed"); F("uAntiRepeat","antiRepeat");
+  F("uRelief","relief"); F("uGrain","grain");
+  F("uPomDepth","pomDepth"); F("uPomSteps","pomSteps"); F("uPomFade","pomFade");
+  gl.disable(gl.BLEND);
+  bindMesh(mesh);
+  gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(false);
+  bindMesh(ground);
+  gl.drawArrays(gl.TRIANGLES, 0, ground.count);
+  gl.depthMask(true);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

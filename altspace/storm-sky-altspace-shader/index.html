@@ -1,0 +1,1806 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Storm Sky — AltspaceVR Shader</title>
+<style>
+  :root{
+    --ink:#eef6f7; --ink-dim:#a9c0c6; --panel:rgba(10,17,23,.92); --panel-line:rgba(255,255,255,.16);
+    --accent:#a8cdea; --accent2:#6d9fc4; --accent-ink:#06283f; --amber:#ffb81c;
+    --bottom-pad: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#0a1018;overflow-x:hidden;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink)}
+  body{min-height:100vh}
+  #previewWrap{position:relative;height:62vh;margin:0 10px;background:#0a1018;overflow:hidden;
+    border:1px solid var(--panel-line);border-radius:4px}
+  #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  header{margin:calc(10px + env(safe-area-inset-top,0px)) 10px 8px;
+    display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+  .title-card{background:var(--panel);border:1px solid var(--panel-line);border-radius:4px;
+    padding:10px 14px 12px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);max-width:min(500px,calc(100vw - 20px))}
+  .title-row{display:flex;align-items:flex-start;gap:8px}
+  .back-nav{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;margin:0 0 8px;
+    border:1px solid var(--panel-line);border-radius:4px;background:rgba(255,255,255,.06);
+    color:var(--ink);font-size:13.5px;font-weight:700;text-decoration:none;-webkit-tap-highlight-color:transparent}
+  .back-nav:active{background:rgba(87,200,192,.18)}
+  .back-nav:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  #burgerBtn{margin-left:auto;flex:0 0 auto;width:44px;height:44px;border:1px solid var(--panel-line);
+    border-radius:4px;background:rgba(255,255,255,.06);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+  #burgerBtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  #burgerMenu{display:none;margin:0 0 10px;border:1px solid var(--panel-line);border-radius:4px;
+    background:rgba(255,255,255,.05);padding:6px}
+  #burgerMenu.open{display:block;max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #burgerMenu button{display:flex;width:100%;min-height:44px;align-items:center;padding:8px 12px;border:0;
+    border-radius:3px;background:transparent;color:var(--ink);font:inherit;font-size:13.5px;font-weight:650;
+    text-align:left;cursor:pointer}
+  #burgerMenu button:active{background:rgba(87,200,192,.16)}
+  .series{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 3px}
+  h1{font-size:22px;line-height:1.15;margin:0;font-weight:800;letter-spacing:.01em}
+  .sub{font-size:12.5px;line-height:1.45;color:var(--ink-dim);margin:5px 0 0}
+  .workflow-banner{margin:8px 0 0;padding:8px 11px;border:1px solid rgba(87,200,192,.55);border-radius:4px;
+    background:rgba(87,200,192,.12);font-size:12.5px;font-weight:800;line-height:1.45;color:var(--ink)}
+  .workflow-banner span{display:block;font-weight:600;color:var(--ink-dim);font-size:11.5px}
+  .dl-stack{display:flex;flex-direction:column;gap:8px;flex:0 0 auto;max-width:230px}
+  .dl-stack button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;
+    padding:10px 16px;border:1px solid var(--panel-line);border-radius:4px;background:var(--panel);
+    color:var(--ink);font:inherit;font-size:13.5px;font-weight:750;cursor:pointer;text-align:center}
+  #downloadBtn{border:0;background:var(--accent);color:var(--accent-ink);font-size:15px;font-weight:800;
+    min-height:48px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+  #downloadBtn svg{width:19px;height:19px;flex:0 0 auto}
+  .dl-stack button:active{transform:translateY(1px)}
+  .file-meta{font-family:var(--mono);font-size:10.5px;word-break:break-all;line-height:1.6}
+  #dock{margin:8px 10px calc(10px + var(--bottom-pad));
+    display:flex;flex-direction:column;gap:8px}
+  .preview-note{margin:0;padding:8px 12px;background:var(--panel);border:1px solid rgba(87,200,192,.55);
+    border-radius:4px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    font-size:12px;line-height:1.45;color:var(--ink-dim)}
+  .preview-note b{color:var(--ink)}
+  #presets{display:flex;gap:6px;flex-wrap:wrap}
+  #presets button{background:rgba(5,20,28,.9);color:var(--ink);border:1px solid rgba(120,210,235,.5);
+    border-radius:4px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer;min-height:44px}
+  #presets button.on{background:#14507e;border-color:#bfe6f5;color:#fff}
+  details{background:var(--panel);border:1px solid var(--panel-line);border-radius:4px;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:0 14px}
+  summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:13px;font-weight:700;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"＋";margin-left:auto;color:var(--accent);font-size:15px;padding-left:10px}
+  details[open]>summary::after{content:"−"}
+  .notes{font-size:12.5px;line-height:1.55;color:var(--ink-dim);padding:0 0 12px}
+  .notes p{margin:0 0 7px}
+  .notes b{color:var(--ink)}
+  .notes code{font-family:var(--mono);font-size:11.5px;color:var(--accent);word-break:break-word}
+  .notes a{color:var(--accent)}
+  .notes ul{margin:0 0 9px;padding-left:18px}
+  .notes li{margin-bottom:5px}
+  #setup .notes{padding-right:2px}
+  #controls .notes{padding:2px 0 10px}
+  #sliders{display:flex;flex-direction:column;gap:2px;padding:2px 2px 6px}
+  #sliders details{background:transparent;border:0;border-top:1px solid rgba(255,255,255,.13);
+    border-radius:0;padding:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+  #sliders summary{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.9;min-height:44px}
+  #sliders .group{display:flex;gap:4px 16px;flex-wrap:wrap;align-items:center;padding:2px 0 8px}
+  #sliders label{display:flex;align-items:center;gap:6px;white-space:nowrap;min-height:36px;
+    font-size:12.5px;color:var(--ink-dim)}
+  #sliders input[type=range]{width:88px;accent-color:var(--accent);min-height:36px;cursor:pointer}
+  #sliders input[type=color]{width:40px;height:36px;border:none;background:none;padding:0;cursor:pointer}
+  .route-head{font-size:13.5px;color:var(--ink);margin:16px 0 4px;font-weight:800}
+  .route-head:first-of-type{margin-top:2px}
+  .route-sub{font-size:12.5px;color:var(--ink-dim);margin:0 0 8px;line-height:1.5}
+  .notes ol.step-checklist{list-style:none;padding-left:0;margin:4px 0 10px}
+  ol.step-checklist>li.step-item{display:flex;align-items:flex-start;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+  ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:22px;text-align:right;padding:2px 2px 0 0;font-size:12.5px;font-weight:700;color:var(--accent)}
+  .step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+  .step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+  ol.step-checklist>li.step-item.done{background:rgba(87,200,192,.09)}
+  ol.step-checklist>li.step-item.done .step-body{color:var(--ink-dim)}
+  ol.step-checklist>li.step-item.done .step-num{color:var(--ink-dim)}
+  .step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(255,255,255,.05);border:1px solid var(--panel-line);border-radius:4px;padding:10px 12px;margin:0 0 12px}
+  .step-progress .count{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--ink);white-space:nowrap}
+  .step-progress .track{flex:1 1 110px;height:6px;background:rgba(255,255,255,.12);border-radius:3px;min-width:80px;overflow:hidden}
+  .step-progress .fill{display:block;height:100%;background:var(--accent);width:0%}
+  .step-progress .saved{font-size:12px;color:var(--ink-dim);width:100%}
+  .step-reset{background:rgba(255,255,255,.07);color:var(--ink);border:1px solid var(--panel-line);border-radius:4px;padding:8px 14px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;min-height:40px}
+  .step-reset:active{transform:translateY(1px)}
+  .step-reset:focus-visible,.step-tick input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .cost-box{border:1px solid rgba(255,184,28,.65);background:rgba(255,184,28,.09);border-radius:4px;padding:12px 14px;margin:10px 0}
+  .cost-box p{margin:0 0 7px}
+  .cost-box p:last-child{margin-bottom:0}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .prop-table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 10px;font-variant-numeric:tabular-nums}
+  .prop-table th,.prop-table td{text-align:left;padding:5px 6px;border-bottom:1px solid rgba(255,255,255,.10);vertical-align:top}
+  .prop-table th{color:var(--ink)}
+  .prop-table td:first-child{color:var(--ink)}
+  .setup-diagram{max-width:560px;margin:10px auto 12px;background:#0a0f12;border:1px solid #2c3438;border-radius:4px;padding:10px 10px 8px}
+  .setup-diagram figcaption{font-family:var(--mono);font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .setup-diagram figcaption span:last-child{color:var(--amber)}
+  .setup-diagram svg{display:block;width:100%;height:auto}
+  .setup-diagram .mono{font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em}
+  .diagram-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-family:var(--mono);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:#c8cdd4}
+  .legend-amber{color:#ffb81c}.legend-teal{color:#45c7e8}.legend-dim{color:#9aa3ad}
+  #fallback{display:none;background:#08141c;color:var(--ink);padding:28px;font-size:15px;line-height:1.6}
+  @media (min-width:900px){
+    header,#previewWrap,#dock,#fallback{width:min(1060px,calc(100vw - 20px));margin-left:auto;margin-right:auto}
+  }
+  @media (max-width:640px){
+    header{flex-direction:column;align-items:stretch}
+    .title-card{max-width:none}
+    h1{font-size:19px}
+    .sub{display:none}
+    .dl-stack{flex-direction:row;width:100%;max-width:none}
+    .dl-stack button{flex:1 1 0;padding:10px 6px;font-size:12.5px}
+    #downloadBtn{font-size:13px}
+    #sliders input[type=range]{width:64px}
+    #sliders label{font-size:11.5px}
+    .prop-table{font-size:11px}
+    .prop-table th,.prop-table td{padding:5px 4px}
+    .preset-table thead{display:none}
+    .preset-table,.preset-table tbody,.preset-table tr,.preset-table td{display:block;width:100%}
+    .preset-table tr{border:1px solid var(--panel-line);border-radius:4px;padding:8px 10px;margin:0 0 10px}
+    .preset-table td{border-bottom:none;padding:2px 0;display:flex;justify-content:space-between;gap:12px}
+    .preset-table td::before{content:attr(data-k);color:var(--ink-dim)}
+    .preset-table td:first-child{font-weight:800;font-size:13px;display:block;color:var(--ink)}
+    .preset-table td:first-child::before{content:""}
+  }
+
+#hint{display:none}
+.row-out{font-family:var(--mono);font-size:11px;color:var(--ink-dim);min-width:34px}
+  #fallback{margin:0 10px 8px;border:1px solid var(--panel-line);border-radius:4px;padding:12px 14px;font-size:13px}
+
+  /* storm sky: flat slider grid, no groups (preview parity) */
+  #sliders{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 18px}
+  #sliders label{display:flex;align-items:center;gap:6px;white-space:nowrap;min-height:40px;font-size:12.5px;color:var(--ink-dim)}
+  #sliders label span{flex:1 1 auto}
+  #sliders input[type=range]{width:92px;accent-color:var(--accent);min-height:40px;cursor:pointer}
+  .dl-stack{max-width:260px}
+  @media (max-width:640px){
+    .dl-stack{flex-wrap:wrap}
+    .dl-stack button{flex:1 1 30%;min-height:48px}
+    #sliders{grid-template-columns:1fr 1fr;gap:2px 10px}
+    #sliders label{font-size:11.5px;gap:2px 4px;flex-wrap:wrap;white-space:normal;min-width:0}
+    #sliders label span{flex:1 1 100%}
+    #sliders input[type=range]{width:auto;flex:1 1 40px;min-width:0}
+    .row-out{min-width:30px;font-size:10.5px}
+  }
+
+  pre.ascii{font-family:var(--mono);font-size:10.5px;line-height:1.35;overflow-x:auto;background:rgba(255,255,255,.04);border:1px solid var(--panel-line);border-radius:4px;padding:10px;color:var(--ink-dim)}
+  @media (max-width:640px){pre.ascii{font-size:7.4px}.preview-note{line-height:18px}.dl-stack button{flex:1 1 0;min-width:0;font-size:11.5px;padding:8px 4px}#downloadBtn{flex:1.25 1 0;font-size:12px}#downloadBtn svg{display:none}}
+
+  #sliders input[type=color]{width:52px;height:40px;border:none;background:none;padding:0;cursor:pointer}
+
+  /* In-flow preview layout (matches VRChat page): compact header, preview
+     block, caption below it, then presets/controls/setup. Nothing is
+     fixed over the canvas. */
+  @media (max-width:640px){
+    #previewWrap{height:52vh}
+    header{gap:8px}
+    .dl-stack{width:100%;max-width:none}
+    .title-card{padding:8px 12px 10px}
+    .back-nav{min-height:44px;margin-bottom:6px;padding:8px 12px}
+    .workflow-banner{margin-top:6px;padding:7px 10px}
+  }
+  @media (max-width:480px){
+    #previewWrap{height:48vh;min-height:405px}
+  }
+
+  /* Clarity pass: quick-apply panel, dropdown arrows, labels */
+  summary::after{content:"\25B8";font-size:16px}
+  details[open]>summary::after{content:"\25BE"}
+  .dl-note{margin:0;font-size:11.5px;line-height:1.45;color:var(--ink-dim);text-align:left}
+  .dl-note code{font-family:var(--mono);font-size:10.5px;color:var(--accent);word-break:break-all}
+  .dl-stack{max-width:330px}
+  #downloadBtn{font-size:14px}
+  #downloadBtn,#downloadReadmeBtn{word-break:normal;line-height:1.3}
+  .preset-label{margin:2px 0 0;font-size:12.5px;font-weight:800;color:var(--ink)}
+  .preset-label span{font-weight:600;color:var(--ink-dim)}
+  .preset-caption{margin:0;font-size:12px;line-height:1.5;color:var(--ink-dim)}
+  .preset-caption b{color:var(--ink)}
+  .jump-row{display:flex;flex-wrap:wrap;gap:8px}
+  .jump-link{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid rgba(168,205,234,.65);
+    border-radius:4px;background:rgba(168,205,234,.14);color:var(--ink);font-size:13.5px;font-weight:800;
+    text-decoration:none;-webkit-tap-highlight-color:transparent}
+  .jump-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  details#quick{border-color:rgba(168,205,234,.75);background:rgba(13,26,38,.96)}
+  details#quick>summary{font-size:15px;min-height:52px}
+  details.adv>summary{font-size:13.5px;padding:4px 0}
+  .adv-intro{font-size:12.5px;line-height:1.55;color:var(--ink-dim);margin:0 0 10px;
+    padding:8px 10px;background:rgba(255,255,255,.045);border-radius:4px}
+  .adv-intro b{color:var(--ink)}
+  .map-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:3px 18px;
+    margin:6px 0 10px;padding:0;list-style:none;font-size:12px;color:var(--ink-dim)}
+  .map-list code{font-family:var(--mono);font-size:11px;color:var(--accent)}
+  @media (max-width:640px){
+    .sub{display:block}
+    .dl-note{flex:1 1 100%}
+    .map-list{grid-template-columns:1fr}
+    .dl-stack button{flex:1 1 100%}
+    #downloadBtn{font-size:13px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="title-card">
+    <div class="title-row">
+      <a class="back-nav" href="../../quest-shaders/index.html" aria-label="Back to main page — Quest Shaders">← Quest Shaders</a>
+      <button id="burgerBtn" type="button" aria-label="Open page menu" aria-expanded="false" aria-controls="burgerMenu">☰</button>
+    </div>
+    <nav id="burgerMenu" aria-label="Page sections">
+        <button type="button" data-target="quick">Quick apply — put this sky in your AltspaceVR world (8 steps)</button>
+        <button type="button" data-target="controls">Preview controls — 16 sliders + 6 colours (preview only)</button>
+        <button type="button" data-target="sec-downloads">Downloads — exact filenames, sizes and hashes</button>
+        <button type="button" data-target="sec-preview">Preview vs Unity — what differs</button>
+        <button type="button" data-target="sec-readfirst">Read this first — the 3 things that decide if it works</button>
+        <button type="button" data-target="sec-target">Target workflow — Unity / URP / SDK versions</button>
+        <button type="button" data-target="sec-files">Files — what each download is</button>
+        <button type="button" data-target="sec-diagram">Setup diagram — how the skybox works</button>
+        <button type="button" data-target="sec-common">Full setup, part 1 — common prerequisites (10 steps)</button>
+        <button type="button" data-target="sec-routea">Full setup, part 2 — Route A: skybox material (7 steps)</button>
+        <button type="button" data-target="sec-routeb">Optional — Route B: cubemap base (7 steps, skip if unused)</button>
+        <button type="button" data-target="sec-routec">Full setup, part 3 — Route C: light, ambient, probes, fog (7 steps)</button>
+        <button type="button" data-target="sec-presets">Preset values — numbers to type into the Unity material</button>
+        <button type="button" data-target="sec-pairing">Pairing notes — combining with rain shaders</button>
+        <button type="button" data-target="sec-upload">Upload check — Altspace Builder (7 steps)</button>
+        <button type="button" data-target="sec-test">First test checklist / likely errors (20 checks)</button>
+        <button type="button" data-target="sec-custom">Custom shaders in AltspaceVR — what the docs say</button>
+        <button type="button" data-target="sec-performance">Performance — findings and optimisation pass</button>
+        <button type="button" data-target="sec-cost">Cost / limits — skybox fill cost on Quest</button>
+        <button type="button" data-target="sec-budgets">Standalone Quest budgets — official limits</button>
+        <button type="button" data-target="sec-properties">All 26 properties — names, defaults, ranges</button>
+        <button type="button" data-target="sec-axes">Axes — directions and wind</button>
+        <button type="button" data-target="sec-separate">Separate pieces — not included in this shader</button>
+        <button type="button" data-target="sec-deviations">What changed from the VRChat version</button>
+        <button type="button" data-target="sec-status">Verification status — what has not been tested</button>
+        <button type="button" data-target="sec-credits">References</button>
+    </nav>
+    <p class="series">AltspaceVR shader series · No. 09 · AltspaceVR only — not VRChat</p>
+    <h1>Storm Sky</h1>
+    <p class="workflow-banner">For AltspaceVR: Unity 6000.3.21f1 · URP 17.4.0 · Creator SDK 4.0.46 · standalone Quest assumed<span>This is not the VRChat version (Unity 2022.3, Built-in RP). The two downloads are not interchangeable — the VRChat file will not work in AltspaceVR, and this AltspaceVR file will not work in VRChat.</span></p>
+    <p class="sub"><b>What this is:</b> a grey overcast / storm-cloud <b>skybox material</b> — you assign it as the scene sky in Unity; there is no mesh to place. Drifting cloud layers, sun glow behind cloud, optional lightning and optional cubemap base. Sky only: it does not rain or light the scene. Pair with Rain Volume (No. 8) + Raindrops on Floor (No. 2) for weather. <b>Skybox route assumed:</b> the official AltspaceVR docs do not document skybox specifics, so the setup below assumes the standard Unity/URP route — a material assigned in Lighting &gt; Environment &gt; Skybox Material. That route is unverified in AltspaceVR until first upload/test; there is no inverted-sphere/mesh fallback in this shader.</p>
+  </div>
+  <div class="dl-stack">
+  <button id="downloadBtn" type="button" aria-label="Download the URP shader file StormSkyAltspaceURP.shader">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20h16"/></svg>
+    Download StormSkyAltspaceURP.shader
+  </button>
+  <button id="downloadReadmeBtn" type="button" aria-label="Download README.md, the setup instructions for this AltspaceVR shader">Download README.md</button>
+  <p class="dl-note"><code>StormSkyAltspaceURP.shader</code> is the AltspaceVR / URP shader you import into Unity. <code>README.md</code> is the written setup guide. AltspaceVR only — neither file works in VRChat.</p>
+  </div>
+</header>
+<div id="fallback"><b>WebGL2 isn't available on this device</b>, so the live storm sky preview can't run here. You can still download the URP shader and README below and use them in Unity 6000.3.21f1 — see the setup instructions.</div>
+<div id="previewWrap">
+  <canvas id="gl" aria-label="Live preview: grey storm cloud skybox with drifting FBM cloud layers, sun glow behind cloud and optional lightning. Drag to look around."></canvas>
+</div>
+<div id="dock">
+  <p class="preview-note"><b>Live preview — drag to look around.</b> This is a <b>WebGL approximation in your browser, not a Unity URP or Quest render</b>, so exact colour and brightness in AltspaceVR will differ. The preset buttons and sliders below change <b>this preview only</b> — they do not change the download or any Unity material; type the values you like into the material in Unity (preset table in the dropdowns below). On load the preview shows the shipped shader defaults (no preset active); presets are <b>partial</b> — each changes only some values. The dark band below the horizon is preview-only scenery; in Unity cloud alpha is 0 at/below <code>h = -0.02</code> and that area is the horizon colour as modified by any cubemap blend, sun glow/disc, lightning and brightness. There is no preset reset button — reloading the page restores the shipped defaults. <b>Not yet verified:</b> Unity compile, Altspace upload and Quest frame time have not been tested.</p>
+<details id="quick" open>
+    <summary>Quick apply — put this sky in your AltspaceVR world (8 steps)</summary>
+    <div class="notes">
+<p class="adv-intro"><b>Start here.</b> The shortest route from download to storm sky in AltspaceVR. Tick each step off as you do it — ticks are saved in this browser on this device (where browser storage is available). The skybox assignment in step 5 is the assumed standard Unity/URP route: AltspaceVR docs do not document skybox specifics, and it is unverified in AltspaceVR. Everything else (full setup, optional cubemap, preset numbers, upload and first-test checks) is in the closed dropdown boxes further down this page; open only what you need. <b>Not yet verified:</b> this shader has not been compiled in Unity, uploaded through Altspace Builder, or measured on Quest.</p>
+<div class="step-progress"><span class="count" id="stepCount-quick"></span><span class="track" aria-hidden="true"><span class="fill" id="stepFill-quick"></span></span><button type="button" class="step-reset" data-reset="quick">Reset ticks</button><span class="saved">Tap the small box beside a step when you have done it. Ticks are saved on this device.</span></div>
+<ol class="step-checklist" id="stepList-quick">
+<li class="step-item"><span class="step-num" aria-hidden="true">1.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="quick1" aria-label="Mark quick-apply step 1 done"></label><span class="step-body">Download <code>StormSkyAltspaceURP.shader</code> with the button at the top of this page. (Optional: also download <code>README.md</code>, the written guide.) This is the AltspaceVR/URP file — do not use the VRChat version here.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">2.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="quick2" aria-label="Mark quick-apply step 2 done"></label><span class="step-body">Open your AltspaceVR world project in Unity <strong>6000.3.21f1</strong> (Universal 3D template, URP <strong>17.4.0</strong>, Creator SDK <strong>4.0.46</strong>). Standalone Quest is the assumed target. Not a Unity 2022.3 / Built-in RP (VRChat) project.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">3.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="quick3" aria-label="Mark quick-apply step 3 done"></label><span class="step-body">Drag <code>StormSkyAltspaceURP.shader</code> into the Project window (Assets) and wait for import. Check the Console: no shader errors. If it shows pink or errors, stop — wrong Unity/URP version is the usual cause.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">4.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="quick4" aria-label="Mark quick-apply step 4 done"></label><span class="step-body">Create the material: Assets &gt; Create &gt; Material, name it e.g. <code>StormSkyAltspaceMaterial</code>, then set its Shader drop-down to <code>Altspace/StormSky</code>.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">5.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="quick5" aria-label="Mark quick-apply step 5 done"></label><span class="step-body">Assign it as the sky: Window &gt; Rendering &gt; Lighting &gt; Environment &gt; <strong>Skybox Material</strong> — drag the material in. In standard Unity/URP the Scene view sky should turn grey storm cloud straight away (assumed route, unverified in AltspaceVR — see above). Note the material it replaced, so you can revert in one step.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">6.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="quick6" aria-label="Mark quick-apply step 6 done"></label><span class="step-body">Do <strong>not</strong> put this material on a cube, sphere or any other mesh, and do not build sky geometry for it — there is none. It only works as the Skybox Material from step 5.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">7.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="quick7" aria-label="Mark quick-apply step 7 done"></label><span class="step-body">Tune it in the Inspector (coverage, density, drift, sun, lightning), or type in a preset from “Preset values” in the dropdowns below. Leave <code>_CubeBlend</code> at 0 unless you add the optional cubemap (Route B dropdown).</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">8.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="quick8" aria-label="Mark quick-apply step 8 done"></label><span class="step-body">Match the scene, then save: point the directional light along <code>-_SunDirection</code> (away from the sun), set fog colour to match <code>_HorizonColor</code> by eye, Generate Lighting, then save scene + project. Full detail: Route C dropdown below; first-test checks are in their own dropdown.</span></li>
+</ol>
+<p>Done all 8? Next: “Upload check” and “First test checklist” dropdowns below, before judging Quest performance.</p>
+    </div>
+  </details>
+    <p class="preset-label">Preview presets <span>— partial, preview only; values to type into Unity are in “Preset values” below</span></p>
+  <div id="presets" aria-label="Storm sky preview presets (partial, preview only)">
+    <button type="button" data-preset="Overcast" aria-label="Overcast preset: flat grey cloud, dim sun, lightning off" title="Overcast preset: flat grey cloud, dim sun, lightning off">Overcast</button>
+    <button type="button" data-preset="Storm" aria-label="Storm preset: dark turbulent cloud, fast drift, lightning on" title="Storm preset: dark turbulent cloud, fast drift, lightning on">Storm</button>
+    <button type="button" data-preset="Breaking dawn" aria-label="Breaking dawn preset: thinner cloud, warm horizon, visible sun glow and disc, lightning off" title="Breaking dawn preset: thinner cloud, warm horizon, visible sun glow and disc, lightning off">Breaking dawn</button>
+    <button type="button" data-preset="Night storm" aria-label="Night storm preset: near-black sky, strong lightning" title="Night storm preset: near-black sky, strong lightning">Night storm</button>
+  </div>
+  <p class="preset-caption"><b>Overcast</b> flat grey, no lightning · <b>Storm</b> dark and turbulent, lightning on · <b>Breaking dawn</b> thinner cloud, warm horizon, sun showing · <b>Night storm</b> near-black, strong lightning. Each preset leaves the other controls where they are.</p>
+  <details id="controls">
+    <summary>Preview controls — 16 sliders + 6 colours (preview only)</summary>
+    <div class="notes"><p><b>These controls change the browser preview only.</b> They do not edit the downloaded shader or any Unity material. To keep a look, type the same values into the material’s Inspector in Unity — each control below is named after the Unity property it matches:</p>
+      <div id="sliders"></div>
+      <p><b>Ranges and defaults match the shader exactly</b> — all 16 sliders use the same minimum, maximum and starting value as the Unity properties, so there is no preview-vs-Unity range or default mismatch to allow for. Preview sliders move in steps (Quality in whole octaves); in Unity the properties are continuous floats, and <code>_Quality</code> is truncated to a whole octave count in-shader (4.9 runs as 4). Colour pickers are 8-bit hex, so 5 of the 6 starting colours are rounded by a fraction (Sun colour #ffd194 is exact; the rounded values are listed under “Preview vs Unity” below). Four properties have no preview control and are set in the Unity Inspector only: <code>_SunDirection</code> (-0.45, 0.28, 0.62, 0), <code>_CubeMap</code> (empty), <code>_CubeBlend</code> 0 and <code>_PerfCheapWarp</code> 0/off (opt-in; the preview always shows the full warp).</p>
+      <p><b>Control → Unity property:</b></p>
+      <ul class="map-list"><li>Coverage → <code>_Coverage</code></li><li>Density → <code>_Density</code></li><li>Cloud scale → <code>_CloudScale</code></li><li>Contrast → <code>_Contrast</code></li><li>Turbulence → <code>_Turbulence</code></li><li>Quality octaves → <code>_Quality</code></li><li>Drift speed → <code>_Speed</code></li><li>Wind dir ° → <code>_WindDirection</code></li><li>2nd layer → <code>_LayerBlend</code></li><li>2nd layer speed → <code>_LayerSpeed</code></li><li>Horizon fade → <code>_HorizonFade</code></li><li>Brightness → <code>_Brightness</code></li><li>Sun glow → <code>_SunGlow</code></li><li>Sun disc → <code>_SunDisc</code></li><li>Lightning → <code>_LightningAmount</code></li><li>Lightning rate → <code>_LightningSpeed</code></li><li>Sky colour → <code>_SkyColor</code></li><li>Horizon → <code>_HorizonColor</code></li><li>Cloud dark → <code>_CloudDark</code></li><li>Cloud light → <code>_CloudLight</code></li><li>Sun colour → <code>_SunColor</code></li><li>Lightning col → <code>_LightningColor</code></li></ul></div>
+  </details>
+  <details class="adv" id="sec-downloads">
+    <summary>Downloads — exact filenames, sizes and hashes</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> the exact two filenames, sizes and SHA-256 hashes, so you can check a download is the right AltspaceVR file. Open this if a file looks wrong or you want to confirm which file goes into Unity.</p>
+<p class="route-sub">Two files, buttons at the top of the page. No texture download — the shader is procedural and the optional cubemap is your own. No generator download either: there is no mesh to generate, this is a skybox material only.</p>
+<p class="file-meta">StormSkyAltspaceURP.shader · 18777 bytes · SHA-256 99ac406b70f41544382bde41f5f141c596c8bbb8c83a87c36353383a27a860ab<br>
+README.md · 34637 bytes · SHA-256 f7db562be619cbbba7c98e4802899cf8ac02e8548c7520a89bfa070b2bd7a706</p>
+    </div>
+  </details>
+  <details class="adv" id="sec-preview">
+    <summary>Preview vs Unity — what differs</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> every known difference between this browser preview and the Unity/Quest result — colour rounding, the preview-only dark ground band, the flipped sun direction. Open this before judging exact colour or brightness from the preview.</p>
+<p><b>Storm cloud skybox · AltspaceVR shader preview · drag to look.</b> <b>Preview is a WebGL approximation, not a Unity URP / Quest render.</b> No preset is marked active on load, and the load state equals the shipped shader defaults (all 16 slider values exact) — it is not any preset. Preset buttons are <b>partial</b>: each sets only the values it lists (13 of 22 controls; Breaking dawn 14, as it also sets sun colour) and leaves the rest — cloud scale, quality, wind, layer blend/speed, horizon fade, lightning rate, lightning colour and (except Breaking dawn) sun colour — at whatever they currently are; there is no preset reset button, so reloading the page is how the shipped defaults are restored; Inspector-only properties are untouched. Colour pickers are 8-bit hex approximations of the shader colours: Sky #525f75 ≈ (0.322, 0.373, 0.459) vs shader (0.32, 0.38, 0.46); Horizon #9ea8b3 ≈ (0.620, 0.659, 0.702) vs (0.62, 0.66, 0.70); Cloud dark #292e38 ≈ (0.161, 0.180, 0.220) vs (0.16, 0.18, 0.22); Cloud light #c7ccd6 ≈ (0.780, 0.800, 0.839) vs (0.78, 0.80, 0.84); Sun #ffd194 = (1.0, 0.820, 0.580) exact; Lightning #bfcfff ≈ (0.749, 0.812, 1.0) vs (0.75, 0.82, 1.0) — rounding, not a look change. The preview hard-codes the sun direction at (-0.45, 0.28, -0.62) (Z sign flipped for the WebGL camera; shader <code>_SunDirection</code> is (-0.45, 0.28, 0.62)), has no cubemap base, always shows the full domain warp (the opt-in Inspector-only <code>_PerfCheapWarp</code> toggle, default off, has no preview control), and shows a <b>dark ground silhouette below the horizon</b> that the shader does not have — in Unity cloud alpha is exactly 0 at/below <code>h = -0.02</code>, so below-horizon is <code>_HorizonColor</code> as modified by any cubemap blend, sun glow/disc, lightning and <code>_Brightness</code> — that dark band is preview-only. The preview camera (fixed field of view, drag yaw with pitch limited to about -0.6 to 1.1 radians) and its clock (seconds since page load, so drift/lightning phase differs from Unity <code>_Time.y</code>) are also preview-only; colour alpha is unused by the shader (RGB only, output alpha 1). Preview outputs raw colour (no Unity linear→sRGB / tonemapping / colour grading), so exact brightness/colour in URP will differ somewhat; the preview is indicative. Deferred seam issue: cloud seam marks were seen on the VRChat sky shader(s) only in the Quest web viewer, not in VRChat itself, and were deferred on 16 Dec 2026 — this port keeps the maths identical for parity and neither fixes nor claims to fix those web-viewer marks; any seam marks in Altspace on Quest are a separate unverified finding (see Cost / limits and first-test item 3).</p>
+    </div>
+  </details>
+  <details class="adv" id="sec-readfirst">
+    <summary>Read this first — the 3 things that decide if it works</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> the three things that decide whether this shader works — it is a skybox material (not a mesh), fill cost is the cost, and lighting/probes do not track the sky. Worth reading once before first use.</p>
+<p>AltspaceVR port #9 of Quest/StormSky. Same storm-cloud maths, properties, ranges, defaults and presets; rewritten for URP includes and HLSL syntax. Versatile grey overcast / storm cloud sky as a direction-based <strong>skybox material</strong>: flat projected cloud layer, value-noise FBM capped at 5 octaves, two scrolling layers, one domain warp, sun glow/disc behind cloud, optional hash-pulse lightning, optional cubemap base underneath. <strong>No geometry, no mesh, no particles, no GrabPass, no Scene Color, no Scene Depth / depth texture read, no opaque texture, no raymarching, no textures required, no scripts required.</strong> One fragment pass over the sky pixels (covered-pixel cost depends on the assumed Unity skybox draw — see Performance); no script and no per-frame CPU update of its own, though Unity still submits the skybox draw.</p>
+<p><strong>Read this first:</strong> three things decide whether this works.</p>
+<ol><li><strong>It is a skybox material, not a mesh material and not a cubemap.</strong> Create a material with shader <code>Altspace/StormSky</code> and assign it in Window → Rendering → Lighting → Environment → Skybox Material. That assignment route is assumed standard Unity/URP behaviour — AltspaceVR docs do not document skybox specifics — and is unverified in AltspaceVR; no inverted-sphere/mesh fallback is offered. Do not put it on a cube/sphere mesh, do not paint cubemap faces with it. Unity feeds view direction to the shader per pixel.</li><li><strong>Fill cost is the cost.</strong> The fragment shader runs on every pixel the sky covers, in both eyes, every frame: three FBM evaluations (warp + two layers), up to 5 octaves each at <code>_Quality</code> 5 (default 4). If Quest frame time suffers: <code>_Quality</code> 4 → 3 → 2 first, then the opt-in <code>_PerfCheapWarp</code> toggle. <code>_Coverage</code> changes the look, not the noise cost — the FBM still runs. There is no raymarching.</li><li><strong>Lighting/probes do not track the sky.</strong> On the assumed standard Unity/URP route (AltspaceVR environment-lighting specifics are undocumented and unverified), reflection probes and Skybox ambient capture one moment at bake/generate time; cloud drift and lightning do not relight the scene. Match the scene directional light to <code>_SunDirection</code>/<code>_SunColor</code> by eye and bake probes after the sky looks right (Route C).</li></ol>
+<p><strong>Not verified:</strong> not compiled in Unity 6000.3.21f1, not Altspace Builder upload-validated, in-Altspace look and Quest frame time not measured (see Verification status). Unity/Altspace/Quest testing remains to be done.</p>
+    </div>
+  </details>
+  <details class="adv" id="sec-target">
+    <summary>Target workflow (checked 16 Dec 2026)</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> the exact versions this page targets — Unity 6000.3.21f1, URP 17.4.0, Creator SDK 4.0.46, standalone Quest assumed — and how to check your project matches.</p>
+<ul><li>Relaunched AltspaceVR Creator SDK <strong>4.0.46</strong> (SideQuest package registry, published 13 Dec 2026; rechecked 16 Dec 2026 against official altvr.app docs + SideQuestVR/CreatorSDK docs). GitHub main/docs may lag (4.0.44/4.0.45 wording) — installer/ registry is authoritative for latest.</li><li>Unity <strong>6000.3.21f1</strong> exactly, URP <strong>17.4.0</strong>, Universal 3D template.</li><li><strong>Standalone Quest assumed.</strong> The Android/Quest build is the limiting build; optimise and judge performance there, not on desktop/Steam. Desktop performance is not proof of Quest performance. Forward rendering on Quest (Forward suggested or Forward+ on Windows).</li><li>Android Build Support (SDK/NDK/OpenJDK) + Windows Build Support (IL2CPP) modules — Builder builds both platforms.</li><li>Upload with Creator SDK &gt; Builder (Altspace Builder).</li><li>NOT the VRChat workflow (Unity 2022.3 Built-in RP) — that file will not work here, and the Builder checklist flags Built-in pipeline shaders as pink.</li><li>SDK version: latest installable <strong>4.0.46</strong> (13 Dec 2026). Verify in Window &gt; Package Manager &gt; SideQuest Creator SDK; use Update if older. If Package Manager stalls at 4.0.17, your Unity patch version is wrong.</li></ul>
+    </div>
+  </details>
+  <details class="adv" id="sec-files">
+    <summary>Files</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> what each download is and is not, including why there is no texture or generator file. Open this if you are looking for a file that is not on this page.</p>
+<ul><li><code>StormSkyAltspaceURP.shader</code> — Shader <code>Altspace/StormSky</code>, skybox material, Queue Background, RenderType Background, PreviewType Skybox, Cull Off, ZWrite Off, no Blend or ZTest override specified in the shader, one pass with <strong>no LightMode tag</strong> (skybox materials are drawn by Unity&#x27;s skybox draw, not URP&#x27;s UniversalForward object pass — do not add one). No ShadowCaster/DepthOnly/Meta pass (a sky casts/receives no shadows, writes no depth — as the original). No fog code in the shader (scene fog must not fog the sky; match fog colour to <code>_HorizonColor</code>). There are no <code>_Exposure</code>/<code>_Rotation</code> properties — those fields belong to Unity's built-in skybox shaders, not this custom shader; brightness is <code>_Brightness</code> and sun position is <code>_SunDirection</code>. No textures needed; <code>_CubeMap</code> is the only optional texture.</li><li>This README.</li><li>No generator/.cs download: there is no mesh to generate.</li></ul>
+    </div>
+  </details>
+  <details class="adv" id="sec-diagram">
+    <summary>Setup diagram</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> a diagram of how the sky is drawn — view-direction rays, the virtual cloud plane, the horizon fade band and which way the sun and light point.</p>
+<figure class="setup-diagram" style="background:#101114">
+<figcaption><span>Storm sky — direction skybox</span><span>no mesh · no geometry</span></figcaption>
+<svg viewBox="0 0 560 424" role="img" aria-label="Diagram: an eye at the centre sends view-direction rays to the zenith and horizon; clouds live on a virtual flat plane above plus Y and stretch toward the horizon where the horizon-fade band masks them out. Below the horizon is horizon colour, with no dark ground silhouette as in the web preview. The sun direction vector points to the sun, so a matching directional light points along minus SunDirection. Wind drift rotates in the XZ plane. The material is assigned in Lighting, Environment, Skybox Material — never put on a cube or sphere mesh.">
+<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#e8b34b"/></marker>
+<marker id="ah2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#57c8c0"/></marker></defs>
+<rect x="60" y="52" width="440" height="34" fill="rgba(168,205,234,.10)" stroke="#e8b34b" stroke-dasharray="7 5" stroke-width="1.6"/>
+<g stroke="#8a97a5" stroke-width="2" stroke-linecap="round">
+<path d="M110 78 q18 -14 36 0 q18 -12 34 0" fill="none"/><path d="M240 74 q18 -14 36 0 q18 -12 34 0" fill="none"/>
+<path d="M370 78 q18 -14 36 0 q18 -12 34 0" fill="none"/></g>
+<text x="60" y="42" fill="#e8b34b" font-size="13" class="mono">virtual cloud plane above +Y (flat, projected)</text>
+<circle cx="280" cy="250" r="7" fill="#57c8c0"/>
+<text x="296" y="246" fill="#57c8c0" font-size="13" class="mono">eye / camera</text>
+<g stroke="#5a6672" stroke-dasharray="5 5">
+<line x1="280" y1="250" x2="280" y2="86"/><line x1="280" y1="250" x2="130" y2="86"/>
+<line x1="280" y1="250" x2="440" y2="86"/><line x1="280" y1="250" x2="72" y2="250"/>
+<line x1="280" y1="250" x2="500" y2="250"/></g>
+<text x="288" y="120" fill="#c8cdd4" font-size="12" class="mono">ray to zenith</text>
+<text x="392" y="196" fill="#c8cdd4" font-size="12" class="mono">rays stretch</text>
+<text x="392" y="212" fill="#c8cdd4" font-size="12" class="mono">toward horizon</text>
+<rect x="60" y="232" width="440" height="36" fill="#e8b34b" opacity="0.16"/>
+<line x1="60" y1="250" x2="500" y2="250" stroke="#57c8c0" stroke-width="2"/>
+<text x="60" y="226" fill="#e8b34b" font-size="12" class="mono">horizon-fade band (_HorizonFade)</text>
+<text x="60" y="292" fill="#c8cdd4" font-size="12.5" class="mono">below horizon: cloud alpha 0 (no ground silhouette)</text>
+<line x1="280" y1="250" x2="168" y2="150" stroke="#e8b34b" stroke-width="2.4" marker-end="url(#ah)"/>
+<text x="96" y="140" fill="#e8b34b" font-size="12.5" class="mono">_SunDirection (to sun)</text>
+<line x1="392" y1="350" x2="280" y2="300" stroke="#57c8c0" stroke-width="2.2" marker-end="url(#ah2)"/>
+<text x="330" y="368" fill="#57c8c0" font-size="12.5" class="mono">light forward = −_SunDirection</text>
+<path d="M120 336 q60 -26 128 -6" fill="none" stroke="#57c8c0" stroke-width="2.2" marker-end="url(#ah2)"/>
+<text x="60" y="368" fill="#57c8c0" font-size="12.5" class="mono">wind drift in XZ (_WindDirection°)</text>
+<text x="60" y="392" fill="#ffb81c" font-size="12.5" class="mono">assign: Lighting &gt; Environment &gt; Skybox Material</text>
+<text x="60" y="410" fill="#ffb81c" font-size="12.5" class="mono">do NOT put on a cube/sphere mesh</text>
+</svg>
+<div class="diagram-legend"><span class="legend-amber">— cloud plane / sun / fade</span><span class="legend-teal">— eye · horizon · wind · light</span><span class="legend-dim">dashed = view-direction rays</span></div>
+</figure>
+<p>Unity feeds view direction to the shader per pixel: clouds are projected from a virtual flat plane above +Y, so they stretch toward the horizon and fade out in the horizon band. At/below <code>h = -0.02</code> cloud alpha is 0 and the shader shows <code>_HorizonColor</code> as modified by cubemap blend, sun glow/disc, lightning and <code>_Brightness</code> — the dark ground silhouette in the web preview is preview-only. A matching directional light points along <code>-_SunDirection</code>.</p>
+    </div>
+  </details>
+  <details class="adv" id="sec-common">
+    <summary>Full setup, part 1 — common prerequisites (10 steps)</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> the full one-time preparation before assigning the sky — project/version checks, importing the shader, noting your current skybox so you can revert. The quick-apply route above covers the short version; open this for the careful version.</p>
+<div class="step-progress"><span class="count" id="stepCount-common"></span><span class="track" aria-hidden="true"><span class="fill" id="stepFill-common"></span></span><button type="button" class="step-reset" data-reset="common">Reset ticks</button><span class="saved">Tap the small box beside a step when you have done it. Ticks are saved on this device.</span></div>
+<ol class="step-checklist" id="stepList-common">
+<li class="step-item"><span class="step-num" aria-hidden="true">1.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="common1" aria-label="Mark step 1 done"></label><span class="step-body">Open the Altspace world project in Unity <strong>6000.3.21f1</strong> (Universal 3D template, URP <strong>17.4.0</strong>). Do not use a Unity 2022.3 / Built-in RP (VRChat) project — this shader is URP-only.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">2.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="common2" aria-label="Mark step 2 done"></label><span class="step-body">Confirm Creator SDK <strong>4.0.46</strong>: Window &gt; Package Manager &gt; SideQuest Creator SDK; Update if older. Android + Windows Build Support modules installed (Builder builds both).</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">3.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="common3" aria-label="Mark step 3 done"></label><span class="step-body">Work in a copy/throwaway scene first if the world is precious; keep the production scene untouched until the sky passes on Quest. One scene per project for upload.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">4.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="common4" aria-label="Mark step 4 done"></label><span class="step-body">Import <code>StormSkyAltspaceURP.shader</code> into the project&#x27;s Assets (drag into the Project window). Wait for import; check the Console for shader errors before continuing.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">5.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="common5" aria-label="Mark step 5 done"></label><span class="step-body">Select the shader asset: the Inspector should show shader <code>Altspace/StormSky</code> with no compile errors. Pink/error text = stop and fix the import (wrong Unity/URP version is the usual cause) — do not assign a broken shader as the skybox.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">6.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="common6" aria-label="Mark step 6 done"></label><span class="step-body">Note your current skybox material (Window &gt; Rendering &gt; Lighting &gt; Environment &gt; Skybox Material) so you can revert in one step if the storm sky is wrong for the world.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">7.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="common7" aria-label="Mark step 7 done"></label><span class="step-body">Decide the preset starting point (Overcast / Storm / Breaking dawn / Night storm — table below) or shipped defaults. Presets are partial: they set only the values listed and leave the rest at whatever the material already has.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">8.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="common8" aria-label="Mark step 8 done"></label><span class="step-body">Check scene fog (Lighting &gt; Environment / fog settings): fog colour should match <code>_HorizonColor</code> by eye so distant geometry fades into the horizon. The sky itself is not fogged.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">9.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="common9" aria-label="Mark step 9 done"></label><span class="step-body">Check the scene directional light: one main light whose colour/angle you will match to <code>_SunColor</code>/<code>_SunDirection</code> (Route C). The sky shader does not read scene lights.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">10.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="common10" aria-label="Mark step 10 done"></label><span class="step-body">Save the scene/project before assigning the skybox, so the revert point in step 6 is real.</span></li>
+</ol>
+    </div>
+  </details>
+  <details class="adv" id="sec-routea">
+    <summary>Full setup, part 2 — Route A: skybox material (7 steps)</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> the full version of creating the material and assigning it as the scene skybox. Numbering restarts at 1. Open this if the quick route left anything unclear. The Lighting &gt; Environment &gt; Skybox Material assignment is the assumed standard Unity/URP route — AltspaceVR docs do not document skybox specifics — and is unverified in AltspaceVR; no inverted-sphere/mesh fallback is offered.</p>
+<div class="step-progress"><span class="count" id="stepCount-routea"></span><span class="track" aria-hidden="true"><span class="fill" id="stepFill-routea"></span></span><button type="button" class="step-reset" data-reset="routea">Reset ticks</button><span class="saved">Tap the small box beside a step when you have done it. Ticks are saved on this device.</span></div>
+<ol class="step-checklist" id="stepList-routea">
+<li class="step-item"><span class="step-num" aria-hidden="true">1.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routea1" aria-label="Mark step 1 done"></label><span class="step-body">Assets &gt; Create &gt; Material; name it e.g. <code>StormSkyAltspaceMaterial</code>.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">2.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routea2" aria-label="Mark step 2 done"></label><span class="step-body">With the material selected, set its Shader drop-down to <code>Altspace/StormSky</code>. The Inspector should show the 26 properties under Sky / Clouds / Motion / Sun / Lightning / Optional Cubemap Base / Performance headers.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">3.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routea3" aria-label="Mark step 3 done"></label><span class="step-body">Leave <code>_CubeBlend</code> at 0 and <code>_CubeMap</code> empty for now (Route B is the optional cubemap base; assign a cubemap before ever raising the blend).</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">4.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routea4" aria-label="Mark step 4 done"></label><span class="step-body">Window &gt; Rendering &gt; Lighting &gt; Environment: drag the material into <strong>Skybox Material</strong>. The Scene view sky should immediately become grey storm cloud. (Per-camera Skybox component override exists in Unity/URP but is not needed; the scene skybox is the route here.)</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">5.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routea5" aria-label="Mark step 5 done"></label><span class="step-body">Do <strong>not</strong> assign this material to any cube, sphere or other mesh, and do not create sky geometry for it — there is none. If you see the material on an object, remove it.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">6.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routea6" aria-label="Mark step 6 done"></label><span class="step-body">Tune live in the Inspector (coverage, density, contrast, drift, sun, lightning) or type a preset from the table below. Changes show in the Scene view sky immediately.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">7.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routea7" aria-label="Mark step 7 done"></label><span class="step-body">Save scene + project. Then do Route C (light/probes) before judging the look — unlit-looking geometry under a new sky is usually stale ambient/probes, not the sky shader.</span></li>
+</ol>
+    </div>
+  </details>
+  <details class="adv" id="sec-routeb">
+    <summary>Optional — Route B: cubemap base (7 steps, skip if unused)</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> the optional photo/baked cubemap underneath the procedural clouds. <b>Skip this entirely</b> if you do not want a cubemap base — the sky works without it. Numbering restarts at 1.</p>
+<div class="step-progress"><span class="count" id="stepCount-routeb"></span><span class="track" aria-hidden="true"><span class="fill" id="stepFill-routeb"></span></span><button type="button" class="step-reset" data-reset="routeb">Reset ticks</button><span class="saved">Tap the small box beside a step when you have done it. Ticks are saved on this device.</span></div>
+<ol class="step-checklist" id="stepList-routeb">
+<li class="step-item"><span class="step-num" aria-hidden="true">1.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routeb1" aria-label="Mark step 1 done"></label><span class="step-body">Import a cubemap texture (photo/baked sky) and set its Texture Shape to Cube in the import settings. Android tab: Max Size ≤ 2048, compressed (Builder warns above that).</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">2.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routeb2" aria-label="Mark step 2 done"></label><span class="step-body">Select the storm sky material; assign the cubemap to <strong>Base Cubemap (optional)</strong> (<code>_CubeMap</code>) first, blend still 0.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">3.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routeb3" aria-label="Mark step 3 done"></label><span class="step-body">Raise <strong>Cubemap Blend</strong> (<code>_CubeBlend</code>) slowly: 0 = pure procedural sky gradient under the clouds, 1 = cubemap replaces the gradient (clouds, sun glow/disc and lightning still draw over it).</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">4.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routeb4" aria-label="Mark step 4 done"></label><span class="step-body">Check the horizon: cubemap horizon line vs <code>_HorizonFade</code> cloud mask — mismatched horizons read as a seam. Adjust <code>_HorizonColor</code>/<code>_HorizonFade</code> or the cubemap, not both blindly.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">5.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routeb5" aria-label="Mark step 5 done"></label><span class="step-body">Check sun position: the procedural sun (<code>_SunDirection</code>) vs any sun baked in the cubemap — two suns is the classic failure. Either align <code>_SunDirection</code> to the cubemap sun or set <code>_SunGlow</code>/<code>_SunDisc</code> to 0 and let the cubemap carry it — note the cloud silver-lining tint toward <code>_SunDirection</code> still remains even at glow/disc 0.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">6.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routeb6" aria-label="Mark step 6 done"></label><span class="step-body">Remember the cubemap counts toward texture budgets (~1024MB scene warning; Android ≤2048 compressed). No cubemap = no texture cost at all.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">7.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routeb7" aria-label="Mark step 7 done"></label><span class="step-body">Save. To remove the base later: <code>_CubeBlend</code> back to 0 first, then clear <code>_CubeMap</code>.</span></li>
+</ol>
+    </div>
+  </details>
+  <details class="adv" id="sec-routec">
+    <summary>Full setup, part 3 — Route C: light, ambient, probes, fog (7 steps)</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> matching the scene to the new sky — directional light angle/colour, ambient, reflection probes and fog. Do this after assigning the skybox and before judging the look. Numbering restarts at 1. These are standard Unity/URP Lighting settings (ambient source, reflection source, Generate Lighting snapshot); AltspaceVR docs do not document environment-lighting specifics, so how AltspaceVR honours them is unverified.</p>
+<div class="step-progress"><span class="count" id="stepCount-routec"></span><span class="track" aria-hidden="true"><span class="fill" id="stepFill-routec"></span></span><button type="button" class="step-reset" data-reset="routec">Reset ticks</button><span class="saved">Tap the small box beside a step when you have done it. Ticks are saved on this device.</span></div>
+<ol class="step-checklist" id="stepList-routec">
+<li class="step-item"><span class="step-num" aria-hidden="true">1.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routec1" aria-label="Mark step 1 done"></label><span class="step-body">Directional light rotation: point it along <code>-_SunDirection</code> (light forward = away from the sun). Default <code>_SunDirection</code> (-0.45, 0.28, 0.62) = sun up-left-forward; set the light rotation by eye against the sun glow position in the Scene view if vector maths is slower.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">2.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routec2" aria-label="Mark step 2 done"></label><span class="step-body">Directional light colour/intensity: match <code>_SunColor</code> mood (default warm (1.0, 0.82, 0.58)); overcast/storm presets want a dim, desaturated light — the sky will not dim your light for you.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">3.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routec3" aria-label="Mark step 3 done"></label><span class="step-body">Lighting &gt; Environment &gt; Environment Lighting Source: Skybox (ambient from this sky at generate time) or Gradient/Color if you want stable ambient independent of the sky. Intensity Multiplier scales it. It does not track drift or lightning either way.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">4.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routec4" aria-label="Mark step 4 done"></label><span class="step-body">Environment Reflections Source: Skybox or Custom cubemap, as the world needs. With no reflection probes, shiny objects reflect this environment; changing the skybox means regenerating lighting for reflections to match.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">5.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routec5" aria-label="Mark step 5 done"></label><span class="step-body">Bake/generate lighting <strong>after</strong> the sky and light look right (Generate Lighting). Reflection probes capture one moment of the animated sky — that is expected; re-bake if you later change the sky&#x27;s colours/coverage a lot.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">6.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routec6" aria-label="Mark step 6 done"></label><span class="step-body">Fog colour = <code>_HorizonColor</code> by eye (and fog density judged against the horizon fade). Distant geometry should melt into the horizon, not into a different grey.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">7.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="routec7" aria-label="Mark step 7 done"></label><span class="step-body">Save scene + project. Judge the world look now, not before this route.</span></li>
+</ol>
+    </div>
+  </details>
+  <details class="adv" id="sec-presets">
+    <summary>Preset values — numbers to type into the Unity material</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> the exact numbers behind the four preview preset buttons, to type into the Unity material. Presets are partial — each changes only the listed properties.</p>
+<p>Presets are <strong>partial</strong> (as in the preview): each sets only the values listed; everything else stays at the material&#x27;s current value. Start from shipped defaults for the intended look. Colours are RGB (alpha 1), converted from the preview's 8-bit hex values and rounded to 3 decimals, so typed colours approximate the preview rather than matching it exactly; slider values are the exact preview values. No preset sets the cubemap, and only Breaking dawn sets <code>_SunColor</code> (the preview has no sun-direction or cubemap control to preset). Unlisted in every preset: <code>_CloudScale</code> 0.95, <code>_Quality</code> 4, <code>_WindDirection</code> 35, <code>_LayerBlend</code> 0.45, <code>_LayerSpeed</code> 1.7, <code>_HorizonFade</code> 0.18, <code>_SunDirection</code> (-0.45, 0.28, 0.62, 0), <code>_LightningColor</code> (0.75, 0.82, 1.0, 1), <code>_CubeMap</code>/<code>_CubeBlend</code> (untouched), and <code>_SunColor</code> except Breaking dawn.</p>
+<div class="table-wrap"><table class="prop-table preset-table"><thead><tr><th>Property</th><th>Overcast</th><th>Storm</th><th>Breaking dawn</th><th>Night storm</th></tr></thead><tbody><tr><td data-k="Property">_Coverage</td><td data-k="Overcast">0.78</td><td data-k="Storm">0.70</td><td data-k="Breaking dawn">0.45</td><td data-k="Night storm">0.72</td></tr><tr><td data-k="Property">_Density</td><td data-k="Overcast">0.95</td><td data-k="Storm">0.98</td><td data-k="Breaking dawn">0.85</td><td data-k="Night storm">0.97</td></tr><tr><td data-k="Property">_Contrast</td><td data-k="Overcast">1.05</td><td data-k="Storm">1.70</td><td data-k="Breaking dawn">1.25</td><td data-k="Night storm">1.50</td></tr><tr><td data-k="Property">_Turbulence</td><td data-k="Overcast">0.35</td><td data-k="Storm">0.90</td><td data-k="Breaking dawn">0.45</td><td data-k="Night storm">0.80</td></tr><tr><td data-k="Property">_Speed</td><td data-k="Overcast">0.010</td><td data-k="Storm">0.045</td><td data-k="Breaking dawn">0.014</td><td data-k="Night storm">0.030</td></tr><tr><td data-k="Property">_SunGlow</td><td data-k="Overcast">0.15</td><td data-k="Storm">0.25</td><td data-k="Breaking dawn">1.30</td><td data-k="Night storm">0.05</td></tr><tr><td data-k="Property">_SunDisc</td><td data-k="Overcast">0</td><td data-k="Storm">0</td><td data-k="Breaking dawn">1.10</td><td data-k="Night storm">0</td></tr><tr><td data-k="Property">_LightningAmount</td><td data-k="Overcast">0</td><td data-k="Storm">0.90</td><td data-k="Breaking dawn">0</td><td data-k="Night storm">1.40</td></tr><tr><td data-k="Property">_Brightness</td><td data-k="Overcast">1.00</td><td data-k="Storm">0.92</td><td data-k="Breaking dawn">1.05</td><td data-k="Night storm">0.85</td></tr><tr><td data-k="Property">_SkyColor</td><td data-k="Overcast">(0.365, 0.408, 0.471)</td><td data-k="Storm">(0.224, 0.263, 0.310)</td><td data-k="Breaking dawn">(0.353, 0.427, 0.549)</td><td data-k="Night storm">(0.063, 0.082, 0.114)</td></tr><tr><td data-k="Property">_HorizonColor</td><td data-k="Overcast">(0.655, 0.682, 0.714)</td><td data-k="Storm">(0.490, 0.529, 0.569)</td><td data-k="Breaking dawn">(0.851, 0.706, 0.549)</td><td data-k="Night storm">(0.169, 0.200, 0.243)</td></tr><tr><td data-k="Property">_CloudDark</td><td data-k="Overcast">(0.227, 0.251, 0.286)</td><td data-k="Storm">(0.090, 0.106, 0.129)</td><td data-k="Breaking dawn">(0.239, 0.267, 0.329)</td><td data-k="Night storm">(0.031, 0.039, 0.055)</td></tr><tr><td data-k="Property">_CloudLight</td><td data-k="Overcast">(0.788, 0.808, 0.839)</td><td data-k="Storm">(0.604, 0.639, 0.682)</td><td data-k="Breaking dawn">(0.910, 0.851, 0.769)</td><td data-k="Night storm">(0.290, 0.329, 0.384)</td></tr><tr><td data-k="Property">_SunColor</td><td data-k="Overcast">—</td><td data-k="Storm">—</td><td data-k="Breaking dawn">(1.0, 0.702, 0.420)</td><td data-k="Night storm">—</td></tr></tbody></table></div>
+    </div>
+  </details>
+  <details class="adv" id="sec-pairing">
+    <summary>Pairing notes (combined effect)</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> how this sky combines with the rain shaders, and what it does not do (no rain, no scene lighting, lightning does not flash geometry).</p>
+<p>Storm sky is the backdrop; it does not rain, splash or light the scene. Pair with the Altspace rain ports for weather: Rain Volume (port #8, falling streaks) + Raindrops on Floor (port #2, puddle plane) under a Storm/Night storm sky; Rain on Window (port #1) for interior glass. Match <code>_WindDirection</code> to the rain volume&#x27;s wind X/Z direction by eye so clouds and rain slant the same way (it sets the drift axis in XZ: the first cloud layer's pattern moves opposite the wind vector, the second layer along it — judge visually against the rain). Lightning amount &gt; 0.001 flashes the sky only; scene geometry will not flash with it (no synced light included).</p>
+    </div>
+  </details>
+  <details class="adv" id="sec-upload">
+    <summary>Upload check — Altspace Builder (7 steps)</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> the Altspace Builder upload checks, step by step. Numbering restarts at 1. Open this when the world looks right and you are ready to upload.</p>
+<div class="step-progress"><span class="count" id="stepCount-upload"></span><span class="track" aria-hidden="true"><span class="fill" id="stepFill-upload"></span></span><button type="button" class="step-reset" data-reset="upload">Reset ticks</button><span class="saved">Tap the small box beside a step when you have done it. Ticks are saved on this device.</span></div>
+<ol class="step-checklist" id="stepList-upload">
+<li class="step-item"><span class="step-num" aria-hidden="true">1.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="upload1" aria-label="Mark step 1 done"></label><span class="step-body">Creator SDK &gt; Builder: run the checklist. Fix every error; read warnings (texture size, probe blending/box projection incl. Android asset, Strip Unused Variants).</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">2.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="upload2" aria-label="Mark step 2 done"></label><span class="step-body">VR-shaders check: this .shader carries the five stereo macros; if Builder still flags it, record the exact message — do not guess-edit the shader blind.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">3.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="upload3" aria-label="Mark step 3 done"></label><span class="step-body">Confirm the skybox material is assigned in Lighting &gt; Environment and saved in the scene (an unassigned sky uploads as whatever default/previous sky the scene had).</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">4.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="upload4" aria-label="Mark step 4 done"></label><span class="step-body">Confirm no scene object uses <code>Altspace/StormSky</code> as a mesh material, and no sky cube/sphere geometry was added.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">5.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="upload5" aria-label="Mark step 5 done"></label><span class="step-body">If <code>_CubeMap</code> is used: Android import Max Size ≤ 2048, compressed; <code>_CubeBlend</code> &gt; 0 only with a cubemap assigned.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">6.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="upload6" aria-label="Mark step 6 done"></label><span class="step-body">Budgets: sky adds 0 tris and no geometry draw calls (one skybox draw), 0 textures without cubemap. Scene warnings (~1M tris / 1024MB textures) are about the rest of the world.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">7.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="upload7" aria-label="Mark step 7 done"></label><span class="step-body">Build/upload both platforms via Builder; test on standalone Quest first (the limiting build), desktop second.</span></li>
+</ol>
+    </div>
+  </details>
+  <details class="adv" id="sec-test">
+    <summary>First test checklist / likely errors (20 checks)</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> 20 checks for the first Unity/Quest test, each with what “wrong” looks like. Work through these on the first build — Unity compile, upload and Quest frame time are unverified until then.</p>
+<div class="step-progress"><span class="count" id="stepCount-test"></span><span class="track" aria-hidden="true"><span class="fill" id="stepFill-test"></span></span><button type="button" class="step-reset" data-reset="test">Reset ticks</button><span class="saved">Tap the small box beside a step when you have done it. Ticks are saved on this device.</span></div>
+<ol class="step-checklist" id="stepList-test">
+<li class="step-item"><span class="step-num" aria-hidden="true">1.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test1" aria-label="Mark step 1 done"></label><span class="step-body">Shader imports with no Console errors in Unity 6000.3.21f1 / URP 17.4.0; material Inspector shows all 26 properties. (Pink sky = compile failure or Built-in project.)</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">2.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test2" aria-label="Mark step 2 done"></label><span class="step-body">Assigning the material in Lighting &gt; Environment &gt; Skybox Material changes the Scene view sky immediately.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">3.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test3" aria-label="Mark step 3 done"></label><span class="step-body">Game view / headset: storm clouds overhead, horizon fade clean, no seam ring at the horizon and no cloud seam marks (the deferred Quest-web-viewer seam marks were not seen in VRChat itself; any in Altspace are a separate finding — record <code>_Quality</code>/<code>_CloudScale</code>/view pitch), no stretching artefacts beyond the expected flat-layer horizon stretch.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">4.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test4" aria-label="Mark step 4 done"></label><span class="step-body">Both eyes agree: clouds world-locked, no swimming or eye-dependent offset when turning/moving your head.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">5.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test5" aria-label="Mark step 5 done"></label><span class="step-body">Clouds drift slowly in <code>_WindDirection</code>; second layer moves at <code>_LayerSpeed</code>×; no popping/jitter in the first minutes.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">6.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test6" aria-label="Mark step 6 done"></label><span class="step-body">Sun glow/disc visible through thin cloud toward <code>_SunDirection</code>, hidden by thick cloud; directional light shadows agree with the visible sun position.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">7.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test7" aria-label="Mark step 7 done"></label><span class="step-body"><code>_LightningAmount</code> &gt; 0.001 (Storm preset 0.9): occasional whole-sky flashes, brighter inside cloud; at or below 0.001 (including 0) it is fully off.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">8.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test8" aria-label="Mark step 8 done"></label><span class="step-body">Presets typed from the table look like the preview (allowing for Unity colour/tonemapping vs WebGL preview).</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">9.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test9" aria-label="Mark step 9 done"></label><span class="step-body">Ambient/reflections after Generate Lighting match the sky mood; shiny objects do not reflect the old/default sky.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">10.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test10" aria-label="Mark step 10 done"></label><span class="step-body">Fog melts distant geometry into <code>_HorizonColor</code>, no hard horizon line against fogged objects.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">11.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test11" aria-label="Mark step 11 done"></label><span class="step-body">Optional cubemap (if used): blends under clouds, one sun only, no horizon seam, Android texture ≤2048 compressed.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">12.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test12" aria-label="Mark step 12 done"></label><span class="step-body">Builder checklist passes (incl. VR-shaders check) with no skybox-related errors; record any exact message if it flags this shader.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">13.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test13" aria-label="Mark step 13 done"></label><span class="step-body">Upload succeeds for Android/Quest + Windows; world loads on standalone Quest with the storm sky (not default sky).</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">14.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test14" aria-label="Mark step 14 done"></label><span class="step-body">Quest frame time acceptable looking at open sky; if not, <code>_Quality</code> 3 then 2 retested before blaming the world.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">15.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test15" aria-label="Mark step 15 done"></label><span class="step-body">Indoors/covered areas: no sky leaking through geometry, and covered-sky cost as expected for the assumed Unity skybox draw (Queue Background, ZWrite Off, no ZTest override — how AltspaceVR draws it is unverified).</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">16.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test16" aria-label="Mark step 16 done"></label><span class="step-body">Looking down: horizon colour/ground, no cloud pattern under the world, no NaN/black wedge at the nadir.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">17.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test17" aria-label="Mark step 17 done"></label><span class="step-body">Looking straight up (zenith): cloud projection stable, no pinching singularity overhead.</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">18.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test18" aria-label="Mark step 18 done"></label><span class="step-body">Long-session check if practical: drift still smooth after 30+ minutes (float precision).</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">19.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test19" aria-label="Mark step 19 done"></label><span class="step-body">Other players see the same sky/lightning timing (deterministic pulse; report if flashes are out of sync).</span></li>
+<li class="step-item"><span class="step-num" aria-hidden="true">20.</span><label class="step-tick" title="Mark this step done"><input type="checkbox" data-step-id="test20" aria-label="Mark step 20 done"></label><span class="step-body">Revert path works: reassigning the previous skybox material + regenerating lighting restores the old look.</span></li>
+</ol>
+    </div>
+  </details>
+  <details class="adv" id="sec-custom">
+    <summary>Custom shaders in AltspaceVR (documented)</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> what the AltspaceVR docs say about custom shaders (single-pass instanced rendering and related rules), for reference if the Builder flags this shader.</p>
+<p>Custom shaders in VR are explicitly documented for this SDK: single-pass instanced / multiview rendering. A hand-written .shader must carry UNITY_VERTEX_INPUT_INSTANCE_ID, UNITY_VERTEX_OUTPUT_STEREO, UNITY_SETUP_INSTANCE_ID, UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO and UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX — this shader has all five, in the .shader file itself, in its single skybox pass (the Builder VR-shaders check reads that file, and vertex output in an include file is not checked). For a skybox the direction is per-eye automatically and the pattern is world-locked, so there is no screen-space maths to disagree between eyes; the macros are carried for the check and for correct stereo setup. Quest opaque/depth textures are OFF and Scene Color / Scene Depth are Windows-only; this shader reads neither (no GrabPass, no screen textures), so that restriction does not bite. It has <strong>no Stencil block and does not write passthrough stencil bit 128</strong>. The Safe-level 15-shader <code>BS/Mobile/...</code> restriction applies to other players&#x27; copies of custom avatars and inventory objects, <strong>not to world scene materials</strong> — no BS/Mobile replacement is needed for this world sky. C# scripts do not run in published worlds: nothing here needs one (lightning is an in-shader hash pulse; scripted strikes would be a separate JS/Visual Scripting piece, not included). <strong>Skybox specifics are not documented in the official Altspace docs searched 16 Dec 2026</strong> (skybox/environment-lighting/fog specifics were explicitly not found): the setup below follows standard Unity/URP skybox behaviour — URP uses the same skybox-material sky as Built-in RP, per-scene via the Lighting window, with an optional per-camera Skybox component override — and is unverified in Altspace until first upload/test. Documented support for custom shaders is not the same as this file having passed upload validation — that is still untested (below).</p>
+    </div>
+  </details>
+  <details class="adv" id="sec-performance">
+    <summary>Performance — findings first, then the optimisation pass</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> what actually costs on standalone Quest, what was changed without changing the default look, and the one opt-in cheaper option (default off). No frame-time gain is claimed — Quest frame time is unverified. Tap to open.</p>
+<p><b>Earlier files, before the 17 Dec 2026 optimisation pass.</b> Page <code>index.html</code> 153089 bytes, SHA-256 <code>bec0da095391c465dce5958a2f48faccdec4ab88a71007e0e5c493954d88deb3</code>; <code>StormSkyAltspaceURP.shader</code> 14926 bytes, SHA-256 <code>bae6907da3cd4d704261655b5a92168413b7443996844b11d56a6aa433dcf913</code>; <code>README.md</code> 27978 bytes, SHA-256 <code>6157d345ca7b9f460680f56139e5a25e5c9a0e63d608214afef4ab97fa663fc4</code>. <b>No measured baseline exists:</b> the earlier shader had not been compiled or tested in Unity, AltspaceVR or Quest either, so there is no measured earlier frame time to compare against. If the optimised file misbehaves, the earlier hashes above identify exactly what it replaced.</p>
+<p><b>Findings — cost drivers, from the shader code:</b></p>
+<ul>
+<li><b>Skybox fill in stereo is the whole cost.</b> One pass, Queue/RenderType Background, PreviewType Skybox, Cull Off, ZWrite Off, no LightMode (Unity's skybox draw, not URP's UniversalForward object pass), no ShadowCaster/DepthOnly/Meta pass, and no Scene Color/Depth or opaque-texture read. Every pixel the sky covers is shaded in both eyes at headset refresh; looking at open sky is close to full-screen, both eyes. There is no geometry, particle or per-frame CPU cost to cut — only fragment work per sky pixel.</li>
+<li><b>Cloud noise dominates:</b> 3 FBM evaluations per sky pixel (domain warp + two scrolling layers), each <code>_Quality</code> octaves (default 4, capped at 5 in-shader) of value noise at 4 hash evaluations per octave — <b>48 hash evaluations per pixel at defaults, 60 at <code>_Quality</code> 5</b>, before interpolation and blending maths. The warp FBM costs as much as a cloud layer: one third of the noise bill buys distortion, not coverage.</li>
+<li><b>Exactly-zero regions paid full price.</b> Below the horizon (<code>h &le; -0.02</code>, the horizon-mask smoothstep edge) cloud alpha is exactly 0, yet all three FBM evaluations still ran — looking down at open ground/void paid full sky cost for a horizon-colour result. The same applied at <code>_Density</code> 0 (alpha exactly 0), <code>_Turbulence</code> 0 (warp multiplied out), <code>_LayerBlend</code> 0 (second layer lerped away) and <code>_SunGlow</code>/<code>_SunDisc</code> both 0 (sun term exactly 0).</li>
+<li><b>Sun and lightning are secondary.</b> Sun: three <code>pow()</code> terms per pixel (glow 18, disc 350, silver lining 6) plus the sky-gradient <code>pow()</code> and cloud-shade <code>pow()</code> — five in total above the horizon. Lightning is one hash plus one <code>pow()</code>, and only when <code>_LightningAmount &gt; 0.001</code> (default 0, so skipped entirely). There is no rain in this shader — rain is the separate Rain Volume / Raindrops / Rain on Window shaders. The optional cubemap is one sample, only when <code>_CubeBlend &gt; 0.001</code> (default 0, unbound and unused).</li>
+<li><b>Branches are uniform, not divergent</b> — cubemap, lightning and the FBM octave break all depend on material values, not per-pixel data, so whole wavefronts take the same path. The one new per-pixel branch is the horizon early-out below; only wavefronts straddling <code>h = -0.02</code> pay for both sides. Uniform maths (wind cos/sin, sun-direction normalise) is still written per-pixel; whether the Quest compiler scalarises it is unverified, and it was not moved to the vertex shader because interpolating it through a varying is not guaranteed bit-identical.</li>
+<li><b>Undocumented Altspace skybox route (assumption, flagged):</b> Altspace Creator SDK docs checked 16 Dec 2026 do not document skybox/environment specifics. This page assumes standard Unity/URP behaviour — skybox-material sky assigned per scene in the Lighting window, per-eye view direction, covered sky pixels depth-rejected behind opaque geometry, no LightMode needed. If Altspace instead draws the skybox as ordinary background geometry before opaque objects, cost is full-screen in both eyes regardless of coverage and the early-outs matter more, not less. Unverified until first Altspace upload/test.</li>
+</ul>
+<p><b>Applied — output-identical at defaults (exact-zero, early-out and reuse only):</b></p>
+<ul>
+<li>Pixels at/below <code>h = -0.02</code>, and any material with <code>_Density</code> exactly 0, now skip all three FBM evaluations, the cloud-shade and silver-lining <code>pow()</code> terms, and return the sky colour (plus lightning at alpha exactly 0, as before). Same values, same formula — the cloud term was already multiplied by exactly zero there.</li>
+<li><code>_Turbulence</code> 0 skips the warp FBM; <code>_LayerBlend</code> 0 skips the second-layer FBM; <code>_SunGlow</code> and <code>_SunDisc</code> both 0 skip the glow and disc <code>pow()</code> terms (the cloud silver-lining <code>pow()</code> toward the sun still runs above the horizon). Each is an exact-zero case, so presets using those values are unchanged.</li>
+<li>Reuse: the clamped octave count is computed once per pixel instead of inside all three FBM calls, and the lightning time term is computed once instead of twice.</li>
+<li>Default look, all 25 original properties with their ranges/defaults, presets, routes, Altspace-only labelling and the SDK/URP/Quest banner are unchanged. Existing precision is preserved exactly — <b>no half precision added anywhere</b> (the pre-existing <code>half4</code> colour uniforms and output are untouched, direction/hash/noise maths stays full <code>float</code>), nothing blanket-converted, and no existing toggle was keyword-converted, so existing materials should keep working (Unity compile unverified). Stereo macros remain in the pass and there is still no Scene Color/Depth dependence.</li>
+</ul>
+<p><b>Opt-in only — quality-changing, default off:</b> new Inspector toggle <b>Performance: Cheap Warp</b> (<code>_PerfCheapWarp</code>, default 0/off, so existing materials and presets should be unaffected (Unity compile is unverified)). Turning it on caps the domain-warp FBM at 2 octaves (at default <code>_Quality</code> 4: 48 &rarr; 40 hash evaluations per sky pixel), so cloud edges break up less finely. It is a plain float toggle, not a shader keyword, so it adds no variant. The web preview always shows the full warp — this toggle is Inspector-only. Leave it off unless a Quest frame-time test shows you need it; <code>_Quality</code> 4&rarr;3&rarr;2 remains the first knob.</p>
+<p><b>Not claimed:</b> no frame-time gain is claimed. Unity 6000.3.21f1 compile, Altspace Builder upload, Quest frame time and both-eyes stereo are unverified until tested in the headset (First test checklist dropdown). The deferred Quest-web-viewer seam marks were not touched in this pass.</p>
+    </div>
+  </details>
+  <details class="adv" id="sec-cost">
+    <summary>Cost / limits — skybox fill cost on Quest</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> the honest performance cost — fragment work on every sky pixel in both eyes — and which slider to turn down first if Quest frame time suffers.</p>
+<div class="cost-box"><ul><li>Fragment cost on <strong>every sky pixel, both eyes</strong>: 3 FBM evaluations (domain warp + 2 layers), each up to <code>_Quality</code> octaves (default 4, cap 5) of value noise (4 hashes each — 48 hash evaluations per pixel at defaults), plus sun pow() terms. Looking at open sky = full-screen cost. Indoors/behind geometry, covered sky pixels should cost little <i>if</i> AltspaceVR follows the assumed Unity skybox draw (depth-rejected behind opaque geometry); if it draws the sky as background geometry first, cost is full-screen regardless of coverage — unverified. First knobs: <code>_Quality</code> 4→3→2, then the opt-in <code>_PerfCheapWarp</code> toggle (Performance dropdown). <code>_Coverage</code> does not cut the noise cost.</li><li>Below-horizon pixels (<code>h &le; -0.02</code>) skip the FBM entirely since the 17 Dec 2026 optimisation pass — cloud alpha is exactly 0 there, so the result (horizon colour as modified by cubemap blend, sun glow/disc, lightning and brightness) is identical without the noise work (see Performance dropdown). Looking straight down at open ground/void no longer pays the cloud-noise cost.</li><li>Flat projected layer, not volumetric: clouds have no thickness, no parallax between near/far cloud, and stretch toward the horizon (projection denominator clamped at 0.08). That is the Quest-cheap trade the original made; raymarching is not coming.</li><li>Cloud pattern repeats/drifts forever from <code>_Time.y</code>; long sessions can lose float precision in the drift (pattern may jitter after hours — same as original, unverified on Quest).</li><li>Lightning: uniform hash pulse, whole-sky brightening weighted by cloud alpha; no bolt geometry, no scene light flash, no thunder. <code>_LightningAmount</code> at or below 0.001 removes the branch cost.</li><li>Sun is a property, not the scene light: move the directional light without updating <code>_SunDirection</code> and shadows will disagree with the visible sun.</li><li>Ambient/reflections are bake-time snapshots (Route C); animated sky over baked lighting can drift out of agreement if you retune colours after baking. Re-bake after big sky changes.</li><li>Deferred seam marks (known, scoped): cloud seam marks were seen on the VRChat sky shader(s) only when viewed in Quest via the web viewer, not in VRChat itself, and were deferred (16 Dec 2026). This port keeps the cloud maths identical for parity, so it neither fixes nor claims to fix those web-viewer marks, and the look has not been changed for them. The projection has no UV/azimuth wrap (no atan), so there is no wrap seam by construction; if seam marks appear in Altspace on Quest they are a separate, unverified finding — check item 3 of the first-test checklist and record <code>_Quality</code>, <code>_CloudScale</code> and view pitch (near-horizon hash/FBM precision is the suspect area, unproven).</li><li>Optional cubemap: sampled only when <code>_CubeBlend</code> &gt; 0.001, but assigning it still costs texture memory/download. Raising <code>_CubeBlend</code> with no cubemap assigned is unsupported — assign first (Route B).</li></ul></div>
+    </div>
+  </details>
+  <details class="adv" id="sec-budgets">
+    <summary>Standalone Quest budgets (official docs, checked 16 Dec 2026)</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> the official standalone Quest scene budgets this sky has to fit inside, checked 16 Dec 2026.</p>
+<ul><li>Scene warnings around <strong>~1M triangles</strong> and <strong>1024MB texture memory</strong> (lightmaps count as textures). This sky: no geometry, no textures unless the optional cubemap is assigned.</li><li>Android textures <strong>≤ 2048 px, compressed</strong> (Builder warns on larger, and on uncompressed ≥1024). Applies to the optional cubemap and surroundings only.</li><li><strong>Strip Unused Variants</strong> on; <strong>Probe Blending / Box Projection</strong> enabled incl. the Android asset (world lighting, not the sky shader).</li><li>Max <strong>4 extra lights/object</strong> + main-directional-only hard shadows (world lighting; the sky reads no lights, casts/ receives no shadows).</li><li>Realtime reflection probes do not update on Quest — bake.</li><li><code>asset.world</code> size: docs conflict <strong>300MB plan vs 1 GiB</strong> — plan for 300MB. Index/script 10MB, other web files 50MB each.</li><li>No official draw-call limit found in docs searched. The sky is one skybox draw regardless of world size.</li><li>Skybox/environment-lighting/fog specifics: <strong>not documented</strong> in official Altspace docs searched 16 Dec 2026 — standard Unity/URP behaviour assumed, unverified in Altspace.</li></ul>
+    </div>
+  </details>
+  <details class="adv" id="sec-properties">
+    <summary>All 26 properties — names, defaults, ranges</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> all 26 shader properties with Inspector labels, defaults and ranges, and which preview control (if any) matches each one.</p>
+<p>26 properties: the original 25 with their 6 headers, audited 16 Dec 2026 as line-identical to StormSkyQuest.shader, plus <code>_PerfCheapWarp</code> under a seventh Performance header, added 17 Dec 2026 (opt-in, default off — see Performance dropdown). How they behave, from the code: higher <code>_CloudScale</code> means smaller, finer clouds; <code>_Coverage</code> 0 still leaves cloud where the noise is strongest and 1 still leaves gaps where it is weakest (it shifts a smoothstep, it is not an on/off fill); <code>_Turbulence</code> warps both cloud layers (the second by half the first layer's warp amount); <code>_Quality</code> is a float in the Inspector, truncated to 1–5 whole octaves in-shader; lightning runs only above <code>_LightningAmount</code> 0.001 and the cubemap is sampled only above <code>_CubeBlend</code> 0.001; the cloud silver-lining tint toward <code>_SunDirection</code> remains even with <code>_SunGlow</code>/<code>_SunDisc</code> at 0; there are no <code>_Exposure</code>/<code>_Rotation</code> properties. The list: Sky — <code>_SkyColor</code> (0.32, 0.38, 0.46, 1) · <code>_HorizonColor</code> (0.62, 0.66, 0.70, 1) · <code>_HorizonFade</code> 0.18 (0.01–0.6) · <code>_Brightness</code> 1.0 (0.2–2.5). Clouds — <code>_CloudDark</code> (0.16, 0.18, 0.22, 1) · <code>_CloudLight</code> (0.78, 0.80, 0.84, 1) · <code>_Coverage</code> 0.62 (0–1) · <code>_Density</code> 0.92 (0–1) · <code>_CloudScale</code> 0.95 (0.2–4) · <code>_Contrast</code> 1.5 (0.5–3) · <code>_Turbulence</code> 0.55 (0–1.5) · <code>_Quality</code> 4 (1–5, FBM octaves, capped 5 in-shader). Motion — <code>_Speed</code> 0.018 (0–0.2) · <code>_WindDirection</code> 35 (0–360, degrees in XZ) · <code>_LayerBlend</code> 0.45 (0–1) · <code>_LayerSpeed</code> 1.7 (0.2–3). Sun — <code>_SunDirection</code> (-0.45, 0.28, 0.62, 0) · <code>_SunColor</code> (1.0, 0.82, 0.58, 1) · <code>_SunGlow</code> 0.55 (0–2) · <code>_SunDisc</code> 0.7 (0–2). Lightning — <code>_LightningAmount</code> 0.0 (0–2, 0 = off) · <code>_LightningSpeed</code> 0.7 (0.1–3) · <code>_LightningColor</code> (0.75, 0.82, 1.0, 1). Optional cubemap base — <code>_CubeMap</code> (Cube, empty) · <code>_CubeBlend</code> 0.0 (0–1). Performance — <code>_PerfCheapWarp</code> 0 (Toggle, opt-in, default off).</p>
+<div class="table-wrap"><table class="prop-table preset-table"><thead><tr><th>Group</th><th>Property</th><th>Label</th><th>Default (range)</th><th>Preview</th></tr></thead><tbody><tr><td data-k="Group">Sky</td><td data-k="Property"><code>_SkyColor</code></td><td data-k="Label">Sky Colour (zenith)</td><td data-k="Default (range)">(0.32, 0.38, 0.46, 1)</td><td data-k="Preview">Sky colour picker #525f75 (8-bit hex rounding)</td></tr><tr><td data-k="Group">Sky</td><td data-k="Property"><code>_HorizonColor</code></td><td data-k="Label">Horizon Colour</td><td data-k="Default (range)">(0.62, 0.66, 0.70, 1)</td><td data-k="Preview">Horizon picker #9ea8b3 (hex rounding)</td></tr><tr><td data-k="Group">Sky</td><td data-k="Property"><code>_HorizonFade</code></td><td data-k="Label">Horizon Fade Height</td><td data-k="Default (range)">0.18 (0.01–0.6)</td><td data-k="Preview">Horizon fade slider</td></tr><tr><td data-k="Group">Sky</td><td data-k="Property"><code>_Brightness</code></td><td data-k="Label">Brightness</td><td data-k="Default (range)">1.0 (0.2–2.5)</td><td data-k="Preview">Brightness slider</td></tr><tr><td data-k="Group">Clouds</td><td data-k="Property"><code>_CloudDark</code></td><td data-k="Label">Cloud Dark Colour</td><td data-k="Default (range)">(0.16, 0.18, 0.22, 1)</td><td data-k="Preview">Cloud dark picker #292e38 (hex rounding)</td></tr><tr><td data-k="Group">Clouds</td><td data-k="Property"><code>_CloudLight</code></td><td data-k="Label">Cloud Light Colour</td><td data-k="Default (range)">(0.78, 0.80, 0.84, 1)</td><td data-k="Preview">Cloud light picker #c7ccd6 (hex rounding)</td></tr><tr><td data-k="Group">Clouds</td><td data-k="Property"><code>_Coverage</code></td><td data-k="Label">Coverage</td><td data-k="Default (range)">0.62 (0–1)</td><td data-k="Preview">Coverage slider</td></tr><tr><td data-k="Group">Clouds</td><td data-k="Property"><code>_Density</code></td><td data-k="Label">Density / Opacity</td><td data-k="Default (range)">0.92 (0–1)</td><td data-k="Preview">Density slider</td></tr><tr><td data-k="Group">Clouds</td><td data-k="Property"><code>_CloudScale</code></td><td data-k="Label">Cloud Scale</td><td data-k="Default (range)">0.95 (0.2–4)</td><td data-k="Preview">Cloud scale slider</td></tr><tr><td data-k="Group">Clouds</td><td data-k="Property"><code>_Contrast</code></td><td data-k="Label">Contrast</td><td data-k="Default (range)">1.5 (0.5–3)</td><td data-k="Preview">Contrast slider</td></tr><tr><td data-k="Group">Clouds</td><td data-k="Property"><code>_Turbulence</code></td><td data-k="Label">Turbulence (domain warp)</td><td data-k="Default (range)">0.55 (0–1.5)</td><td data-k="Preview">Turbulence slider</td></tr><tr><td data-k="Group">Clouds</td><td data-k="Property"><code>_Quality</code></td><td data-k="Label">Quality (FBM octaves, capped 5)</td><td data-k="Default (range)">4 (1–5)</td><td data-k="Preview">Quality octaves slider</td></tr><tr><td data-k="Group">Motion</td><td data-k="Property"><code>_Speed</code></td><td data-k="Label">Drift Speed</td><td data-k="Default (range)">0.018 (0–0.2)</td><td data-k="Preview">Drift speed slider</td></tr><tr><td data-k="Group">Motion</td><td data-k="Property"><code>_WindDirection</code></td><td data-k="Label">Wind Direction (degrees XZ)</td><td data-k="Default (range)">35 (0–360)</td><td data-k="Preview">Wind dir ° slider</td></tr><tr><td data-k="Group">Motion</td><td data-k="Property"><code>_LayerBlend</code></td><td data-k="Label">Second Layer Blend</td><td data-k="Default (range)">0.45 (0–1)</td><td data-k="Preview">2nd layer slider</td></tr><tr><td data-k="Group">Motion</td><td data-k="Property"><code>_LayerSpeed</code></td><td data-k="Label">Second Layer Speed x</td><td data-k="Default (range)">1.7 (0.2–3)</td><td data-k="Preview">2nd layer speed slider</td></tr><tr><td data-k="Group">Sun</td><td data-k="Property"><code>_SunDirection</code></td><td data-k="Label">Sun Direction (xyz)</td><td data-k="Default (range)">(-0.45, 0.28, 0.62, 0)</td><td data-k="Preview">Inspector-only — preview hard-codes Z-flipped (-0.45, 0.28, -0.62)</td></tr><tr><td data-k="Group">Sun</td><td data-k="Property"><code>_SunColor</code></td><td data-k="Label">Sun Colour</td><td data-k="Default (range)">(1.0, 0.82, 0.58, 1)</td><td data-k="Preview">Sun colour picker #ffd194 (exact)</td></tr><tr><td data-k="Group">Sun</td><td data-k="Property"><code>_SunGlow</code></td><td data-k="Label">Sun Glow</td><td data-k="Default (range)">0.55 (0–2)</td><td data-k="Preview">Sun glow slider</td></tr><tr><td data-k="Group">Sun</td><td data-k="Property"><code>_SunDisc</code></td><td data-k="Label">Sun Disc (behind cloud)</td><td data-k="Default (range)">0.7 (0–2)</td><td data-k="Preview">Sun disc slider</td></tr><tr><td data-k="Group">Lightning</td><td data-k="Property"><code>_LightningAmount</code></td><td data-k="Label">Lightning Amount (0 off)</td><td data-k="Default (range)">0.0 (0–2)</td><td data-k="Preview">Lightning slider</td></tr><tr><td data-k="Group">Lightning</td><td data-k="Property"><code>_LightningSpeed</code></td><td data-k="Label">Lightning Rate</td><td data-k="Default (range)">0.7 (0.1–3)</td><td data-k="Preview">Lightning rate slider</td></tr><tr><td data-k="Group">Lightning</td><td data-k="Property"><code>_LightningColor</code></td><td data-k="Label">Lightning Colour</td><td data-k="Default (range)">(0.75, 0.82, 1.0, 1)</td><td data-k="Preview">Lightning col picker #bfcfff (hex rounding)</td></tr><tr><td data-k="Group">Optional Cubemap Base</td><td data-k="Property"><code>_CubeMap</code></td><td data-k="Label">Base Cubemap (optional)</td><td data-k="Default (range)">Cube, empty</td><td data-k="Preview">Inspector-only — preview has no cubemap base</td></tr><tr><td data-k="Group">Optional Cubemap Base</td><td data-k="Property"><code>_CubeBlend</code></td><td data-k="Label">Cubemap Blend</td><td data-k="Default (range)">0.0 (0–1)</td><td data-k="Preview">Inspector-only</td></tr><tr><td data-k="Group">Performance</td><td data-k="Property"><code>_PerfCheapWarp</code></td><td data-k="Label">Performance: Cheap Warp (opt-in, less detail)</td><td data-k="Default (range)">0 (Toggle, opt-in)</td><td data-k="Preview">Inspector-only — preview always shows full warp</td></tr></tbody></table></div>
+<p>Preview mapping: 16 sliders + 6 colour pickers map directly to Unity properties (no conversions, no viewer-only controls); 4 are Inspector-only (<code>_SunDirection</code>, <code>_CubeMap</code>, <code>_CubeBlend</code>, <code>_PerfCheapWarp</code>). 22 + 4 = 26. Colour pickers are 8-bit hex approximations of the shader colours (Sun #ffd194 is exact; the other five are rounded — see the preview note). The preview hard-codes the Z-flipped sun direction, has no cubemap base, and adds a dark ground silhouette below the horizon that the shader does not have. Presets are partial, and the load state equals the shipped shader defaults — it is not any preset.</p>
+    </div>
+  </details>
+  <details class="adv" id="sec-axes">
+    <summary>Axes</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> which way is which — cloud plane, wind direction and sun direction in Unity’s left-handed, Y-up space.</p>
+<p>Unity left-handed, Y up: +X right, +Y up, +Z forward. Clouds live on a virtual plane above the horizon (+Y) projected from view direction (<code>dir.xz / max(dir.y + 0.22, 0.08)</code>); cloud alpha reaches exactly 0 at <code>h = -0.02</code> (masked by <code>_HorizonFade</code> above that), leaving <code>_HorizonColor</code> as modified by cubemap blend, sun glow/disc, lightning and brightness. <code>_WindDirection</code> sets the drift axis in the XZ plane (degrees; 0 = wind vector along +X, with the first layer's pattern moving opposite that vector and the second layer along it). <code>_SunDirection</code> is the world-space direction <strong>to</strong> the sun (normalised in-shader); a directional light that matches it points along <code>-_SunDirection</code>. The web preview is raw WebGL2 (right-handed, Y up, camera looking down -Z) and hard-codes the sun at (-0.45, 0.28, -0.62) — Z sign flipped for its camera convention; the look is the same.</p>
+    </div>
+  </details>
+  <details class="adv" id="sec-separate">
+    <summary>Separate pieces — not included in this shader</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> related effects that are <b>not</b> in this shader (scripted lightning, day/night cycle and similar), so you do not go looking for them in the Inspector.</p>
+<ul><li>Scripted/synced lightning strikes, day/night cycle, weather changes over time: C# does not run in published worlds; these would be JS/Visual Scripting pieces animating material properties (<code>_LightningAmount</code>, colours, <code>_Speed</code>) — not included, unverified. The in-shader lightning pulse needs no sync (deterministic from time; assumes synced world time — unverified in Altspace).</li><li>Rain/splashes: separate ports (Rain Volume #8, Raindrops on Floor #2, Rain on Window #1). This shader is sky only.</li><li>Cloud shadows on the ground: not included (would need light cookies/projectors or baked darkening — separate work).</li></ul>
+    </div>
+  </details>
+  <details class="adv" id="sec-deviations">
+    <summary>What changed from the VRChat version</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> exactly what was changed porting this from the VRChat version, and what was kept identical.</p>
+<ul><li>Pipeline: URP Core.hlsl only (unlit sky — no Lighting.hlsl needed), HLSLPROGRAM, TransformObjectToHClip, CBUFFER UnityPerMaterial (25 of 26 properties; <code>_CubeMap</code> is a TEXTURECUBE outside the CBUFFER, as URP requires), half4 output, float maths. Tags gain RenderPipeline=UniversalPipeline; Queue/RenderType Background, PreviewType Skybox, Cull Off, ZWrite Off unchanged. Single pass, no LightMode (as original — skybox draw), FallBack Off unchanged. No ShadowCaster/ DepthOnly/Meta, as original.</li><li>Cubemap sample: SAMPLE_TEXTURECUBE replaces texCUBE; same direction, same blend, same <code>_CubeBlend &gt; 0.001</code> guard.</li><li>Stereo macros added (five, in the .shader file) for the Altspace Builder VR-shaders check; skybox direction was already per-eye. <code>#pragma multi_compile_instancing</code> added with them.</li><li>Instructions: no Udon/RenderSettings.skybox code route (C# does not run in published worlds); skybox assignment is the Lighting window route; scripted lightning rerouted to JS/Visual Scripting as an unverified separate piece; steps updated for Unity 6000.3.21f1. Altspace skybox specifics undocumented — flagged wherever standard Unity/URP behaviour is assumed.</li><li>Everything else — maths/constants, 25 properties, presets, FBM cap, lightning pulse — unchanged. No drastic Altspace- specific visual change: the preview needs no Altspace-specific alteration (see “Preview vs Unity” above for the preview divergences).</li></ul>
+    </div>
+  </details>
+  <details class="adv" id="sec-status">
+    <summary>Verification status — what has not been tested</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> what has and has not been verified. Short version: the preview and downloads are checked; Unity compile, Altspace upload and Quest performance are not.</p>
+<p>Parity + instruction labels checked 16 Dec 2026 (Properties block line-identical to StormSkyQuest.shader; preview controls/presets audited against storm-sky-quest/index.html). <b>Optimisation pass 17 Dec 2026:</b> earlier file sizes/SHA-256 recorded in the Performance dropdown; findings audited from the shader code; only output-identical exact-zero/early-out/reuse changes at defaults plus the opt-in <code>_PerfCheapWarp</code> toggle (default off); no half precision added; no frame-time gain claimed. <strong>NOT verified:</strong> Unity 6000.3.21f1 shader compile, Altspace Builder upload validation, in-Altspace look (incl. whether Altspace honours the scene skybox material exactly as Unity/URP does), Quest frame time. Unity/Altspace/Quest testing remains to be done.</p>
+    </div>
+  </details>
+  <details class="adv" id="sec-credits">
+    <summary>References</summary>
+    <div class="notes">
+<p class="adv-intro"><b>What is in here:</b> the sources this page was checked against, with dates.</p>
+<ul><li>AltspaceVR Creator SDK docs (altvr.app) + SideQuestVR/ CreatorSDK GitHub Docs: installation/builder/publishing/ rendering/performance — checked 16 Dec 2026 (SDK 4.0.46, Unity 6000.3.21f1, URP 17.4.0, standalone Quest assumed). Skybox/environment specifics not documented there.</li><li>Unity 6000.3 Manual: Sky (URP uses the same skybox-material sky as Built-in RP, per-scene via Lighting window, per-camera Skybox component override); Using skyboxes (create skybox material, assign in Lighting &gt; Environment, ambient from skybox, directional light aligned to sky sun).</li><li>VRChat original: the Storm Sky shader for Unity 2022.3 / Built-in RP (<code>StormSkyQuest.shader</code>) — a separate, non-interchangeable download.</li><li>Technique: flat projected cloud layer, value-noise FBM capped at 5 octaves, domain warp, hash-pulse lightning; no third-party code copied.</li></ul>
+    </div>
+  </details>
+</div>
+<script type="text/plain" id="unity-shader">// Storm Sky - AltspaceVR / Unity 6000.3.21f1 / URP 17.4.0
+// Creator SDK 4.0.46 (13 Dec 2026), standalone Quest assumed, Forward.
+// Port of Quest/StormSky (Unity 2022.3 Built-in RP). Same storm-cloud
+// maths, properties, ranges, defaults and presets; URP includes and
+// HLSL syntax. Direction-based skybox material: NO geometry, NO mesh,
+// NO particles, NO GrabPass, NO Scene Color, NO Scene Depth / depth
+// texture read, NO opaque texture, NO raymarching. One fragment pass
+// over the sky pixels (covered-pixel cost depends on the assumed
+// Unity skybox draw - see below). No textures required (optional
+// cubemap base only), no scripts required, and no per-frame CPU
+// update of its own (Unity still submits the skybox draw).
+//
+// WHY CLOUD SHADERS ARE "TOUCHY" ON QUEST (read this first)
+//   A skybox fragment shader runs on EVERY pixel the sky covers, in
+//   both eyes, at headset refresh. Volumetric raymarching (dozens of
+//   steps/pixel) or 6-8 octave FBM will melt a Quest frame budget.
+//   This shader is built the cheap stable way: a flat cloud layer
+//   projected from view direction, value-noise FBM with octaves
+//   CAPPED at 5 (default 4), two scrolling layers, one domain warp
+//   (three FBM evaluations per pixel in total). If frame time
+//   suffers, the first knobs are _Quality (octaves 4 -> 3 -> 2) and
+//   the opt-in _PerfCheapWarp toggle. _Coverage changes the look,
+//   not the noise cost - the FBM still runs. No scripts or textures
+//   are required.
+//
+// PERFORMANCE PASS (17 Dec 2026, findings in README/page Performance
+//   dropdown): output-identical exact-zero/early-out/reuse only at
+//   defaults - below-horizon (h <= -0.02) and _Density 0 pixels skip
+//   all three FBM evaluations (cloud alpha is exactly 0 there),
+//   _Turbulence 0 skips the warp FBM, _LayerBlend 0 skips layer 2,
+//   _SunGlow/_SunDisc both 0 skips both sun pow() terms, the octave
+//   count is computed once, and the lightning time term is reused.
+//   One opt-in quality-changing toggle, default off:
+//   _PerfCheapWarp caps the domain-warp FBM at 2 octaves. No half
+//   precision added anywhere; existing precision is unchanged and
+//   no shader keyword was added (plain float toggle, no variant).
+//   No frame-time gain is claimed - Quest frame time is unverified
+//   and there is no measured pre-pass baseline yet.
+//
+// HOW TO APPLY (skybox material, not a cubemap texture, not a mesh)
+//   ASSUMED ROUTE: the official AltspaceVR docs do not document
+//   skybox specifics. The assignment below assumes standard
+//   Unity/URP behaviour and is unverified in AltspaceVR until first
+//   upload/test. No inverted-sphere/mesh fallback is offered.
+//   1. Create a Material, set its Shader to Altspace/StormSky.
+//   2. Window > Rendering > Lighting > Environment > Skybox Material:
+//      drag the material in. URP uses the same skybox-material sky as
+//      Built-in RP (per-scene, Lighting window; a Skybox component on
+//      a camera can override per camera - not needed here).
+//   3. Tune in the Inspector; changes are live in the Scene view sky.
+//   This is NOT applied to a cube/sphere mesh and NOT painted onto
+//   cubemap faces. Unity renders skybox materials on an internal box
+//   using view direction only; the shader receives that direction
+//   per pixel (object-space position of the internal skybox box).
+//   Do not put this material on scene geometry: it ignores position,
+//   normals and lights, so on a mesh it would look wrong and cost
+//   sky-shader fill on top of the real sky.
+//   Optional: assign _CubeMap (any cubemap) and raise _CubeBlend to
+//   mix a baked/photo sky underneath the procedural clouds. Assign
+//   the cubemap BEFORE raising _CubeBlend (sampled only above
+//   0.001). There are no _Exposure/_Rotation properties - those
+//   belong to Unity's built-in skybox shaders; use _Brightness and
+//   _SunDirection here.
+//
+// SKYBOX PASS / URP SPECIFICS
+//   Tags Queue=Background, RenderType=Background, PreviewType=Skybox
+//   (as the original) plus RenderPipeline=UniversalPipeline. Cull Off,
+//   ZWrite Off, no ZTest override (as the original): Unity draws the
+//   skybox first/at the back and scene geometry depth-tests over it.
+//   The single pass deliberately has NO LightMode tag: skybox
+//   materials are drawn by Unity's skybox draw, not by URP's
+//   UniversalForward object pass (URP's own skybox shaders likewise
+//   carry no UniversalForward LightMode). Do not "fix" this by adding
+//   one. No ShadowCaster/DepthOnly/Meta pass: a sky casts/receives
+//   no shadows and writes no depth. No fog: scene fog must not fog
+//   the sky itself (fog colour should instead be matched to
+//   _HorizonColor by eye so distant geometry fades into the horizon).
+//   No Stencil block: does not write passthrough stencil bit 128.
+//   Safe-level BS/Mobile restriction applies to other players'
+//   avatars/inventory, not world scene materials/skybox.
+//
+// STEREO
+//   Skybox direction is per-eye automatically (Unity renders the
+//   internal skybox box per eye with that eye's view), so the cloud
+//   pattern is world-locked and identical in direction for both eyes
+//   - no screen-space maths, nothing eye-dependent to go wrong. The
+//   five stereo/instancing macros are still present in this .shader
+//   file (the Altspace Builder VR-shaders check reads the .shader
+//   file itself): UNITY_VERTEX_INPUT_INSTANCE_ID,
+//   UNITY_VERTEX_OUTPUT_STEREO, UNITY_SETUP_INSTANCE_ID,
+//   UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO,
+//   UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX.
+//
+// REFLECTION PROBES / AMBIENT / LIGHTING (bake-time, not live)
+//   Probes do NOT update automatically from an animated skybox. Bake
+//   reflection probes once (they capture one moment of the sky), or
+//   use a custom cubemap on probes for a stable look. Ambient set to
+//   Skybox in Lighting settings samples the sky at bake/generate
+//   time only; it does not track cloud drift or lightning. Altspace
+//   docs checked 16 Dec 2026 do not document skybox/environment
+//   specifics - treat probe/ambient behaviour as standard Unity/URP,
+//   unverified in Altspace (see README). Match your one directional
+//   light's colour/angle to _SunDirection and _SunColor by eye; the
+//   shader does not read scene lights (a skybox has no surface to
+//   light), sun position is a property. Lightning flashes do not
+//   light the scene - no script is included to sync a light.
+//
+// AXES: Unity left-handed, Y up. Clouds live on a virtual plane above
+//   the horizon (+Y); _WindDirection sets the drift axis in the XZ
+//   plane (0 = wind vector along +X; the first layer's pattern moves
+//   opposite that vector, the second layer along it). Cloud alpha
+//   is exactly 0 at h <= -0.02, leaving _HorizonColor as modified
+//   by cubemap blend, sun glow/disc, lightning and _Brightness
+//   (and since the 17 Dec 2026
+//   performance pass the FBM evaluations are skipped there - the
+//   result is identical, see README). _SunDirection is the
+//   direction TO the
+//   sun in world space (xyz, normalised in-shader); a directional
+//   light pointing the same way has its forward = -_SunDirection.
+//
+// LIGHTNING: _LightningAmount > 0.001 enables cheap uniform-driven
+//   flashes (hash pulse in-shader, no script). C# does not run in
+//   published Altspace worlds, so scripted/synced strikes would be a
+//   separate JS/Visual Scripting piece animating _LightningAmount -
+//   not included, unverified. The in-shader pulse is deterministic
+//   from _Time.y, so all viewers see the same flash timing without
+//   syncing (assuming synced world time - unverified in Altspace).
+//
+// AI IMPLEMENTATION NOTES
+//   - Skybox shader: Tags PreviewType=Skybox, ZWrite Off, Cull Off,
+//     vertex passes object-space position as direction (standard
+//     Unity skybox pattern). Do not add a LightMode, light loops,
+//     fog, or screen textures (opaque/depth textures are OFF on
+//     Quest in AltspaceVR and this shader never needed them).
+//   - Keep _Quality capped <=5; do not "improve" with raymarching.
+//   - _CubeMap is TEXTURECUBE/SAMPLE_TEXTURECUBE in URP; it is the
+//     only texture and stays unbound/unused at _CubeBlend = 0.
+//   - _PerfCheapWarp is a plain float toggle (no keyword, no
+//     variant), default 0/off; existing materials should be
+//     unaffected (Unity compile unverified).
+//     Do not keyword-convert it or the existing toggles.
+//   - Direction/hash/noise maths are float; do not downgrade to
+//     half (hash cells break up at low precision). Higher
+//     _CloudScale means smaller clouds; _Coverage shifts a
+//     smoothstep (0 still leaves the strongest-noise cloud, 1 still
+//     leaves gaps); _Turbulence warps both layers; _Quality is a
+//     float truncated to 1-5 octaves; the silver-lining tint toward
+//     _SunDirection remains at _SunGlow/_SunDisc 0. There is no
+//     UV/azimuth wrap in the projection (no atan), so no wrap seam
+//     by construction. Deferred known issue (16 Dec 2026): cloud
+//     seam marks were seen on the VRChat sky shader(s) only in the
+//     Quest web viewer, not in VRChat itself - deferred. This port
+//     keeps the maths identical for parity and does not change the
+//     look for those marks. Whether anything similar shows
+//     in Altspace on Quest is unverified; report it as a separate
+//     finding with _Quality/_CloudScale/view pitch if it does.
+//   - Unverified: Unity 6000.3.21f1 compile, Altspace Builder
+//     upload validation, in-Altspace look, Quest frame time.
+Shader "Altspace/StormSky"
+{
+    Properties
+    {
+        [Header(Sky)]
+        _SkyColor ("Sky Colour (zenith)", Color) = (0.32,0.38,0.46,1)
+        _HorizonColor ("Horizon Colour", Color) = (0.62,0.66,0.70,1)
+        _HorizonFade ("Horizon Fade Height", Range(0.01,0.6)) = 0.18
+        _Brightness ("Brightness", Range(0.2,2.5)) = 1.0
+        [Header(Clouds)]
+        _CloudDark ("Cloud Dark Colour", Color) = (0.16,0.18,0.22,1)
+        _CloudLight ("Cloud Light Colour", Color) = (0.78,0.80,0.84,1)
+        _Coverage ("Coverage", Range(0,1)) = 0.62
+        _Density ("Density / Opacity", Range(0,1)) = 0.92
+        _CloudScale ("Cloud Scale", Range(0.2,4)) = 0.95
+        _Contrast ("Contrast", Range(0.5,3)) = 1.5
+        _Turbulence ("Turbulence (domain warp)", Range(0,1.5)) = 0.55
+        _Quality ("Quality (FBM octaves, capped 5)", Range(1,5)) = 4
+        [Header(Motion)]
+        _Speed ("Drift Speed", Range(0,0.2)) = 0.018
+        _WindDirection ("Wind Direction (degrees XZ)", Range(0,360)) = 35
+        _LayerBlend ("Second Layer Blend", Range(0,1)) = 0.45
+        _LayerSpeed ("Second Layer Speed x", Range(0.2,3)) = 1.7
+        [Header(Sun)]
+        _SunDirection ("Sun Direction (xyz)", Vector) = (-0.45,0.28,0.62,0)
+        _SunColor ("Sun Colour", Color) = (1.0,0.82,0.58,1)
+        _SunGlow ("Sun Glow", Range(0,2)) = 0.55
+        _SunDisc ("Sun Disc (behind cloud)", Range(0,2)) = 0.7
+        [Header(Lightning)]
+        _LightningAmount ("Lightning Amount (0 off)", Range(0,2)) = 0.0
+        _LightningSpeed ("Lightning Rate", Range(0.1,3)) = 0.7
+        _LightningColor ("Lightning Colour", Color) = (0.75,0.82,1.0,1)
+        [Header(Optional Cubemap Base)]
+        _CubeMap ("Base Cubemap (optional)", Cube) = "" {}
+        _CubeBlend ("Cubemap Blend", Range(0,1)) = 0.0
+        [Header(Performance)]
+        [Toggle] _PerfCheapWarp ("Performance: Cheap Warp (opt-in, less detail)", Float) = 0
+    }
+    SubShader
+    {
+        Tags { "Queue"="Background" "RenderType"="Background" "PreviewType"="Skybox" "RenderPipeline"="UniversalPipeline" }
+        Cull Off ZWrite Off
+        Pass
+        {
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.5
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            TEXTURECUBE(_CubeMap);
+            SAMPLER(sampler_CubeMap);
+
+            CBUFFER_START(UnityPerMaterial)
+                half4 _SkyColor;
+                half4 _HorizonColor;
+                float _HorizonFade;
+                float _Brightness;
+                half4 _CloudDark;
+                half4 _CloudLight;
+                float _Coverage;
+                float _Density;
+                float _CloudScale;
+                float _Contrast;
+                float _Turbulence;
+                float _Quality;
+                float _Speed;
+                float _WindDirection;
+                float _LayerBlend;
+                float _LayerSpeed;
+                float4 _SunDirection;
+                half4 _SunColor;
+                float _SunGlow;
+                float _SunDisc;
+                float _LightningAmount;
+                float _LightningSpeed;
+                half4 _LightningColor;
+                float _CubeBlend;
+                float _PerfCheapWarp;
+            CBUFFER_END
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 dir : TEXCOORD0;
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            Varyings vert(Attributes input)
+            {
+                Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                output.dir = input.positionOS.xyz;
+                return output;
+            }
+
+            float hash21(float2 p)
+            {
+                p = frac(p * float2(234.34, 435.345));
+                p += dot(p, p + 34.23);
+                return frac(p.x * p.y);
+            }
+
+            float vnoise(float2 p)
+            {
+                float2 i = floor(p);
+                float2 f = frac(p);
+                f = f * f * (3.0 - 2.0 * f);
+                float a = hash21(i);
+                float b = hash21(i + float2(1, 0));
+                float c = hash21(i + float2(0, 1));
+                float d = hash21(i + float2(1, 1));
+                return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+            }
+
+            float fbm(float2 p, int oct)
+            {
+                float v = 0.0;
+                float a = 0.55;
+                [loop] for (int i = 0; i < 5; i++)
+                {
+                    if (i >= oct) break;
+                    v += a * vnoise(p);
+                    p = p * 2.03 + float2(17.3, 9.1);
+                    a *= 0.52;
+                }
+                return v;
+            }
+
+            half4 frag(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                float3 dir = normalize(input.dir);
+                float h = clamp(dir.y, -1.0, 1.0);
+                float3 sky = lerp(_HorizonColor.rgb, _SkyColor.rgb, pow(saturate(h), 0.55));
+                if (_CubeBlend > 0.001)
+                    sky = lerp(sky, SAMPLE_TEXTURECUBE(_CubeMap, sampler_CubeMap, dir).rgb, _CubeBlend);
+                // sun behind cloud (exact-zero guard: _SunGlow and
+                // _SunDisc both 0 makes the whole term exactly 0)
+                float3 sunDir = normalize(_SunDirection.xyz);
+                float sd = max(dot(dir, sunDir), 0.0);
+                if (_SunGlow != 0.0 || _SunDisc != 0.0)
+                    sky += _SunColor.rgb * (pow(sd, 18.0) * _SunGlow * 0.35 + pow(sd, 350.0) * _SunDisc);
+                float3 col = sky;
+                float alpha = 0.0;
+                // Cloud alpha is exactly 0 at/below h = -0.02 (the
+                // horizonMask smoothstep edge) and exactly 0 when
+                // _Density is 0, so the three FBM evaluations cannot
+                // change the result there - skip them. Identical
+                // output; lightning below still sees alpha = 0.
+                if (h > -0.02 && _Density != 0.0)
+                {
+                    int oct = (int)clamp(_Quality, 1.0, 5.0);
+                    // cloud plane projection (only meaningful above horizon)
+                    float2 uv = dir.xz / max(dir.y + 0.22, 0.08) * _CloudScale;
+                    float ang = radians(_WindDirection);
+                    float2 wind = float2(cos(ang), sin(ang));
+                    float t = _Time.y * _Speed;
+                    float2 p1 = uv + wind * t * 8.0;
+                    // _Turbulence 0 multiplies the warp out exactly,
+                    // so skip its FBM. Opt-in _PerfCheapWarp (default
+                    // off) caps the warp FBM at 2 octaves instead.
+                    float warp = 0.0;
+                    if (_Turbulence != 0.0)
+                    {
+                        int warpOct = (_PerfCheapWarp > 0.5) ? min(oct, 2) : oct;
+                        warp = fbm(p1 * 0.7 + 3.7, warpOct) - 0.5;
+                    }
+                    float n1 = fbm(p1 + warp * _Turbulence * 2.2, oct);
+                    float n = n1;
+                    // _LayerBlend 0 makes lerp(n1, n2, 0) exactly n1,
+                    // so skip the second layer FBM in that case.
+                    if (_LayerBlend != 0.0)
+                    {
+                        float2 p2 = uv * 1.9 - wind * t * 8.0 * _LayerSpeed + 31.0;
+                        float n2 = fbm(p2 + warp * _Turbulence, oct);
+                        n = lerp(n1, n2, _LayerBlend * 0.6);
+                    }
+                    float cover = smoothstep(1.0 - _Coverage - 0.28, 1.0 - _Coverage + 0.28, n);
+                    float shade = pow(saturate(n * 1.25), _Contrast);
+                    float3 cloud = lerp(_CloudDark.rgb, _CloudLight.rgb, shade);
+                    cloud += _SunColor.rgb * pow(sd, 6.0) * 0.18; // silver lining toward sun
+                    float horizonMask = smoothstep(-0.02, _HorizonFade, h);
+                    alpha = cover * _Density * horizonMask;
+                    col = lerp(sky, cloud, alpha);
+                }
+                // cheap lightning: hash pulse, brighter inside cloud
+                if (_LightningAmount > 0.001)
+                {
+                    float lt = _Time.y * _LightningSpeed * 2.0;
+                    float ph = floor(lt);
+                    float rnd = hash21(float2(ph, 7.0));
+                    float pulse = step(0.86, rnd) * pow(frac(lt), 0.35);
+                    pulse *= 0.6 + 0.4 * sin(_Time.y * 47.0);
+                    col += _LightningColor.rgb * pulse * _LightningAmount * (0.25 + alpha);
+                }
+                col *= _Brightness;
+                return half4(col, 1.0);
+            }
+            ENDHLSL
+        }
+    }
+    FallBack Off
+}
+</script>
+<script type="text/plain" id="readme-text"># Storm Sky — AltspaceVR (URP port)
+
+AltspaceVR port #9 of Quest/StormSky. Same storm-cloud maths,
+properties, ranges, defaults and presets; rewritten for URP includes
+and HLSL syntax. Versatile grey overcast / storm cloud sky as a
+direction-based **skybox material**: flat projected cloud layer,
+value-noise FBM capped at 5 octaves, two scrolling layers, one
+domain warp, sun glow/disc behind cloud, optional hash-pulse
+lightning, optional cubemap base underneath. **No geometry, no
+mesh, no particles, no GrabPass, no Scene Color, no Scene Depth /
+depth texture read, no opaque texture, no raymarching, no textures
+required, no scripts required.** One fragment pass over the sky
+pixels (covered-pixel cost depends on the assumed Unity skybox
+draw — see Performance); no script and no per-frame CPU update of
+its own, though Unity still submits the skybox draw.
+
+**Read this first:** three things decide whether this works.
+1. **It is a skybox material, not a mesh material and not a
+   cubemap.** Create a material with shader `Altspace/StormSky` and
+   assign it in Window → Rendering → Lighting → Environment →
+   Skybox Material. That assignment route is assumed standard
+   Unity/URP behaviour — the official AltspaceVR docs do not
+   document skybox specifics — and is unverified in AltspaceVR
+   until first upload/test; no inverted-sphere/mesh fallback is
+   offered. Do not put it on a cube/sphere mesh, do not paint
+   cubemap faces with it. Unity feeds view direction to the shader
+   per pixel.
+2. **Fill cost is the cost.** The fragment shader runs on every
+   pixel the sky covers, in both eyes, every frame: three FBM
+   evaluations (warp + two layers), up to 5 octaves each at
+   `_Quality` 5 (default 4). If Quest frame time suffers:
+   `_Quality` 4 → 3 → 2 first, then the opt-in `_PerfCheapWarp`
+   toggle. `_Coverage` changes the look, not the noise cost — the
+   FBM still runs. There is no raymarching.
+3. **Lighting/probes do not track the sky.** On the assumed
+   standard Unity/URP route (AltspaceVR environment-lighting
+   specifics are undocumented and unverified), reflection probes
+   and Skybox ambient capture one moment at bake/generate time; cloud
+   drift and lightning do not relight the scene. Match the scene
+   directional light to `_SunDirection`/`_SunColor` by eye and bake
+   probes after the sky looks right (Route C).
+
+**Not verified:** not compiled in Unity 6000.3.21f1, not Altspace
+Builder upload-validated, in-Altspace look and Quest frame time not
+measured (see Verification status). Unity/Altspace/Quest testing
+remains to be done.
+
+## Target workflow (checked 16 Dec 2026)
+- Relaunched AltspaceVR Creator SDK **4.0.46** (SideQuest package
+  registry, published 13 Dec 2026; rechecked 16 Dec 2026
+  against official altvr.app docs + SideQuestVR/CreatorSDK docs).
+  GitHub main/docs may lag (4.0.44/4.0.45 wording) — installer/
+  registry is authoritative for latest.
+- Unity **6000.3.21f1** exactly, URP **17.4.0**, Universal 3D
+  template.
+- **Standalone Quest assumed.** The Android/Quest build is the
+  limiting build; optimise and judge performance there, not on
+  desktop/Steam. Desktop performance is not proof of Quest
+  performance. Forward rendering on Quest (Forward suggested or
+  Forward+ on Windows).
+- Android Build Support (SDK/NDK/OpenJDK) + Windows Build Support
+  (IL2CPP) modules — Builder builds both platforms.
+- Upload with Creator SDK > Builder (Altspace Builder).
+- NOT the VRChat workflow (Unity 2022.3 Built-in RP) — that file
+  will not work here, and the Builder checklist flags Built-in
+  pipeline shaders as pink.
+- SDK version: latest installable **4.0.46** (13 Dec 2026). Verify
+  in Window > Package Manager > SideQuest Creator SDK; use Update
+  if older. If Package Manager stalls at 4.0.17, your Unity patch
+  version is wrong.
+
+## Custom shaders in AltspaceVR (documented)
+Custom shaders in VR are explicitly documented for this SDK:
+single-pass instanced / multiview rendering. A hand-written .shader
+must carry UNITY_VERTEX_INPUT_INSTANCE_ID,
+UNITY_VERTEX_OUTPUT_STEREO, UNITY_SETUP_INSTANCE_ID,
+UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO and
+UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX — this shader has all
+five, in the .shader file itself, in its single skybox pass (the
+Builder VR-shaders check reads that file, and vertex output in an
+include file is not checked). For a skybox the direction is per-eye
+automatically and the pattern is world-locked, so there is no
+screen-space maths to disagree between eyes; the macros are carried
+for the check and for correct stereo setup. Quest opaque/depth
+textures are OFF and Scene Color / Scene Depth are Windows-only;
+this shader reads neither (no GrabPass, no screen textures), so
+that restriction does not bite. It has **no Stencil block and does
+not write passthrough stencil bit 128**. The Safe-level 15-shader
+`BS/Mobile/...` restriction applies to other players' copies of
+custom avatars and inventory objects, **not to world scene
+materials** — no BS/Mobile replacement is needed for this world
+sky. C# scripts do not run in published worlds: nothing here needs
+one (lightning is an in-shader hash pulse; scripted strikes would
+be a separate JS/Visual Scripting piece, not included).
+**Skybox specifics are not documented in the official Altspace
+docs searched 16 Dec 2026** (skybox/environment-lighting/fog
+specifics were explicitly not found): the setup below follows
+standard Unity/URP skybox behaviour — URP uses the same
+skybox-material sky as Built-in RP, per-scene via the Lighting
+window, with an optional per-camera Skybox component override —
+and is unverified in Altspace until first upload/test. Documented
+support for custom shaders is not the same as this file having
+passed upload validation — that is still untested (below).
+
+## Files
+- `StormSkyAltspaceURP.shader` — Shader `Altspace/StormSky`,
+  skybox material, Queue Background, RenderType Background,
+  PreviewType Skybox, Cull Off, ZWrite Off, no Blend or ZTest
+  override specified in the shader, one pass with **no
+  LightMode tag** (skybox materials are drawn by Unity's skybox
+  draw, not URP's UniversalForward object pass — do not add one).
+  No ShadowCaster/DepthOnly/Meta pass (a sky casts/receives no
+  shadows, writes no depth — as the original).   No fog code in the shader (scene fog must not fog the sky;
+  match fog colour to `_HorizonColor`). There are no
+  `_Exposure`/`_Rotation` properties — those fields belong to
+  Unity's built-in skybox shaders, not this custom shader;
+  brightness is `_Brightness` and sun position is
+  `_SunDirection`. No textures needed; `_CubeMap` is the only
+  optional texture.
+- This README.
+- No generator/.cs download: there is no mesh to generate.
+
+## Properties (original 25 identical to VRChat version, plus 1 opt-in)
+26 properties: the original 25 with their 6 headers, audited
+16 Dec 2026 as line-identical to StormSkyQuest.shader, plus
+`_PerfCheapWarp` under a seventh Performance header, added
+17 Dec 2026 in the optimisation pass (opt-in, default off — see
+Performance). How they behave, from the code: higher
+`_CloudScale` means smaller, finer clouds; `_Coverage` 0 still
+leaves cloud where the noise is strongest and 1 still leaves
+gaps where it is weakest (it shifts a smoothstep, it is not an
+on/off fill); `_Turbulence` warps both cloud layers (the second
+by half the first layer's warp amount); `_Quality` is a float in
+the Inspector, truncated to 1–5 whole octaves in-shader;
+lightning runs only above `_LightningAmount` 0.001 and the
+cubemap is sampled only above `_CubeBlend` 0.001; the cloud
+silver-lining tint toward `_SunDirection` remains even with
+`_SunGlow`/`_SunDisc` at 0; there are no
+`_Exposure`/`_Rotation` properties. The list:
+Sky — `_SkyColor` (0.32, 0.38, 0.46, 1) · `_HorizonColor`
+(0.62, 0.66, 0.70, 1) · `_HorizonFade` 0.18 (0.01–0.6) ·
+`_Brightness` 1.0 (0.2–2.5). Clouds — `_CloudDark`
+(0.16, 0.18, 0.22, 1) · `_CloudLight` (0.78, 0.80, 0.84, 1) ·
+`_Coverage` 0.62 (0–1) · `_Density` 0.92 (0–1) · `_CloudScale`
+0.95 (0.2–4) · `_Contrast` 1.5 (0.5–3) · `_Turbulence` 0.55
+(0–1.5) · `_Quality` 4 (1–5, FBM octaves, capped 5 in-shader).
+Motion — `_Speed` 0.018 (0–0.2) · `_WindDirection` 35 (0–360,
+degrees in XZ) · `_LayerBlend` 0.45 (0–1) · `_LayerSpeed` 1.7
+(0.2–3). Sun — `_SunDirection` (-0.45, 0.28, 0.62, 0) ·
+`_SunColor` (1.0, 0.82, 0.58, 1) · `_SunGlow` 0.55 (0–2) ·
+`_SunDisc` 0.7 (0–2). Lightning — `_LightningAmount` 0.0 (0–2,
+0 = off) · `_LightningSpeed` 0.7 (0.1–3) · `_LightningColor`
+(0.75, 0.82, 1.0, 1). Optional cubemap base — `_CubeMap` (Cube,
+empty) · `_CubeBlend` 0.0 (0–1). Performance — `_PerfCheapWarp` 0
+(Toggle, opt-in, default off).
+
+## Axes
+Unity left-handed, Y up: +X right, +Y up, +Z forward. Clouds live
+on a virtual plane above the horizon (+Y) projected from view
+direction (`dir.xz / max(dir.y + 0.22, 0.08)`); cloud alpha
+reaches exactly 0 at `h = -0.02` (masked by `_HorizonFade`
+above that), leaving `_HorizonColor` as modified by cubemap
+blend, sun glow/disc, lightning and brightness.
+`_WindDirection` sets the drift axis in the XZ plane (degrees;
+0 = wind vector along +X, with the first layer's pattern moving
+opposite that vector and the second layer along it). `_SunDirection` is the world-space
+direction **to** the sun (normalised in-shader); a directional
+light that matches it points along `-_SunDirection`. The web
+preview is raw WebGL2 (right-handed, Y up, camera looking down
+-Z) and hard-codes the sun at (-0.45, 0.28, -0.62) — Z sign
+flipped for its camera convention; the look is the same.
+
+## Setup — common prerequisites (once)
+Mark each step off as you do it (in your editor or on paper;
+this downloaded file does not save ticks).
+- [ ] 1. Open the Altspace world project in Unity **6000.3.21f1**
+  (Universal 3D template, URP **17.4.0**). Do not use a Unity
+  2022.3 / Built-in RP (VRChat) project — this shader is URP-only.
+- [ ] 2. Confirm Creator SDK **4.0.46**: Window > Package Manager >
+  SideQuest Creator SDK; Update if older. Android + Windows Build
+  Support modules installed (Builder builds both).
+- [ ] 3. Work in a copy/throwaway scene first if the world is
+  precious; keep the production scene untouched until the sky
+  passes on Quest. One scene per project for upload.
+- [ ] 4. Import `StormSkyAltspaceURP.shader` into the project's
+  Assets (drag into the Project window). Wait for import; check
+  the Console for shader errors before continuing.
+- [ ] 5. Select the shader asset: the Inspector should show shader
+  `Altspace/StormSky` with no compile errors. Pink/error text =
+  stop and fix the import (wrong Unity/URP version is the usual
+  cause) — do not assign a broken shader as the skybox.
+- [ ] 6. Note your current skybox material (Window > Rendering >
+  Lighting > Environment > Skybox Material) so you can revert in
+  one step if the storm sky is wrong for the world.
+- [ ] 7. Decide the preset starting point (Overcast / Storm /
+  Breaking dawn / Night storm — table below) or shipped defaults.
+  Presets are partial: they set only the values listed and leave
+  the rest at whatever the material already has.
+- [ ] 8. Check scene fog (Lighting > Environment / fog settings):
+  fog colour should match `_HorizonColor` by eye so distant
+  geometry fades into the horizon. The sky itself is not fogged.
+- [ ] 9. Check the scene directional light: one main light whose
+  colour/angle you will match to `_SunColor`/`_SunDirection`
+  (Route C). The sky shader does not read scene lights.
+- [ ] 10. Save the scene/project before assigning the skybox, so
+  the revert point in step 6 is real.
+
+## Route A — skybox material (default; numbering restarts)
+The Lighting > Environment > Skybox Material assignment is the
+assumed standard Unity/URP route — AltspaceVR docs do not
+document skybox specifics — and is unverified in AltspaceVR; no
+inverted-sphere/mesh fallback is offered.
+Mark each step off as you do it (in your editor or on paper;
+this downloaded file does not save ticks).
+- [ ] 1. Assets > Create > Material; name it e.g.
+  `StormSkyAltspaceMaterial`.
+- [ ] 2. With the material selected, set its Shader drop-down to
+  `Altspace/StormSky`. The Inspector should show the 26
+  properties under Sky / Clouds / Motion / Sun / Lightning /
+  Optional Cubemap Base / Performance headers.
+- [ ] 3. Leave `_CubeBlend` at 0 and `_CubeMap` empty for now
+  (Route B is the optional cubemap base; assign a cubemap before
+  ever raising the blend).
+- [ ] 4. Window > Rendering > Lighting > Environment: drag the
+  material into **Skybox Material**. The Scene view sky should
+  immediately become grey storm cloud. (Per-camera Skybox
+  component override exists in Unity/URP but is not needed; the
+  scene skybox is the route here.)
+- [ ] 5. Do **not** assign this material to any cube, sphere or
+  other mesh, and do not create sky geometry for it — there is
+  none. If you see the material on an object, remove it.
+- [ ] 6. Tune live in the Inspector (coverage, density, contrast,
+  drift, sun, lightning) or type a preset from the table below.
+  Changes show in the Scene view sky immediately.
+- [ ] 7. Save scene + project. Then do Route C (light/probes)
+  before judging the look — unlit-looking geometry under a new
+  sky is usually stale ambient/probes, not the sky shader.
+
+## Route B — optional cubemap base (numbering restarts; skip if unused)
+Mark each step off as you do it (in your editor or on paper;
+this downloaded file does not save ticks).
+- [ ] 1. Import a cubemap texture (photo/baked sky) and set its
+  Texture Shape to Cube in the import settings. Android tab:
+  Max Size ≤ 2048, compressed (Builder warns above that).
+- [ ] 2. Select the storm sky material; assign the cubemap to
+  **Base Cubemap (optional)** (`_CubeMap`) first, blend still 0.
+- [ ] 3. Raise **Cubemap Blend** (`_CubeBlend`) slowly: 0 = pure
+  procedural sky gradient under the clouds, 1 = cubemap replaces
+  the gradient (clouds, sun glow/disc and lightning still draw
+  over it).
+- [ ] 4. Check the horizon: cubemap horizon line vs
+  `_HorizonFade` cloud mask — mismatched horizons read as a seam.
+  Adjust `_HorizonColor`/`_HorizonFade` or the cubemap, not both
+  blindly.
+- [ ] 5. Check sun position: the procedural sun (`_SunDirection`)
+  vs any sun baked in the cubemap — two suns is the classic
+  failure. Either align `_SunDirection` to the cubemap sun or set
+  `_SunGlow`/`_SunDisc` to 0 and let the cubemap carry it — note
+  the cloud silver-lining tint toward `_SunDirection` still
+  remains even at glow/disc 0.
+- [ ] 6. Remember the cubemap counts toward texture budgets
+  (~1024MB scene warning; Android ≤2048 compressed). No cubemap
+  = no texture cost at all.
+- [ ] 7. Save. To remove the base later: `_CubeBlend` back to 0
+  first, then clear `_CubeMap`.
+
+## Route C — light, ambient, probes, fog match (numbering restarts)
+These are standard Unity/URP Lighting settings (ambient source,
+reflection source, Generate Lighting snapshot); AltspaceVR docs
+do not document environment-lighting specifics, so how
+AltspaceVR honours them is unverified.
+Mark each step off as you do it (in your editor or on paper;
+this downloaded file does not save ticks).
+- [ ] 1. Directional light rotation: point it along
+  `-_SunDirection` (light forward = away from the sun). Default
+  `_SunDirection` (-0.45, 0.28, 0.62) = sun up-left-forward;
+  set the light rotation by eye against the sun glow position in
+  the Scene view if vector maths is slower.
+- [ ] 2. Directional light colour/intensity: match `_SunColor`
+  mood (default warm (1.0, 0.82, 0.58)); overcast/storm presets
+  want a dim, desaturated light — the sky will not dim your
+  light for you.
+- [ ] 3. Lighting > Environment > Environment Lighting Source:
+  Skybox (ambient from this sky at generate time) or
+  Gradient/Color if you want stable ambient independent of the
+  sky. Intensity Multiplier scales it. It does not track drift
+  or lightning either way.
+- [ ] 4. Environment Reflections Source: Skybox or Custom
+  cubemap, as the world needs. With no reflection probes, shiny
+  objects reflect this environment; changing the skybox means
+  regenerating lighting for reflections to match.
+- [ ] 5. Bake/generate lighting **after** the sky and light look
+  right (Generate Lighting). Reflection probes capture one
+  moment of the animated sky — that is expected; re-bake if you
+  later change the sky's colours/coverage a lot.
+- [ ] 6. Fog colour = `_HorizonColor` by eye (and fog density
+  judged against the horizon fade). Distant geometry should melt
+  into the horizon, not into a different grey.
+- [ ] 7. Save scene + project. Judge the world look now, not
+  before this route.
+
+## Preset values (type into the material)
+Presets are **partial** (as in the preview): each sets only the
+values listed; everything else stays at the material's current
+value. Start from shipped defaults for the intended look. Colours
+are RGB (alpha 1), converted from the preview's 8-bit hex values
+and rounded to 3 decimals, so typed colours approximate the
+preview rather than matching it exactly; slider values are the
+exact preview values. No preset sets the cubemap, and only
+Breaking dawn sets `_SunColor` (the preview has no
+sun-direction or cubemap control to preset).
+Unlisted in every preset: `_CloudScale` 0.95, `_Quality` 4,
+`_WindDirection` 35, `_LayerBlend` 0.45, `_LayerSpeed` 1.7,
+`_HorizonFade` 0.18, `_SunDirection` (-0.45, 0.28, 0.62, 0),
+`_LightningColor` (0.75, 0.82, 1.0, 1), `_CubeMap`/`_CubeBlend`
+(untouched), and `_SunColor` except Breaking dawn.
+
+| Property | Overcast | Storm | Breaking dawn | Night storm |
+|---|---|---|---|---|
+| _Coverage | 0.78 | 0.70 | 0.45 | 0.72 |
+| _Density | 0.95 | 0.98 | 0.85 | 0.97 |
+| _Contrast | 1.05 | 1.70 | 1.25 | 1.50 |
+| _Turbulence | 0.35 | 0.90 | 0.45 | 0.80 |
+| _Speed | 0.010 | 0.045 | 0.014 | 0.030 |
+| _SunGlow | 0.15 | 0.25 | 1.30 | 0.05 |
+| _SunDisc | 0 | 0 | 1.10 | 0 |
+| _LightningAmount | 0 | 0.90 | 0 | 1.40 |
+| _Brightness | 1.00 | 0.92 | 1.05 | 0.85 |
+| _SkyColor | (0.365, 0.408, 0.471) | (0.224, 0.263, 0.310) | (0.353, 0.427, 0.549) | (0.063, 0.082, 0.114) |
+| _HorizonColor | (0.655, 0.682, 0.714) | (0.490, 0.529, 0.569) | (0.851, 0.706, 0.549) | (0.169, 0.200, 0.243) |
+| _CloudDark | (0.227, 0.251, 0.286) | (0.090, 0.106, 0.129) | (0.239, 0.267, 0.329) | (0.031, 0.039, 0.055) |
+| _CloudLight | (0.788, 0.808, 0.839) | (0.604, 0.639, 0.682) | (0.910, 0.851, 0.769) | (0.290, 0.329, 0.384) |
+| _SunColor | — | — | (1.0, 0.702, 0.420) | — |
+
+## Pairing notes (combined effect)
+Storm sky is the backdrop; it does not rain, splash or light the
+scene. Pair with the Altspace rain ports for weather: Rain Volume
+(port #8, falling streaks) + Raindrops on Floor (port #2, puddle
+plane) under a Storm/Night storm sky; Rain on Window (port #1)
+for interior glass. Match `_WindDirection` to the rain volume's
+wind X/Z direction by eye so clouds and rain slant the same way
+(it sets the drift axis in XZ: the first cloud layer's pattern
+moves opposite the wind vector, the second layer along it —
+judge visually against the rain). Lightning amount > 0.001
+flashes
+the sky only; scene geometry will not flash with it (no synced
+light included).
+
+## Route — upload check (numbering restarts)
+Mark each step off as you do it (in your editor or on paper;
+this downloaded file does not save ticks).
+- [ ] 1. Creator SDK > Builder: run the checklist. Fix every
+  error; read warnings (texture size, probe blending/box
+  projection incl. Android asset, Strip Unused Variants).
+- [ ] 2. VR-shaders check: this .shader carries the five stereo
+  macros; if Builder still flags it, record the exact message —
+  do not guess-edit the shader blind.
+- [ ] 3. Confirm the skybox material is assigned in Lighting >
+  Environment and saved in the scene (an unassigned sky uploads
+  as whatever default/previous sky the scene had).
+- [ ] 4. Confirm no scene object uses `Altspace/StormSky` as a
+  mesh material, and no sky cube/sphere geometry was added.
+- [ ] 5. If `_CubeMap` is used: Android import Max Size ≤ 2048,
+  compressed; `_CubeBlend` > 0 only with a cubemap assigned.
+- [ ] 6. Budgets: sky adds 0 tris and no geometry draw calls (one
+  skybox draw), 0 textures without cubemap. Scene warnings
+  (~1M tris / 1024MB textures) are about the rest of the world.
+- [ ] 7. Build/upload both platforms via Builder; test on
+  standalone Quest first (the limiting build), desktop second.
+
+## Standalone Quest budgets (official docs, checked 16 Dec 2026)
+- Scene warnings around **~1M triangles** and **1024MB texture
+  memory** (lightmaps count as textures). This sky: no geometry,
+  no textures unless the optional cubemap is assigned.
+- Android textures **≤ 2048 px, compressed** (Builder warns on
+  larger, and on uncompressed ≥1024). Applies to the optional
+  cubemap and surroundings only.
+- **Strip Unused Variants** on; **Probe Blending / Box
+  Projection** enabled incl. the Android asset (world lighting,
+  not the sky shader).
+- Max **4 extra lights/object** + main-directional-only hard
+  shadows (world lighting; the sky reads no lights, casts/
+  receives no shadows).
+- Realtime reflection probes do not update on Quest — bake.
+- `asset.world` size: docs conflict **300MB plan vs 1 GiB** —
+  plan for 300MB. Index/script 10MB, other web files 50MB each.
+- No official draw-call limit found in docs searched. The sky is
+  one skybox draw regardless of world size.
+- Skybox/environment-lighting/fog specifics: **not documented**
+  in official Altspace docs searched 16 Dec 2026 — standard
+  Unity/URP behaviour assumed, unverified in Altspace.
+
+## Cost / limits (skybox fill — stated plainly)
+- Fragment cost on **every sky pixel, both eyes**: 3 FBM
+  evaluations (domain warp + 2 layers), each up to `_Quality`
+  octaves (default 4, cap 5) of value noise (4 hashes each — 48
+  hash evaluations per pixel at defaults, 60 at `_Quality` 5),
+  plus sun pow() terms. Looking at open sky = full-screen cost.
+  Indoors/behind geometry, covered sky pixels should cost little
+  *if* AltspaceVR follows the assumed Unity skybox draw
+  (depth-rejected behind opaque geometry); if it draws the sky
+  as background geometry first, cost is full-screen regardless of
+  coverage — unverified. First knobs: `_Quality` 4→3→2, then
+  the opt-in `_PerfCheapWarp` toggle (Performance below).
+  `_Coverage` does not cut the noise cost.
+- Below-horizon pixels (`h <= -0.02`) skip the FBM entirely since
+  the 17 Dec 2026 optimisation pass — cloud alpha is exactly 0
+  there, so the result (horizon colour as modified by cubemap
+  blend, sun glow/disc, lightning and brightness) is identical
+  without the noise work. Looking straight down at open
+  ground/void no longer pays the cloud-noise cost.
+- Flat projected layer, not volumetric: clouds have no thickness,
+  no parallax between near/far cloud, and stretch toward the
+  horizon (projection denominator clamped at 0.08). That is the
+  Quest-cheap trade the original made; raymarching is not coming.
+- Cloud pattern repeats/drifts forever from `_Time.y`; long
+  sessions can lose float precision in the drift (pattern may
+  jitter after hours — same as original, unverified on Quest).
+- Lightning: uniform hash pulse, whole-sky brightening weighted
+  by cloud alpha; no bolt geometry, no scene light flash, no
+  thunder. `_LightningAmount` at or below 0.001 removes the
+  branch cost.
+- Sun is a property, not the scene light: move the directional
+  light without updating `_SunDirection` and shadows will
+  disagree with the visible sun.
+- Ambient/reflections are bake-time snapshots (Route C); animated
+  sky over baked lighting can drift out of agreement if you retune
+  colours after baking. Re-bake after big sky changes.
+- Deferred seam marks (known, scoped): cloud seam marks were
+  seen on the VRChat sky shader(s) only when viewed in Quest via
+  the web viewer, not in VRChat itself, and were deferred
+  (16 Dec 2026). This port keeps the cloud maths identical for
+  parity, so it neither fixes nor claims to fix those web-viewer
+  marks, and the look has not been changed for them. The
+  projection has no UV/azimuth wrap (no atan), so there is no
+  wrap seam by construction; if seam marks appear in Altspace on
+  Quest they are a separate, unverified finding — check item 3 of
+  the first-test checklist and record `_Quality`, `_CloudScale`
+  and view pitch (near-horizon hash/FBM precision is the suspect
+  area, unproven).
+- Optional cubemap: sampled only when `_CubeBlend` > 0.001, but
+  assigning it still costs texture memory/download. Raising
+  `_CubeBlend` with no cubemap assigned is unsupported — assign
+  first (Route B).
+
+## Performance (optimisation pass 17 Dec 2026)
+Earlier files, before the pass: page `index.html` 153089 bytes,
+SHA-256
+`bec0da095391c465dce5958a2f48faccdec4ab88a71007e0e5c493954d88deb3`;
+`StormSkyAltspaceURP.shader` 14926 bytes, SHA-256
+`bae6907da3cd4d704261655b5a92168413b7443996844b11d56a6aa433dcf913`;
+this README 27978 bytes, SHA-256
+`6157d345ca7b9f460680f56139e5a25e5c9a0e63d608214afef4ab97fa663fc4`.
+No measured baseline exists — the earlier shader had not been
+compiled/tested in Unity, AltspaceVR or Quest either, so there
+is no measured earlier frame time to compare against. The hashes
+above identify exactly what the optimised files replaced.
+
+Findings (from the code): skybox fill in stereo is the whole cost
+(one Background pass, no LightMode, no Scene Color/Depth read);
+3 FBM evaluations per sky pixel (warp + 2 layers) at `_Quality`
+octaves (default 4, cap 5), 4 hashes per octave = 48 hash
+evaluations/pixel at defaults, 60 at `_Quality` 5; the warp FBM
+alone is one third of the noise bill. Sun is three pow() terms
+(glow/disc/silver lining) of five pow() total above the horizon;
+lightning is one hash + one pow(), only when `_LightningAmount`
+> 0.001 (default 0, skipped); no rain in this shader (separate
+shaders); cubemap one sample only when `_CubeBlend` > 0.001
+(default 0). Branches are uniform per material, not divergent,
+except the new horizon early-out. Altspace skybox-route specifics
+are undocumented in the Creator SDK docs checked 16 Dec 2026 —
+standard Unity/URP skybox-material behaviour is assumed (per-eye
+direction, covered pixels depth-rejected, no LightMode); if
+Altspace draws it as ordinary background geometry first, cost is
+full-screen both eyes regardless of coverage. Unverified.
+
+Applied (output-identical at defaults, exact-zero/early-out/reuse
+only): `h <= -0.02` and `_Density` 0 skip all three FBM
+evaluations (alpha exactly 0 there); `_Turbulence` 0 skips the
+warp FBM; `_LayerBlend` 0 skips layer 2; `_SunGlow`/`_SunDisc`
+both 0 skip the glow and disc pow() terms (the cloud
+silver-lining pow() toward the sun still runs above the
+horizon); octave count computed once;
+lightning time term reused. Default look, original 25 properties,
+presets and routes unchanged; no half precision added anywhere
+(existing half4 colour uniforms/output untouched, maths stays
+full float); no keyword conversion; existing materials should be
+unaffected (Unity compile unverified).
+
+Opt-in only (quality-changing, default off): **Performance: Cheap
+Warp** (`_PerfCheapWarp`, default 0) caps the domain-warp FBM at
+2 octaves (48 → 40 hash evaluations/pixel at default `_Quality`
+4); cloud edges break up less finely. Plain float toggle, no
+keyword/variant. Inspector-only — the web preview always shows
+the full warp. Leave off unless a Quest frame-time test shows
+you need it. No frame-time gain is claimed; Unity compile,
+Altspace upload, Quest frame time and both-eyes stereo remain
+unverified. Deferred Quest-web-viewer seam marks untouched.
+
+## Separate pieces (not in this shader)
+- Scripted/synced lightning strikes, day/night cycle, weather
+  changes over time: C# does not run in published worlds; these
+  would be JS/Visual Scripting pieces animating material
+  properties (`_LightningAmount`, colours, `_Speed`) — not
+  included, unverified. The in-shader lightning pulse needs no
+  sync (deterministic from time; assumes synced world time —
+  unverified in Altspace).
+- Rain/splashes: separate ports (Rain Volume #8, Raindrops on
+  Floor #2, Rain on Window #1). This shader is sky only.
+- Cloud shadows on the ground: not included (would need light
+  cookies/projectors or baked darkening — separate work).
+
+## Deviations from VRChat version (stated plainly)
+- Pipeline: URP Core.hlsl only (unlit sky — no Lighting.hlsl
+  needed), HLSLPROGRAM, TransformObjectToHClip, CBUFFER
+  UnityPerMaterial (25 of 26 properties; `_CubeMap` is a
+  TEXTURECUBE outside the CBUFFER, as URP requires), half4 output,
+  float maths. Tags gain RenderPipeline=UniversalPipeline;
+  Queue/RenderType Background, PreviewType Skybox, Cull Off,
+  ZWrite Off unchanged. Single pass, no LightMode (as original —
+  skybox draw), FallBack Off unchanged. No ShadowCaster/
+  DepthOnly/Meta, as original.
+- Cubemap sample: SAMPLE_TEXTURECUBE replaces texCUBE; same
+  direction, same blend, same `_CubeBlend > 0.001` guard.
+- Stereo macros added (five, in the .shader file) for the
+  Altspace Builder VR-shaders check; skybox direction was already
+  per-eye. `#pragma multi_compile_instancing` added with them.
+- Instructions: no Udon/RenderSettings.skybox code route (C# does
+  not run in published worlds); skybox assignment is the Lighting
+  window route; scripted lightning rerouted to JS/Visual
+  Scripting as an unverified separate piece; steps updated for
+  Unity 6000.3.21f1. Altspace skybox specifics undocumented —
+  flagged wherever standard Unity/URP behaviour is assumed.
+- Everything else — maths/constants, original 25 properties
+  (plus opt-in `_PerfCheapWarp`, 17 Dec 2026), presets,
+  FBM cap, lightning pulse — unchanged. No drastic Altspace-
+  specific visual change: the preview needs no Altspace-specific
+  alteration (see the page's “Preview vs Unity” section for the
+  preview divergences).
+
+## Verification status (honest)
+Parity + instruction labels checked 16 Dec 2026 (Properties block
+line-identical to StormSkyQuest.shader; preview controls/presets
+audited against storm-sky-quest/index.html). Optimisation pass
+17 Dec 2026: earlier file hashes + findings in Performance
+above;
+output-identical changes at defaults plus opt-in `_PerfCheapWarp`
+(default off); no half precision added; no frame-time gain
+claimed. **NOT verified:**
+Unity 6000.3.21f1 shader compile, Altspace Builder upload
+validation, in-Altspace look (incl. whether Altspace honours the
+scene skybox material exactly as Unity/URP does), Quest frame
+time. Unity/Altspace/Quest testing remains to be done.
+
+## First test checklist / likely errors
+Mark each step off as you do it (in your editor or on paper;
+this downloaded file does not save ticks).
+- [ ] 1. Shader imports with no Console errors in Unity
+  6000.3.21f1 / URP 17.4.0; material Inspector shows all 26
+  properties. (Pink sky = compile failure or Built-in project.)
+- [ ] 2. Assigning the material in Lighting > Environment >
+  Skybox Material changes the Scene view sky immediately.
+- [ ] 3. Game view / headset: storm clouds overhead, horizon fade
+  clean, no seam ring at the horizon and no cloud seam marks
+  (the deferred Quest-web-viewer seam marks were not seen in
+  VRChat itself; any in Altspace are a separate finding — record
+  `_Quality`/`_CloudScale`/view pitch), no stretching artefacts
+  beyond the expected flat-layer horizon stretch.
+- [ ] 4. Both eyes agree: clouds world-locked, no swimming or
+  eye-dependent offset when turning/moving your head.
+- [ ] 5. Clouds drift slowly in `_WindDirection`; second layer
+  moves at `_LayerSpeed`×; no popping/jitter in the first minutes.
+- [ ] 6. Sun glow/disc visible through thin cloud toward
+  `_SunDirection`, hidden by thick cloud; directional light
+  shadows agree with the visible sun position.
+- [ ] 7. `_LightningAmount` > 0.001 (Storm preset 0.9):
+  occasional whole-sky flashes, brighter inside cloud; at or
+  below 0.001 (including 0) it is fully off.
+- [ ] 8. Presets typed from the table look like the preview
+  (allowing for Unity colour/tonemapping vs WebGL preview).
+- [ ] 9. Ambient/reflections after Generate Lighting match the
+  sky mood; shiny objects do not reflect the old/default sky.
+- [ ] 10. Fog melts distant geometry into `_HorizonColor`, no
+  hard horizon line against fogged objects.
+- [ ] 11. Optional cubemap (if used): blends under clouds, one
+  sun only, no horizon seam, Android texture ≤2048 compressed.
+- [ ] 12. Builder checklist passes (incl. VR-shaders check) with
+  no skybox-related errors; record any exact message if it flags
+  this shader.
+- [ ] 13. Upload succeeds for Android/Quest + Windows; world
+  loads on standalone Quest with the storm sky (not default sky).
+- [ ] 14. Quest frame time acceptable looking at open sky;
+  if not, `_Quality` 3 then 2 retested before blaming the world.
+- [ ] 15. Indoors/covered areas: no sky leaking through
+  geometry, and covered-sky cost as expected for the assumed
+  Unity skybox draw (Queue Background, ZWrite Off, no ZTest
+  override — how AltspaceVR draws it is unverified).
+- [ ] 16. Looking down: horizon colour/ground, no cloud pattern
+  under the world, no NaN/black wedge at the nadir.
+- [ ] 17. Looking straight up (zenith): cloud projection stable,
+  no pinching singularity overhead.
+- [ ] 18. Long-session check if practical: drift still smooth
+  after 30+ minutes (float precision).
+- [ ] 19. Other players see the same sky/lightning timing
+  (deterministic pulse; report if flashes are out of sync).
+- [ ] 20. Revert path works: reassigning the previous skybox
+  material + regenerating lighting restores the old look.
+
+## References
+- AltspaceVR Creator SDK docs (altvr.app) + SideQuestVR/
+  CreatorSDK GitHub Docs: installation/builder/publishing/
+  rendering/performance — checked 16 Dec 2026 (SDK 4.0.46,
+  Unity 6000.3.21f1, URP 17.4.0, standalone Quest assumed).
+  Skybox/environment specifics not documented there.
+- Unity 6000.3 Manual: Sky (URP uses the same skybox-material sky
+  as Built-in RP, per-scene via Lighting window, per-camera
+  Skybox component override); Using skyboxes (create skybox
+  material, assign in Lighting > Environment, ambient from
+  skybox, directional light aligned to sky sun).
+- VRChat original: the Storm Sky shader for Unity 2022.3 /
+  Built-in RP (`StormSkyQuest.shader`) — a separate,
+  non-interchangeable download.
+- Technique: flat projected cloud layer, value-noise FBM capped
+  at 5 octaves, domain warp, hash-pulse lightning; no third-party
+  code copied.
+</script>
+<script>
+function downloadText(id, filename, type){
+  var src=document.getElementById(id).textContent;
+  var blob=new Blob([src],{type:type});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url;a.download=filename;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url);},4000);
+}
+document.getElementById('downloadBtn').addEventListener('click',function(){
+  downloadText('unity-shader','StormSkyAltspaceURP.shader','text/plain;charset=utf-8');
+  document.body.dataset.downloadReady='1';});
+document.getElementById('downloadReadmeBtn').addEventListener('click',function(){
+  downloadText('readme-text','README.md','text/markdown;charset=utf-8');
+  document.body.dataset.readmeReady='1';});
+</script>
+<script>
+"use strict";
+(function(){
+const canvas=document.getElementById('gl');
+const gl=canvas.getContext('webgl2',{antialias:false});
+if(!gl){document.getElementById('fallback').style.display='block';return;}
+const vs=`#version 300 es
+layout(location=0) in vec2 a; out vec2 v; void main(){v=a;gl_Position=vec4(a,0.,1.);}`;
+const fs=`#version 300 es
+precision highp float; in vec2 v; out vec4 o;
+uniform vec2 uRes; uniform float uTime,uYaw,uPitch;
+uniform vec3 uSky,uHorizon,uDark,uLight,uSunCol,uBoltCol;
+uniform float uHorizonFade,uBright,uCover,uDensity,uScale,uContrast,uTurb,uQuality;
+uniform float uSpeed,uWindDeg,uLayer,uLayerSpeed,uSunGlow,uSunDisc,uBolt,uBoltSpeed;
+float hash(vec2 p){p=fract(p*vec2(234.34,435.345));p+=dot(p,p+34.23);return fract(p.x*p.y);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.55;int oct=int(clamp(uQuality,1.,5.));
+ for(int i=0;i<5;i++){if(i>=oct)break;v+=a*noise(p);p=p*2.03+vec2(17.3,9.1);a*=.52;}return v;}
+void main(){
+ vec2 uv=v*vec2(uRes.x/uRes.y,1.0);
+ vec3 dir=normalize(vec3(uv.x,uv.y,-1.4));
+ float cp=cos(uPitch),sp=sin(uPitch),cy=cos(uYaw),sy=sin(uYaw);
+ dir=vec3(dir.x,cp*dir.y-sp*dir.z,sp*dir.y+cp*dir.z);
+ dir=vec3(cy*dir.x+sy*dir.z,dir.y,-sy*dir.x+cy*dir.z);
+ float h=clamp(dir.y,-1.,1.);
+ vec3 sky=mix(uHorizon,uSky,pow(max(h,0.),.55));
+ vec3 sunDir=normalize(vec3(-.45,.28,-.62));
+ float sd=max(dot(dir,sunDir),0.);
+ sky+=uSunCol*(pow(sd,18.)*uSunGlow*.35+pow(sd,350.)*uSunDisc);
+ vec2 puv=dir.xz/max(dir.y+.22,.08)*uScale;
+ float ang=radians(uWindDeg); vec2 wind=vec2(cos(ang),sin(ang));
+ float t=uTime*uSpeed;
+ vec2 p1=puv+wind*t*8.;
+ float warp=fbm(p1*.7+3.7)-.5;
+ float n1=fbm(p1+warp*uTurb*2.2);
+ float n2=fbm(puv*1.9-wind*t*8.*uLayerSpeed+31.+warp*uTurb);
+ float n=mix(n1,n2,uLayer*.6);
+ float cover=smoothstep(1.-uCover-.28,1.-uCover+.28,n);
+ float shade=pow(clamp(n*1.25,0.,1.),uContrast);
+ vec3 cloud=mix(uDark,uLight,shade)+uSunCol*pow(sd,6.)*.18;
+ float alpha=cover*uDensity*smoothstep(-.02,uHorizonFade,h);
+ vec3 col=mix(sky,cloud,alpha);
+ // dark ground silhouette below horizon
+ col=mix(vec3(.05,.06,.07),col,smoothstep(-.16,-.01,h));
+ if(uBolt>.001){
+   float ph=floor(uTime*uBoltSpeed*2.);
+   float rnd=hash(vec2(ph,7.));
+   float pulse=step(.86,rnd)*pow(fract(uTime*uBoltSpeed*2.),.35)*(.6+.4*sin(uTime*47.));
+   col+=uBoltCol*pulse*uBolt*(.25+alpha);
+ }
+ o=vec4(col*uBright,1.);
+}`;
+function sh(t,s){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);
+ if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);return x}
+const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));
+gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);gl.useProgram(prog);
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+const U={};['uRes','uTime','uYaw','uPitch','uSky','uHorizon','uDark','uLight','uSunCol','uBoltCol','uHorizonFade','uBright','uCover','uDensity','uScale','uContrast','uTurb','uQuality','uSpeed','uWindDeg','uLayer','uLayerSpeed','uSunGlow','uSunDisc','uBolt','uBoltSpeed']
+ .forEach(n=>U[n]=gl.getUniformLocation(prog,n));
+const P={cover:.62,density:.92,scale:.95,contrast:1.5,turb:.55,quality:4,speed:.018,wind:35,layer:.45,layerSpeed:1.7,
+ horizonFade:.18,bright:1,sunGlow:.55,sunDisc:.7,bolt:0,boltSpeed:.7,
+ sky:'#525f75',horizon:'#9ea8b3',dark:'#292e38',light:'#c7ccd6',sun:'#ffd194',boltCol:'#bfcfff'};
+const defs=[['cover','Coverage',0,1,.01],['density','Density',0,1,.01],['scale','Cloud scale',.2,4,.01],
+['contrast','Contrast',.5,3,.01],['turb','Turbulence',0,1.5,.01],['quality','Quality octaves',1,5,1],
+['speed','Drift speed',0,.2,.001],['wind','Wind dir °',0,360,1],['layer','2nd layer',0,1,.01],
+['layerSpeed','2nd layer speed',.2,3,.01],['horizonFade','Horizon fade',.01,.6,.01],['bright','Brightness',.2,2.5,.01],
+['sunGlow','Sun glow',0,2,.01],['sunDisc','Sun disc',0,2,.01],['bolt','Lightning',0,2,.01],['boltSpeed','Lightning rate',.1,3,.01]];
+const cols=[['sky','Sky colour'],['horizon','Horizon'],['dark','Cloud dark'],['light','Cloud light'],['sun','Sun colour'],['boltCol','Lightning col']];
+const ctl=document.getElementById('sliders'),inputs={};
+defs.forEach(([k,label,mn,mx,st])=>{const r=document.createElement('label');
+ r.innerHTML=`<span>${label}</span><input type=range min=${mn} max=${mx} step=${st} aria-label="${label}"><span class="row-out"></span>`;
+ const inp=r.querySelector('input'),val=r.querySelector('.row-out');inputs[k]={inp,val};
+ inp.addEventListener('input',()=>{P[k]=+inp.value;val.textContent=(+inp.value).toFixed(st<.01?3:2)});ctl.appendChild(r)});
+cols.forEach(([k,label])=>{const r=document.createElement('label');
+ r.innerHTML=`<span>${label}</span><input type=color aria-label="${label}"><span class="row-out"></span>`;
+ const inp=r.querySelector('input');inputs[k]={inp};inp.addEventListener('input',()=>P[k]=inp.value);ctl.appendChild(r)});
+function sync(){defs.forEach(([k,,,,st])=>{inputs[k].inp.value=P[k];
+ inputs[k].val.textContent=(+P[k]).toFixed(st<.01?3:2)});cols.forEach(([k])=>inputs[k].inp.value=P[k])}
+const presets={
+ 'Overcast':{cover:.78,density:.95,contrast:1.05,turb:.35,speed:.01,sunGlow:.15,sunDisc:0,bolt:0,sky:'#5d6878',horizon:'#a7aeb6',dark:'#3a4049',light:'#c9ced6',bright:1},
+ 'Storm':{cover:.7,density:.98,contrast:1.7,turb:.9,speed:.045,sunGlow:.25,sunDisc:0,bolt:.9,sky:'#39434f',horizon:'#7d8791',dark:'#171b21',light:'#9aa3ae',bright:.92},
+ 'Breaking dawn':{cover:.45,density:.85,contrast:1.25,turb:.45,speed:.014,sunGlow:1.3,sunDisc:1.1,bolt:0,sky:'#5a6d8c',horizon:'#d9b48c',dark:'#3d4454',light:'#e8d9c4',sun:'#ffb36b',bright:1.05},
+ 'Night storm':{cover:.72,density:.97,contrast:1.5,turb:.8,speed:.03,sunGlow:.05,sunDisc:0,bolt:1.4,sky:'#10151d',horizon:'#2b333e',dark:'#080a0e',light:'#4a5462',bright:.85}};
+document.querySelectorAll('#presets button[data-preset]').forEach(b=>{
+ b.addEventListener('click',()=>{Object.assign(P,presets[b.dataset.preset]);sync()})});
+sync();
+let yaw=0,pitch=.30,drag=false,lx=0,ly=0;
+canvas.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-lx)*.005;
+ pitch=Math.max(-.6,Math.min(1.1,pitch+(e.clientY-ly)*.005));lx=e.clientX;ly=e.clientY});
+canvas.addEventListener('pointerup',()=>drag=false);
+canvas.addEventListener('pointercancel',()=>drag=false);
+const hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255);
+function frame(ms){
+ const dpr=Math.min(devicePixelRatio||1,2),w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
+ gl.uniform2f(U.uRes,w,h);gl.uniform1f(U.uTime,ms/1000);
+ gl.uniform1f(U.uYaw,yaw);gl.uniform1f(U.uPitch,pitch);
+ gl.uniform3fv(U.uSky,hex(P.sky));gl.uniform3fv(U.uHorizon,hex(P.horizon));
+ gl.uniform3fv(U.uDark,hex(P.dark));gl.uniform3fv(U.uLight,hex(P.light));
+ gl.uniform3fv(U.uSunCol,hex(P.sun));gl.uniform3fv(U.uBoltCol,hex(P.boltCol));
+ gl.uniform1f(U.uHorizonFade,P.horizonFade);gl.uniform1f(U.uBright,P.bright);
+ gl.uniform1f(U.uCover,P.cover);gl.uniform1f(U.uDensity,P.density);
+ gl.uniform1f(U.uScale,P.scale);gl.uniform1f(U.uContrast,P.contrast);
+ gl.uniform1f(U.uTurb,P.turb);gl.uniform1f(U.uQuality,P.quality);
+ gl.uniform1f(U.uSpeed,P.speed);gl.uniform1f(U.uWindDeg,P.wind);
+ gl.uniform1f(U.uLayer,P.layer);gl.uniform1f(U.uLayerSpeed,P.layerSpeed);
+ gl.uniform1f(U.uSunGlow,P.sunGlow);gl.uniform1f(U.uSunDisc,P.sunDisc);
+ gl.uniform1f(U.uBolt,P.bolt);gl.uniform1f(U.uBoltSpeed,P.boltSpeed);
+ gl.drawArrays(gl.TRIANGLES,0,3);requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  function setupSteps(key){
+    var list=document.getElementById("stepList-"+key);
+    if(!list)return;
+    var boxes=Array.prototype.slice.call(list.querySelectorAll("input[type=checkbox]"));
+    var countEl=document.getElementById("stepCount-"+key);
+    var fillEl=document.getElementById("stepFill-"+key);
+    var storageKey="storm-sky-altspace-steps-v1-"+key;
+    var saved={};
+    try{var raw=window.localStorage.getItem(storageKey);
+      if(raw){var arr=JSON.parse(raw);for(var k=0;k<arr.length;k++)saved[arr[k]]=true;}}catch(e){saved={};}
+    function updateProgress(){
+      var done=0;boxes.forEach(function(b){if(b.checked)done++;});
+      countEl.textContent=done+" of "+boxes.length+" steps done";
+      fillEl.style.width=(boxes.length?Math.round(done/boxes.length*100):0)+"%";
+    }
+    function persist(){
+      try{var arr=[];boxes.forEach(function(b){if(b.checked)arr.push(b.dataset.stepId);});
+        window.localStorage.setItem(storageKey,JSON.stringify(arr));}catch(e){}
+    }
+    boxes.forEach(function(box){
+      if(saved[box.dataset.stepId]){box.checked=true;box.closest("li").classList.add("done");}
+      box.addEventListener("change",function(){
+        box.closest("li").classList.toggle("done",box.checked);persist();updateProgress();});
+    });
+    var reset=document.querySelector('[data-reset="'+key+'"]');
+    if(reset)reset.addEventListener("click",function(){
+      boxes.forEach(function(b){b.checked=false;var li=b.closest("li");if(li)li.classList.remove("done");});
+      try{window.localStorage.removeItem(storageKey);}catch(e){}
+      updateProgress();});
+    updateProgress();
+  }
+  ["quick","common","routea","routeb","routec","upload","test"].forEach(setupSteps);
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  var btn=document.getElementById('burgerBtn'),menu=document.getElementById('burgerMenu');
+  btn.addEventListener('click',function(){
+    var open=menu.classList.toggle('open');
+    btn.setAttribute('aria-expanded',open?'true':'false');});
+  menu.querySelectorAll('button[data-target]').forEach(function(item){
+    item.addEventListener('click',function(){
+      menu.classList.remove('open');btn.setAttribute('aria-expanded','false');
+      var target=item.getAttribute('data-target');
+      var el=document.getElementById(target);
+      if(el&&el.tagName==='DETAILS')el.open=true;
+      if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+    });});
+  var jump=document.getElementById('jumpQuick');
+  if(jump)jump.addEventListener('click',function(){document.getElementById('quick').open=true;});
+  if(window.matchMedia&&window.matchMedia('(min-width: 641px)').matches){
+    document.getElementById('controls').open=true;}
+})();
+</script>
+</body>
+</html>

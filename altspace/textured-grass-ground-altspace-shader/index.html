@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Textured Grass Ground Shader — AltspaceVR / Quest</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0b0a;--panel:#121413;--panel2:#171a17;--line:#2b2f2b;--line-strong:#3c423c;--ink:#f0f2ee;--ink-dim:#a8ada4;--ink-faint:#73786f;--accent:#7ac74f;--accent-bright:#a8e063;--amber:#e8b34b;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 14px;background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em}
+.back-nav a:active{background:#22331a;border-color:var(--accent)}
+.back-nav .back-sub{color:var(--ink-dim);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px;line-height:1.7}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:66ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+.answers{max-width:880px;margin:12px auto 0;padding:0 16px}
+.answers .box{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:14px 16px}
+.answers h2{margin:0 0 8px;font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.answers ul{margin:0;padding-left:18px;font-size:14px;color:var(--ink-dim)}
+.answers li{margin:5px 0}.answers b{color:var(--ink)}
+#wrap{position:relative;width:100%;margin-top:14px;background:#a8c4d4;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none;background:#a8c4d4}
+@media(min-width:760px){canvas{height:62vh;min-height:300px}}
+.hint{margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;letter-spacing:.1em;color:var(--ink-dim);background:var(--panel);padding:7px 12px;text-align:center;border-bottom:1px solid var(--line)}
+#fallback{display:none;margin:0;padding:12px 14px;background:#1c2a14;color:#d8ecc4;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:16px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c4cab9}
+.note{max-width:880px;margin:8px auto 0;padding:0 16px;font-size:13.5px;color:var(--ink-dim)}
+.note b{color:var(--ink)}
+.note code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent-bright)}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent-bright)}
+#presetDesc{max-width:880px;margin:4px auto 0;padding:0 16px;font-size:13.5px;color:var(--ink-dim)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #262a26;padding:4px 0}
+#controls summary{cursor:pointer;padding:10px 2px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#c4cab9;list-style:none}
+#controls summary::-webkit-details-marker{display:none}
+#controls summary::before{content:"▸ ";color:var(--accent)}
+#controls details[open] summary::before{content:"▾ "}
+.ctl{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:8px 2px;border-top:1px solid #1e211e;align-items:center}
+.ctl label{font-size:14px}
+.ctl .meta{grid-column:1/-1;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--ink-faint);line-height:1.6}
+.ctl .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent-bright);min-width:52px;text-align:right}
+.ctl input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent);height:36px;margin:0}
+.ctl input[type=color]{width:56px;height:36px;padding:2px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px}
+.ctl .toggle{display:inline-flex;align-items:center;gap:8px;min-height:36px;font-size:14px;cursor:pointer}
+.ctl .toggle input{width:20px;height:20px;accent-color:var(--accent)}
+.card{max-width:880px;margin:14px auto 0;padding:0 16px}
+.card .box{background:var(--panel);border:1px solid var(--line-strong);padding:16px}
+.card h2{margin:0 0 8px;font-size:17px;letter-spacing:.03em}
+.card h3{margin:16px 0 6px;font-size:14px}
+.card p,.card li{font-size:14px;color:var(--ink-dim)}
+.card b,.card strong{color:var(--ink)}
+.card code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:var(--accent-bright);word-break:break-all}
+.start .box{border-top:3px solid var(--accent)}
+.dl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.dl a{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;background:#22331a;border:1px solid var(--accent);border-radius:2px;color:var(--accent-bright);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.dl a.secondary{background:var(--panel2);border-color:var(--line-strong);color:var(--ink)}
+.steps{list-style:none;counter-reset:step;margin:10px 0;padding:0}
+.steps li{counter-increment:step;display:flex;gap:10px;padding:9px 0;border-top:1px solid #22261f;font-size:14px;color:var(--ink-dim)}
+.steps li::before{content:counter(step);flex:0 0 26px;height:26px;display:flex;align-items:center;justify-content:center;background:var(--panel2);border:1px solid var(--line-strong);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent-bright)}
+.steps label.tick{flex:0 0 auto;display:flex;align-items:flex-start;padding:2px;cursor:pointer;min-width:36px;min-height:36px;justify-content:center}
+.steps label.tick input{width:20px;height:20px;accent-color:var(--accent);margin:2px 0 0}
+.steps li.done .step-text{color:var(--ink-faint);text-decoration:line-through}
+.progress-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 2px}
+.progress-row .bar{flex:1 1 160px;height:8px;background:#1e211e;border:1px solid var(--line)}
+.progress-row .fill{height:100%;width:0;background:var(--accent)}
+.progress-row .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--ink-dim)}
+.progress-row button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.two{display:grid;gap:12px}
+@media(min-width:700px){.two{grid-template-columns:1fr 1fr}}
+.drop-intro{max-width:880px;margin:18px auto 0;padding:0 16px;font-size:13.5px;color:var(--ink-dim)}
+.drop-intro b{color:var(--ink)}
+details.drop{max-width:880px;margin:8px auto 0;padding:0 16px}
+details.drop>summary{cursor:pointer;list-style:none;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;padding:13px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);min-height:44px}
+details.drop>summary::-webkit-details-marker{display:none}
+details.drop>summary::before{content:"▸ ";color:var(--accent)}
+details.drop[open]>summary::before{content:"▾ "}
+details.drop .drop-body{background:var(--panel);border:1px solid var(--line);border-top:none;padding:14px 16px;font-size:14px;color:var(--ink-dim)}
+details.drop .drop-body b,details.drop .drop-body strong{color:var(--ink)}
+details.drop .drop-body code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent-bright);word-break:break-all}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12.5px;margin:10px 0}
+th,td{border:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#c4cab9;background:var(--panel2)}
+td{color:var(--ink-dim)}td code{white-space:nowrap}
+.hash{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;word-break:break-all;color:var(--ink-faint)}
+footer{max-width:880px;margin:26px auto 0;padding:16px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-faint)}
+footer a{color:var(--accent-bright);display:inline-flex;align-items:center;min-height:36px}
+@media(max-width:640px){table{table-layout:fixed}th,td{word-break:break-word;padding:6px}td code{white-space:normal;word-break:break-all}}
+</style>
+</head>
+<body>
+<nav class="back-nav"><a href="../../quest-shaders/index.html">&larr; Quest Shaders <span class="back-sub">main page</span></a></nav>
+<header>
+<h1>Textured Grass Ground Shader</h1>
+<p class="sub"><b>ALTSPACEVR ONLY</b> · SIDEQUEST CREATOR SDK 4.0.46 · UNITY 6000.3.21f1 · URP 17.4.0 · STANDALONE QUEST ASSUMED</p>
+<p class="lede">A flat, textured grass ground with real surface detail: <strong>triplanar 1K albedo, normal and height</strong>, parallax relief at close range, three grass colour zones, dry patches, dirt showing through, and <strong>moving cloud shadows built into the shader</strong>. It is made to sit underneath blade grass as the textured base layer.</p>
+</header>
+
+<section class="answers"><div class="box">
+<h2>The short version</h2>
+<ul>
+<li><b>Target:</b> AltspaceVR only — SideQuest Creator SDK 4.0.46, Unity 6000.3.21f1, URP 17.4.0, standalone Quest assumed, official Altspace constraints. <b>These downloads are not interchangeable with the VRChat Built-in version</b> — the VRChat file renders pink in URP, and this file does not work in Built-in.</li>
+<li><b>What it is:</b> an opaque ground material. Triplanar mapping, so it covers flat ground, slopes and banks with no UV stretching and no seams to unwrap.</li>
+<li><b>Normal map relief:</b> <b>Normal strength defaults to 1.6</b> (range 0–2) in the preview and in the download, so the blade relief in the normal map reads clearly at standing distance instead of sitting almost flat. It still fades with distance to stop shimmer. A material you already made keeps its saved value — set <b>Normal strength to 1.6</b> on it by hand.</li>
+<li><b>Pairing with blade grass:</b> put Altspace Grass &amp; Foliage Wind blades over the top. This ground writes depth and carries the colour patches underneath, so the blades sit on it without fighting. Match the six cloud settings (scale, speed, darkness, coverage, direction, softness) and the cloud shadows are intended to cover ground and blades together — the direction/sign convention against the blade shader is unverified, so check alignment in the headset.</li>
+<li><b>Cloud shadows are in this shader</b> — there is no second cloud object, pass or material to add.</li>
+<li><b>Unverified:</b> Unity compile, Altspace Builder upload, in-Altspace look, both-eyes stereo and Quest frame time have not been run. Check in Unity, through the Builder, and on the headset — including <b>both eyes</b>, because a hand-written URP shader missing its stereo macros can render in one eye only and flat-screen Play mode may not reveal it (the macros are in this file; the headset check is still the proof).</li>
+</ul>
+</div></section>
+
+<p class="section-label">Live preview</p>
+<div id="wrap">
+<canvas id="gl" aria-label="WebGL preview of the textured grass ground on rolling ground with a steep bank"></canvas>
+<p id="fallback">The WebGL preview could not start on this device. The download, presets and instructions below still work — the preview is only an approximation of the Unity material.</p>
+</div>
+<p class="hint">DRAG TO ORBIT · PINCH OR SCROLL TO ZOOM · WEBGL APPROXIMATION, NOT A UNITY / QUEST RENDER</p>
+<p class="note">The preview uses the <b>same three 1K textures and the same patch, dry, dirt and cloud maths</b> as the download, on rolling ground with a steep bank so you can see the triplanar mapping hold up on the slope. Lighting, fog and anti-aliasing are the browser's, not Unity's, so judge colour and pattern here and final brightness in Unity.</p>
+
+<p class="section-label">Presets</p>
+<p class="note">Presets change the <b>preview only</b>. They do not change the download — copy the values from the preset table in the dropdowns below into the Unity material. One line each:</p>
+<div class="presets" id="presets"></div>
+<p id="presetDesc"></p>
+
+<p class="section-label">Preview controls</p>
+<p class="note">Every control below maps to a real property in the downloaded shader — the Unity property name, range and default are shown under each one. <b>Sliders change the preview only, not the download.</b> Honest mismatches: the preview POM loop follows the steps control like Unity but samples with implicit mip selection where Unity marches at explicit LOD 0; the preview sun, ambient, specular and fog are fixed approximations with no shadows, additional lights, reflection probe, SH ambient or baked lighting; colour conversion is a plain gamma approximation; and the opt-in Performance skip-axes toggle drops the same axes in the preview but WebGL1 here has no explicit-gradient sampling, so preview mip selection on slopes may differ slightly from Unity (Unity uses explicit gradients — see the Performance dropdown). Inspector-only items with no preview control: the three texture slots (<code>_AlbedoTex</code>, <code>_NormalTex</code>, <code>_PackedTex</code>) — the preview always uses the bundled textures. The shader has 37 properties; the 34 controls below cover every one except those three texture slots.</p>
+<div id="controls"></div>
+
+<section class="card"><div class="box">
+<h2>Two choices, in plain words, before the steps</h2>
+<div class="two">
+<div>
+<h3>Bake-down vs procedural — this shader is procedural over textures</h3>
+<p><b>Bake-down</b> means painting or baking the finished look into textures for one specific ground. It samples each map once through UVs, but the maps have to be large to stay sharp over a big ground, they only fit that one ground, and changing the colours means baking again. This package contains no bake script — the <b>Bake-down</b> dropdown below gives the manual/external route, what is lost, and why no frame-time gain is claimed for it.</p>
+<p><b>Procedural</b> (this shader) means a small detailed 1K tile for the close-up grass detail, plus maths — patch noise — for the large-scale colour zones, dry patches and dirt. The ground can be any size, colours change with sliders, and nothing repeats at one obvious scale. The cost is more maths per pixel, which is why the expensive extras (parallax, anti-repeat, cloud shadows) sit behind keyword toggles: off on a material, that code is excluded from the variant that material uses.</p>
+</div>
+<div>
+<h3>Triplanar vs UV — this shader is triplanar</h3>
+<p><b>UV mapping</b> paints the texture using coordinates stored on the mesh. It is the cheapest option, but on a slope or bank the texture stretches, and someone has to unwrap the ground neatly first.</p>
+<p><b>Triplanar</b> (this shader) projects the texture from three directions — top and two sides — using world position, and blends them by which way the surface faces. Flat ground gets the top projection, a steep bank gets a side projection, and nothing stretches. You can raise, lower or reshape the ground in Unity and the mapping just follows; there is nothing to redo. The cost is sampling each texture three times instead of once.</p>
+</div>
+</div>
+</div></section>
+
+<section class="card start" id="start-here"><div class="box">
+<h2>Start here — Quick apply</h2>
+<p>One route, start to finish: download, prerequisites, import, make the material, put it on your ground, pair it with blade grass, upload. Tick each step as you do it — the ticks are remembered on this device. Full routes for terrain, banks and pairing are in the dropdowns further down.</p>
+<div class="progress-row" data-progress="quick"><div class="bar"><div class="fill"></div></div><span class="count"></span><button type="button" data-reset="quick">Reset ticks</button></div>
+<ol class="steps" data-steps="quick">
+<li><label class="tick"><input type="checkbox" data-key="quick-1" aria-label="Mark step 1 done"></label><span class="step-text"><b>Download the package:</b> <a href="assets/TexturedGrassGroundAltspaceURP.zip" download style="color:var(--accent-bright)">TexturedGrassGroundAltspaceURP.zip</a> (5,653,062 bytes — shader, three 1K textures and README). Unzip it somewhere you can find it.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="quick-2" aria-label="Mark step 2 done"></label><span class="step-text"><b>Prerequisites, once:</b> open your Altspace world project in <b>Unity 6000.3.21f1</b> (URP 17.4.0) with <b>Android + Windows build support</b> installed and the <b>SideQuest Creator SDK 4.0.46</b> installed, and run <b>Creator SDK &gt; Setup &gt; Fix All</b> once (Forward on Quest, Linear colour space, SDK layers/tags). Then in the Project window make a folder, for example <code>Assets/AltspaceShaders/TexturedGrassGround</code>, and drag the shader and the three textures into it.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="quick-3" aria-label="Mark step 3 done"></label><span class="step-text"><b>Set import settings, one texture at a time, clicking Apply each time.</b> Albedo: Texture Type <b>Default</b>, <b>sRGB ON</b>, Wrap Mode <b>Repeat</b>, Generate Mip Maps <b>ON</b>. Normal: Texture Type <b>Normal map</b> (sRGB goes off by itself), Repeat, mip maps ON. HeightRoughAO: Default, <b>sRGB OFF</b>, Repeat, mip maps ON. On all three, Android override: <b>ASTC 6×6</b> compression, Max Size <b>1024</b> — well inside Altspace's Android texture budget (the Builder flags Android textures over 2048 or uncompressed).</span></li>
+<li><label class="tick"><input type="checkbox" data-key="quick-4" aria-label="Mark step 4 done"></label><span class="step-text">Right-click in the Project window: <b>Create &gt; Material</b>. Name it <code>TexturedGrassGround</code>. Select it, and at the top of the Inspector set <b>Shader</b> to <code>Altspace/Textured Grass Ground</code> — that exact name.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="quick-5" aria-label="Mark step 5 done"></label><span class="step-text">Drag each texture into its slot on the material: <b>Albedo</b>, <b>Normal</b>, and <b>Packed Height/Rough/AO</b>. If a slot is left empty the ground will look flat or the wrong colour.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="quick-6" aria-label="Mark step 6 done"></label><span class="step-text">Drag the material onto your <b>ground plane or terrain object</b> in the scene (or onto its Mesh Renderer material slot). No UV unwrapping is needed — the mapping comes from world position.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="quick-7" aria-label="Mark step 7 done"></label><span class="step-text">Set <b>Tile size</b>: it is the metres one texture tile covers. Start at <b>3</b>. Use 2 where players stand close and look down, 4–6 for a large field. Smaller tile = sharper detail, more visible repetition; the anti-repeat blend and patch noise hide most of it.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="quick-8" aria-label="Mark step 8 done"></label><span class="step-text">Pick a look: copy a preset's values from the <b>Preset values</b> dropdown below into the material, or adjust the grass colours, dry and dirt sliders yourself. The preview sliders on this page do not change the download — the material values are what counts.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="quick-9" aria-label="Mark step 9 done"></label><span class="step-text"><b>Optional, pair with blade grass:</b> add your Altspace Grass &amp; Foliage Wind blades over this ground as you normally would. Then set the cloud values on both materials the same — scale 0.035, speed 1.6, darkness 0.45, coverage 0.5 — and set this shader's <b>Cloud drift direction</b> to the blade shader's <b>Wind direction</b> (35 by default). Keep <b>Cloud edge softness at 0.18</b>. The shadows are then intended to line up over ground and blades; the direction/sign convention against the blade shader is unverified — if they drift opposite ways, flip Cloud drift direction by 180°.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="quick-10" aria-label="Mark step 10 done"></label><span class="step-text"><b>Upload:</b> <b>Creator SDK &gt; Builder</b> — sign in, drop the scene in, <b>Re-check</b>, clear the checks (especially <b>Materials</b> and <b>VR shaders</b>), build and upload. Then check <b>both eyes</b> on the standalone Quest: a hand-written URP shader missing its stereo macros can render in one eye only, and flat-screen Play mode may not reveal it. Unity compile, Altspace upload and Quest frame time are unverified until you have done this.</span></li>
+</ol>
+</div></section>
+
+<section class="card" id="download"><div class="box">
+<h2>Download — the Unity files</h2>
+<p>The zip is the whole package. The individual files are the same bytes, for replacing one file at a time. Sizes and SHA-256 hashes are exact, so you can check a download arrived intact.</p>
+<div class="dl">
+<a href="assets/TexturedGrassGroundAltspaceURP.zip" download>Download TexturedGrassGroundAltspaceURP.zip — full package (recommended)</a>
+<a class="secondary" href="assets/TexturedGrassGroundAltspaceURP.shader" download>TexturedGrassGroundAltspaceURP.shader</a>
+<a class="secondary" href="assets/GrassGround_Albedo_1K.png" download>GrassGround_Albedo_1K.png</a>
+<a class="secondary" href="assets/GrassGround_Normal_1K.png" download>GrassGround_Normal_1K.png</a>
+<a class="secondary" href="assets/GrassGround_HeightRoughAO_1K.png" download>GrassGround_HeightRoughAO_1K.png</a>
+<a class="secondary" href="assets/README.md" download>README.md</a>
+</div>
+<div class="table-wrap"><table>
+<tr><th>File</th><th>Size (bytes)</th><th>SHA-256</th></tr>
+<tr><td><code>TexturedGrassGroundAltspaceURP.zip</code></td><td>5,653,062</td><td class="hash">e08d70697d7667afa254f60ba64a89fbb7b0b960d0b5de961cfcbe56542ece6a</td></tr>
+<tr><td><code>TexturedGrassGroundAltspaceURP.shader</code></td><td>40,195</td><td class="hash">1ae578e7d0c011b30300314be7a9b20fcf03b8e6987178cb97ef269ccdc6602c</td></tr>
+<tr><td><code>GrassGround_Albedo_1K.png</code> (1024×1024)</td><td>1,850,098</td><td class="hash">8205f67a53e057a959fb9048527aa8be67c2b27ce844330baddef46f0c24e276</td></tr>
+<tr><td><code>GrassGround_Normal_1K.png</code> (1024×1024)</td><td>2,272,801</td><td class="hash">87347d72b58757a56a6c7257ab253ede3ca46c3d740d2ec64c99d60f18bfe745</td></tr>
+<tr><td><code>GrassGround_HeightRoughAO_1K.png</code> (1024×1024)</td><td>1,512,327</td><td class="hash">a4754c97b876b2a6d19d1ee7cacb0a33966aeb12725c5f2d901781220c7063e1</td></tr>
+<tr><td><code>README.md</code></td><td>18,676</td><td class="hash">4ab0e0955f9495bddf3486e67a956b5b213b639a68b776996e218a900ac52b53</td></tr>
+</table></div>
+<p><b>Texture provenance:</b> the same three textures as the VRChat version, generated procedurally for this shader — drawn blade detail over periodic noise, with the height converted to a normal map. They are original, tileable on both axes, and not taken from any texture library, photo or other shader.</p>
+<p><b>Packed map channels</b> — this is <b>not</b> an ORM map. <code>GrassGround_HeightRoughAO_1K.png</code> holds: <b>R = Height</b> (parallax relief and dirt placement), <b>G = Roughness</b> (higher = more matte), <b>B = Ambient occlusion</b> (darkening inside the detail). Metalness is always 0 — grass and soil are not metal.</p>
+</div></section>
+
+<p class="drop-intro"><b>Extra detail lives in the dropdowns below</b>, closed by default. Open only the part you need: full routes for terrain, banks and blade pairing; exact preset values; every control; texture and import detail; the manual bake-down route; Quest cost; gated options; limits; troubleshooting; and what has and has not been verified.</p>
+
+<details class="drop"><summary>Full routes — terrain, banks and blade pairing</summary><div class="drop-body">
+<p><b>Common prerequisites (do once):</b> Quick apply steps 1–5 above — files imported with the right settings, material created with shader <code>Altspace/Textured Grass Ground</code>, three textures in their slots. Each route below then restarts at Step 1.</p>
+
+<h3>Route B — Unity Terrain object</h3>
+<div class="progress-row" data-progress="route-b"><div class="bar"><div class="fill"></div></div><span class="count"></span><button type="button" data-reset="route-b">Reset ticks</button></div>
+<ol class="steps" data-steps="route-b">
+<li><label class="tick"><input type="checkbox" data-key="rb-1" aria-label="Mark Route B step 1 done"></label><span class="step-text">Select the Terrain object. In the Inspector, Terrain component, gear/settings tab: set <b>Material</b> to your <code>TexturedGrassGround</code> material (Custom material). Do not paint terrain layers for this — the material replaces the terrain layer system for the whole terrain.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="rb-2" aria-label="Mark Route B step 2 done"></label><span class="step-text">Sculpt as normal. Raising or lowering the terrain does not break the mapping — triplanar uses world position, so there is nothing to redo after sculpting.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="rb-3" aria-label="Mark Route B step 3 done"></label><span class="step-text">Set Tile size for the terrain's scale (3 is a good start; larger terrain, larger tile). Check steep areas: the side projections keep the detail unstretched.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="rb-4" aria-label="Mark Route B step 4 done"></label><span class="step-text">Note: terrain holes and painted splat blending are not supported by this material — it is one grass ground over the whole terrain. Use a separate mesh where you need a path or rock area, with its own material.</span></li>
+</ol>
+
+<h3>Route C — Slope, bank or cliff edge on a mesh</h3>
+<div class="progress-row" data-progress="route-c"><div class="bar"><div class="fill"></div></div><span class="count"></span><button type="button" data-reset="route-c">Reset ticks</button></div>
+<ol class="steps" data-steps="route-c">
+<li><label class="tick"><input type="checkbox" data-key="rc-1" aria-label="Mark Route C step 1 done"></label><span class="step-text">Drag the material onto the slope or bank mesh. The same material can cover flat ground and bank together — one material, one draw call per mesh.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="rc-2" aria-label="Mark Route C step 2 done"></label><span class="step-text">If the blend between top and side looks too soft or too hard on the slope, adjust <b>Triplanar blend sharpness</b> (<code>_TriplanarSharpness</code>): higher switches more abruptly, lower blends over a wider angle. 6 is the default.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="rc-3" aria-label="Mark Route C step 3 done"></label><span class="step-text">Parallax relief only applies to the top projection, so a near-vertical bank gets normal detail but no POM. That is deliberate — it keeps the cost down where players rarely look straight at the surface.</span></li>
+</ol>
+
+<h3>Route D — Pairing with Altspace Grass &amp; Foliage Wind blade grass</h3>
+<div class="progress-row" data-progress="route-d"><div class="bar"><div class="fill"></div></div><span class="count"></span><button type="button" data-reset="route-d">Reset ticks</button></div>
+<ol class="steps" data-steps="route-d">
+<li><label class="tick"><input type="checkbox" data-key="rd-1" aria-label="Mark Route D step 1 done"></label><span class="step-text">Put this ground material on the ground object first, and get its colours roughly right on their own — it is what shows between and under the blades, and at distance where blades fade.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="rd-2" aria-label="Mark Route D step 2 done"></label><span class="step-text">Add the blade grass over the top exactly as its own page describes. This ground is opaque and writes depth, so blades root into it cleanly; there is no transparency sorting fight between the two.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="rd-3" aria-label="Mark Route D step 3 done"></label><span class="step-text">Match the cloud shadows: on both materials set cloud scale <b>0.035</b>, speed <b>1.6</b>, darkness <b>0.45</b>, coverage <b>0.5</b>. On this ground set <b>Cloud drift direction</b> to the blade material's <b>Wind direction</b> value, and keep <b>Cloud edge softness at 0.18</b>. The shadows are then intended to cover ground and blades together; the blade shader file was not re-audited alongside this one, so the direction/sign convention is unverified — flip the ground direction by 180° if they drift opposite ways. Each player's own clock drives the drift, so players do not see clouds in the same place — that is true of the blade shader too.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="rd-4" aria-label="Mark Route D step 4 done"></label><span class="step-text">If the ground looks too bright or too dark under the blades, adjust <b>Overall tint</b> (<code>_Tint</code>) or the three grass zone colours here rather than the blade colours — the ground is the larger surface.</span></li>
+</ol>
+</div></details>
+
+<details class="drop"><summary>Preset values — exact numbers to type into Unity</summary><div class="drop-body">
+<p>Presets on this page change the preview only, and each preset resets every control first — listed values are set, everything else returns to its default, including all toggles on and Performance skip-axes off. To use one in Unity, do the same on the material: set the listed values and reset anything not listed to its default. Colours are hex for the Unity colour picker.</p>
+<div class="table-wrap"><table>
+<tr><th>Preset</th><th>Values</th></tr>
+<tr><td><b>Lush Meadow</b> (default)</td><td>Tile 3 · Grass A <code>#7da65a</code> B <code>#9cbd66</code> C <code>#527f47</code> · Patch strength 0.65, scale 0.08, contrast 0.55, blend 0.18 · Dry <code>#b3a05e</code> amount 0.25 · Dirt <code>#6e5638</code> amount 0.30 · Normal strength 1.6 · Cloud darkness 0.45, coverage 0.5</td></tr>
+<tr><td><b>Dry Summer</b></td><td>Grass A <code>#a8b86a</code> B <code>#cfd284</code> C <code>#7d9a58</code> · Patch strength 0.7, scale 0.07 · Dry amount 0.55, scale 0.12 · Dirt amount 0.35 · Cloud darkness 0.35, coverage 0.4</td></tr>
+<tr><td><b>Worn Ground</b></td><td>Tile 2.5 · Grass A <code>#8aa863</code> B <code>#a9bc72</code> C <code>#5f8a54</code> · Patch strength 0.6, scale 0.10, contrast 0.65 · Dry amount 0.35 · Dirt amount 0.55, scale 0.10, height bias 0.65 · Cloud darkness 0.45</td></tr>
+<tr><td><b>Deep Woodland</b></td><td>Grass A <code>#6f9a58</code> B <code>#8fae62</code> C <code>#466e42</code> · Patch strength 0.75, scale 0.05, contrast 0.6 · Dry amount 0.15 · Dirt amount 0.40, scale 0.05 · Cloud darkness 0.55, coverage 0.6</td></tr>
+<tr><td><b>Spring Bright</b></td><td>Grass A <code>#a5c474</code> B <code>#c8dc8a</code> C <code>#7cab66</code> · Patch strength 0.6, scale 0.09, contrast 0.4 · Dry amount 0.10 · Dirt amount 0.15 · Cloud darkness 0.4, coverage 0.45</td></tr>
+<tr><td><b>Overcast</b></td><td>Grass A <code>#87a868</code> B <code>#a4bc76</code> C <code>#5c8556</code> · Patch strength 0.5, scale 0.08 · Dry amount 0.2 · Dirt amount 0.3 · Cloud darkness 0.6, coverage 0.75, speed 1.0</td></tr>
+</table></div>
+</div></details>
+
+<details class="drop"><summary>All controls — every Inspector property</summary><div class="drop-body">
+<p>All 37 properties in the shader, in Inspector order (grouped rows count as their separate properties). The 34 preview controls above cover all of these except the three texture slots, which are Inspector-only.</p>
+<div class="table-wrap"><table>
+<tr><th>Property</th><th>What it does</th><th>Range</th><th>Default</th></tr>
+<tr><td><code>_AlbedoTex</code></td><td>Grass colour detail texture (sRGB ON)</td><td>texture</td><td>bundled 1K</td></tr>
+<tr><td><code>_NormalTex</code></td><td>Surface bump direction (Normal map type)</td><td>texture</td><td>bundled 1K</td></tr>
+<tr><td><code>_PackedTex</code></td><td>R=Height, G=Roughness, B=AO (sRGB OFF)</td><td>texture</td><td>bundled 1K</td></tr>
+<tr><td><code>_TileSize</code></td><td>Metres covered by one texture tile</td><td>0.5–12</td><td>3</td></tr>
+<tr><td><code>_TriplanarSharpness</code></td><td>How abruptly top/side projections switch on slopes</td><td>1–16</td><td>6</td></tr>
+<tr><td><code>_Tint</code></td><td>Overall tint, multiplies everything</td><td>colour</td><td>white</td></tr>
+<tr><td><code>_GrassColorA/B/C</code></td><td>Main, light and deep grass zone colours</td><td>colour</td><td>see presets</td></tr>
+<tr><td><code>_PatchColorStrength</code></td><td>0 = texture colour only, 1 = zone colours only</td><td>0–1</td><td>0.65</td></tr>
+<tr><td><code>_PatchScale</code></td><td>Patch features per metre (lower = bigger patches)</td><td>0.01–1</td><td>0.08</td></tr>
+<tr><td><code>_PatchContrast</code></td><td>How strongly the zones separate</td><td>0–1</td><td>0.55</td></tr>
+<tr><td><code>_PatchBlend</code></td><td>Edge softness between zones, dry and dirt</td><td>0.01–0.5</td><td>0.18</td></tr>
+<tr><td><code>_DryColor</code> / <code>_DryAmount</code> / <code>_DryScale</code></td><td>Dry straw patches: colour, coverage, feature size</td><td>colour / 0–1 / 0.01–1</td><td>0.25 / 0.15</td></tr>
+<tr><td><code>_DirtColor</code> / <code>_DirtAmount</code> / <code>_DirtScale</code></td><td>Soil showing through: colour, coverage, feature size</td><td>colour / 0–1 / 0.01–1</td><td>0.30 / 0.06</td></tr>
+<tr><td><code>_DirtHeightBias</code></td><td>Dirt favours low spots in the height map</td><td>0–1</td><td>0.5</td></tr>
+<tr><td><code>_NormalStrength</code></td><td>Surface bumpiness — higher makes the normal-map relief more prevalent</td><td>0–2</td><td>1.6</td></tr>
+<tr><td><code>_UsePOM</code></td><td>Parallax occlusion toggle (keyword — off compiles it out)</td><td>on/off</td><td>on</td></tr>
+<tr><td><code>_POMDepth</code></td><td>Apparent relief depth, metres</td><td>0–0.08</td><td>0.03</td></tr>
+<tr><td><code>_POMSteps</code></td><td>Relief quality steps (more = smoother, more cost)</td><td>4–24</td><td>12</td></tr>
+<tr><td><code>_RoughnessScale</code></td><td>Higher = more matte</td><td>0.5–1.5</td><td>1</td></tr>
+<tr><td><code>_AOStrength</code></td><td>Darkening inside the detail</td><td>0–1</td><td>0.7</td></tr>
+<tr><td><code>_UseAntiRepeat</code> / <code>_AntiRepeat</code></td><td>Second rotated sample hiding tile repetition (keyword + amount)</td><td>on/off / 0–1</td><td>on / 0.6</td></tr>
+<tr><td><code>_DetailFadeDistance</code></td><td>Normal and POM fade out by this distance (anti-shimmer)</td><td>5–80 m</td><td>35</td></tr>
+<tr><td><code>_UseCloudShadow</code></td><td>Cloud shadows toggle (keyword — off compiles it out)</td><td>on/off</td><td>on</td></tr>
+<tr><td><code>_CloudScale</code></td><td>Cloud features per metre — match blade grass</td><td>0.005–0.5</td><td>0.035</td></tr>
+<tr><td><code>_CloudSpeed</code></td><td>Cloud drift speed m/s — match blade grass</td><td>0–10</td><td>1.6</td></tr>
+<tr><td><code>_CloudDarkness</code></td><td>Shadow darkness — match blade grass</td><td>0–0.9</td><td>0.45</td></tr>
+<tr><td><code>_CloudCoverage</code></td><td>How much sky is cloud — match blade grass</td><td>0–1</td><td>0.5</td></tr>
+<tr><td><code>_CloudDirection</code></td><td>Drift direction degrees (0=+X, 90=+Z) — match blade wind</td><td>0–360</td><td>35</td></tr>
+<tr><td><code>_CloudSoftness</code></td><td>Cloud edge softness (0.18 matches blades exactly)</td><td>0.02–0.5</td><td>0.18</td></tr>
+<tr><td><code>_PerfSkipAxes</code></td><td>Performance: skip near-zero triplanar axes (opt-in keyword — slight slope blend change)</td><td>on/off</td><td><b>off</b></td></tr>
+</table></div>
+</div></details>
+
+<details class="drop"><summary>Texture detail and import settings</summary><div class="drop-body">
+<p><b>What the textures are:</b> three original, procedurally generated, tileable 1024×1024 maps. The albedo is drawn blade detail over periodic noise; the height is the same detail as relief; the normal map is converted from that height (tangent space, green up — Unity's convention); the packed map stores height, roughness and ambient occlusion in R, G and B. Provenance is stated in the download section above; nothing is lifted from a library or photo.</p>
+<div class="table-wrap"><table>
+<tr><th>Texture</th><th>Texture Type</th><th>sRGB</th><th>Wrap</th><th>Mip maps</th><th>Android</th></tr>
+<tr><td><code>GrassGround_Albedo_1K.png</code></td><td>Default</td><td><b>ON</b> (it is colour)</td><td>Repeat</td><td>ON</td><td>ASTC 6×6, Max 1024</td></tr>
+<tr><td><code>GrassGround_Normal_1K.png</code></td><td><b>Normal map</b></td><td>OFF (automatic)</td><td>Repeat</td><td>ON</td><td>ASTC 6×6, Max 1024</td></tr>
+<tr><td><code>GrassGround_HeightRoughAO_1K.png</code></td><td>Default</td><td><b>OFF</b> (it is data)</td><td>Repeat</td><td>ON</td><td>ASTC 6×6, Max 1024</td></tr>
+</table></div>
+<p><b>ASTC guidance:</b> 6×6 is a good balance of quality and memory for ground detail. Use 4×4 if the ground is a hero surface players inspect close up, 8×8 if texture memory is tight. Keep mip maps on — they are what stops the detail shimmering at distance, along with the detail fade. Anisotropic filtering helps ground seen at a grazing angle; Unity's project Quality settings control it, and 4× is a reasonable Quest setting if your world budget allows.</p>
+<p><b>Why 1K:</b> at a 3 m tile, 1K gives roughly 340 texels per metre — sharp at standing distance, and three 1K ASTC textures are a modest memory cost. Going to 2K would quadruple that memory for detail the patch noise and normal fade mostly hide.</p>
+</div></details>
+
+<details class="drop"><summary>Bake-down — manual route, no bake script included</summary><div class="drop-body">
+<p><b>This package contains no bake script or editor tool.</b> Baking the finished look into textures for one specific ground is a manual or external-tool job (for example Blender). Numbering restarts at Step 1; tick each step. <b>No frame-time gain is claimed</b> for baking — measure the same scene on a standalone Quest before and after if frame time is the reason.</p>
+<div class="progress-row" data-progress="bake"><div class="bar"><div class="fill"></div></div><span class="count"></span><button type="button" data-reset="bake">Reset ticks</button></div>
+<ol class="steps" data-steps="bake">
+<li><label class="tick"><input type="checkbox" data-key="bake-1" aria-label="Mark bake-down step 1 done"></label><span class="step-text"><b>Freeze the look.</b> Duplicate the material and the ground object, set the final zone, dry, dirt and tile values on the copy, and turn <b>Cloud shadows off</b> for the bake unless a fixed cloud shadow is wanted in the texture — baked cloud cannot move or align with blade grass.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="bake-2" aria-label="Mark bake-down step 2 done"></label><span class="step-text"><b>UV-unwrap the ground</b> with unique, non-overlapping UVs in your external tool. The triplanar world projection is frozen at the ground's current position, scale and rotation; moving, rescaling or reshaping the ground afterwards breaks the baked alignment, and the bake only fits that one ground. This is the triplanar-versus-UV trade: triplanar needs no unwrap and follows reshaping at 3× the texture taps; a baked UV ground samples each map once but is fixed to one unwrapped ground.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="bake-3" aria-label="Mark bake-down step 3 done"></label><span class="step-text"><b>Bake three maps:</b> albedo (grass zones, dry, dirt and tint over the detail), a tangent-space normal map (the triplanar-blended result), and the packed height/roughness/AO data (<b>R = Height, G = Roughness, B = AO</b> — not an ORM map). For URP Lit, repack rather than feeding Lit the packed map: roughness becomes smoothness (1 − roughness) in the metallic/smoothness map with metalness 0, AO goes in the occlusion map, and height can go in Lit's height map — Lit parallax is not this shader's POM.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="bake-4" aria-label="Mark bake-down step 4 done"></label><span class="step-text"><b>Resolution, import and memory.</b> Choose resolution from the ground size and the texel density needed at standing distance, with UV padding/dilation so mip levels do not bleed across seams. Import albedo sRGB <b>ON</b>, normal as <b>Normal map</b>, data maps sRGB <b>OFF</b>, mip maps <b>ON</b>, Android <b>ASTC 6×6</b> to start, Max Size inside the Altspace Android budget. Memory grows fast: one 2048×2048 ASTC 6×6 map is about 2.4 MiB with mips by arithmetic, so three such maps are roughly 7 MiB against about 1.8 MiB for the three bundled 1K maps.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="bake-5" aria-label="Mark bake-down step 5 done"></label><span class="step-text"><b>Post-bake material.</b> Create a URP <b>Lit</b> material, opaque, assign the baked albedo, normal, metallic/smoothness, occlusion and (if used) height maps, set tiling to 1, and put it on the baked ground. Check seams, slopes, grazing angles and <b>both eyes</b> on the standalone Quest. Keep the procedural material and ground as the fallback copy.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="bake-6" aria-label="Mark bake-down step 6 done"></label><span class="step-text"><b>Know what is lost:</b> live zone/dry/dirt sliders, moving cloud shadows and blade alignment, this shader's POM and detail fade, anti-repeat, the presets, and the freedom to reshape the ground without re-baking. Changing colours means baking again.</span></li>
+</ol>
+</div></details>
+
+<details class="drop"><summary>Quest cost and budgets — plain numbers</summary><div class="drop-body">
+<p>No frame-time measurement exists for this shader yet — Unity compile, Altspace upload and Quest frame time are unverified, and any number here would be invented. What can be stated plainly is the mechanism:</p>
+<ul>
+<li><b>Triplanar:</b> each of the three textures is sampled three times (top, two sides) — 9 samples — plus 1 extra albedo sample if anti-repeat is on. A plain UV ground would be 3 samples. That is the main cost of no-stretch slopes.</li>
+<li><b>Parallax (POM):</b> one extra height sample per step, top projection only, fading out with distance and on slopes. 12 steps by default. Lower the steps, or turn the toggle off, on a very large ground. The toggle is a shader keyword (<code>_POM_ON</code>): off on a material, the code is excluded from the variant that material uses, not multiplied by zero. Inside the keyword, a uniform fade/depth gate can still skip the march per fragment.</li>
+<li><b>Anti-repeat, cloud shadows and Performance skip-axes</b> are keyword-gated the same way (<code>_ANTI_REPEAT_ON</code>, <code>_CLOUD_SHADOW_ON</code>, <code>_PERF_SKIP_AXES</code>). Cloud shadows are procedural noise — no texture sample. Separate from the keywords, exact-zero <b>uniform</b> gates skip patch/dry/dirt/anti-repeat/cloud noise at exact values; their code stays compiled — see the Performance dropdown.</li>
+<li><b>Render state, exactly:</b> <code>RenderType=Opaque</code>, <code>Queue=Geometry</code>, no Blend state, ZWrite On, Cull Back, no alpha test. Fog is <code>multi_compile_fog</code> + <code>MixFog</code> in the forward pass. The main light casts/receives realtime shadows; additional lights get no shadow taps in this shader.</li>
+<li><b>Patch, dry and dirt</b> variation is procedural noise over the detailed textures, so a huge ground varies without a huge baked texture. No Voronoi cells are used anywhere.</li>
+<li><b>No half precision</b> is used anywhere in the shader; all maths is full float.</li>
+<li><b>Memory:</b> three 1024×1024 textures. At ASTC 6×6 that is roughly 0.45 MiB each before mip maps, about 0.59 MiB each with the mip chain — roughly 1.8 MiB for all three — small against a Quest world budget. (Arithmetic from the ASTC block size, not a measured build size.)</li>
+<li><b>Draw calls:</b> one material on one ground mesh is one draw call, same as any opaque ground. It casts and receives realtime shadows (ShadowCaster + shadow-receiving forward pass, plus DepthOnly for the Windows depth texture).</li>
+<li><b>Unity 6 / URP performance kept in</b> (not stripped to match the Built-in original): SRP Batcher material buffer, GPU instancing, target 3.5, and the surface evaluated <b>once</b> and reused for the main light and every additional light — the VRChat Built-in original re-evaluated the whole surface per lamp, so lamp-lit ground is cheaper here than there.</li>
+<li><b>No Scene Color / Scene Depth:</b> never read — those screen textures are off on Quest, and nothing here depends on them. No refraction either.</li>
+</ul>
+<p>The comparison that would settle real cost: the same scene on a standalone Quest with this material versus a plain UV ground material, measuring frame time. Until that is run, treat performance as unproven.</p>
+</div></details>
+
+<p class="drop-intro"><b>Performance:</b> exact-zero uniform gates skip work only at exact values, and one quality-changing keyword toggle sits <b>off by default</b>. No frame-time gain is claimed — open the box below for the gated options, the audit counts and the earlier-version comparison.</p>
+<details class="drop" id="performance"><summary>Performance — gated options, audit counts and opt-in toggle</summary><div class="drop-body">
+<p>Sizes and SHA-256 of an <b>earlier version</b> of this package are listed for comparison if an earlier copy is to hand; those earlier files are not included in this package. <b>No frame-time gain is claimed</b> for any gated option. Unity compile, Altspace upload, Quest frame time and both-eyes stereo are unverified.</p>
+<div class="table-wrap"><table>
+<tr><th>Earlier file (for comparison)</th><th>Size (bytes)</th><th>SHA-256</th></tr>
+<tr><td><code>TexturedGrassGroundAltspaceURP.zip</code></td><td>5,646,051</td><td class="hash">107ccc702ba44a725c9c2445c6054d633ac3276aea0d6d52e592ede8f6d30bb8</td></tr>
+<tr><td><code>TexturedGrassGroundAltspaceURP.shader</code></td><td>31,581</td><td class="hash">f45bd618c6cbb95dbbafdde3b5626627a98afffa7d2f60ba2e8e7f13a1a4eee8</td></tr>
+<tr><td><code>GrassGround_Albedo_1K.png</code></td><td>1,850,098</td><td class="hash">8205f67a53e057a959fb9048527aa8be67c2b27ce844330baddef46f0c24e276</td></tr>
+<tr><td><code>GrassGround_Normal_1K.png</code></td><td>2,272,801</td><td class="hash">87347d72b58757a56a6c7257ab253ede3ca46c3d740d2ec64c99d60f18bfe745</td></tr>
+<tr><td><code>GrassGround_HeightRoughAO_1K.png</code></td><td>1,512,327</td><td class="hash">a4754c97b876b2a6d19d1ee7cacb0a33966aeb12725c5f2d901781220c7063e1</td></tr>
+<tr><td><code>README.md</code></td><td>6,567</td><td class="hash">f9b43b5dd2f42a2e10124f1231499328e67a51a7cd9a3678f1823081d92a7bca</td></tr>
+</table></div>
+<p>The current shader is <b>40,195 bytes</b>, SHA-256 <code>1ae578e7d0c011b30300314be7a9b20fcf03b8e6987178cb97ef269ccdc6602c</code>; current README and zip sizes/hashes are in the download table above. <b>The three textures are byte-identical</b> to the earlier version — their hashes above are unchanged.</p>
+<h3>Audit counts (from the code, per fragment, UniversalForward)</h3>
+<ul>
+<li><b>Triplanar taps:</b> albedo, packed and normal each sampled on 3 axes (top Y, side X, side Z) = <b>9 taps</b>. On flat ground the side weights are near zero — exactly 0 for a straight-up normal — but all 9 taps still run in the default variant: that is the triplanar multiplier versus 3 taps for a plain UV ground.</li>
+<li><b>Anti-repeat</b> (keyword, on by default): <b>+1</b> rotated top albedo tap plus one fbm2 noise (8 hash calls).</li>
+<li><b>POM</b> (keyword, on by default, top projection only): 1 initial height tap plus up to <code>_POMSteps</code> more, all explicit LOD 0, early break when the layer passes the height. Default 12 steps = <b>up to 13 taps</b>; worst case 24 steps = <b>up to 25 taps</b>. LOD 0 means no mip filtering inside the march (full-resolution height; possible shimmer and bandwidth cost) but no derivative requirement inside the loop. The gate — detail fade × |normal.y| above 0.001 and depth above 0.0001 — skips POM entirely beyond the detail fade distance and on steep slopes.</li>
+<li><b>Totals:</b> defaults 9 + 1 + up to 13 = <b>up to 23 explicit texture taps</b>, plus 1 reflection-probe call (<code>GlossyEnvironmentReflection</code>, explicit roughness LOD; any blending/box/atlas taps inside are URP's, not counted here) and the main-light shadow lookup inside <code>GetMainLight</code> (its PCF taps are URP's). Worst case at 24 POM steps: <b>up to 35 taps</b> + probe + shadow. All feature toggles off: 9 taps + probe + shadow.</li>
+<li><b>Procedural hash counts:</b> one value-noise = 4 <code>hash21</code> calls, fbm2 = 8, fbm3 = 12. Three grass zones = 2 × fbm3 = <b>24 hashes</b> (patch scale, and patch scale × 0.61 offset; contrast remaps to 0.5–2.2, blend is the smoothstep edge width). Dry = fbm3 = <b>12</b> (dry scale). Dirt = fbm3 + fbm2 detail = <b>20</b> (field at dirt scale, detail at a fixed scale; height bias shifts the field into low spots). Anti-repeat blend noise = <b>8</b>, cloud = <b>8</b>. Defaults total <b>72 hash calls</b> per fragment; anti-repeat and cloud off = 56.</li>
+<li><b>Cloud-shadow alignment:</b> this shader's formula is position = world XZ × scale − direction × (time × speed × scale), threshold = 1 − coverage, smoothstep over ±softness, multiply by 1 − cover × darkness. Intended alignment needs matching scale, speed, coverage and darkness, this shader's direction set to the blade wind direction, and softness 0.18. The blade shader file was not re-audited alongside this one, so the direction/sign convention is <b>unverified</b> — flip the ground direction by 180° if the shadows drift opposite ways.</li>
+<li><b>Normal / PBR / lights actually present:</b> whiteout-blend triplanar normal faded with distance; matte GGX specular per light; SH ambient (<code>SampleSH</code>); main directional light with realtime shadow coordinate; additional-lights loop with no additional-light shadow keyword, so no per-lamp shadow taps in this shader; fresnel reflection-probe term; fog. Surface evaluated once and reused for every light. No lightmap/APV sample.</li>
+<li><b>Passes:</b> 3 declared — UniversalForward, ShadowCaster, DepthOnly. DepthOnly only runs when a depth texture/prepass is requested; Quest opaque/depth screen textures are off and this shader <b>never reads Scene Color or Scene Depth</b> — no refraction, no GrabPass, no stencil write.</li>
+<li><b>Opaque overdraw:</b> opaque, ZWrite on, Cull Back, no alpha test. Ground usually fills much of <b>both eyes</b>, so fragment cost is paid per eye even with single-pass instancing; early-z only helps where closer opaque geometry already wrote depth.</li>
+<li><b>Branches and derivatives:</b> the POM loop is per-pixel but samples at explicit LOD 0; the 9 triplanar and anti-repeat taps use implicit derivatives in uniform flow in the default variant. The opt-in skip below is per-pixel, so it uses explicit gradients (next section).</li>
+<li><b>Packed texture:</b> R=Height, G=Roughness, B=AO — explicitly <b>not an ORM map</b>; metalness is always 0.</li>
+<li><b>Texture memory/import:</b> 3 × 1024×1024. ASTC 6×6 ≈ 0.45 MiB each, ≈0.59 MiB with mips, ≈1.8 MiB for all three (arithmetic, not a measured build). ASTC 4×4 ≈1.33 MiB each with mips (≈4 MiB total); 8×8 ≈0.33 MiB each (≈1 MiB total). PNG download sizes are not GPU sizes. Import stays: albedo sRGB on, normal as Normal map, packed sRGB off, all Repeat + mip maps, Android ASTC 6×6, max 1024.</li>
+<li><b>Bake vs procedural, triplanar vs UV:</b> procedural patch/dry/dirt/cloud maths over a small detailed tile (any ground size, slider colours, per-pixel noise cost) instead of one baked texture per ground; triplanar world projection (no unwrap, no slope stretch, 3× the taps) instead of UV (cheapest, stretches on slopes, needs unwrapping).</li>
+</ul>
+<h3>Gated options — keyword versus uniform</h3>
+<p><b>Keyword toggles</b> (stored on the material; off, the code is excluded from the variant that material uses): <code>_UsePOM</code> (<code>_POM_ON</code>, on by default), <code>_UseAntiRepeat</code> (<code>_ANTI_REPEAT_ON</code>, on), <code>_UseCloudShadow</code> (<code>_CLOUD_SHADOW_ON</code>, on) and <code>_PerfSkipAxes</code> (<code>_PERF_SKIP_AXES</code>, <b>off</b> by default, opt-in).</p>
+<p><b>Output-identical exact-zero / early-out gates</b> — these are <b>uniform branches, not keywords</b>: their code stays compiled, nothing is excluded from the variant, and they save nothing at the defaults. They only skip work at those exact values:</p>
+<ul>
+<li>Patch noise skipped at <code>_PatchColorStrength</code> 0 (24 hashes); dry noise skipped below <code>_DryAmount</code> 0.001 and dirt noise below <code>_DirtAmount</code> 0.001, where the existing <code>step()</code> already made those masks exactly 0.</li>
+<li>Anti-repeat sample and blend noise skipped at <code>_AntiRepeat</code> 0 — a material-uniform branch, so implicit derivatives stay valid. Cloud noise skipped at <code>_CloudDarkness</code> 0.</li>
+<li>A back-facing light returns before the GGX maths (diffuse and specular are both exactly 0 there); the reflection probe is skipped at roughness exactly 1, where its (1 − roughness)² factor is exactly 0. The preview mirrors the surface gates; its lighting was already a fixed-sun approximation.</li>
+</ul>
+<p><b>Quality-changing, opt-in, off by default:</b> new <code>_PerfSkipAxes</code> toggle (keyword <code>_PERF_SKIP_AXES</code>), appended after the original 36 properties (37 in total). All 36 original properties, ranges and defaults, the 6 presets (presets reset this toggle to off), routes and textures are preserved; existing toggles were not renamed or keyword-converted, so saved materials keep working. A material saved before this property existed loads with it off; turning it on stores the keyword on that material, and the Inspector label reads “Performance skip near zero triplanar axes (opt in, slight slope blend change)”. When on, triplanar axes whose normalised weight is <b>below 0.001</b> are not sampled and the remaining weights are renormalised; anti-repeat is also skipped when the top axis is dropped. On flat ground that is 4 taps before POM (top albedo + anti-repeat + packed + normal) instead of 10. <b>Look change:</b> slope blend boundaries and the normal blend shift very slightly where an axis crosses the threshold — check slopes and banks with it on.</p>
+<p><b>Derivative correctness, checked from this shader's code</b> (not assumed from the VRChat version): gradients for every axis and for the rotated anti-repeat UV are computed before the per-pixel branch, and kept axes are sampled with <code>SAMPLE_TEXTURE2D_GRAD</code>, so mip selection stays correct in URP — implicit derivatives inside divergent flow would be undefined. <b>Preview difference, labelled:</b> the preview toggle drops the same axes, but WebGL1 here has no explicit-gradient sampling, so preview mip selection on slopes may differ slightly from Unity. No half precision is used anywhere; all maths is full float. The SRP Batcher CBUFFER includes <code>_PerfSkipAxes</code> and is identical in all three passes, and the stereo macros are written out in every pass.</p>
+</div></details>
+
+<details class="drop"><summary>Limits and preview differences</summary><div class="drop-body">
+<ul>
+<li><b>Preview vs Unity:</b> the preview is WebGL, not a Unity, Altspace or Quest render. Fixed sun, ambient gradient, simple specular and fixed fog; no realtime shadows, additional lights, SH ambient, reflection probe, baked lighting or Altspace post-processing; plain gamma colour conversion instead of Unity's linear pipeline; POM follows the steps control but samples with implicit mips where Unity marches at explicit LOD 0; normal unpack is the raw texture where Unity uses the platform normal-map layout; geometry is a fixed rolling field with a bank, not your ground. Colour and pattern transfer; final brightness and relief do not, exactly.</li>
+<li><b>POM is top-only:</b> steep banks get normal detail but no parallax relief, by design, to keep cost down.</li>
+<li><b>One material, one ground type:</b> no path painting, splat blending or terrain holes. Separate meshes with their own materials for paths or rock.</li>
+<li><b>Cloud shadows are not network-synced:</b> each player's clock drives the drift, same as the blade grass shader.</li>
+<li><b>AltspaceVR / URP only:</b> this is a hand-written URP shader for Unity 6000.3.21f1 with Creator SDK 4.0.46. It will not work in the VRChat Built-in project, and the files are not interchangeable with the VRChat version — same 36 original properties plus the opt-in Performance property, same presets and textures, different pipeline code.</li>
+<li><b>No lightmap / APV sample:</b> unlike the VRChat version's Standard surface shader, this port takes SH ambient plus realtime lights and a faint reflection-probe term. In a baked world, match brightness with scene ambient/environment, Overall tint and the zone colours. That is a deliberate, documented difference, and the preview's fixed lighting does not show your world's baked look either way.</li>
+<li><b>Performance skip-axes is opt-in and off by default:</b> turning it on drops triplanar axes below weight 0.001 and renormalises the rest, which shifts slope blend boundaries and the normal blend very slightly. The preview drops the same axes but its mip selection on slopes may differ from Unity's explicit-gradient sampling.</li>
+<li><b>Distance behaviour:</b> normal detail and parallax fade out by the Detail fade distance (35 m default) and mip maps take over, which is the anti-shimmer behaviour — distant ground will look smoother than close ground. That is intended.</li>
+</ul>
+</div></details>
+
+<details class="drop"><summary>Troubleshooting</summary><div class="drop-body">
+<ul>
+<li><b>Ground is pink/magenta:</b> the shader did not compile, or the material's shader is not set. Check the material Shader is <code>Altspace/Textured Grass Ground</code> and you are in Unity 6000.3.21f1 URP with Creator SDK 4.0.46 — the VRChat Built-in file renders pink here, so check you imported this package's shader, not that one. Check the Console for the shader error and note it exactly.</li>
+<li><b>Ground looks flat, no bump:</b> the Normal slot is empty, or the normal texture was not set to Texture Type <b>Normal map</b>. Also check Normal strength — it defaults to <b>1.6</b>; a material made earlier may still be saved at 1 or lower, so set it to 1.6 by hand.</li>
+<li><b>Colours look washed out or too dark:</b> sRGB settings — Albedo must be sRGB <b>ON</b>, HeightRoughAO sRGB <b>OFF</b>. Wrong either way shifts the whole look.</li>
+<li><b>Visible tile grid:</b> increase Tile size, make sure anti-repeat is on, and raise Patch contrast or lower Patch scale so the zones break the repeat up. Very small tiles repeat more obviously.</li>
+<li><b>Detail shimmers at distance:</b> mip maps off on a texture, or Detail fade distance set very high. Turn mip maps on; 35 m fade is the default.</li>
+<li><b>Cloud shadows on ground and blades do not line up:</b> one of the six cloud settings differs between the two materials, or the direction/sign convention differs. Set scale, speed, darkness and coverage identical, ground Cloud drift direction equal to blade Wind direction, softness 0.18 — and if the shadows still drift opposite ways, flip the ground direction by 180°; that convention is unverified against the blade shader file.</li>
+<li><b>Dirt everywhere / nowhere:</b> Dirt amount is coverage, not strength — 0.30 means roughly the top 30% of the dirt noise field. Adjust amount and scale together; height bias pushes dirt into low spots.</li>
+<li><b>Stretched texture on a slope:</b> that should not happen with triplanar. If it does, check the mesh normals — triplanar blends by surface direction, so broken or smoothed-wrong normals give a wrong blend.</li>
+<li><b>Ground in one eye only:</b> that is the classic hand-written-shader stereo fault. The stereo macros are in this file in every pass, so first check the Builder <b>VR shaders</b> check and that the material really uses <code>Altspace/Textured Grass Ground</code>. Flat-screen Play mode may not reveal a one-eye problem — judge it in the headset, both eyes.</li>
+<li><b>Builder Materials check flags the material:</b> an empty texture slot, or a Built-in/pink shader in the project. Fill all three slots; remove any VRChat-version files from the Altspace project.</li>
+</ul>
+</div></details>
+
+<details class="drop"><summary>Custom-shader rules and VRChat differences</summary><div class="drop-body">
+<p><b>Altspace custom-shader rules this file follows:</b> custom URP shaders are supported in worlds, subject to the stereo and screen-texture rules. Hand-written shaders must pass the eye index or they render in one eye only — the stereo macros (<code>multi_compile_instancing</code>, <code>UNITY_VERTEX_INPUT_INSTANCE_ID</code>, <code>UNITY_VERTEX_OUTPUT_STEREO</code>, <code>UNITY_SETUP_INSTANCE_ID</code>, <code>UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO</code>, <code>UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX</code>) are written out in every pass of this <code>.shader</code> file, where the Builder VR-shaders check can read them. Flat-screen Play mode does not reveal a one-eye problem; check in the headset. Quest opaque/depth screen textures are <b>off</b>, so Scene Color / Scene Depth effects do not work there — this shader never reads them, and has no refraction. It does not write passthrough stencil bit 128. Built-in RP shaders (including the VRChat version of this ground) render <b>pink</b> in URP and are flagged by the Builder Materials check — do not drop the VRChat file into an Altspace project. C# scripts do not run in published worlds; nothing here needs one. Keep <b>Strip Unused Variants</b> ticked and <b>Probe Blending</b> / <b>Box Projection</b> on in the URP assets including Android, or baked probes will not blend/box-project.</p>
+<p><b>Differences from the VRChat version (deviations, stated plainly):</b> the original 36 properties in the same order with the same ranges and defaults except Normal strength, raised from 1 to 1.6 here so the normal-map relief reads more clearly, plus one new opt-in Performance property (<code>_PerfSkipAxes</code>, off by default) appended after them — 37 properties in total; same six presets, same three textures, same patch/dry/dirt/cloud maths. What changed is pipeline code: hand-written URP HLSL instead of a Built-in surface shader; SH ambient + realtime main/additional lights + faint reflection probe instead of Standard lighting with lightmaps (no lightmap/APV sample here); the surface evaluated once for all lights instead of once per lamp; ShadowCaster and DepthOnly passes written out; SRP Batcher buffer and GPU instancing kept in rather than stripped to match Built-in. No feature was dropped and no fallback changes the look, so there is no drastic-change fallback for the preview to reflect — final brightness in your world's lighting is the one thing the preview cannot promise.</p>
+</div></details>
+
+<details class="drop"><summary>Upload check — Builder to headset</summary><div class="drop-body">
+<p>Open this before every upload. Numbering restarts at 1; tick each step.</p>
+<div class="progress-row" data-progress="upload"><div class="bar"><div class="fill"></div></div><span class="count"></span><button type="button" data-reset="upload">Reset ticks</button></div>
+<ol class="steps" data-steps="upload">
+<li><label class="tick"><input type="checkbox" data-key="up-1" aria-label="Mark upload step 1 done"></label><span class="step-text"><b>Creator SDK &gt; Builder</b>: sign in (uploads need it; building works signed out). Drop the scene in, <b>Re-check</b>.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="up-2" aria-label="Mark upload step 2 done"></label><span class="step-text">Clear the Builder checks, especially <b>Materials</b> (empty slots, Built-in/pink shaders), <b>VR shaders</b> (eye pass-through) and <b>Android textures</b> (≤2048, compressed — these are 1024 ASTC).</span></li>
+<li><label class="tick"><input type="checkbox" data-key="up-3" aria-label="Mark upload step 3 done"></label><span class="step-text">Build and upload, then check on the standalone Quest: <b>both eyes</b> see the ground, tile size reads right at standing distance, cloud shadows line up over ground and blades, frame rate holds with the ground filling the view at a grazing angle.</span></li>
+<li><label class="tick"><input type="checkbox" data-key="up-4" aria-label="Mark upload step 4 done"></label><span class="step-text">If it is slow, in order: lower POM steps or turn POM off, turn anti-repeat off, turn cloud shadows off, try the opt-in <b>Performance skip near-zero axes</b> toggle (slight slope blend change — check the look), fewer realtime lights. Each of those toggles is a keyword: off on the material, its code is excluded from the variant that material uses.</span></li>
+</ol>
+</div></details>
+
+<details class="drop"><summary>Verification — what was checked, what was not</summary><div class="drop-body">
+<ul>
+<li><b>Checked from the files:</b> the three textures are 1024×1024; the shader declares 37 properties (36 original plus <code>_PerfSkipAxes</code>) and the 34 preview controls map to named properties, ranges and defaults, with the three texture slots Inspector-only; the six presets reset every control before applying their values; download filenames, sizes and SHA-256 hashes on this page match the files, and the zip contents are byte-identical to the loose files; audit counts above were taken from the shader code.</li>
+<li><b>Not checked:</b> Unity 6000.3.21f1 compilation, Altspace Builder upload, in-Altspace look, both-eyes stereo, and standalone Quest frame time. None of those have been run. The shader is hand-written URP HLSL with the stereo macros in every pass and keyword-gated features, but until it compiles in a project, passes the Builder checks and runs in both eyes on the headset, treat it as unproven. The cloud direction/sign convention against the blade shader is also unverified.</li>
+<li><b>Performance:</b> no frame-time gain is claimed for the gated options or for baking down. The exact-zero uniform gates save nothing at the defaults; the skip-axes keyword toggle is off by default and its slope look change needs checking on slopes and banks with it on.</li>
+</ul>
+</div></details>
+
+<footer>
+<a href="../../quest-shaders/index.html">&larr; Back to Quest Shaders (main page)</a>
+<p>Textured Grass Ground Shader · AltspaceVR only · SideQuest Creator SDK 4.0.46 · Unity 6000.3.21f1 · URP 17.4.0 · standalone Quest assumed. Unity compile, Altspace upload, both-eyes stereo and Quest frame time unverified.</p>
+</footer>
+
+<script>
+"use strict";
+/* ---------- control definitions: every control maps to a shader property ---------- */
+var GROUPS=[
+ {name:"Grass colour patches",open:true,controls:[
+  {key:"tint",type:"color",label:"Overall tint",prop:"_Tint",def:"#ffffff",meta:"multiplies everything"},
+  {key:"grassA",type:"color",label:"Grass colour A — main zone",prop:"_GrassColorA",def:"#7da65a",meta:""},
+  {key:"grassB",type:"color",label:"Grass colour B — light zone",prop:"_GrassColorB",def:"#9cbd66",meta:""},
+  {key:"grassC",type:"color",label:"Grass colour C — deep zone",prop:"_GrassColorC",def:"#527f47",meta:""},
+  {key:"patchStrength",type:"range",label:"Patch colour strength",prop:"_PatchColorStrength",min:0,max:1,step:0.01,def:0.65,meta:"0 = texture colour only, 1 = zone colours only"},
+  {key:"patchScale",type:"range",label:"Patch scale",prop:"_PatchScale",min:0.01,max:1,step:0.005,def:0.08,meta:"patch features per metre — lower = bigger patches"},
+  {key:"patchContrast",type:"range",label:"Patch contrast",prop:"_PatchContrast",min:0,max:1,step:0.01,def:0.55,meta:"how strongly the zones separate"},
+  {key:"patchBlend",type:"range",label:"Patch blend softness",prop:"_PatchBlend",min:0.01,max:0.5,step:0.01,def:0.18,meta:"edge width between zones, dry and dirt"}
+ ]},
+ {name:"Dry and dirt patches",open:false,controls:[
+  {key:"dryColor",type:"color",label:"Dry grass colour",prop:"_DryColor",def:"#b3a05e",meta:""},
+  {key:"dryAmount",type:"range",label:"Dry patch amount",prop:"_DryAmount",min:0,max:1,step:0.01,def:0.25,meta:"roughly the fraction of ground that goes dry"},
+  {key:"dryScale",type:"range",label:"Dry patch scale",prop:"_DryScale",min:0.01,max:1,step:0.005,def:0.15,meta:"dry features per metre"},
+  {key:"dirtColor",type:"color",label:"Dirt colour",prop:"_DirtColor",def:"#6e5638",meta:"soil showing through"},
+  {key:"dirtAmount",type:"range",label:"Dirt amount",prop:"_DirtAmount",min:0,max:1,step:0.01,def:0.30,meta:"roughly the fraction of ground showing soil"},
+  {key:"dirtScale",type:"range",label:"Dirt patch scale",prop:"_DirtScale",min:0.01,max:1,step:0.005,def:0.06,meta:"dirt features per metre"},
+  {key:"dirtHeightBias",type:"range",label:"Dirt in low spots",prop:"_DirtHeightBias",min:0,max:1,step:0.01,def:0.5,meta:"dirt favours low areas of the height map"}
+ ]},
+ {name:"Surface detail and tiling",open:false,controls:[
+  {key:"tileSize",type:"range",label:"Tile size (metres)",prop:"_TileSize",min:0.5,max:12,step:0.1,def:3,meta:"metres covered by one texture tile"},
+  {key:"triplanarSharpness",type:"range",label:"Triplanar blend sharpness",prop:"_TriplanarSharpness",min:1,max:16,step:0.5,def:6,meta:"higher = harder switch on slopes"},
+  {key:"normalStrength",type:"range",label:"Normal strength",prop:"_NormalStrength",min:0,max:2,step:0.05,def:1.6,meta:"surface bumpiness — higher makes the normal-map relief more prevalent"},
+  {key:"usePOM",type:"toggle",label:"Parallax occlusion (POM)",prop:"_UsePOM / _POM_ON",def:true,meta:"keyword toggle — off compiles it out in Unity; preview approximates it"},
+  {key:"pomDepth",type:"range",label:"POM depth (metres)",prop:"_POMDepth",min:0,max:0.08,step:0.002,def:0.03,meta:"apparent relief depth, top face only"},
+  {key:"pomSteps",type:"range",label:"POM steps",prop:"_POMSteps",min:4,max:24,step:1,def:12,meta:"more = smoother relief, more cost (preview follows this too, with implicit mips instead of Unity LOD 0)"},
+  {key:"roughnessScale",type:"range",label:"Roughness scale",prop:"_RoughnessScale",min:0.5,max:1.5,step:0.05,def:1,meta:"higher = more matte"},
+  {key:"aoStrength",type:"range",label:"Ambient occlusion strength",prop:"_AOStrength",min:0,max:1,step:0.05,def:0.7,meta:"darkening inside the detail"},
+  {key:"useAntiRepeat",type:"toggle",label:"Anti-repeat blend",prop:"_UseAntiRepeat / _ANTI_REPEAT_ON",def:true,meta:"keyword toggle — second rotated sample hides tiling"},
+  {key:"antiRepeat",type:"range",label:"Anti-repeat amount",prop:"_AntiRepeat",min:0,max:1,step:0.05,def:0.6,meta:""},
+  {key:"detailFade",type:"range",label:"Detail fade distance (metres)",prop:"_DetailFadeDistance",min:5,max:80,step:1,def:35,meta:"normal and POM fade out by here — anti-shimmer"}
+ ]},
+ {name:"Cloud shadows (built into this shader)",open:false,controls:[
+  {key:"useCloud",type:"toggle",label:"Cloud shadows on",prop:"_UseCloudShadow / _CLOUD_SHADOW_ON",def:true,meta:"keyword toggle — no second object or pass"},
+  {key:"cloudScale",type:"range",label:"Cloud scale",prop:"_CloudScale",min:0.005,max:0.5,step:0.005,def:0.035,meta:"features per metre — match blade grass"},
+  {key:"cloudSpeed",type:"range",label:"Cloud drift speed (m/s)",prop:"_CloudSpeed",min:0,max:10,step:0.1,def:1.6,meta:"match blade grass"},
+  {key:"cloudDarkness",type:"range",label:"Cloud shadow darkness",prop:"_CloudDarkness",min:0,max:0.9,step:0.01,def:0.45,meta:"match blade grass"},
+  {key:"cloudCoverage",type:"range",label:"Cloud coverage",prop:"_CloudCoverage",min:0,max:1,step:0.01,def:0.5,meta:"match blade grass"},
+  {key:"cloudDirection",type:"range",label:"Cloud drift direction (degrees)",prop:"_CloudDirection",min:0,max:360,step:1,def:35,meta:"0 = +X, 90 = +Z — match blade wind direction"},
+  {key:"cloudSoftness",type:"range",label:"Cloud edge softness",prop:"_CloudSoftness",min:0.02,max:0.5,step:0.01,def:0.18,meta:"0.18 matches blade grass exactly"}
+ ]},
+ {name:"Performance (opt-in)",open:false,controls:[
+  {key:"perfSkipAxes",type:"toggle",label:"Performance: skip near-zero triplanar axes",prop:"_PerfSkipAxes / _PERF_SKIP_AXES",def:false,meta:"OPT-IN, off by default — slight slope blend change; preview drops the same axes but mip selection may differ from Unity explicit gradients; presets reset it to off"}
+ ]}
+];
+var PRESETS=[
+ {name:"Lush Meadow",desc:"Lush Meadow — the default: balanced green zones, clear normal-map relief (Normal strength 1.6), light dry and dirt, gentle cloud shadows.",values:{}},
+ {name:"Dry Summer",desc:"Dry Summer — straw-dry patches take over, yellower grass, thinner cloud.",values:{grassA:"#a8b86a",grassB:"#cfd284",grassC:"#7d9a58",patchStrength:0.7,patchScale:0.07,dryAmount:0.55,dryScale:0.12,dirtAmount:0.35,cloudDarkness:0.35,cloudCoverage:0.4}},
+ {name:"Worn Ground",desc:"Worn Ground — soil showing through everywhere, like a well-trodden hangout lawn.",values:{tileSize:2.5,grassA:"#8aa863",grassB:"#a9bc72",grassC:"#5f8a54",patchStrength:0.6,patchScale:0.10,patchContrast:0.65,dryAmount:0.35,dirtAmount:0.55,dirtScale:0.10,dirtHeightBias:0.65}},
+ {name:"Deep Woodland",desc:"Deep Woodland — dark shaded greens, big slow patches, heavier cloud shadow.",values:{grassA:"#6f9a58",grassB:"#8fae62",grassC:"#466e42",patchStrength:0.75,patchScale:0.05,patchContrast:0.6,dryAmount:0.15,dirtAmount:0.40,dirtScale:0.05,cloudDarkness:0.55,cloudCoverage:0.6}},
+ {name:"Spring Bright",desc:"Spring Bright — fresh yellow-green growth, hardly any dry or dirt.",values:{grassA:"#a5c474",grassB:"#c8dc8a",grassC:"#7cab66",patchStrength:0.6,patchScale:0.09,patchContrast:0.4,dryAmount:0.10,dirtAmount:0.15,cloudDarkness:0.4,cloudCoverage:0.45}},
+ {name:"Overcast",desc:"Overcast — muted grass under a mostly-clouded sky, slow heavy shadows.",values:{grassA:"#87a868",grassB:"#a4bc76",grassC:"#5c8556",patchStrength:0.5,dryAmount:0.2,dirtAmount:0.3,cloudDarkness:0.6,cloudCoverage:0.75,cloudSpeed:1.0}}
+];
+var state={},inputs={};
+function fmt(v){return (Math.round(v*1000)/1000).toString();}
+function buildControls(){
+ var host=document.getElementById("controls");
+ GROUPS.forEach(function(g){
+  var det=document.createElement("details"); if(g.open)det.open=true;
+  var sum=document.createElement("summary"); sum.textContent=g.name; det.appendChild(sum);
+  g.controls.forEach(function(c){
+   state[c.key]=c.def;
+   var row=document.createElement("div"); row.className="ctl";
+   var lab=document.createElement("label"); lab.textContent=c.label; lab.htmlFor="ctl-"+c.key;
+   var val=document.createElement("span"); val.className="val";
+   var input=document.createElement("input"); input.id="ctl-"+c.key;
+   if(c.type==="range"){input.type="range";input.min=c.min;input.max=c.max;input.step=c.step;input.value=c.def;val.textContent=fmt(c.def);}
+   else if(c.type==="color"){input.type="color";input.value=c.def;val.textContent=c.def;}
+   else{input.type="checkbox";input.checked=!!c.def;val.textContent=c.def?"on":"off";}
+   var meta=document.createElement("div"); meta.className="meta";
+   var rangeTxt=c.type==="range"?(" · range "+c.min+"–"+c.max+" · default "+c.def):(c.type==="color"?(" · default "+c.def):(" · default "+(c.def?"on":"off")));
+   meta.textContent=c.prop+rangeTxt+(c.meta?(" · "+c.meta):"");
+   if(c.type==="toggle"){
+     var wrap=document.createElement("label"); wrap.className="toggle"; wrap.appendChild(input);
+     var t=document.createElement("span"); t.textContent=c.label; wrap.appendChild(t);
+     row.appendChild(wrap); row.appendChild(val);
+   }else{
+     row.appendChild(lab);
+     if(c.type==="color"){row.appendChild(input);val.style.display="none";}
+     else{row.appendChild(val);row.appendChild(input);}
+   }
+   row.appendChild(meta);
+   input.addEventListener("input",function(){
+     if(c.type==="range"){state[c.key]=parseFloat(input.value);val.textContent=fmt(state[c.key]);}
+     else if(c.type==="color"){state[c.key]=input.value;}
+     else{state[c.key]=input.checked;val.textContent=input.checked?"on":"off";}
+     clearPresetHighlight();
+   });
+   inputs[c.key]={input:input,val:val,def:c};
+   det.appendChild(row);
+  });
+  host.appendChild(det);
+ });
+}
+function applyPreset(p,btn){
+ GROUPS.forEach(function(g){g.controls.forEach(function(c){
+   var v=(c.key in p.values)?p.values[c.key]:c.def;
+   state[c.key]=v;
+   var rec=inputs[c.key];
+   if(c.type==="range"){rec.input.value=v;rec.val.textContent=fmt(v);}
+   else if(c.type==="color"){rec.input.value=v;}
+   else{rec.input.checked=!!v;rec.val.textContent=v?"on":"off";}
+ });});
+ document.getElementById("presetDesc").textContent=p.desc;
+ var btns=document.querySelectorAll("#presets button");
+ for(var i=0;i<btns.length;i++)btns[i].classList.toggle("on",btns[i]===btn);
+}
+function clearPresetHighlight(){
+ var btns=document.querySelectorAll("#presets button");
+ for(var i=0;i<btns.length;i++)btns[i].classList.remove("on");
+ document.getElementById("presetDesc").textContent="Custom settings — preview only. Copy the values you like into the Unity material.";
+}
+function buildPresets(){
+ var host=document.getElementById("presets");
+ PRESETS.forEach(function(p,i){
+  var b=document.createElement("button"); b.type="button"; b.textContent=p.name;
+  b.addEventListener("click",function(){applyPreset(p,b);});
+  host.appendChild(b);
+  if(i===0){b.classList.add("on");document.getElementById("presetDesc").textContent=p.desc;}
+ });
+}
+/* ---------- tick boxes with progress, reset, persistence ---------- */
+var TICK_KEY="textured-grass-ground-altspace-ticks-v1";
+function loadTicks(){try{return JSON.parse(localStorage.getItem(TICK_KEY)||"{}");}catch(e){return {};}}
+function saveTicks(t){try{localStorage.setItem(TICK_KEY,JSON.stringify(t));}catch(e){}}
+function refreshProgress(name){
+ var list=document.querySelector('[data-steps="'+name+'"]');
+ var row=document.querySelector('[data-progress="'+name+'"]');
+ if(!list||!row)return;
+ var boxes=list.querySelectorAll('input[type="checkbox"]'),done=0;
+ boxes.forEach(function(b){if(b.checked)done++;b.closest("li").classList.toggle("done",b.checked);});
+ row.querySelector(".fill").style.width=(boxes.length?Math.round(done/boxes.length*100):0)+"%";
+ row.querySelector(".count").textContent=done+" of "+boxes.length+" done";
+}
+function initTicks(){
+ var ticks=loadTicks(),names={};
+ document.querySelectorAll(".steps input[type=checkbox]").forEach(function(b){
+   b.checked=!!ticks[b.getAttribute("data-key")];
+   var name=b.closest("[data-steps]").getAttribute("data-steps"); names[name]=true;
+   b.addEventListener("change",function(){
+     var t=loadTicks(); t[b.getAttribute("data-key")]=b.checked; saveTicks(t);
+     refreshProgress(name);
+   });
+ });
+ document.querySelectorAll("[data-reset]").forEach(function(btn){
+   btn.addEventListener("click",function(){
+     var name=btn.getAttribute("data-reset");
+     var list=document.querySelector('[data-steps="'+name+'"]');
+     var t=loadTicks();
+     list.querySelectorAll('input[type="checkbox"]').forEach(function(b){b.checked=false;t[b.getAttribute("data-key")]=false;});
+     saveTicks(t); refreshProgress(name);
+   });
+ });
+ Object.keys(names).forEach(refreshProgress);
+}
+buildControls(); buildPresets(); initTicks();
+</script>
+
+<script>
+"use strict";
+/* ---------- WebGL preview: same textures and maths as the Unity shader ---------- */
+(function(){
+var canvas=document.getElementById("gl");
+var gl=null;
+try{gl=canvas.getContext("webgl",{antialias:true})||canvas.getContext("experimental-webgl",{antialias:true});}catch(e){}
+if(!gl){document.getElementById("fallback").style.display="block";canvas.style.display="none";return;}
+var anisoExt=gl.getExtension("EXT_texture_filter_anisotropic")||gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic");
+var VS=[
+"attribute vec3 aPos; attribute vec3 aNormal;",
+"uniform mat4 uMVP; uniform vec3 uCamPos;",
+"varying vec3 vWorld; varying vec3 vNormal; varying vec3 vView;",
+"void main(){ vWorld=aPos; vNormal=aNormal; vView=uCamPos-aPos;",
+" gl_Position=uMVP*vec4(aPos,1.0); }"
+].join("\n");
+var FS=[
+"precision highp float;",
+"varying vec3 vWorld; varying vec3 vNormal; varying vec3 vView;",
+"uniform sampler2D uAlbedo; uniform sampler2D uNormal; uniform sampler2D uPacked;",
+"uniform float uTime;",
+"uniform vec3 uTint,uGrassA,uGrassB,uGrassC,uDryColor,uDirtColor;",
+"uniform float uTileSize,uTriSharp,uPatchStrength,uPatchScale,uPatchContrast,uPatchBlend;",
+"uniform float uDryAmount,uDryScale,uDirtAmount,uDirtScale,uDirtHeightBias;",
+"uniform float uNormalStrength,uUsePOM,uPOMDepth,uPOMSteps,uRoughScale,uAOStrength;",
+"uniform float uUseAntiRepeat,uAntiRepeat,uDetailFade;",
+"uniform float uUseCloud,uCloudScale,uCloudSpeed,uCloudDarkness,uCloudCoverage,uCloudDirection,uCloudSoftness;",
+"uniform float uPerfSkipAxes;",
+"float hash21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }",
+"float vnoise(vec2 p){ vec2 i=floor(p); vec2 f=fract(p); vec2 u=f*f*(3.0-2.0*f);",
+" float a=hash21(i); float b=hash21(i+vec2(1.0,0.0)); float c=hash21(i+vec2(0.0,1.0)); float d=hash21(i+vec2(1.0,1.0));",
+" return mix(mix(a,b,u.x),mix(c,d,u.x),u.y); }",
+"float fbm2(vec2 p){ return vnoise(p)*0.65+vnoise(p*2.13+17.7)*0.35; }",
+"float fbm3(vec2 p){ return vnoise(p)*0.55+vnoise(p*2.17+31.4)*0.30+vnoise(p*4.31+57.9)*0.15; }",
+"vec3 srgb2lin(vec3 c){ return pow(c,vec3(2.2)); }",
+"void main(){",
+" vec3 wPos=vWorld; vec3 wNormal=normalize(vNormal);",
+" float camDist=length(vView); vec3 viewDir=vView/max(camDist,0.0001);",
+" float detailFade=clamp(1.0-camDist/uDetailFade,0.0,1.0);",
+" detailFade=detailFade*detailFade*(3.0-2.0*detailFade);",
+" float invTile=1.0/max(uTileSize,0.01);",
+" vec2 uvTop=wPos.xz*invTile; vec2 uvSideX=wPos.zy*invTile; vec2 uvSideZ=wPos.xy*invTile;",
+" if(uUsePOM>0.5){",
+"   float pomFade=detailFade*clamp(abs(wNormal.y),0.0,1.0);",
+"   if(pomFade>0.001 && uPOMDepth>0.0001){",
+"     vec2 viewXZ=viewDir.xz/max(abs(viewDir.y),0.15);",
+"     vec2 maxOffset=viewXZ*(uPOMDepth*invTile)*pomFade;",
+"     float steps=clamp(uPOMSteps,4.0,24.0);",
+"     float layerDepth=1.0/steps; vec2 deltaUV=maxOffset/steps;",
+"     vec2 curUV=uvTop; float curLayer=0.0;",
+"     float curHeight=1.0-texture2D(uPacked,curUV).r;",
+"     for(int i=0;i<24;i++){",
+"       if(float(i)>=steps || curLayer>=curHeight) break;",
+"       curUV-=deltaUV; curLayer+=layerDepth;",
+"       curHeight=1.0-texture2D(uPacked,curUV).r;",
+"     }",
+"     uvTop=curUV;",
+"   }",
+" }",
+" vec3 weights=pow(abs(wNormal),vec3(uTriSharp));",
+" weights/=max(weights.x+weights.y+weights.z,0.0001);",
+" bool skipAxes=uPerfSkipAxes>0.5;",
+" if(skipAxes){ weights*=step(0.001,weights); weights/=max(weights.x+weights.y+weights.z,0.0001); }",
+" vec3 albedoX=vec3(0.0); vec3 albedoY=vec3(0.0); vec3 albedoZ=vec3(0.0);",
+" vec3 packedX=vec3(0.0); vec3 packedY=vec3(0.0); vec3 packedZ=vec3(0.0);",
+" vec3 nX=vec3(0.0); vec3 nY=vec3(0.0); vec3 nZ=vec3(0.0);",
+" if(!skipAxes || weights.x>0.0){ albedoX=srgb2lin(texture2D(uAlbedo,uvSideX).rgb); packedX=texture2D(uPacked,uvSideX).rgb; nX=texture2D(uNormal,uvSideX).rgb*2.0-1.0; }",
+" if(!skipAxes || weights.y>0.0){",
+"   albedoY=srgb2lin(texture2D(uAlbedo,uvTop).rgb); packedY=texture2D(uPacked,uvTop).rgb; nY=texture2D(uNormal,uvTop).rgb*2.0-1.0;",
+"   if(uUseAntiRepeat>0.5 && uAntiRepeat>0.0){",
+"     vec2 rotUV=vec2(uvTop.x*0.80-uvTop.y*0.60,uvTop.x*0.60+uvTop.y*0.80)*0.37+0.413;",
+"     vec3 albedoY2=srgb2lin(texture2D(uAlbedo,rotUV).rgb);",
+"     float blendNoise=fbm2(wPos.xz*0.045+91.2);",
+"     float blendAmt=smoothstep(0.35,0.65,blendNoise)*uAntiRepeat;",
+"     albedoY=mix(albedoY,albedoY2,blendAmt);",
+"   }",
+" }",
+" if(!skipAxes || weights.z>0.0){ albedoZ=srgb2lin(texture2D(uAlbedo,uvSideZ).rgb); packedZ=texture2D(uPacked,uvSideZ).rgb; nZ=texture2D(uNormal,uvSideZ).rgb*2.0-1.0; }",
+" vec3 albedo=albedoX*weights.x+albedoY*weights.y+albedoZ*weights.z;",
+" vec3 packedV=packedX*weights.x+packedY*weights.y+packedZ*weights.z;",
+" float height=packedV.r; float roughness=clamp(packedV.g*uRoughScale,0.0,1.0);",
+" float ao=mix(1.0,packedV.b,uAOStrength);",
+" float nScale=uNormalStrength*detailFade;",
+" nX.xy*=nScale; nY.xy*=nScale; nZ.xy*=nScale;",
+" nX=vec3(nX.xy+wNormal.zy,abs(nX.z)*wNormal.x);",
+" nY=vec3(nY.xy+wNormal.xz,abs(nY.z)*wNormal.y);",
+" nZ=vec3(nZ.xy+wNormal.xy,abs(nZ.z)*wNormal.z);",
+" vec3 worldN=normalize(nX.zyx*weights.x+nY.xzy*weights.y+nZ.xyz*weights.z);",
+" float detail=dot(albedo,vec3(0.299,0.587,0.114))/0.22;",
+" vec3 col=albedo;",
+" if(uPatchStrength>0.0){",
+"   float patchN1=fbm3(wPos.xz*uPatchScale);",
+"   float patchN2=fbm3(wPos.xz*uPatchScale*0.61+47.3);",
+"   float contrast=mix(0.5,2.2,uPatchContrast);",
+"   float zoneAB=smoothstep(0.5-uPatchBlend,0.5+uPatchBlend,(patchN1-0.5)*contrast+0.5);",
+"   float zoneC=smoothstep(0.58-uPatchBlend,0.58+uPatchBlend,(patchN2-0.5)*contrast+0.5);",
+"   vec3 zoneColor=mix(uGrassA,uGrassB,zoneAB);",
+"   zoneColor=mix(zoneColor,uGrassC,zoneC*0.85);",
+"   col=mix(albedo,zoneColor*detail,uPatchStrength);",
+" }",
+" if(uDryAmount>=0.001){",
+"   float dryN=fbm3(wPos.xz*uDryScale+113.7);",
+"   float dryMask=smoothstep(1.0-uDryAmount-uPatchBlend,1.0-uDryAmount+uPatchBlend,dryN)*step(0.001,uDryAmount);",
+"   vec3 dryCol=uDryColor*(0.55+detail*0.65);",
+"   col=mix(col,dryCol,dryMask*0.85);",
+"   roughness=mix(roughness,1.0,dryMask*0.5);",
+" }",
+" if(uDirtAmount>=0.001){",
+"   float dirtN=fbm3(wPos.xz*uDirtScale+211.9);",
+"   float dirtField=dirtN+(0.5-height)*uDirtHeightBias*0.35;",
+"   float dirtMask=smoothstep(1.0-uDirtAmount-uPatchBlend,1.0-uDirtAmount+uPatchBlend,dirtField)*step(0.001,uDirtAmount);",
+"   vec3 dirtCol=uDirtColor*(0.45+height*0.9)*(0.85+0.3*fbm2(wPos.xz*2.7));",
+"   col=mix(col,dirtCol,dirtMask);",
+"   worldN=normalize(mix(worldN,wNormal,dirtMask*0.55));",
+"   roughness=mix(roughness,0.96,dirtMask*0.6);",
+" }",
+" col*=uTint*ao;",
+" if(uUseCloud>0.5 && uCloudDarkness>0.0){",
+"   float ang=radians(uCloudDirection);",
+"   vec2 cloudDir=vec2(cos(ang),sin(ang));",
+"   vec2 p=wPos.xz*uCloudScale-cloudDir*(uTime*uCloudSpeed*uCloudScale);",
+"   float n=fbm2(p); float threshold=1.0-uCloudCoverage;",
+"   float cover=smoothstep(threshold-uCloudSoftness,threshold+uCloudSoftness,n);",
+"   col*=1.0-cover*uCloudDarkness;",
+" }",
+" vec3 sunDir=normalize(vec3(-0.45,0.75,0.35));",
+" float ndl=max(dot(worldN,sunDir),0.0);",
+" vec3 ambient=mix(vec3(0.10,0.12,0.09),vec3(0.26,0.32,0.38),worldN.y*0.5+0.5);",
+" vec3 halfV=normalize(sunDir+viewDir);",
+" float spec=pow(max(dot(worldN,halfV),0.0),mix(8.0,64.0,1.0-roughness))*(1.0-roughness)*0.25;",
+" vec3 lit=col*(ambient+vec3(1.35,1.27,1.10)*ndl)+spec;",
+" float fogF=1.0-exp(-max(camDist-34.0,0.0)*0.008);",
+" vec3 fogCol=srgb2lin(vec3(0.66,0.77,0.83));",
+" lit=mix(lit,fogCol,clamp(fogF,0.0,1.0));",
+" gl_FragColor=vec4(pow(lit,vec3(1.0/2.2)),1.0);",
+"}"
+].join("\n");
+function compile(type,src){
+ var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(s));return null;}
+ return s;
+}
+var vs=compile(gl.VERTEX_SHADER,VS),fs=compile(gl.FRAGMENT_SHADER,FS);
+if(!vs||!fs){document.getElementById("fallback").style.display="block";canvas.style.display="none";return;}
+var prog=gl.createProgram(); gl.attachShader(prog,vs); gl.attachShader(prog,fs); gl.linkProgram(prog);
+if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){document.getElementById("fallback").style.display="block";canvas.style.display="none";return;}
+gl.useProgram(prog);
+/* ground: rolling field with a steep bank on the +X side to prove triplanar */
+function groundH(x,z){
+ var h=Math.sin(x*0.14)*Math.cos(z*0.11)*0.18+Math.sin(z*0.23+1.7)*0.08;
+ var bt=Math.max(0,Math.min(1,(x-12)/8)); h+=bt*bt*(3-2*bt)*3.4;
+ var bk=Math.max(0,Math.min(1,(-z-20)/10)); h+=bk*bk*(3-2*bk)*1.4;
+ return h;
+}
+var N=120,SIZE=64,verts=[],norms=[],idx=[];
+for(var j=0;j<=N;j++)for(var i=0;i<=N;i++){
+ var x=-SIZE/2+SIZE*i/N,z=-SIZE/2+SIZE*j/N;
+ verts.push(x,groundH(x,z),z);
+ var e=0.35;
+ var dx=groundH(x+e,z)-groundH(x-e,z),dz=groundH(x,z+e)-groundH(x,z-e);
+ var nx=-dx/(2*e),ny=1,nz=-dz/(2*e),il=1/Math.sqrt(nx*nx+ny*ny+nz*nz);
+ norms.push(nx*il,ny*il,nz*il);
+}
+for(var j2=0;j2<N;j2++)for(var i2=0;i2<N;i2++){
+ var a=j2*(N+1)+i2,b=a+1,c=a+N+1,d=c+1;
+ idx.push(a,c,b,b,c,d);
+}
+function buffer(data,target){
+ var buf=gl.createBuffer(); gl.bindBuffer(target,buf);
+ gl.bufferData(target,data,gl.STATIC_DRAW); return buf;
+}
+buffer(new Float32Array(verts),gl.ARRAY_BUFFER);
+var aPos=gl.getAttribLocation(prog,"aPos"); gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,0,0);
+buffer(new Float32Array(norms),gl.ARRAY_BUFFER);
+var aNormal=gl.getAttribLocation(prog,"aNormal"); gl.enableVertexAttribArray(aNormal); gl.vertexAttribPointer(aNormal,3,gl.FLOAT,false,0,0);
+buffer(new Uint32Array(idx),gl.ELEMENT_ARRAY_BUFFER);
+gl.getExtension("OES_element_index_uint");
+var U={};
+["uMVP","uCamPos","uAlbedo","uNormal","uPacked","uTime","uTint","uGrassA","uGrassB","uGrassC","uDryColor","uDirtColor",
+"uTileSize","uTriSharp","uPatchStrength","uPatchScale","uPatchContrast","uPatchBlend","uDryAmount","uDryScale",
+"uDirtAmount","uDirtScale","uDirtHeightBias","uNormalStrength","uUsePOM","uPOMDepth","uPOMSteps","uRoughScale",
+"uAOStrength","uUseAntiRepeat","uAntiRepeat","uDetailFade","uUseCloud","uCloudScale","uCloudSpeed",
+"uCloudDarkness","uCloudCoverage","uCloudDirection","uCloudSoftness","uPerfSkipAxes"].forEach(function(n){U[n]=gl.getUniformLocation(prog,n);});
+function loadTex(url,unit,uniform){
+ var tex=gl.createTexture();
+ gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,tex);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([90,120,60,255]));
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ if(anisoExt)gl.texParameterf(gl.TEXTURE_2D,anisoExt.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+ var img=new Image();
+ img.onload=function(){
+   gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,tex);
+   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+   gl.generateMipmap(gl.TEXTURE_2D);
+ };
+ img.src=url;
+ gl.uniform1i(uniform,unit);
+}
+loadTex("assets/GrassGround_Albedo_1K.png",0,U.uAlbedo);
+loadTex("assets/GrassGround_Normal_1K.png",1,U.uNormal);
+loadTex("assets/GrassGround_HeightRoughAO_1K.png",2,U.uPacked);
+/* camera orbit */
+var yaw=0.55,pitch=0.70,radius=13,target=[0,0.4,0];
+var pointers={},lastPinch=0;
+canvas.addEventListener("pointerdown",function(e){pointers[e.pointerId]={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointermove",function(e){
+ if(!pointers[e.pointerId])return;
+ var prev=pointers[e.pointerId];
+ pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+ var ids=Object.keys(pointers);
+ if(ids.length===1){
+   yaw-=(e.clientX-prev.x)*0.005;
+   pitch=Math.max(0.08,Math.min(1.35,pitch+(e.clientY-prev.y)*0.005));
+ }else if(ids.length===2){
+   var p1=pointers[ids[0]],p2=pointers[ids[1]];
+   var d=Math.hypot(p1.x-p2.x,p1.y-p2.y);
+   if(lastPinch>0)radius=Math.max(6,Math.min(60,radius*lastPinch/d));
+   lastPinch=d;
+ }
+});
+function endPointer(e){delete pointers[e.pointerId];if(Object.keys(pointers).length<2)lastPinch=0;}
+canvas.addEventListener("pointerup",endPointer);
+canvas.addEventListener("pointercancel",endPointer);
+canvas.addEventListener("wheel",function(e){e.preventDefault();radius=Math.max(6,Math.min(60,radius*(e.deltaY>0?1.1:0.9)));},{passive:false});
+function hexLin(hex){
+ var n=parseInt(hex.slice(1),16);
+ return [Math.pow(((n>>16)&255)/255,2.2),Math.pow(((n>>8)&255)/255,2.2),Math.pow((n&255)/255,2.2)];
+}
+function perspective(fov,asp,near,far){
+ var f=1/Math.tan(fov/2),nf=1/(near-far);
+ return [f/asp,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0];
+}
+function lookAt(eye,center,up){
+ var zx=eye[0]-center[0],zy=eye[1]-center[1],zz=eye[2]-center[2];
+ var zl=Math.hypot(zx,zy,zz);zx/=zl;zy/=zl;zz/=zl;
+ var xx=up[1]*zz-up[2]*zy,xy=up[2]*zx-up[0]*zz,xz=up[0]*zy-up[1]*zx;
+ var xl=Math.hypot(xx,xy,xz);xx/=xl;xy/=xl;xz/=xl;
+ var yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;
+ return [xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0,
+   -(xx*eye[0]+xy*eye[1]+xz*eye[2]),-(yx*eye[0]+yy*eye[1]+yz*eye[2]),-(zx*eye[0]+zy*eye[1]+zz*eye[2]),1];
+}
+function mul(a,b){
+ var o=new Array(16);
+ for(var c=0;c<4;c++)for(var r=0;r<4;r++){
+   o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+ }
+ return o;
+}
+var start=performance.now();
+var onScreen=true;
+if("IntersectionObserver" in window){
+ new IntersectionObserver(function(es){onScreen=es[0].isIntersecting;}).observe(canvas);
+}
+function frame(){
+ requestAnimationFrame(frame);
+ if(!onScreen)return;
+ var dpr=Math.min(window.devicePixelRatio||1,2);
+ var px=canvas.clientWidth*canvas.clientHeight*dpr*dpr;
+ if(px>700000)dpr*=Math.sqrt(700000/px);
+ var w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+ gl.viewport(0,0,w,h);
+ gl.enable(gl.DEPTH_TEST);
+ gl.clearColor(0.66,0.77,0.83,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ var eye=[target[0]+radius*Math.cos(pitch)*Math.sin(yaw),
+          target[1]+radius*Math.sin(pitch),
+          target[2]+radius*Math.cos(pitch)*Math.cos(yaw)];
+ var mvp=mul(perspective(0.9,w/h,0.1,220),lookAt(eye,target,[0,1,0]));
+ gl.uniformMatrix4fv(U.uMVP,false,mvp);
+ gl.uniform3fv(U.uCamPos,eye);
+ gl.uniform1f(U.uTime,(performance.now()-start)/1000);
+ gl.uniform3fv(U.uTint,hexLin(state.tint));
+ gl.uniform3fv(U.uGrassA,hexLin(state.grassA));
+ gl.uniform3fv(U.uGrassB,hexLin(state.grassB));
+ gl.uniform3fv(U.uGrassC,hexLin(state.grassC));
+ gl.uniform3fv(U.uDryColor,hexLin(state.dryColor));
+ gl.uniform3fv(U.uDirtColor,hexLin(state.dirtColor));
+ gl.uniform1f(U.uTileSize,state.tileSize);
+ gl.uniform1f(U.uTriSharp,state.triplanarSharpness);
+ gl.uniform1f(U.uPatchStrength,state.patchStrength);
+ gl.uniform1f(U.uPatchScale,state.patchScale);
+ gl.uniform1f(U.uPatchContrast,state.patchContrast);
+ gl.uniform1f(U.uPatchBlend,state.patchBlend);
+ gl.uniform1f(U.uDryAmount,state.dryAmount);
+ gl.uniform1f(U.uDryScale,state.dryScale);
+ gl.uniform1f(U.uDirtAmount,state.dirtAmount);
+ gl.uniform1f(U.uDirtScale,state.dirtScale);
+ gl.uniform1f(U.uDirtHeightBias,state.dirtHeightBias);
+ gl.uniform1f(U.uNormalStrength,state.normalStrength);
+ gl.uniform1f(U.uUsePOM,state.usePOM?1:0);
+ gl.uniform1f(U.uPOMDepth,state.pomDepth);
+ gl.uniform1f(U.uPOMSteps,state.pomSteps);
+ gl.uniform1f(U.uRoughScale,state.roughnessScale);
+ gl.uniform1f(U.uAOStrength,state.aoStrength);
+ gl.uniform1f(U.uUseAntiRepeat,state.useAntiRepeat?1:0);
+ gl.uniform1f(U.uAntiRepeat,state.antiRepeat);
+ gl.uniform1f(U.uDetailFade,state.detailFade);
+ gl.uniform1f(U.uUseCloud,state.useCloud?1:0);
+ gl.uniform1f(U.uCloudScale,state.cloudScale);
+ gl.uniform1f(U.uCloudSpeed,state.cloudSpeed);
+ gl.uniform1f(U.uCloudDarkness,state.cloudDarkness);
+ gl.uniform1f(U.uCloudCoverage,state.cloudCoverage);
+ gl.uniform1f(U.uCloudDirection,state.cloudDirection);
+ gl.uniform1f(U.uCloudSoftness,state.cloudSoftness);
+ gl.uniform1f(U.uPerfSkipAxes,state.perfSkipAxes?1:0);
+ gl.drawElements(gl.TRIANGLES,idx.length,gl.UNSIGNED_INT,0);
+}
+frame();
+})();
+</script>
+</body>
+</html>

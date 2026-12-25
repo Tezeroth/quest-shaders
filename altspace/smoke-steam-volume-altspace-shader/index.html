@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Smoke / Steam Volume — AltspaceVR Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0b0d;--panel:#121417;--panel2:#171a1e;--line:#2a2e34;--line-strong:#3c424b;--ink:#f0f2f4;--ink-dim:#a7adb6;--ink-faint:#727a84;--accent:#a9c6de;--accent-bright:#d7e9f7;--amber:#e8b34b;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;background:var(--panel2);color:var(--accent-bright);border:1px solid var(--line-strong);border-radius:2px;text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em;-webkit-tap-highlight-color:transparent}
+.back-nav a:active{background:#1c2a3a;border-color:var(--accent)}
+.back-nav a:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+.back-nav .back-sub{color:var(--ink-dim)}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:66ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#10151b;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:300px;touch-action:none;background:#10151b}
+@media(min-width:760px){canvas{height:56vh}}
+.hint{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;letter-spacing:.1em;color:var(--ink-dim);background:var(--panel);padding:6px 10px;pointer-events:none}
+.warn-wrap{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.warn-wrap .warn{margin:0}
+#fallback{display:none;margin:0;padding:12px 14px;background:#16202c;color:#cfe0f2;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c3ccd6}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button:active{background:#1c2a3a;border-color:var(--accent)}
+.presets button.on{border-color:var(--accent);color:var(--accent-bright)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);border-top:1px solid #23272d;padding:12px 0 2px;margin:10px 0 0}
+#controls .grid{display:grid;grid-template-columns:1fr;gap:2px 18px}
+@media(min-width:700px){#controls .grid{grid-template-columns:1fr 1fr}}
+.ctl{display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0;min-height:36px}
+.ctl label{flex:0 0 46%;color:#c6ccd4;line-height:1.35}
+.ctl input[type=range]{flex:1;min-width:0;accent-color:var(--accent);min-height:32px}
+.ctl input[type=color]{width:44px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+.ctl .val{flex:0 0 42px;text-align:right;color:var(--ink-dim);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
+.bigslider{max-width:880px;margin:0 auto;padding:12px 16px 2px}
+.bigslider label{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-bright);margin-bottom:6px}
+.bigslider input[type=range]{width:100%;height:36px;accent-color:var(--accent);cursor:pointer}
+.bigslider-scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-faint);font-family:ui-monospace,Menlo,Consolas,monospace}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#0d1a29;font-weight:700;font-size:15px;text-decoration:none;padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn.secondary{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);margin-top:10px}
+.download-btn:active{filter:brightness(.9)}
+.download-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#d4d9df;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d4d9df;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout,.route-note{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child,.route-note p:last-child{margin-bottom:0}
+.callout .tag,.route-note .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:44%}
+table.spec td{color:var(--ink-dim)}
+dl{margin:0 0 12px}
+dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d4d9df;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(169,198,222,.08)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-body strong{color:var(--ink-dim)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.step-reset:active{background:#1c2a3a;border-color:var(--accent)}
+.step-reset:focus-visible,.step-tick input[type=checkbox]:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+
+.eyebrow{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+.warn{background:#241a0d;border:1px solid #6b5322;color:#f2ddae;padding:12px 14px;font-size:13.5px;line-height:1.6;margin:12px 0 0}
+.burger-wrap{max-width:880px;margin:0 auto;padding:10px 16px 0}
+.burger-btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:10px 16px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;cursor:pointer;min-height:44px}
+.burger-menu{display:none;background:var(--panel);border:1px solid var(--line-strong);margin-top:8px;padding:8px}
+.burger-menu.open{display:block}
+.burger-menu a{display:block;padding:10px 12px;min-height:40px;color:var(--accent-bright);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;border-bottom:1px solid var(--line)}
+.burger-menu a:last-child{border-bottom:0}
+.diagram{width:100%;height:auto;display:block;background:#101114;border:1px solid var(--line-strong)}
+.tbl-wrap{margin:0 0 12px}
+table.spec td,table.spec th{overflow-wrap:anywhere}
+@media(max-width:640px){table.wide,table.wide tbody,table.wide tr,table.wide td{display:block;width:100%}table.wide thead{display:none}table.wide tr{border:1px solid var(--line);margin-bottom:8px;padding:6px 0}table.wide td{border-bottom:0;padding:3px 10px}table.wide td::before{content:attr(data-h)": ";color:var(--ink-faint);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}}
+pre{background:var(--panel2);border:1px solid var(--line);padding:12px;overflow-x:auto;font-size:12.5px}
+
+.dd{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 14px}
+.dd summary{cursor:pointer;padding:14px 16px;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-bright);list-style:none;-webkit-tap-highlight-color:transparent}
+.dd summary::-webkit-details-marker{display:none}
+.dd summary::after{content:"\25B8";flex:0 0 auto;font-size:16px;color:var(--amber);transition:transform .15s}
+.dd[open] summary::after{transform:rotate(90deg)}
+.dd summary:focus-visible{outline:2px solid var(--accent-bright);outline-offset:-2px}
+.dd>section{padding:2px 16px 10px}
+.dd-intro{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:20px 0 6px}
+.dd-intro b{color:var(--ink)}
+.start-banner{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.start-banner a{display:flex;align-items:center;justify-content:center;min-height:52px;background:var(--amber);color:#241a0d;font-weight:700;font-size:15px;text-decoration:none;border-radius:2px;padding:12px 16px;text-align:center}
+.start-banner p{font-size:13px;color:var(--ink-dim);margin:8px 0 0;line-height:1.6}
+.note-box{max-width:880px;margin:10px auto 0;padding:0 16px}
+.note-box>div{background:#16202c;border:1px solid #2c4258;padding:12px 14px;font-size:13.5px;line-height:1.65;color:#cfe0f2}
+.note-box b{color:#fff}
+.ctl-note{max-width:880px;margin:0 auto;padding:6px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.ctl-note b{color:var(--ink)}
+@media(max-width:759px){canvas{min-height:405px}}
+</style>
+</head>
+<body>
+<nav class="back-nav" aria-label="Back to main page"><a href="../../quest-shaders/index.html">&larr; Quest Shaders <span class="back-sub">&middot; Back to main page</span></a></nav>
+<header>
+<div class="eyebrow">AltspaceVR shader series &middot; 24</div>
+<h1>Smoke / Steam Volume</h1>
+<div class="sub">AltspaceVR &middot; Unity 6000.3.21f1 &middot; URP 17.4.0 &middot; Creator SDK 4.0.46 &middot; standalone Quest assumed</div>
+<p class="lede">One drag-and-drop material, three effects: <strong>chimney smoke</strong> billowing up and bending with the wind, a <strong>steam vent jet</strong> shooting out of the side face then lifting as it expands, and <strong>dry ice</strong> pooling, spilling over the rim and sinking. The cube you drop the material on <strong>is</strong> the volume, and the <strong>emitter position is adjustable</strong> — bottom, side, top or centre. Direction yaw/pitch applies to plume/jet stream modes; Dry Ice ignores yaw/pitch, Wind bend and Softness. <strong>Drag the preview</strong> to orbit.</p>
+</header>
+<div class="burger-wrap"><button type="button" class="burger-btn" id="burgerBtn" aria-expanded="false" aria-controls="burgerMenu">&#9776; Sections</button><nav class="burger-menu" id="burgerMenu" aria-label="Sections"><a href="#start-here">Start here — download</a><a href="#quick-apply">Quick apply — prerequisites + Route A</a><a href="#route-b-steam-vent-jet-numbering-restarts">Route B — Steam vent jet</a><a href="#route-c-dry-ice-spill-numbering-restarts">Route C — Dry ice spill</a><a href="#route-d-emitter-direction-placements-waterfall-foam-numbering-restarts">Route D — Emitter placements + foam</a><a href="#performance-optimisation-audit">Performance — optimisation audit</a><a href="#route-e-performance-quest-tuning-numbering-restarts">Route E — Performance / Quest tuning</a><a href="#bake-down-manual-replacement">Bake-down — manual replacement</a><a href="#preset-values-type-into-the-material">Preset values</a><a href="#route-upload-check-numbering-restarts">Upload check</a><a href="#first-test-checklist-likely-errors">First test checklist / likely errors</a><a href="#read-this-first">Read this first</a><a href="#properties-20-identical-to-the-vrchat-version">All 20 controls / properties</a><a href="#how-it-works">How it works</a><a href="#setup-diagram">Setup diagram</a><a href="#files">Files</a><a href="#target-workflow-checked-16-dec-2026">Target workflow</a><a href="#custom-shaders-in-altspacevr-documented">Custom-shader rules</a><a href="#standalone-quest-budgets-official-docs-checked-16-dec-2026">Quest budgets</a><a href="#cost-limits-transparent-overdraw-stated-plainly">Cost / limits</a><a href="#separate-pieces-not-in-this-shader">Separate pieces</a><a href="#deviations-from-vrchat-version-stated-plainly">Differences from VRChat version</a><a href="#verification-status-honest">Verification status</a><a href="#references">References</a></nav></div>
+<div id="wrap"><canvas id="gl"></canvas><div class="hint">DRAG TO ORBIT &middot; SCROLL / PINCH TO ZOOM</div></div>
+<div class="start-banner"><a href="#start-here">Start here — download + quick apply (smoke on a Cube) &darr;</a>
+<p><strong>AltspaceVR only:</strong> SideQuest Creator SDK 4.0.46, Unity 6000.3.21f1, URP 17.4.0, standalone Quest assumed. Downloads are <strong>not interchangeable</strong> with the VRChat Built-in version. Unity compile, Altspace upload, Quest frame time, both-eyes stereo and visual equivalence are <strong>unverified</strong>. The preview and controls below are for trying the look; the download and tick-box steps are under Start here.</p></div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live preview can&rsquo;t run here. You can still download the Unity shader below &mdash; see the setup steps below.</p>
+<div class="warn-wrap"><p class="warn"><strong>Not the VRChat version</strong> (Unity 2022.3.22f1 / Built-in RP / VRChat Worlds SDK 3.10.6) — that file will not work here. Same intended three modes and controls; no textures in the live material. The Altspace change is the URP pipeline underneath, and visual equivalence is unverified.</p></div>
+<div class="section-label">Preview presets — preview only, they do not change the download</div>
+<p class="ctl-note">Each preset sets the preview&rsquo;s Mode and slider values and moves the preview camera/scene: <b>Chimney Smoke</b> = Mode 0 plume rising from the bottom; <b>Steam Vent</b> = Mode 1 jet from the side face, then buoyancy lifts it; <b>Dry Ice</b> = Mode 2 pool that spills outward and sinks; <b>Bonfire Smoke</b> = Mode 0 plume, darker and more turbulent. To use a preset in Unity, type its values into your material (values table in the dropdowns below) — clicking here changes nothing in the downloaded file. <b>Chimney Smoke is loaded on page open</b>, which is not the shipped material defaults (Density 1.3 vs 1.15, Billow 3.2 vs 2.6, Turbulence 1.0 vs 0.7, Spread 1.05 vs 1, Base #3a3d42 vs approx. #3B3D42, Tip #9aa0a8 vs approx. #99A1A8). Presets reset Colour shift to 0 but do not reset Performance mode; Dry Ice Wind/Softness/Yaw/Pitch preset values have no effect in Mode 2.</p>
+<div class="presets" id="presets"></div>
+<div class="section-label">Preview emitter placement — where the smoke/steam comes from</div>
+<p class="ctl-note">The <b>emitter</b> is the point inside the cube where the effect starts. <b>Bottom &uarr;</b> = starts at the bottom face, rises like chimney smoke. <b>Side &rarr; then rises</b> = starts on the side face shooting sideways, then buoyancy bends the stream upward as it travels (vent jet). <b>Top &darr;</b> = starts at the top face, pours down. <b>Centre &uarr;</b> = starts in the middle, bursts upward. In Dry Ice mode the emitter height is the pool surface: vapour spreads outward from it and sinks; direction has no effect in that mode. These buttons are partial: Bottom/Top/Centre set emitter position and pitch but leave yaw unchanged; Side sets emitter (−0.5, 0, 0), yaw 0 and pitch 6. They do not change Mode or the download.</p>
+<div class="presets" id="emitters" role="group" aria-label="Emitter placement"></div>
+<div class="bigslider"><label for="colourShift">Colour shift (0&ndash;1) &mdash; sweep all colours, preview only</label><input type="range" id="colourShift" min="0" max="1" step="0.001" value="0"><div class="bigslider-scale"><span>preset colour</span><span>teal</span><span>green</span><span>amber</span><span>rose</span><span>violet</span><span>back</span></div></div>
+<div class="note-box"><div><b>Sliders change the WebGL preview only — not the download.</b> The preview is an approximation, not a Unity/Quest render. Slider ranges match the Unity Inspector ranges exactly. Two Unity properties have <b>no slider here</b>: <b>Mode</b> (set by the preset buttons above; Inspector enum in Unity) and <b>Raymarch steps</b> (Inspector-only; Unity range 6&ndash;24, default 12 — the preview hard-codes 20 steps, so it looks smoother/less banded than Unity at 12). In Dry Ice mode, Wind bend, Softness and Direction yaw/pitch sliders have no effect in preview or Unity. <b>Gated Performance mode</b> below drops preview self-shadow and third-octave noise but does <b>not</b> cap preview steps; in Unity its keyword variant also caps steps at 8, so Unity Performance mode is more banded than this preview shows.</div></div>
+<div id="controls"></div>
+<div class="presets" id="toggles" role="group" aria-label="Optional modes"><button type="button" id="perfBtn">Performance mode (gated): Off</button></div>
+<p class="ctl-note"><b>Performance mode — gated opt-in, default off.</b> Preview toggle is a uniform branch: On = flatter 0.82 shading (no self-shadow sample) and 2-octave noise, but preview keeps fixed 20 steps. In Unity the Inspector toggle sets the <code>_SMOKE_PERFORMANCE</code> keyword variant, compiles out the third octave/self-shadow and caps steps at 8; saved materials retain that toggle/keyword state. Use it for background volumes; keep it off for one or two hero volumes.</p>
+
+
+<p class="viewer-note"><b>Viewer notes:</b> Preview is a WebGL approximation, not a Unity URP / Quest render. Controls — big Colour shift + 14 sliders + 2 colours + Performance toggle (18 direct controls; Mode is also represented by preset buttons, so 19 of 20 properties are represented and Raymarch steps is the only Inspector-only property absent from preview — preview hard-codes 20 steps, and Performance mode does not cap preview steps, unlike Unity&rsquo;s cap at 8, so the preview is smoother/less banded than Unity Steps 12 and much smoother than Performance mode). <b>Chimney Smoke preset is active on load</b>, which is not the shipped material defaults: Density 1.3 vs shipped 1.15, Billow 3.2 vs 2.6, Turbulence 1.0 vs 0.7, Spread 1.05 vs 1, Base #3a3d42 vs approx. #3B3D42, Tip #9aa0a8 vs approx. #99A1A8. Preset buttons apply their 17 listed values, reset Colour shift to 0, and move the preview scene/camera/sky (viewer-only); they do not reset Performance toggle, and preview has no Raymarch-steps state to reset. Emitter buttons are partial: Bottom/Top/Centre leave yaw unchanged; Side resets yaw 0/pitch 6. Colour pickers are hex — shipped float defaults (0.23,0.24,0.26)/(0.60,0.63,0.66) are approx. #3B3D42/#99A1A8 as 8-bit values. Hex is a starting value, not an exact preview match, because preview colour handling and Unity colour management/tonemapping differ. Preview self-shadow uses a fixed sun direction; in Unity it follows the main directional light direction only — no light colour/intensity, lamps, ambient, probes, lightmaps or shadows either side. The preview clamps smoke at the scenery depth so it never draws through the chimney/pipe/bowl; Unity has no depth texture — sorting is by cube centre with a hard back-face depth-test clip, so solid geometry inside the cube clips hard (no soft intersection). Chimney, vent wall, table, sky and sun are preview-only scenery; in Unity the material goes on your cube over your own geometry. Preview output uses pow(col, 0.85) with no Unity tonemapping/colour grading. Dry Ice ignores Wind bend, Softness and Direction yaw/pitch in both preview and Unity. Preview does not implement Unity&rsquo;s exact-zero Turbulence/Brightness work skips, though those exact values have the same intended look. URP features documented below include SRP Batcher CBUFFER, half4 output only, [loop] raymarch, instancing, gated shader_feature_local Performance keyword, vertex-hoisted light direction and material setup computed once per fragment; no measured baseline frame-time gain is claimed.</p>
+<div class="download-wrap" id="start-here"><div class="download-card">
+<h2>Start here — download</h2>
+<p class="download-meta" style="margin:0 0 14px">Download both files, then follow the open <b>Quick apply</b> steps directly below: prerequisites once, make a material with shader <code>Altspace/Smoke Steam Volume</code>, drag it onto a <b>Cube</b>. AltspaceVR only (Creator SDK 4.0.46 / Unity 6000.3.21f1 / URP 17.4.0 / standalone Quest assumed) — <b>not interchangeable</b> with the VRChat Built-in version. Unity compile, Altspace upload, Quest frame time, both-eyes stereo and visual equivalence are unverified.</p>
+<a class="download-btn" href="assets/SmokeSteamVolumeAltspaceURP.shader" download="SmokeSteamVolumeAltspaceURP.shader">Download SmokeSteamVolumeAltspaceURP.shader (21,482 bytes)</a>
+<a class="download-btn secondary" href="assets/README.md" download="README.md">Download README.md (48,773 bytes)</a>
+<p class="download-meta"><code>SmokeSteamVolumeAltspaceURP.shader</code> — 21,482 bytes &middot; SHA-256 <code>713c24fb7af0d2a494da630e609a4dcb7e14d28c474554ce45fa5c467db76651</code> &middot; Shader name in Unity: <code>Altspace/Smoke Steam Volume</code> &middot; 20 Inspector properties. <code>README.md</code> — 48,773 bytes &middot; SHA-256 <code>3cdfc90e784e830f05f56ba8ccaf8486cc56b25266c1f49f7d4765df3654173a</code>. No textures, mesh, generator, Editor script, bake script/tool or zip — individual files only; live material uses zero texture memory. Tick each instruction step as you go (72 tick boxes; ticks saved in this browser on this device where storage is available, Reset ticks per section).</p>
+</div></div>
+<main>
+<section id="quick-apply"><h2>Quick apply — chimney smoke on a Cube (default route)</h2>
+<p><strong>How it works, in plain words.</strong> You drag the material onto a <strong>Cube</strong>, and the cube is the container the smoke lives inside — scale the cube to scale the effect. The <strong>emitter</strong> is where the smoke/steam comes from inside that cube: <strong>Bottom</strong> for chimney smoke rising up, <strong>Side</strong> for a vent jet that shoots out sideways then buoyancy bends it upward, <strong>Top</strong> for vapour pouring down, <strong>Centre</strong> for a burst. Dry Ice mode is different: vapour pools at the emitter height, spreads outward, spills over the edge and <strong>sinks</strong>; Wind bend, Softness and Direction yaw/pitch have no effect in Dry Ice. One emitter per cube; duplicate the cube + material for more.</p>
+<p><strong>Cost, plainly:</strong> this is a transparent volume, so every pixel the cube covers on screen is raymarched in both eyes (transparent overdraw). Small or distant volumes are cheap; a screen-filling volume up close is the expensive case and can dip Quest frame rate. Keep volumes as small on screen as the effect allows — one or two hero volumes at the default 12 steps, background ones at 8 steps or gated Performance mode (detail in the cost dropdown below).</p>
+<p>Do the <strong>prerequisites once</strong>, then <strong>Route A</strong>. Tick each step as you go — ticks are saved on this device, with a progress count and Reset per list. Everything else (other routes, values, limits, troubleshooting) is in the closed dropdowns after Route A; open only what you need.</p>
+<section id="setup-common-prerequisites-once"><h2>Setup — common prerequisites (once)</h2>
+<ol class="step-checklist" data-list="setup-common-prerequisites-once"><li>Download <code>SmokeSteamVolumeAltspaceURP.shader</code> and this README. No textures, no generator, no package to install.</li><li>Unity Hub: install/open exactly Unity 6000.3.21f1 with Android Build Support (SDK/NDK/OpenJDK) and Windows Build Support (IL2CPP).</li><li>Create/open a Universal 3D (URP) project. Do not use a Built-in RP project.</li><li>Install the Creator SDK: download <code>Install-com.sidequest.creator-sdk-latest.unitypackage</code>, then double-click it with the project open, or use Assets &gt; Import Package &gt; Custom Package... and import everything. Updates: Window &gt; Package Manager &gt; SideQuest Creator SDK &gt; Update.</li><li>Run Setup: the Setup panel opens itself; if not, Creator SDK &gt; Setup. Press Fix All. Checklist includes Universal Render Pipeline (Forward on Quest; Forward suggested or Forward+ on Windows), Graphics APIs and Linear color space — leave every item green/ticked before continuing. Keep <strong>Strip Unused Variants</strong> ticked (Project Settings &gt; Graphics &gt; URP &gt; Additional Shader Stripping Settings) and keep <strong>Probe Blending</strong> and <strong>Box Projection</strong> enabled in the URP assets including the Android asset (other materials may need them; this volume reads no probes). On the Android renderer, Soft Shadows / Screen Space Ambient Occlusion / Decal features should be off (Quest app has hard shadows only, no SSAO/decals) to cut variants — Setup/Builder guidance, do not hand-tune beyond it.</li><li>In the Project window make a folder <code>Assets/AltspaceShaders/SmokeSteamVolume/</code> and drag <code>SmokeSteamVolumeAltspaceURP.shader</code> into it. Check Console (Window &gt; General &gt; Console): no shader errors. If pink/errors, stop and record the exact Console line.</li><li>Make the material: right-click in <code>Assets/AltspaceShaders/SmokeSteamVolume/</code> &gt; Create &gt; Material, name it e.g. <code>SmokeVolume</code>. Select it, set Shader (top of Inspector) to <strong>Altspace/Smoke Steam Volume</strong>. Leave properties at defaults for now, or type in a preset from the preset list. Duplicate the material whenever routes/volumes need different settings; never modify a shared material at runtime to animate one volume — duplicate first.</li><li>Pick the route: <strong>Route A</strong> chimney plume, <strong>Route B</strong> steam vent jet, <strong>Route C</strong> dry ice spill, <strong>Route D</strong> emitter/direction placements + waterfall foam, <strong>Route E</strong> performance/Quest tuning, or optional manual <strong>Bake-down</strong> replacement. Remember: live material on a scaled <strong>Cube</strong> — never on a Plane, sphere or custom mesh.</li><li>Renderer settings on every volume cube: delete its Box Collider (players must not collide with smoke), <strong>Cast Shadows Off</strong> (no ShadowCaster pass — the volume casts nothing and must never cast a cube shadow), <strong>Receive Shadows Off</strong>, motion vectors Off, <strong>never Batching Static, never Occluder</strong> (Occludee Static only if you must). <strong>Light Probes Off</strong>, <strong>Reflection Probes Off</strong> — neither is read. Keep on the Default layer (layers 25+ belong to the app).</li><li>Scene prerequisites: Linear colour space (Setup step 5) and real metre scale (route cube scales assume metres). Self-shadow shading follows the main directional light&#x27;s direction when one is present; behaviour with no main directional light is unverified. Lamps do not light it either way.</li></ol>
+</section>
+<section id="route-a-chimney-plume-numbering-restarts"><h2>Route A — Chimney plume (numbering restarts)</h2>
+<ol class="step-checklist" data-list="route-a-chimney-plume-numbering-restarts"><li><strong>GameObject → 3D Object → Cube.</strong> Drag the material onto the cube. (Drag-and-drop — no other setup.)</li><li>Scale the cube to the plume: e.g. Scale <strong>(2.6, 3.4, 2.6)</strong>. Position it so the cube&#x27;s <strong>bottom face sits just above the chimney pot</strong> — the plume starts narrow at the bottom and widens as it rises.</li><li>Mesh Renderer → <strong>Cast Shadows: Off</strong>, untick <strong>Receive Shadows</strong>; delete the Box Collider.</li><li>Material → Mode <strong>Chimney Plume</strong>, Emitter <strong>(0, −0.5, 0)</strong> (bottom centre), Direction pitch <strong>90</strong> (straight up). Tune: Density, Rise speed, Wind bend and Spread. Positive Wind bend shifts this upright plume toward local +X; negative shifts it toward local −X. Scale above is a route example, not the Chimney Smoke preset cube scale (2.6, 3.2, 2.6).</li><li>Press Play. You should see smoke billowing up, widening and bending, fading out before the top face. Hard edge at a side face? Reduce Spread or raise Softness.</li><li>Walk/orbit around and through it: no hard clip line where the chimney pot pokes into the cube bottom (keep the pot below the bottom face), no draw-order pop against other transparents. Then Route E before uploading.</li></ol>
+</section>
+</section>
+<p class="dd-intro">Open this when you want a <b>sideways steam jet</b> from a pipe or wall vent instead of chimney smoke. Full tick-box steps; numbering restarts at 1.</p>
+<details class="dd" id="route-b-steam-vent-jet-numbering-restarts"><summary>Route B — Steam vent jet (side emitter, then rises)</summary><section>
+<ol class="step-checklist" data-list="route-b-steam-vent-jet-numbering-restarts"><li><strong>GameObject → 3D Object → Cube.</strong> Drag the material onto the cube.</li><li>Scale e.g. <strong>(3.2, 1.9, 1.9)</strong>. Put the cube&#x27;s <strong>−X face at the pipe mouth</strong>; the emitter sits on that face and the jet shoots along local <strong>+X</strong> (red axis). Rotate the cube, or change yaw/pitch, to aim it.</li><li>Mesh Renderer → <strong>Cast Shadows: Off</strong>, untick <strong>Receive Shadows</strong>; delete the Box Collider.</li><li>Material → Mode <strong>Steam Vent Jet</strong>, Emitter <strong>(−0.5, 0, 0)</strong> (side centre), Direction yaw <strong>0</strong>, pitch <strong>0–10</strong> — it starts at the pipe mouth on the side face and buoyancy lifts it as it travels. Base colour near-white, Rise/flow speed higher (1.2–2) for a fast jet. Positive Wind bend shifts a +X horizontal jet downward; use small negative Wind bend for extra lift. Scale above is a route example, not the Steam Vent preset cube scale (3.1, 1.9, 1.9).</li><li>Press Play. You should see a fast white jet expanding and lifting as it travels. Jet pointing the wrong way? Rotate the cube 180° around Y.</li><li>Check the pipe itself stays outside the cube (no depth fade — a pipe poking into the volume clips hard) and the jet fades before the far face; widen the cube or raise Softness if it hits a face.</li></ol>
+</section></details>
+<p class="dd-intro">Open this for a <b>dry-ice bowl/cauldron</b>: vapour pooling at the rim, spilling over and sinking. Full tick-box steps; numbering restarts at 1.</p>
+<details class="dd" id="route-c-dry-ice-spill-numbering-restarts"><summary>Route C — Dry ice spill (pools, spills, sinks)</summary><section>
+<ol class="step-checklist" data-list="route-c-dry-ice-spill-numbering-restarts"><li><strong>GameObject → 3D Object → Cube.</strong> Drag the material onto the cube.</li><li>Scale e.g. <strong>(3, 1.5, 3)</strong> and centre it on the bowl/cauldron so the cube <strong>straddles the rim</strong>: pool surface sits just above the cube&#x27;s mid-height, spill tendrils sink toward the bottom face. Bottom face below the table edge lets the spill fall past it.</li><li>Mesh Renderer → <strong>Cast Shadows: Off</strong>, untick <strong>Receive Shadows</strong>; delete the Box Collider.</li><li>Material → Mode <strong>Dry Ice Spill</strong>, Emitter <strong>(0, 0.16, 0)</strong> — emitter Y is the pool surface height (just above the rim so the spill shows), X/Z the pool centre. Pale blue-white colours, Density <strong>1.3–1.6</strong>, Rise/flow speed <strong>0.4–0.8</strong> — it should visibly churn, spill and sink, not sit frozen. Softness, Wind bend and Direction yaw/pitch have no effect in Dry Ice. Scale above is a route example, not the Dry Ice preset cube scale (3.0, 1.7, 3.0).</li><li>Press Play. You should see vapour continuously moving: pooling, rolling over the rim and sinking in soft tendrils — one continuous fog, no cards or ring. Pool too high/low? Move the cube down/up — the surface is fixed relative to the cube.</li><li>Check from table height and above: pool surface reads at the rim, tendrils fade before the bottom face, bowl interior does not clip through the vapour with a hard line (lower the bowl or raise the cube if it does).</li></ol>
+</section></details>
+<p class="dd-intro">Open this for <b>ceiling leaks, diagonal exhausts, ground bursts, wall-hugging effects and waterfall foam/splashback</b> — same material, different emitter position and, for stream modes, direction. Tick-box steps; numbering restarts at 1.</p>
+<details class="dd" id="route-d-emitter-direction-placements-waterfall-foam-numbering-restarts"><summary>Route D — Other emitter placements + waterfall foam</summary><section>
+<p>Emitter position applies in every mode. Direction, Wind bend and Softness apply to plume/jet stream modes and have no effect in Dry Ice. One emitter per cube; duplicate cube + material for more.</p>
+<ol class="step-checklist" data-list="route-d-emitter-direction-placements-waterfall-foam-numbering-restarts"><li><strong>Ceiling leak / vapour waterfall:</strong> Mode Chimney Plume or Steam Vent Jet, Emitter <strong>(0, 0.5, 0)</strong> (top centre), pitch <strong>−90</strong> — vapour pours down from the top face. Buoyancy still lifts sideways drift, so keep Wind bend near 0 for a straight fall.</li><li><strong>Diagonal exhaust:</strong> side emitter <strong>(−0.5, 0, 0)</strong>, yaw <strong>45</strong>, pitch <strong>30</strong> — stream leaves the side face at an angle and bends up. Any yaw/pitch between works; aim with the numbers or rotate the cube, not both at once or you will lose track of the direction.</li><li><strong>Ground burst:</strong> Emitter <strong>(0, −0.5, 0)</strong>, pitch <strong>90</strong>, Turbulence high (1.2–2), Rise speed 1.5–2.5, wide Spread — a churning column from the floor. <strong>Angled steam lance:</strong> side emitter, pitch <strong>−20</strong>, tight Spread (0.5–0.7), fast Rise speed.</li><li><strong>Wall-hugging / tight local effect:</strong> move the emitter off-centre (e.g. X 0.3) to hug one wall of the cube, or shrink the cube around a small emitter for a tight local effect. Remember density is scale-aware: shrinking the cube thins the same Density setting, so raise Density on small volumes.</li><li><strong>Waterfall foam / splashback:</strong> reuse <strong>Dry Ice Spill</strong> as a foam sheet — shallow wide cube at the falls&#x27; base, near-white colours, emitter Y at water level, Rise/flow <strong>0.8–1.4</strong>, Billow <strong>3.5–5</strong>, Turbulence <strong>0.8–1.2</strong>, Density <strong>0.7–1.0</strong>. It churns outward and sinks like spreading foam.</li><li>For the upward splash crown add a separate short wide cube in <strong>Chimney Plume</strong> mode, bottom emitter, pitch <strong>90</strong>, white, fast rise. Shape to aim for: a <strong>curved horn of segmented cone sections</strong> — narrow at the impact point, each billow segment wider as it climbs, curving over with buoyancy and wind. The shader draws exactly that (widening cone profile + turbulence segmentation + buoyancy curve); raise Turbulence for more obvious segments, lower it for a smooth horn. No horn-shaped mesh needed.</li><li>Press Play and check each placement from player eye height: stream starts at the emitter face, bends the way you aimed, fades before hitting a cube face. Hard straight edge = plume/jet hitting a face: widen the cube, reduce Spread, or raise Softness (stream modes only).</li></ol>
+</section></details>
+<p class="dd-intro">Open this for <b>gated options and cost findings</b>: what Performance mode skips, which uniform early-outs already exist, what actually costs frame time, and what remains untested. Tick-box tuning steps stay in Route E below.</p>
+<details class="dd" id="performance-optimisation-audit"><summary>Performance — gated options + cost audit</summary><section>
+<p><strong>Target:</strong> SideQuest Creator SDK 4.0.46, Unity 6000.3.21f1, URP 17.4.0, <strong>standalone Quest assumed explicitly</strong>. AltspaceVR only — not interchangeable with the VRChat Built-in version.</p>
+<p>No measured earlier/baseline frame time is supplied with this shader, and no Unity compile, Altspace upload, Quest frame-time, both-eyes stereo or visual comparison is verified here. Therefore <strong>no frame-time gain is claimed</strong>. The notes below identify work the code skips or reuses; they are not a benchmark.</p>
+<h3>Gated opt-in: Performance mode</h3>
+<ul>
+<li><strong>Default off</strong> in the Inspector (<code>_PerformanceMode = 0</code>).</li>
+<li><strong>Keyword, not uniform:</strong> the Inspector toggle sets local keyword <code>_SMOKE_PERFORMANCE</code> (<code>shader_feature_local</code>). Saved materials retain toggle/keyword state; with Strip Unused Variants, only material-used combinations should be kept, subject to project stripping settings.</li>
+<li><strong>Work skipped when On:</strong> steps capped at <code>min(_Steps, 8)</code>; third fbm octave compiled out (2-octave noise); self-shadow fbm compiled out.</li>
+<li><strong>Look change:</strong> flatter fixed 0.82 shade, simpler billow detail and potentially more step banding — a quality trade-off, not an identical-look switch.</li>
+<li><strong>Preview difference:</strong> preview toggle is a uniform branch, not an Inspector keyword. It drops third octave/self-shadow but keeps fixed 20 steps, so it does not show Unity Performance mode&rsquo;s step cap or full banding/cost change.</li>
+</ul>
+<h3>Existing gated uniform / early-out options</h3>
+<p>These already exist and do not create keyword variants or change saved keyword state:</p>
+<ul>
+<li><strong>Turbulence exactly 0:</strong> skips 3 domain-warp noise evaluations (×0 term). Any non-zero value pays for warp.</li>
+<li><strong>Brightness exactly 0:</strong> skips self-shadow fbm (colour ×0); density/alpha unchanged, volume renders black where opaque.</li>
+<li><strong>Density ≤ 0 or Max opacity ≤ 0:</strong> fragment returns transparent before raymarching; transparent draw/covered fragments still exist.</li>
+<li><strong>Colour shift &lt; 0.001:</strong> hue rotation returns input colour in setup.</li>
+<li><strong>Profile &lt; 0.003</strong> exits before noise; <strong>density &lt; 0.003</strong> exits before self-shadow; <strong>transmittance &lt; 0.01</strong> exits loop; <strong>Mode</strong> is a uniform branch selecting stream vs dry-ice profile.</li>
+<li>Preview does not implement exact-zero Turbulence/Brightness work skips; intended look at those values is the same, preview cost is not Unity cost.</li>
+</ul>
+<h3>Findings — actual cost drivers, from the code</h3>
+<ul>
+<li><strong>Transparent overdraw × stereo coverage is the cost.</strong> One UniversalForward pass, Queue Transparent, Cull Front (back faces only = one fragment layer over the cube&rsquo;s screen area for that volume), ZWrite Off, premultiplied blend. Every covered pixel raymarches in <strong>both eyes</strong>; cube screen size, proximity and overlap with other transparents multiply everything else. No other pass is declared: no ShadowCaster, DepthOnly or extra light pass.</li>
+<li><strong>Raymarch steps</strong> 6&ndash;24, default <strong>12</strong> (preview hard-codes 20), loop capped at 24, early exit at transmittance &lt; 0.01. Steps multiply per-sample noise cost directly.</li>
+<li><strong>Per-sample noise is the inner cost:</strong> 3 domain-warp + 3 fbm octaves + 3 self-shadow fbm octaves = 9 noise evaluations = 72 hashes for a sample passing early-outs; defaults worst case 12 × 72 = <strong>864 hashes per covered pixel per eye</strong> before early-outs. Much of a plume cube is empty; dense dry-ice pool or screen-filling plume approaches worst case.</li>
+<li><strong>Lighting actually present:</strong> only self-shadow noise toward main directional light <em>direction</em> (vertex-hoisted). No light colour/intensity, shadows, lamps, ambient, probes or lightmaps — nothing else to gate.</li>
+<li><strong>Modes/presets:</strong> Mode is a uniform branch per sample; presets are material values only. Side-emitter-then-rises buoyancy is a few profile ops. No texture fetches.</li>
+<li><strong>No Scene Color / Scene Depth:</strong> no GrabPass, opaque or depth texture read; intersections are hard back-face depth test. No soft fade added.</li>
+<li><strong>Reuse:</strong> material-only setup computed once per fragment instead of once per step; shared sub-expressions reused; empty samples skip exp(). Output-preserving by construction, not a measured frame-time result or bitwise-output guarantee.</li>
+<li><strong>Precision scope:</strong> existing <code>half4</code> output only; raymarch/noise remain <code>float</code>. No blanket half-precision conversion.</li>
+<li><strong>URP features:</strong> SRP Batcher CBUFFER, instancing, gated <code>shader_feature_local</code> toggle, vertex-hoisted light direction, SV_POSITION jitter, stereo macros in single pass.</li>
+</ul>
+<p><strong>Unresolved:</strong> Unity compile, Altspace upload, Quest frame time, both-eyes stereo and visual equivalence unverified. Hash counts are invocation counts, not frame times — judge in headset at worst viewpoint (Route E) and compare against a measured baseline in same scene before claiming a gain.</p>
+</section></details>
+<p class="dd-intro">Open this <b>before uploading</b>, or if frame rate dips near the volume: how many volumes, what step counts, and the order to turn things down. Tick-box steps; numbering restarts at 1.</p>
+<details class="dd" id="route-e-performance-quest-tuning-numbering-restarts"><summary>Route E — Performance / Quest tuning</summary><section>
+<ol class="step-checklist" data-list="route-e-performance-quest-tuning-numbering-restarts"><li>Count your volumes and their screen coverage. Intended budget: <strong>one or two hero volumes at Steps 12</strong>; everything background at <strong>Steps 8 or Performance mode</strong>. Steps 16–20 only for a hero plume that stays small on screen; Steps 24 is not a Quest setting for anything screen-filling.</li><li>Shrink cubes to the smallest box that holds the effect with soft edges. Covered pixels × steps × both eyes is the cost; a tighter cube is the cheapest optimisation there is. Density is scale-aware, so re-tune Density after resizing.</li><li>Tick gated opt-in <strong>Performance mode</strong> on background volumes (default off; keyword variant: steps capped at 8, 2-octave noise, no self-shadow — flat 0.82 shade). If billows then look too smooth, raise Turbulence slightly rather than turning it back off.</li><li>Separate volumes so they do not overlap on screen from normal viewpoints, and keep other transparents (glass, water, fog volumes) out of the same sightline where you can — stacked transparent layers each pay full fill. Sorting is by cube centre; set render queues deliberately only if a specific overlap must draw in a specific order.</li><li>Check the worst viewpoint: standing close, volume filling the view, looking along/through it. That is the frame-time case that matters on Quest, not the editor view from across the scene.</li><li>If frame time still suffers, in order: Performance mode on → Steps down to 8/6 → shrink the cube → fewer volumes. Do not raise Density to compensate for fewer steps; banding is a steps problem, thickness is Density.</li><li>Re-check the look after tuning: softer/flatter shading in Performance mode is expected; if a hero plume lost its modelling, that volume keeps Performance off and the background ones pay for it.</li></ol>
+</section></details>
+<p class="dd-intro">Open this only if replacing the live volume with a <b>manual sprite, flipbook or static volume texture</b>. No bake script/tool is included; tick-box steps, numbering restarts at 1.</p>
+<details class="dd" id="bake-down-manual-replacement"><summary>Bake-down — optional manual replacement</summary><section>
+<p>Bake-down is applicable only as a <strong>replacement</strong> for the live volume, not as a setting in this shader. <strong>No bake script or bake tool is included in the downloads.</strong> Capturing/rendering frames or slices, building an atlas/3D texture and animating flipbook UVs are manual or external-tool work. A baked sprite/flipbook/static volume texture loses live raymarch, emitter/direction controls, mode switching and in-volume parallax. A flipbook retains only canned captured animation; a static sprite/volume texture does not animate or respond to emitter changes. Do not assume frame-time or memory gain until measured on Quest in the same scene.</p>
+<ol class="step-checklist" data-list="bake-down-manual-replacement">
+<li>Decide replacement form before capturing: single smoke sprite/card for fixed viewpoint, flipbook atlas for canned motion, or static volume texture (slice atlas/3D texture) for a custom sampling material. Keep live cube as visual reference until replacement is checked.</li>
+<li>Choose resolution, frame count/grid or slice count from expected screen size and texture-memory budget. Use padding/gutters between flipbook frames or slices to reduce bleeding; keep colour/alpha premultiplication consistent from capture to material blending.</li>
+<li>Capture/render smoke externally with transparent background and consistent camera, scale, emitter and timing. For static volume texture, define slice axis, slice count and resolution; this live shader cannot read that texture, so a separate sampling shader/material is required.</li>
+<li>Import texture in Unity as colour texture with alpha. Check sRGB setting for colour data, mipmaps on, Wrap Mode Clamp for sprite/atlas, Android/Quest compression and Max Size within Quest texture budget (≤2048 unless measured scene budget says otherwise).</li>
+<li>Set UVs for replacement geometry: sprite/card UV0 covers full frame; flipbook geometry/material must select each atlas cell by UV scale/offset over time; static-volume sampling needs UVW/slice coordinates in its custom material. None of that UV animation/sampling is supplied by this download.</li>
+<li>Make post-bake transparent material separately (for example URP Unlit or custom transparent shader): Surface Type Transparent, Queue Transparent, blending matched to texture (Premultiply for premultiplied alpha, Alpha for straight alpha), Depth Test on, Depth Write off where material exposes it, Render Face set for card/viewing sides, Alpha Clipping off, Cast/Receive Shadows off and no collider.</li>
+<li>Place, scale and orient replacement and check sorting against glass/water/other transparents. Fixed cards do not billboard unless separate billboarding is added, and will not match live volume from side, top or inside viewpoints.</li>
+<li>Compare visual result, texture memory and Quest frame time in both eyes at worst viewpoint before disabling/removing live volume. If baked version is kept, live emitter/mode/raymarch controls no longer apply to it.</li>
+</ol>
+</section></details>
+<p class="dd-intro">Open this to <b>reproduce a preview preset in Unity</b>: the exact numbers for Chimney Smoke, Steam Vent, Dry Ice and Bonfire Smoke. Clicking a preset above does not put these in your download.</p>
+<details class="dd" id="preset-values-type-into-the-material"><summary>Preset values — type into the material</summary><section>
+<p>The four web-preview presets. Colour shift 0 for all. Cube scale is the preview scene&#x27;s volume box — a starting size; route examples may use different scales. Steps/Performance are not part of any preset (preview hard-codes 20 steps and does not cap them in Performance mode): use Steps 12 / Performance off for hero, 8 / on for background. Dry Ice Wind, Softness and Yaw/Pitch values are carried in the table but have no effect in Mode 2.</p>
+<div class="tbl-wrap"><table class="spec wide"><thead><tr><th>Preset</th><th>Mode</th><th>Base</th><th>Tip</th><th>Density</th><th>Rise</th><th>Billow</th><th>Turbulence</th><th>Wind</th><th>Spread</th><th>Softness</th><th>Brightness</th><th>Max opacity</th><th>Emitter</th><th>Yaw/Pitch</th><th>Cube scale</th></tr></thead><tbody><tr><td data-h="Preset">Chimney Smoke</td><td data-h="Mode">0 Plume</td><td data-h="Base">#3a3d42</td><td data-h="Tip">#9aa0a8</td><td data-h="Density">1.3</td><td data-h="Rise">0.7</td><td data-h="Billow">3.2</td><td data-h="Turbulence">1.0</td><td data-h="Wind">0.35</td><td data-h="Spread">1.05</td><td data-h="Softness">0.55</td><td data-h="Brightness">1</td><td data-h="Max opacity">0.92</td><td data-h="Emitter">(0, −0.5, 0)</td><td data-h="Yaw/Pitch">0 / 90</td><td data-h="Cube scale">(2.6, 3.2, 2.6)</td></tr><tr><td data-h="Preset">Steam Vent</td><td data-h="Mode">1 Jet</td><td data-h="Base">#dfe8ee</td><td data-h="Tip">#ffffff</td><td data-h="Density">0.95</td><td data-h="Rise">1.6</td><td data-h="Billow">3.2</td><td data-h="Turbulence">0.5</td><td data-h="Wind">0.12</td><td data-h="Spread">0.9</td><td data-h="Softness">0.7</td><td data-h="Brightness">1.05</td><td data-h="Max opacity">0.9</td><td data-h="Emitter">(−0.5, 0, 0)</td><td data-h="Yaw/Pitch">0 / 6</td><td data-h="Cube scale">(3.1, 1.9, 1.9)</td></tr><tr><td data-h="Preset">Dry Ice</td><td data-h="Mode">2 Spill</td><td data-h="Base">#8fb4cc</td><td data-h="Tip">#dfeef8</td><td data-h="Density">1.25</td><td data-h="Rise">0.65</td><td data-h="Billow">1.9</td><td data-h="Turbulence">0.5</td><td data-h="Wind">0</td><td data-h="Spread">1.15</td><td data-h="Softness">0.85</td><td data-h="Brightness">0.92</td><td data-h="Max opacity">0.94</td><td data-h="Emitter">(0, 0.16, 0)</td><td data-h="Yaw/Pitch">0 / 90</td><td data-h="Cube scale">(3.0, 1.7, 3.0)</td></tr><tr><td data-h="Preset">Bonfire Smoke</td><td data-h="Mode">0 Plume</td><td data-h="Base">#2e2a33</td><td data-h="Tip">#7d7f8c</td><td data-h="Density">0.95</td><td data-h="Rise">1.0</td><td data-h="Billow">3.6</td><td data-h="Turbulence">1.2</td><td data-h="Wind">−0.2</td><td data-h="Spread">0.8</td><td data-h="Softness">0.65</td><td data-h="Brightness">0.95</td><td data-h="Max opacity">0.88</td><td data-h="Emitter">(0, −0.5, 0)</td><td data-h="Yaw/Pitch">0 / 90</td><td data-h="Cube scale">(2.6, 3.2, 2.6)</td></tr></tbody></table></div>
+<p>Shipped defaults (fresh material) are close to Chimney Smoke but not identical: Density 1.15, Billow 2.6, Turbulence 0.7, Spread 1, Base approx. #3B3D42, Tip approx. #99A1A8.</p>
+</section></details>
+<p class="dd-intro">Open this when the scene looks right in the editor and you are <b>ready to build and upload</b> with Creator SDK Builder. Tick-box steps; numbering restarts at 1.</p>
+<details class="dd" id="route-upload-check-numbering-restarts"><summary>Upload check — Altspace Builder</summary><section>
+<ol class="step-checklist" data-list="route-upload-check-numbering-restarts"><li>Play-test in editor: each volume visible, walk inside it (thickens, does not vanish), no hard face lines, no pink, no Console errors. (Flat Play cannot reveal one-eye stereo faults or Quest overdraw cost — headset check is step 6.)</li><li>Open Creator SDK &gt; Builder (or Open Builder in Setup). Tabs: World / Inventory / Snippet bundles / Avatars — stay on World.</li><li>Sign in: Sign in opens altvr.app/link — enter the code shown.</li><li>Drop the .unity scene onto the drop area. Pick the world in the World dropdown, or Create one. Builder-created worlds are Private by default. Add a spawn point if the scene has none (GameObject &gt; BS &gt; Player &gt; Spawn Point) or players land at origin.</li><li>Tick Upload after building if you want one press, then Build &amp; upload (other buttons: Build / Upload web files / Upload all / Analyze bundle). Read checklist and Logs pane; press Re-check after fixing anything. Watch: Materials (empty slots, broken shaders, Built-in pipeline shaders pink), VR shaders (hand-written pass eye / read screen textures per eye), Shader stripping (Strip Unused Variants), Reflection probes (realtime flagged; Probe Blending/Box Projection), Scene size (~1M tris / 1024MB textures), Android textures &lt;= 2048 compressed. First build is slow (platform imports + shader compilation for Vulkan/GLES3 and D3D11/D3D12/Vulkan); later builds use the shader cache. Volume cubes are 12 triangles each — scene size is not the volume&#x27;s problem; fill rate is.</li><li>After confirmation, visit via WORLDS &gt; MY WORLDS or Enter world. Check in Altspace on PC and standalone Quest, both eyes: each route used, inside-volume behaviour, emitter placement/direction, 30+ seconds, frame time with the volume filling the view and standing inside it. After a re-upload, wait/rejoin past the ~5-minute scene cache before judging a fix.</li><li>If upload validation rejects custom shaders/materials, stop and record the exact message from checklist/Logs — do not substitute the VRChat Built-in shader.</li></ol>
+</section></details>
+<p class="dd-intro">Open this for your <b>first test in Unity/Altspace/Quest</b>, or when something looks wrong (pink, invisible, solid box, hard edge, banding) — what each symptom means and what to change. Tick-box checklist.</p>
+<details class="dd" id="first-test-checklist-likely-errors"><summary>First test checklist / likely errors</summary><section>
+<ol class="step-checklist" data-list="first-test-checklist-likely-errors"><li>Material not pink; Console has no shader errors. Pink = wrong pipeline (Built-in project), VRChat file used by mistake, or a compile error — record the exact Console line.</li><li>Chimney plume (Route A) billows up from the bottom face, widens, bends toward local +X with positive Wind bend, fades before the top face.</li><li>Steam jet (Route B) starts at the −X face, shoots +X, expands and lifts; yaw/pitch aim it where expected.</li><li>Dry ice (Route C) pools at emitter Y, churns, spills over the rim and sinks in tendrils; not frozen, not a solid slab. Softness/Wind/Direction changes have no effect in this mode.</li><li>Emitter placements (Route D): top emitter pours down, centre emitter bursts up, diagonal exhaust bends up. One emitter per cube confirmed.</li><li>Nothing visible? Check Density &gt; 0, Max opacity &gt; 0, material actually on the cube (Mesh Renderer → Materials), cube not scaled tiny, Mode/emitter not aiming the stream outside the cube.</li><li>Solid white/grey box? Density far too high, or Max opacity 1 with Density 3. Lower Density first.</li><li>Hard straight edge? Plume/jet hitting a cube face — widen the cube, reduce Spread, raise Softness (stream modes only; Softness does not affect Dry Ice). Hard clip where geometry pokes in is the no-depth-fade limit, not a bug.</li><li>Banding rings? Raise Raymarch steps (jitter hides most of it at 12+); gated Performance mode bands more — that is the trade.</li><li>Cube casts a shadow? Cast Shadows still On in the Mesh Renderer — set Off (the shader has no shadow pass, but leave the renderer setting correct).</li><li>Both eyes identical effect (no one-eye-only volume, no swimming between eyes) in headset — stereo macro check.</li><li>Walk inside the volume: thickens around you, does not vanish or invert. Stand close with it filling the view: frame time acceptable on Quest at your Steps/ Performance settings (Route E).</li><li>Overlapping transparents (glass/water/other volumes) sort acceptably from normal viewpoints; no order pop that breaks the scene.</li><li>Colours sit with the baked world at day/night settings you ship — remember lamps/ambient do not change them; retune Base/Tip/Brightness per room if needed (duplicate materials).</li><li>Builder checklist clean (Materials, VR shaders, Shader stripping, Scene size), upload succeeds, world visited on Quest after the ~5-minute cache, effect present in the published world — not only in editor Play.</li></ol>
+</section></details>
+<p class="dd-intro">Open this for the <b>five things that catch people out</b>: Cube only, no Altspace feature loss, lighting honesty, transparent overdraw cost, and no depth fade where objects poke through.</p>
+<details class="dd" id="read-this-first"><summary>Read this first — limits in plain words</summary><section>
+<ol><li><strong>Drag-and-drop.</strong> Make a material, drag it onto a <strong>Cube</strong>, pick a mode. No other setup and no package to install; no bake is required for live volume. Optional manual bake-down replacement is documented separately, but no bake script/tool is included. Use a Cube always: the volume maths is a box and the plume inside is already cone-shaped (narrow at the emitter, widening as it travels — Spread controls that). Sphere / Capsule / Cylinder / Plane / Quad / custom meshes do not shape this volume; the maths still assumes a box, so the mesh only clips the silhouette with hard edges (Plane/Quad are flat and cannot hold a volume). Tall narrow cube = cone/plume; long thin cube = jet; wide flat cube = dry-ice pool / foam sheet.</li><li><strong>No drastic Altspace change.</strong> Nothing was removed or replaced in this port: the VRChat original had no Light Volumes, no GrabPass / Scene Color / Scene Depth dependence and no screen textures, so there is no VRChat-only feature to lose. The change is the URP pipeline underneath (see Deviations). Intended modes and controls carry over; visual equivalence in Unity/Altspace/Quest remains unverified.</li><li><strong>Lighting, honestly.</strong> Colours are the fixed Base/Tip colours × Brightness × a self-shadow shade sampled from the noise field toward the main directional light&#x27;s <em>direction</em> only. No light colour or intensity, no shadows received or cast, no point/spot lamp response, no ambient / probe / lightmap sampling — exactly as the VRChat original. A dark room does not darken the smoke and a lamp beside it does not light it; match Base/Tip/Brightness to your baked world by eye. Scene fog: none, as the original — this volume <em>is</em> smoke/fog; tint it with Base/Tip colour instead of double-fogging it. Gated opt-in Performance mode (default off) drops self-shadow sample (flat 0.82 shade), as the original.</li><li><strong>Transparent overdraw is the cost — stated plainly.</strong> One transparent object per volume, back faces only (Cull Front), so <strong>one layer</strong> of fragments over the screen area the cube covers, each raymarching in <strong>both eyes</strong>. Worst case per covered pixel per eye at defaults (Raymarch steps 12, performance off): 12 steps × up to 9 noise evaluations (3 domain-warp + 3 fbm octaves + 3 self-shadow octaves) = <strong>864 hash evaluations</strong> before early-outs (empty samples and saturated transmittance exit sooner; much of a plume cube is empty). Gated Performance mode caps steps at 8 with 2-octave noise and no self-shadow: up to <strong>320 hashes</strong>. Steps 24 is up to 1728 — hero volumes only, small on screen. Invocation counts, not measured frame times. Small/distant is cheap; screen-filling up close in a busy world is the worst case and may dip frame rate. One or two hero volumes at 12 steps is the intended budget; background chimneys at 8 steps or Performance mode. Keep volumes as small on screen as the effect allows — never a map-sized smoke cube.</li><li><strong>No depth fade.</strong> Opaque/depth textures are OFF on Quest in AltspaceVR and this shader reads neither, so there is no soft-particle fade where solid geometry pokes through the volume: sorting is by cube centre and the clip at solid surfaces is the hard depth test on the back faces. Keep solid geometry out of the cube interior where you can, and overlap volumes as little as possible (overlapping volumes can pop draw order as you move).</li></ol>
+</section></details>
+<p class="dd-intro">Open this for the <b>full property table</b>: every Inspector property, its range, its shipped default, and what it does — including Mode and Raymarch steps, which have no preview slider.</p>
+<details class="dd" id="properties-20-identical-to-the-vrchat-version"><summary>All 20 controls / Inspector properties</summary><section>
+<div class="tbl-wrap"><table class="spec"><thead><tr><th>Property</th><th>Range / type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td data-h="Property">Mode <code>_Mode</code></td><td data-h="Range / type">Chimney Plume 0 / Steam Vent Jet 1 / Dry Ice Spill 2</td><td data-h="Default">0</td><td data-h="What it does">Which effect</td></tr><tr><td data-h="Property">Base colour <code>_BaseColor</code></td><td data-h="Range / type">Color</td><td data-h="Default">(0.23, 0.24, 0.26) ≈ #3B3D42</td><td data-h="What it does">Colour at the source</td></tr><tr><td data-h="Property">Tip colour <code>_TipColor</code></td><td data-h="Range / type">Color</td><td data-h="Default">(0.60, 0.63, 0.66) ≈ #99A1A8</td><td data-h="What it does">Colour as it dissipates</td></tr><tr><td data-h="Property">Colour shift <code>_ColourShift</code></td><td data-h="Range / type">0–1</td><td data-h="Default">0</td><td data-h="What it does">Hue sweep through all colours (0 = Base/Tip colours)</td></tr><tr><td data-h="Property">Density <code>_Density</code></td><td data-h="Range / type">0–3</td><td data-h="Default">1.15</td><td data-h="What it does">Overall thickness (0 = invisible)</td></tr><tr><td data-h="Property">Rise / flow speed <code>_RiseSpeed</code></td><td data-h="Range / type">0–3</td><td data-h="Default">0.7</td><td data-h="What it does">How fast billows rise (plume), jet (vent) or ooze outward (dry ice)</td></tr><tr><td data-h="Property">Billow scale <code>_BillowScale</code></td><td data-h="Range / type">0.5–6</td><td data-h="Default">2.6</td><td data-h="What it does">Noise frequency — higher = smaller, busier billows</td></tr><tr><td data-h="Property">Turbulence <code>_Turbulence</code></td><td data-h="Range / type">0–2</td><td data-h="Default">0.7</td><td data-h="What it does">Domain warp — how much billows twist and tear</td></tr><tr><td data-h="Property">Wind bend <code>_WindBend</code></td><td data-h="Range / type">−1–1</td><td data-h="Default">0.35</td><td data-h="What it does">Stream modes only; no effect in Dry Ice. Positive shifts centre toward local +X for upright plume, downward for +X horizontal jet (negative lifts that jet)</td></tr><tr><td data-h="Property">Spread <code>_Spread</code></td><td data-h="Range / type">0.3–2</td><td data-h="Default">1</td><td data-h="What it does">Plume/jet width; dry-ice pool reach</td></tr><tr><td data-h="Property">Softness <code>_Softness</code></td><td data-h="Range / type">0.05–1</td><td data-h="Default">0.55</td><td data-h="What it does">Stream edge fade width — higher = softer edges; no effect in Dry Ice</td></tr><tr><td data-h="Property">Brightness <code>_Brightness</code></td><td data-h="Range / type">0–2</td><td data-h="Default">1</td><td data-h="What it does">Overall light level of the volume</td></tr><tr><td data-h="Property">Max opacity <code>_MaxAlpha</code></td><td data-h="Range / type">0–1</td><td data-h="Default">0.92</td><td data-h="What it does">Caps alpha so it never goes fully solid</td></tr><tr><td data-h="Property">Raymarch steps <code>_Steps</code></td><td data-h="Range / type">6–24</td><td data-h="Default">12</td><td data-h="What it does">Quality vs cost (16–20 hero plumes, 8 background)</td></tr><tr><td data-h="Property">Emitter position X <code>_EmitterX</code></td><td data-h="Range / type">−0.5–0.5</td><td data-h="Default">0</td><td data-h="What it does">Where the effect starts inside the cube, X</td></tr><tr><td data-h="Property">Emitter position Y <code>_EmitterY</code></td><td data-h="Range / type">−0.5–0.5</td><td data-h="Default">−0.5</td><td data-h="What it does">Bottom (−0.5) = chimney, side = vent, top (0.5) = pouring down, centre = burst/pool. Dry ice: pool surface height</td></tr><tr><td data-h="Property">Emitter position Z <code>_EmitterZ</code></td><td data-h="Range / type">−0.5–0.5</td><td data-h="Default">0</td><td data-h="What it does">Emitter Z; dry ice: pool centre X/Z</td></tr><tr><td data-h="Property">Direction yaw <code>_DirYaw</code></td><td data-h="Range / type">−180–180°</td><td data-h="Default">0</td><td data-h="What it does">Stream direction yaw. 0 = +X, 90 = +Z, 180 = −X; no effect in Dry Ice</td></tr><tr><td data-h="Property">Direction pitch <code>_DirPitch</code></td><td data-h="Range / type">−90–90°</td><td data-h="Default">90</td><td data-h="What it does">90 = straight up, 0 = horizontal, −90 = straight down; no effect in Dry Ice</td></tr><tr><td data-h="Property">Performance mode <code>_PerformanceMode</code></td><td data-h="Range / type">Gated opt-in toggle</td><td data-h="Default">Off</td><td data-h="What it does">Gated opt-in keyword _SMOKE_PERFORMANCE: caps steps at 8, compiles out third noise octave and self-shadow sample (flat 0.82 shade)</td></tr></tbody></table></div>
+<p>Hex values are 8-bit approximations of shader float defaults and are starting values for Unity, not an exact preview match: preview colour handling and Unity colour management/tonemapping differ.</p>
+</section></details>
+<p class="dd-intro">Open this if you want the <b>mechanism</b>: object-space raymarching inside the cube, procedural noise, no live textures/UVs, gated early-outs, and where quality trade-off sits.</p>
+<details class="dd" id="how-it-works"><summary>How it works (raymarch, no textures)</summary><section>
+<p>The fragment shader intersects the view ray with the cube (object space, −0.5..0.5 per axis) and marches the segment inside it in Raymarch steps, jittered per pixel to hide step banding without a depth texture. Each sample evaluates a density profile — a widening cone from the emitter along the yaw/pitch direction with wind bend and buoyancy lift (plume/ jet), or a sinking pool around the emitter height (dry ice) — eroded by domain-warped 3-octave 3D value noise, shaded by a second noise sample toward the main light direction, and accumulated front-to-back with exponential transmittance (sigma = Density × 2.6, scaled by the world length of each step, so density is scale-aware). Output is premultiplied for Blend One OneMinusSrcAlpha, alpha capped by Max opacity. Back faces only (Cull Front) so the raymarch still works when the camera is inside the volume. Gated uniform early-outs skip work only when conditions are met: Turbulence = 0 skips domain warp, Brightness = 0 skips self-shadow, Density/Max opacity ≤ 0 returns transparent before raymarching, Colour shift &lt; 0.001 skips hue rotation in setup, empty profile/density samples exit before later noise, and loop exits once transmittance drops below 0.01. Live shader has no UV/triplanar choice: effect is a volume in object space, cube UVs are never read, and nothing is textured. Baking is not a shader setting; it is an optional manual replacement with sprite, flipbook or static volume texture (Bake-down dropdown). Live quality trade-off is steps × screen coverage (Cost / limits).</p>
+</section></details>
+<p class="dd-intro">Open this for the <b>setup diagram</b> (cube container, four emitter placements, three mode shapes) and the summary of what this port is.</p>
+<details class="dd" id="setup-diagram"><summary>Setup diagram + what this shader is</summary>
+<section><svg class="diagram" viewBox="0 0 860 340" role="img" aria-label="Setup diagram: dashed cube volume with emitter arrows at bottom, side, top and centre; three mode silhouettes — plume cone bending with wind, vent jet lifting, dry-ice pool sinking in tendrils; raymarch segment through the cube; waterfall foam horn.">
+<rect width="860" height="340" fill="#101114"/>
+<g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" fill="#a7adb6">
+<text x="20" y="24" fill="#e8b34b">CUBE = VOLUME (dashed) · EMITTER + DIRECTION</text>
+<rect x="30" y="50" width="150" height="150" fill="none" stroke="#57c8c0" stroke-dasharray="6 4"/>
+<circle cx="105" cy="200" r="5" fill="#e8b34b"/><path d="M105 195 V80 M96 92 L105 78 L114 92" stroke="#e8b34b" fill="none" stroke-width="2"/>
+<text x="30" y="222">bottom ↑ chimney</text>
+<rect x="205" y="50" width="150" height="150" fill="none" stroke="#57c8c0" stroke-dasharray="6 4"/>
+<circle cx="205" cy="125" r="5" fill="#e8b34b"/><path d="M210 125 H320 M308 116 L322 125 L308 134" stroke="#e8b34b" fill="none" stroke-width="2"/>
+<text x="205" y="222">side → then rises</text>
+<rect x="380" y="50" width="150" height="150" fill="none" stroke="#57c8c0" stroke-dasharray="6 4"/>
+<circle cx="455" cy="50" r="5" fill="#e8b34b"/><path d="M455 55 V170 M446 158 L455 172 L464 158" stroke="#e8b34b" fill="none" stroke-width="2"/>
+<text x="380" y="222">top ↓ pours down</text>
+<rect x="555" y="50" width="150" height="150" fill="none" stroke="#57c8c0" stroke-dasharray="6 4"/>
+<circle cx="630" cy="125" r="5" fill="#e8b34b"/><path d="M630 120 V70 M621 82 L630 68 L639 82" stroke="#e8b34b" fill="none" stroke-width="2"/>
+<text x="555" y="222">centre ↑ burst / pool</text>
+<text x="20" y="258" fill="#e8b34b">THREE MODES</text>
+<path d="M70 330 L95 272 Q110 262 150 268 Q120 292 118 330 Z" fill="#3a3d42" stroke="#9aa0a8"/>
+<text x="40" y="338" dy="-2"></text><text x="30" y="252"></text>
+<path d="M230 318 Q320 318 360 282 Q330 300 240 300 Z" fill="#dfe8ee" opacity=".75"/>
+<path d="M440 300 Q520 288 600 300 L600 312 Q520 324 440 312 Z M470 312 q6 16 -2 22 M540 314 q6 14 -2 20" fill="#8fb4cc" opacity=".8"/>
+<path d="M700 330 Q715 282 760 262 Q800 246 835 252 Q790 272 762 330 Z" fill="#dfeef8" opacity=".7"/>
+<text x="55" y="290" fill="#d7e9f7">plume cone</text>
+<text x="245" y="290" fill="#0d1a29"></text>
+<text x="700" y="290" fill="#d7e9f7">foam horn</text>
+</g></svg>
+<p class="viewer-note" style="padding-left:0;padding-right:0">Diagram: the dashed cube is the container; the plume inside is already a widening, bending cone. Emitter bottom / side / top / centre; stream modes aimed by yaw/pitch, Dry Ice uses emitter position as pool centre/height. Modes: plume cone + wind bend, vent jet + buoyancy lift, dry-ice pool + sinking tendrils. The raymarch runs through the cube segment (back faces only, Cull Front). Waterfall foam reuses Dry Ice Spill as a churning sheet, with an optional plume cube for the splash horn.</p></section>
+<p>Unity <strong>6000.3.21f1</strong> · <strong>URP 17.4.0</strong> · Creator SDK <strong>4.0.46</strong> (13 Dec 2026) · standalone Quest assumed, Forward rendering. Port of the VRChat Quest shader (#24 in the Quest Shaders series: Unity 2022.3.22f1 / Built-in RP / VRChat Worlds SDK 3.10.6). The VRChat file will not work here — this is the URP version. Declares <strong>20 properties</strong>, three modes and preset values documented on this page. No live textures, scripts, GrabPass, Scene Color, Scene Depth / depth texture or opaque texture.</p>
+<p>One shader, three modes: <strong>Chimney Plume</strong>, <strong>Steam Vent Jet</strong>, <strong>Dry Ice Spill</strong>. The cube you put the material on <em>is</em> the volume — the effect is raymarched inside it in object space, so scaling/rotating the cube scales/rotates the effect. The <strong>emitter position is adjustable</strong> for every mode: bottom, side, top or centre. Direction yaw/pitch applies to plume/jet stream modes; Dry Ice ignores yaw/pitch, Wind bend and Softness. One emitter per cube, so the same material does chimney smoke, wall vents, ceiling leaks, diagonal exhausts and vapour waterfalls. A side emitter starts on the cube&#x27;s side face and buoyancy bends the stream upward as it travels.</p>
+</details>
+<p class="dd-intro">Open this to check <b>exactly what the two downloaded files are</b> and confirm nothing else (no textures, mesh or scripts) is needed.</p>
+<details class="dd" id="files"><summary>Files in the download</summary><section>
+<ul><li><code>SmokeSteamVolumeAltspaceURP.shader</code> — Shader <code>Altspace/Smoke Steam Volume</code>, Queue Transparent, Blend One OneMinusSrcAlpha (premultiplied), ZWrite Off, ZTest LEqual, Cull Front, single UniversalForward pass, no ShadowCaster/DepthOnly (see Deviations).</li><li>README.md. No textures, mesh, generator, Editor script, bake script/tool or zip supplied. Live volume is procedural (3D value noise in shader) and untextured, so live material uses zero texture memory. Manual bake-down replacement would add its own texture/material.</li></ul>
+</section></details>
+<p class="dd-intro">Open this for the <b>exact versions and workflow</b>: Creator SDK 4.0.46, Unity 6000.3.21f1, URP 17.4.0, standalone Quest assumed, and how to verify your SDK version.</p>
+<details class="dd" id="target-workflow-checked-16-dec-2026"><summary>Target workflow (checked 16 Dec 2026)</summary><section>
+<ul><li>Relaunched AltspaceVR Creator SDK <strong>4.0.46</strong> (SideQuest package registry, published 13 Dec 2026; checked 16 Dec 2026 against official altvr.app docs + SideQuestVR/CreatorSDK docs). GitHub main/docs may lag (4.0.44/4.0.45 wording) — installer/registry is authoritative for latest.</li><li>Unity <strong>6000.3.21f1</strong> exactly, URP <strong>17.4.0</strong>, Universal 3D template.</li><li><strong>Standalone Quest assumed.</strong> The Android/Quest build is the limiting build; optimise and judge performance there, not on desktop/Steam. Desktop performance is not proof of Quest performance. Forward rendering on Quest (Forward suggested or Forward+ on Windows).</li><li>Android Build Support (SDK/NDK/OpenJDK) + Windows Build Support (IL2CPP) modules — Builder builds both platforms.</li><li>Upload with Creator SDK &gt; Builder (Altspace Builder).</li><li>NOT the VRChat workflow (Unity 2022.3 Built-in RP) — that file will not work here, and the Builder checklist flags Built-in pipeline shaders as pink.</li><li>SDK version: latest installable <strong>4.0.46</strong> (13 Dec 2026). Verify in Window &gt; Package Manager &gt; SideQuest Creator SDK; use Update if older. If Package Manager stalls at 4.0.17, your Unity patch version is wrong.</li></ul>
+</section></details>
+<p class="dd-intro">Open this for <b>why a hand-written shader is allowed here</b>: stereo macros, Quest texture restrictions, stencil, and why no BS/Mobile replacement is needed for world materials.</p>
+<details class="dd" id="custom-shaders-in-altspacevr-documented"><summary>Custom-shader rules in AltspaceVR</summary><section>
+<p>Custom shaders in VR are explicitly documented for this SDK: single-pass instanced / multiview rendering. A hand-written .shader must carry UNITY_VERTEX_INPUT_INSTANCE_ID, UNITY_VERTEX_OUTPUT_STEREO, UNITY_SETUP_INSTANCE_ID, UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO and UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX — this shader has all of them, in the .shader file itself, in its single UniversalForward pass (the Builder VR-shaders check reads that file, and vertex output in an include file is not checked). Quest opaque/depth textures are OFF and Scene Color / Scene Depth are Windows-only; this shader reads neither (no GrabPass, no screen textures), so that restriction does not bite — the price is no depth fade where objects poke through the volume (Read this first, point 5). It has <strong>no Stencil block and does not write passthrough stencil bit 128</strong>. The Safe-level 15-shader <code>BS/Mobile/...</code> restriction applies to other players&#x27; copies of custom avatars and inventory objects, <strong>not to world scene materials</strong> — no BS/Mobile replacement is needed for this world volume. (If you later put it on an inventory object or avatar, Safe copies would need a BS/Mobile replacement and the volume maths would be left behind.) Documented support is not the same as this file having passed upload validation — that is still untested (below). No C# is included or needed: the cube, material and scene objects are what the Builder builds in.</p>
+</section></details>
+<p class="dd-intro">Open this for the <b>official Quest budgets</b> (lights, shadows, probes, scene size, upload limits) and which of them this volume spends — mostly none; its cost is overdraw.</p>
+<details class="dd" id="standalone-quest-budgets-official-docs-checked-16-dec-2026"><summary>Standalone Quest budgets (official docs)</summary><section>
+<p>Source: SideQuestVR/CreatorSDK Docs/reference/performance.md, building-in-unity/builder.md, publishing.md, getting-started/installation.md, components/rendering.md.</p>
+<ul><li>Build for Quest first. Quest: Forward rendering, max 4 extra lights per object, only the main directional light casts shadows (hard, 1 cascade, 1024), Vulkan with GLES3 fallback. No SSAO/decals on Quest; hard shadows only. This shader reads only the main light&#x27;s direction; it spends none of the extra-light budget and casts/receives no shadow.</li><li>Realtime reflection probes do not update on Quest (probe Type: Baked). Keep Probe Blending + Box Projection on in URP assets including Android, or probes will not blend/ box-project in the app even though the app has both on. This volume reads no probes at all.</li><li>Scene size checklist warns above ~1,000,000 triangles or &gt;1,024 MB textures for the whole world — Quest budget ceilings, not targets. Volume geometry is negligible (12 tris per cube, no textures); its cost is fragment overdraw, which no checklist measures — judge in headset.</li><li>Android textures &gt;2048 warn; uncompressed &gt;=1024 warn. Set Android Max Size &lt;= 2048, compressed (no mandated ASTC block size documented; 1024×1024 is plenty for most Quest textures). Live shader has no textures, so none of that budget is spent by live material — zero texture memory. A baked replacement would spend texture memory.</li><li>Strip Unused Variants: Project Settings &gt; Graphics &gt; URP &gt; Additional Shader Stripping Settings. This shader declares instancing and one gated local Performance toggle variant; stripping keeps only combinations materials use, subject to project settings.</li><li>Upload limits: docs conflict on <code>asset.world</code> — <strong>1 GiB</strong> (Publishing) vs <strong>300 MB</strong> (Troubleshooting). <strong>Plan to 300 MB</strong> until SideQuest clarifies. index/script 10MB, other web files 50MB each. This shader + materials are kilobytes.</li><li>Materials checklist flags empty slots, broken shaders and Built-in pipeline shaders (pink); VR shaders checklist checks the stereo macros. Opaque/depth textures are off on Quest — this shader reads neither.</li><li>No official draw-call limit found in the inspected docs — unverifiable, not invented here. No custom-shader ban; custom shaders are documented. Each volume is one transparent draw; share one material per look, keep volume count and screen coverage modest, never Batching Static.</li></ul>
+</section></details>
+<p class="dd-intro">Open this for the <b>numbers behind the cost warning</b>: hash counts per step setting, early-outs, and the full limits list (sorting, intersections, tilted cubes).</p>
+<details class="dd" id="cost-limits-transparent-overdraw-stated-plainly"><summary>Cost / limits — transparent overdraw detail</summary><section>
+<p>Queue Transparent (3000), Blend One OneMinusSrcAlpha (premultiplied), ZWrite Off, ZTest LEqual, Cull Front: <strong>one fragment layer</strong> (back faces only) over the cube&#x27;s screen area, each fragment raymarching up to Raymarch steps in both eyes. Per step, a sample that passes the profile and density early-outs evaluates 3 domain-warp noise + 3 fbm octaves + 3 self-shadow fbm octaves = 9 noise3 = 72 hash evaluations (each noise3 is 8 corner hashes). Worst case per covered pixel per eye, before early-outs and the transmittance &lt; 0.01 exit:</p>
+<ul><li>Defaults (Steps 12, performance off): 12 × 72 = <strong>864 hashes</strong>.</li><li>Gated Performance mode (steps ≤ 8, 2-octave fbm, no self-shadow: 5 noise3 = 40 hashes/step): 8 × 40 = <strong>320 hashes</strong>.</li><li>Steps 8, performance off: 576. Steps 16: 1152. Steps 20: 1440. Steps 24: <strong>1728</strong>.</li><li>Empty profile (outside the cone/pool) exits before any noise; empty density exits before the self-shadow sample (saves 24 hashes that step). Much of a plume cube is empty, so typical cost is well under worst case — but a dense dry-ice pool or screen-filling plume approaches it.</li></ul>
+<p>Invocation counts, not frame times; no benchmark or measured baseline gain is claimed. Transparency is expensive as stacked particle cards; this is one transparent object with no cards/textures/GrabPass/depth texture, but it is not free and not claimed &quot;as optimised as possible&quot;: 12 steps + 3-octave noise buys soft card-free billowing. First knobs, in order: shrink cube → gated Performance mode → Steps 8/6 → fewer/overlapping volumes. Limits: one emitter per cube; sorting by cube centre (overlaps pop); no depth fade at intersections; colours do not respond to lamps, ambient or lightmaps; the volume does not cast or receive shadows; tilting the cube tilts the whole effect including buoyancy direction (buoyancy is object-space up — rotate the cube and &quot;up&quot; rotates with it, which is what you want for a vent on a sloped pipe and wrong for a chimney on a tilted roof: keep chimney cubes upright).</p>
+</section></details>
+<p class="dd-intro">Open this to check <b>what this shader does not do</b> (ground fog layer, fire/embers, sparks/audio, multiple emitters) and what to use instead.</p>
+<details class="dd" id="separate-pieces-not-in-this-shader"><summary>Separate pieces — not in this shader</summary><section>
+<ul><li><strong>Ground fog / mist layer:</strong> a different shader in this series (Ground Fog) — a wide flat dry-ice cube can fake a small patch, but a whole-map floor layer wants the dedicated volume.</li><li><strong>Fire / embers under the smoke:</strong> separate Fire shader volume below the plume cube; overlap them as little as possible (two transparent raymarches stacked).</li><li><strong>Sparks, ash, rain interaction, audio:</strong> particles / scripts / audio sources in your scene, not this shader. C# does not run in published Altspace worlds; use Visual Scripting / SDK components for anything animated beyond the shader&#x27;s own time-based flow.</li><li><strong>Multiple emitters:</strong> duplicate cube + material per emitter; there is no multi-emitter mode.</li></ul>
+</section></details>
+<p class="dd-intro">Open this if you know the <b>VRChat version</b> and want exactly what changed in the Altspace/URP port — short answer: the pipeline underneath, not the look or controls.</p>
+<details class="dd" id="deviations-from-vrchat-version-stated-plainly"><summary>Differences from the VRChat version</summary><section>
+<ul><li><strong>No drastic change.</strong> No feature removed or replaced: no Light Volumes, GrabPass, Scene Color/Depth or screen texture existed in the original. Same intended 20 properties, three modes, emitter system and presets; material-only setup is computed once per fragment (see Performance dropdown). Visual equivalence remains unverified.</li><li>Pipeline: Built-in CGPROGRAM → URP HLSLPROGRAM, Core.hlsl + Lighting.hlsl, single UniversalForward pass, Queue Transparent / Cull Front / ZWrite Off / ZTest LEqual / Blend One OneMinusSrcAlpha explicit, RenderPipeline tag, FallBack Off, target 3.5, [loop] raymarch. No ShadowCaster/DepthOnly (original had neither).</li><li>Unity 6 / URP performance kept in and documented: SRP Batcher CBUFFER (UnityPerMaterial, 20/20 in Properties order), half4 output, multi_compile_instancing, gated shader_feature_local Performance toggle, light direction hoisted to the vertex shader (same value), jitter from SV_POSITION pixel coords instead of a screen-position varying (same pixel coordinates the original computed), Density/Max-opacity zero early-out.</li><li>Lighting: main-light <em>direction</em> via GetMainLight().direction replaces _WorldSpaceLightPos0; self-shadow shade maths unchanged. Still no light colour/ intensity, shadows, lamps, ambient, probes or lightmaps — as the original. Scene fog still off (no MixFog), as the original&#x27;s Fog Off.</li><li>Modes, emitter ranges, stream direction/Wind/Softness, dry-ice pool, colour shift and steps/Performance caps are documented from this file; Dry Ice ignores Direction/Wind/Softness.</li></ul>
+</section></details>
+<p class="dd-intro">Open this for <b>what has and has not been tested</b>: Unity compile, Altspace upload and Quest frame time are unverified until you run them.</p>
+<details class="dd" id="verification-status-honest"><summary>Verification status</summary><section>
+<p>Unity 6000.3.21f1 compile, Altspace Builder upload validation, Quest frame time, both-eyes stereo and visual equivalence are <strong>NOT verified</strong> — no Unity build, upload or headset result is supplied with this shader. Code inspection confirms declared 20 properties, single UniversalForward pass, stereo macros, gated Performance keyword and absence of Scene Color/Scene Depth reads in the file; it does not prove compile, upload or frame time. No measured baseline gain is claimed. Test in a throwaway world first (First test checklist).</p>
+</section></details>
+<p class="dd-intro">Open this for <b>technique and documentation sources</b> behind this shader and the Altspace constraints stated on this page.</p>
+<details class="dd" id="references"><summary>References</summary><section>
+<ul><li>Technique: object-space ray/box raymarching of a cone-profile (plume/jet) or pool-profile (dry ice) density field, domain-warped 3-octave 3D value noise (hash without sine, no textures), noise-sample self-shadowing toward the main light direction, exponential transmittance accumulation with per-pixel step jitter, hue-rotation colour shift — implemented for this shader series; no third-party code copied. Preview chimney/pipe/bowl scenery is procedural preview geometry — in Unity the material goes on your cube over your own chimney/pipe/bowl.</li><li>AltspaceVR Creator SDK docs (checked 16 Dec 2026): SideQuestVR/CreatorSDK GitHub Docs — installation, builder, publishing, rendering, performance; altvr.app Creator docs — shaders overview, safety-level shaders, what each level may use. SDK 4.0.46 / Unity 6000.3.21f1 / URP 17.4.0, Forward on Quest, opaque/depth textures off on Quest, passthrough stencil bit 128, Safe BS/Mobile scope (avatars/inventory, not worlds), ~1M tris / 1024MB texture scene warnings, Android textures ≤2048 compressed, Strip Unused Variants, Probe Blending/Box Projection, 4 extra lights/object, main-only hard shadows 1 cascade 1024, realtime probes frozen on Quest, asset.world 300MB plan vs 1GiB conflict, no official draw-call limit found.</li></ul>
+</section></details>
+<p class="verify"><strong>Verification status:</strong> Unity 6000.3.21f1 compile, Altspace upload, Quest frame time, both-eyes stereo and visual equivalence are <strong>NOT verified</strong> — test in a throwaway world first. Tick boxes use browser local storage on this device where available; private browsing, blocked storage or clearing site data can remove them.</p>
+</main>
+<script>
+document.getElementById("burgerBtn").addEventListener("click",function(){var m=document.getElementById("burgerMenu");var open=m.classList.toggle("open");this.setAttribute("aria-expanded",open?"true":"false");});
+function openHashTarget(){var id=location.hash.slice(1);if(!id)return;var el=document.getElementById(id);if(el&&el.tagName==="DETAILS")el.open=true;}
+window.addEventListener("hashchange",openHashTarget);openHashTarget();
+document.querySelectorAll("#burgerMenu a").forEach(function(a){a.addEventListener("click",function(){document.getElementById("burgerMenu").classList.remove("open");});});
+
+(function(){
+"use strict";
+var state={mode:0,base:"#3a3d42",tip:"#9aa0a8",colourShift:0,density:1.15,rise:0.7,billow:2.6,turbulence:0.7,wind:0.35,spread:1,softness:0.55,brightness:1,maxAlpha:0.92,emitterX:0,emitterY:-0.5,emitterZ:0,dirYaw:0,dirPitch:90,perf:0};
+var scene={boxC:[0,2.85,0],boxS:[2.6,3.2,2.6],target:[0,2.1,0],sky:[0.16,0.20,0.26]};
+var cam={yaw:0.65,pitch:0.22,dist:7.2};
+var PRESETS=[
+ {name:"Chimney Smoke",mode:0,base:"#3a3d42",tip:"#9aa0a8",density:1.3,rise:0.7,billow:3.2,turbulence:1.0,wind:0.35,spread:1.05,softness:0.55,brightness:1,maxAlpha:0.92,emitterX:0,emitterY:-0.5,emitterZ:0,dirYaw:0,dirPitch:90,boxC:[0,2.85,0],boxS:[2.6,3.2,2.6],target:[0,2.3,0],yaw:0.65,pitch:0.2,dist:6.0,sky:[0.16,0.20,0.26]},
+ {name:"Steam Vent",mode:1,base:"#dfe8ee",tip:"#ffffff",density:0.95,rise:1.6,billow:3.2,turbulence:0.5,wind:0.12,spread:0.9,softness:0.7,brightness:1.05,maxAlpha:0.9,emitterX:-0.5,emitterY:0,emitterZ:0,dirYaw:0,dirPitch:6,boxC:[0.85,1.25,0],boxS:[3.1,1.9,1.9],target:[0.1,1.15,0],yaw:0.55,pitch:0.18,dist:6.4,sky:[0.14,0.19,0.25]},
+ {name:"Dry Ice",mode:2,base:"#8fb4cc",tip:"#dfeef8",density:1.25,rise:0.65,billow:1.9,turbulence:0.5,wind:0,spread:1.15,softness:0.85,brightness:0.92,maxAlpha:0.94,emitterX:0,emitterY:0.16,emitterZ:0,dirYaw:0,dirPitch:90,boxC:[0,1.0,0],boxS:[3.0,1.7,3.0],target:[0,0.95,0],yaw:0.7,pitch:0.30,dist:5.2,sky:[0.10,0.13,0.20]},
+ {name:"Bonfire Smoke",mode:0,base:"#2e2a33",tip:"#7d7f8c",density:0.95,rise:1.0,billow:3.6,turbulence:1.2,wind:-0.2,spread:0.8,softness:0.65,brightness:0.95,maxAlpha:0.88,emitterX:0,emitterY:-0.5,emitterZ:0,dirYaw:0,dirPitch:90,boxC:[0,2.85,0],boxS:[2.6,3.2,2.6],target:[0,2.3,0],yaw:0.65,pitch:0.2,dist:6.0,sky:[0.20,0.15,0.13]}
+];
+var EMITTERS=[
+ {name:"Bottom ↑",emitterX:0,emitterY:-0.5,emitterZ:0,dirPitch:90},
+ {name:"Side → then rises",emitterX:-0.5,emitterY:0,emitterZ:0,dirYaw:0,dirPitch:6},
+ {name:"Top ↓",emitterX:0,emitterY:0.5,emitterZ:0,dirPitch:-90},
+ {name:"Centre ↑",emitterX:0,emitterY:0,emitterZ:0,dirPitch:90}
+];
+var GROUPS=[
+ ["Emitter & direction",[
+  ["emitterX","Emitter position X (−0.5 to 0.5)",-0.5,0.5,0.01],
+  ["emitterY","Emitter position Y (bottom −0.5 · top 0.5)",-0.5,0.5,0.01],
+  ["emitterZ","Emitter position Z (−0.5 to 0.5)",-0.5,0.5,0.01],
+  ["dirYaw","Direction yaw ° (0=+X · 90=+Z)",-180,180,1],
+  ["dirPitch","Direction pitch ° (90=up · −90=down)",-90,90,1]]],
+ ["Volume",[
+  ["density","Density (0–3)",0,3,0.01],
+  ["rise","Rise / flow speed (0–3)",0,3,0.01],
+  ["billow","Billow scale (0.5–6)",0.5,6,0.01],
+  ["turbulence","Turbulence (0–2)",0,2,0.01],
+  ["wind","Wind bend (−1 to 1)",-1,1,0.01],
+  ["spread","Spread (0.3–2)",0.3,2,0.01],
+  ["softness","Softness — edge fade (0.05–1)",0.05,1,0.01]]],
+ ["Colour & light",[
+  ["base","Base colour (at source)","color"],
+  ["tip","Tip colour (dissipated)","color"],
+  ["brightness","Brightness (0–2)",0,2,0.01],
+  ["maxAlpha","Max opacity (0–1)",0,1,0.01]]]
+];
+function hexRgb(h){return [parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];}
+/* ---------- controls UI ---------- */
+var inputs={},vals={};
+var controlsEl=document.getElementById("controls");
+GROUPS.forEach(function(g){
+ var h=document.createElement("h2");h.textContent=g[0];controlsEl.appendChild(h);
+ var grid=document.createElement("div");grid.className="grid";controlsEl.appendChild(grid);
+ g[1].forEach(function(c){
+  var row=document.createElement("div");row.className="ctl";
+  var lab=document.createElement("label");lab.textContent=c[1];lab.htmlFor="ctl-"+c[0];row.appendChild(lab);
+  var inp=document.createElement("input");inp.id="ctl-"+c[0];
+  if(c[2]==="color"){inp.type="color";}
+  else{inp.type="range";inp.min=c[2];inp.max=c[3];inp.step=c[4];}
+  inp.addEventListener("input",function(){
+    state[c[0]]=(c[2]==="color")?inp.value:parseFloat(inp.value);
+    if(vals[c[0]])vals[c[0]].textContent=fmt(state[c[0]]);
+    clearPresetMark();
+  });
+  row.appendChild(inp);inputs[c[0]]=inp;
+  var v=document.createElement("span");v.className="val";row.appendChild(v);vals[c[0]]=v;
+  grid.appendChild(row);
+ });
+});
+function fmt(x){return (typeof x==="number")?(Math.abs(x)>=10?x.toFixed(0):x.toFixed(2)):"";}
+function syncUI(){
+ Object.keys(inputs).forEach(function(k){inputs[k].value=state[k];if(vals[k])vals[k].textContent=fmt(state[k]);});
+ document.getElementById("colourShift").value=state.colourShift;
+ document.getElementById("perfBtn").textContent="Performance mode (gated): "+(state.perf?"On":"Off");
+ document.getElementById("perfBtn").className=state.perf?"on":"";
+}
+document.getElementById("colourShift").addEventListener("input",function(e){state.colourShift=parseFloat(e.target.value);});
+document.getElementById("perfBtn").addEventListener("click",function(){state.perf=state.perf?0:1;syncUI();});
+var presetBtns=[];
+function clearPresetMark(){presetBtns.forEach(function(b){b.className="";});}
+var presetsEl=document.getElementById("presets");
+PRESETS.forEach(function(p,i){
+ var b=document.createElement("button");b.type="button";b.textContent=p.name;
+ b.addEventListener("click",function(){applyPreset(i);});
+ presetsEl.appendChild(b);presetBtns.push(b);
+});
+function applyPreset(i){
+ var p=PRESETS[i];
+ ["mode","base","tip","density","rise","billow","turbulence","wind","spread","softness","brightness","maxAlpha","emitterX","emitterY","emitterZ","dirYaw","dirPitch"].forEach(function(k){state[k]=p[k];});
+ state.colourShift=0;
+ scene.boxC=p.boxC;scene.boxS=p.boxS;scene.target=p.target;scene.sky=p.sky;
+ cam.yaw=p.yaw;cam.pitch=p.pitch;cam.dist=p.dist;
+ presetBtns.forEach(function(b,j){b.className=(j===i)?"on":"";});
+ syncUI();
+}
+var emittersEl=document.getElementById("emitters");
+EMITTERS.forEach(function(e){
+ var b=document.createElement("button");b.type="button";b.textContent=e.name;
+ b.addEventListener("click",function(){
+   ["emitterX","emitterY","emitterZ","dirYaw","dirPitch"].forEach(function(k){if(e[k]!==undefined)state[k]=e[k];});
+   syncUI();
+ });
+ emittersEl.appendChild(b);
+});
+/* ---------- WebGL preview ---------- */
+var canvas=document.getElementById("gl");
+var gl=canvas.getContext("webgl2",{antialias:false,alpha:false});
+if(!gl){document.getElementById("fallback").style.display="block";canvas.style.display="none";}
+var VS="#version 300 es\nlayout(location=0) in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
+var FS=`#version 300 es
+precision highp float;
+out vec4 frag;
+uniform vec2 uRes; uniform float uTime;
+uniform vec3 uCamPos,uFwd,uRight,uUp;
+uniform vec3 uBoxC,uBoxS,uSky;
+uniform int uMode,uPerf;
+uniform vec3 uBase,uTip;
+uniform float uColourShift,uDensity,uRise,uBillow,uTurb,uWind,uSpread,uSoft,uBright,uMaxAlpha;
+uniform vec3 uEmitter; uniform float uYaw,uPitch;
+const vec3 SUN=normalize(vec3(-0.55,0.75,0.35));
+float hash13(vec3 p){p=fract(p*0.3183099+vec3(0.1,0.17,0.13));p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float noise3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+ return mix(mix(mix(hash13(i),hash13(i+vec3(1,0,0)),f.x),mix(hash13(i+vec3(0,1,0)),hash13(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(hash13(i+vec3(0,0,1)),hash13(i+vec3(1,0,1)),f.x),mix(hash13(i+vec3(0,1,1)),hash13(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float n=0.55*noise3(p);p=p*2.13+11.7;n+=0.30*noise3(p);
+ if(uPerf==0){p=p*2.07+5.3;n+=0.15*noise3(p);}return n;}
+vec3 hueShift(vec3 c,float s){if(s<0.001)return c;float a=s*6.2831853;vec3 k=vec3(0.57735);
+ return c*cos(a)+cross(k,c)*sin(a)+k*dot(k,c)*(1.0-cos(a));}
+vec4 sampleStream(vec3 q,vec3 E,float yawDeg,float pitchDeg){
+ float yaw=radians(yawDeg),pitch=radians(pitchDeg);
+ vec3 D=vec3(cos(pitch)*cos(yaw),sin(pitch),cos(pitch)*sin(yaw));
+ vec3 U=cross(D,vec3(0,0,1)); if(dot(U,U)<0.001)U=vec3(1,0,0); else U=normalize(U);
+ float profile,along01; vec3 flow;
+ if(uMode==2){
+  float r=length(q.xz-E.xz);
+  profile=smoothstep(0.56,0.16,r*(2.0-uSpread));
+  profile*=smoothstep(-0.5,-0.34,q.y);
+  along01=clamp(0.5+(E.y-q.y),0.0,1.0);
+  vec2 od=(q.xz-E.xz)/max(r,0.001);
+  flow=vec3(-od.x,0.38,-od.y)*(uRise*0.42*uTime)+vec3(0.0,0.0,uTime*0.03);
+ }else{
+  vec3 rel=q-E; float along=dot(rel,D);
+  vec3 radial=rel-D*along; radial-=U*(uWind*0.35*along*along);
+  vec3 upPerp=vec3(0,1,0)-D*D.y; float upLen=length(upPerp);
+  if(upLen>0.001)upPerp/=upLen; else upPerp=vec3(0);
+  float bendA=clamp(along,0.0,1.0);
+  float buoy=(uMode==0)?0.24:0.22;
+  radial-=upPerp*(buoy*bendA*bendA);
+  float r=length(radial); along01=clamp(along,0.0,1.0);
+  float r0=(uMode==0)?0.055:0.035; float r1=(uMode==0)?0.34:0.32;
+  float radius=mix(r0,r1,pow(along01,0.72))*uSpread;
+  profile=smoothstep(radius,radius*(1.0-uSoft*0.6),r);
+  profile*=smoothstep(-0.02,0.06,along)*smoothstep(1.02,0.72,along);
+  float speed=(uMode==0)?0.30:0.50;
+  flow=-(D+upPerp*0.45)*(uRise*speed*uTime);
+ }
+ if(profile<0.003)return vec4(0);
+ vec3 p=q*uBillow+flow*uBillow;
+ float warp=noise3(p*0.55+vec3(3.1,7.7,1.9));
+ p+=uTurb*0.95*vec3(warp-0.5,noise3(p*0.55+9.2)-0.5,noise3(p*0.55+4.7)-0.5);
+ float n=fbm(p); float dens;
+ if(uMode==2){
+  float surf=E.y+(n-0.5)*0.16;
+  dens=profile*smoothstep(surf+0.16,surf-0.30,q.y);
+  dens*=smoothstep(0.10,0.62,n+profile*0.35);
+  dens=pow(dens,1.2)*1.05;
+ }else{
+  dens=profile*smoothstep(0.02,0.72,n*1.18+profile*0.28-0.18);dens=pow(dens,1.25)*1.35;
+ }
+ if(dens<0.003)return vec4(0);
+ float shade=0.82;
+ if(uPerf==0){float nL=fbm(p+SUN*0.55);shade=(uMode==2)?mix(1.08,0.62,smoothstep(0.22,0.85,nL)):mix(1.18,0.36,smoothstep(0.22,0.85,nL));}
+ vec3 col=mix(uBase,uTip,along01);
+ col=hueShift(col,uColourShift)*uBright*shade;
+ return vec4(col,dens);
+}
+vec4 sampleVolume(vec3 q){
+ return sampleStream(q,uEmitter,uYaw,uPitch);
+}
+float sdBox(vec3 p,vec3 b){vec3 d=abs(p)-b;return length(max(d,0.0))+min(max(d.x,max(d.y,d.z)),0.0);}
+float sdCylY(vec3 p,float r,float h){vec2 d=vec2(length(p.xz)-r,abs(p.y)-h);return min(max(d.x,d.y),0.0)+length(max(d,0.0));}
+float sdCylX(vec3 p,float r,float h){vec2 d=vec2(length(p.yz)-r,abs(p.x)-h);return min(max(d.x,d.y),0.0)+length(max(d,0.0));}
+vec2 opU(vec2 a,vec2 b){return a.x<b.x?a:b;}
+vec2 scene(vec3 p){
+ vec2 res=vec2(p.y,1.0);
+ if(uMode==0){
+  res=opU(res,vec2(sdBox(p-vec3(0,0.55,0),vec3(0.45,0.55,0.45)),2.0));
+  res=opU(res,vec2(sdBox(p-vec3(0,1.13,0),vec3(0.56,0.06,0.56)),3.0));
+  res=opU(res,vec2(sdCylY(p-vec3(0,1.32,0),0.22,0.14),2.0));
+ }else if(uMode==1){
+  res=opU(res,vec2(sdBox(p-vec3(-1.85,1.3,0),vec3(0.25,1.3,1.7)),7.0));
+  res=opU(res,vec2(sdCylX(p-vec3(-1.15,1.25,0),0.16,0.48),4.0));
+  res=opU(res,vec2(sdCylX(p-vec3(-0.73,1.25,0),0.24,0.05),4.0));
+ }else{
+  res=opU(res,vec2(sdCylY(p-vec3(0,0.93,0),1.15,0.05),5.0));
+  res=opU(res,vec2(sdCylY(p-vec3(0,0.44,0),0.09,0.44),4.0));
+  res=opU(res,vec2(sdCylY(p-vec3(0,0.03,0),0.45,0.03),4.0));
+  res=opU(res,vec2(sdCylY(p-vec3(0,1.08,0),0.55,0.10),6.0));
+ }
+ return res;
+}
+vec3 calcNormal(vec3 p){
+ vec2 e=vec2(0.0015,-0.0015);
+ return normalize(e.xyy*scene(p+e.xyy).x+e.yyx*scene(p+e.yyx).x+e.yxy*scene(p+e.yxy).x+e.xxx*scene(p+e.xxx).x);
+}
+vec3 matColour(float m,vec3 p,vec3 n){
+ if(m<1.5){float g=0.5+0.5*sin(p.x*2.4)*sin(p.z*2.4);return mix(vec3(0.13,0.14,0.15),vec3(0.17,0.18,0.19),g);}
+ if(m<2.5){
+  vec2 uv=vec2((abs(n.x)>abs(n.z)?p.z:p.x)*2.2,p.y*4.4);
+  float row=floor(uv.y); uv.x+=mod(row,2.0)*0.5;
+  vec2 f=abs(fract(uv)-0.5);
+  float mortar=smoothstep(0.46,0.5,max(f.x,f.y));
+  float v=hash13(vec3(floor(uv.x),row,3.0));
+  return mix(mix(vec3(0.36,0.20,0.16),vec3(0.45,0.27,0.20),v),vec3(0.42,0.40,0.38),mortar);
+ }
+ if(m<3.5)return vec3(0.30,0.31,0.33);
+ if(m<4.5)return vec3(0.38,0.42,0.46);
+ if(m<5.5)return vec3(0.30,0.22,0.16);
+ if(m<6.5)return vec3(0.16,0.18,0.22);
+ float v=hash13(floor(p*3.0));return mix(vec3(0.34,0.35,0.37),vec3(0.40,0.41,0.43),v);
+}
+void main(){
+ vec2 uv=(2.0*gl_FragCoord.xy-uRes)/uRes.y;
+ vec3 ro=uCamPos;
+ vec3 rd=normalize(uFwd*1.55+uv.x*uRight+uv.y*uUp);
+ vec3 sky=mix(uSky*0.75,uSky*1.5,clamp(rd.y*0.5+0.5,0.0,1.0));
+ sky+=vec3(1.0,0.85,0.6)*pow(max(dot(rd,SUN),0.0),180.0)*0.7;
+ sky+=vec3(0.9,0.8,0.65)*pow(max(dot(rd,SUN),0.0),6.0)*0.10;
+ vec3 col=sky; float sceneT=60.0;
+ float t=0.05; vec2 hit=vec2(0);
+ for(int i=0;i<48;i++){
+  vec3 p=ro+rd*t; hit=scene(p);
+  if(hit.x<0.0015*t||t>40.0)break;
+  t+=hit.x*0.9;
+ }
+ if(t<40.0){
+  sceneT=t;
+  vec3 p=ro+rd*t; vec3 n=calcNormal(p);
+  vec3 alb=matColour(hit.y,p,n);
+  float dif=max(dot(n,SUN),0.0);
+  float amb=0.38+0.22*n.y;
+  col=alb*(amb+dif*0.95);
+  col=mix(col,sky,1.0-exp(-t*0.028));
+ }
+ /* volume box */
+ vec3 bmin=uBoxC-uBoxS*0.5,bmax=uBoxC+uBoxS*0.5;
+ vec3 inv=1.0/rd;
+ vec3 t0=(bmin-ro)*inv,t1=(bmax-ro)*inv;
+ vec3 tmn=min(t0,t1),tmx=max(t0,t1);
+ float tNear=max(max(tmn.x,tmn.y),tmn.z);
+ float tFar=min(min(tmx.x,tmx.y),tmx.z);
+ tNear=max(tNear,0.0); tFar=min(tFar,sceneT);
+ if(tFar>tNear&&uDensity>0.001){
+  int steps=20;
+  float dt=(tFar-tNear)/float(steps);
+  float jitter=hash13(vec3(gl_FragCoord.xy,7.0));
+  vec3 accum=vec3(0); float trans=1.0;
+  float sigma=uDensity*2.6;
+  for(int k=0;k<20;k++){
+   if(trans<0.01)break;
+   float tt=tNear+(float(k)+jitter)*dt;
+   vec3 wp=ro+rd*tt;
+   vec3 q=(wp-uBoxC)/uBoxS;
+   vec4 smp=sampleVolume(q);
+   float a=1.0-exp(-smp.a*sigma*dt);
+   accum+=trans*a*smp.rgb;
+   trans*=1.0-a;
+  }
+  float alpha=(1.0-trans)*uMaxAlpha;
+  col=accum*uMaxAlpha+col*(1.0-alpha);
+ }
+ col=pow(col,vec3(0.85));
+ frag=vec4(col,1.0);
+}`;
+var prog=null,uni={};
+if(gl){
+ function sh(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s;}
+ prog=gl.createProgram();
+ gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));
+ gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));
+ gl.linkProgram(prog);
+ if(!gl.getProgramParameter(prog,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(prog));
+ gl.useProgram(prog);
+ var buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+ ["uRes","uTime","uCamPos","uFwd","uRight","uUp","uBoxC","uBoxS","uSky","uMode","uPerf","uBase","uTip","uColourShift","uDensity","uRise","uBillow","uTurb","uWind","uSpread","uSoft","uBright","uMaxAlpha","uEmitter","uYaw","uPitch"].forEach(function(n){uni[n]=gl.getUniformLocation(prog,n);});
+}
+function resize(){
+ if(!gl)return;
+ var dpr=Math.min(window.devicePixelRatio||1,1.25);
+ var w=Math.floor(canvas.clientWidth*dpr),h=Math.floor(canvas.clientHeight*dpr);
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);}
+}
+window.addEventListener("resize",resize);
+var visible=true;
+if("IntersectionObserver" in window)new IntersectionObserver(function(e){visible=e[0].isIntersecting;}).observe(canvas);
+var start=performance.now();
+function frame(now){
+ requestAnimationFrame(frame);
+ if(!gl||!visible||document.hidden)return;
+ resize();
+ var time=(now-start)/1000;
+ var cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
+ var eye=[scene.target[0]+cam.dist*cp*Math.sin(cam.yaw),scene.target[1]+cam.dist*sp,scene.target[2]+cam.dist*cp*Math.cos(cam.yaw)];
+ var fwd=norm(sub(scene.target,eye));
+ var right=norm(cross(fwd,[0,1,0]));
+ var up=cross(right,fwd);
+ gl.uniform2f(uni.uRes,canvas.width,canvas.height);
+ gl.uniform1f(uni.uTime,time);
+ gl.uniform3fv(uni.uCamPos,eye);gl.uniform3fv(uni.uFwd,fwd);
+ gl.uniform3fv(uni.uRight,right);gl.uniform3fv(uni.uUp,up);
+ gl.uniform3fv(uni.uBoxC,scene.boxC);gl.uniform3fv(uni.uBoxS,scene.boxS);
+ gl.uniform3fv(uni.uSky,scene.sky);
+ gl.uniform1i(uni.uMode,state.mode);gl.uniform1i(uni.uPerf,state.perf);
+ gl.uniform3fv(uni.uBase,hexRgb(state.base));gl.uniform3fv(uni.uTip,hexRgb(state.tip));
+ gl.uniform1f(uni.uColourShift,state.colourShift);
+ gl.uniform1f(uni.uDensity,state.density);gl.uniform1f(uni.uRise,state.rise);
+ gl.uniform1f(uni.uBillow,state.billow);gl.uniform1f(uni.uTurb,state.turbulence);
+ gl.uniform1f(uni.uWind,state.wind);gl.uniform1f(uni.uSpread,state.spread);
+ gl.uniform1f(uni.uSoft,state.softness);gl.uniform1f(uni.uBright,state.brightness);
+ gl.uniform1f(uni.uMaxAlpha,state.maxAlpha);
+ gl.uniform3f(uni.uEmitter,state.emitterX,state.emitterY,state.emitterZ);
+ gl.uniform1f(uni.uYaw,state.dirYaw);gl.uniform1f(uni.uPitch,state.dirPitch);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+}
+function sub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function norm(a){var l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];}
+/* orbit + pinch */
+var pointers=new Map(),pinchD=0;
+canvas.addEventListener("pointerdown",function(e){pointers.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointermove",function(e){
+ if(!pointers.has(e.pointerId))return;
+ var prev=pointers.get(e.pointerId);
+ pointers.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pointers.size===1){
+  cam.yaw-=(e.clientX-prev[0])*0.006;
+  cam.pitch=Math.max(-0.15,Math.min(1.25,cam.pitch+(e.clientY-prev[1])*0.005));
+ }else if(pointers.size===2){
+  var pts=Array.from(pointers.values());
+  var d=Math.hypot(pts[0][0]-pts[1][0],pts[0][1]-pts[1][1]);
+  if(pinchD>0)cam.dist=Math.max(3,Math.min(14,cam.dist*pinchD/d));
+  pinchD=d;
+ }
+});
+function endPointer(e){pointers.delete(e.pointerId);if(pointers.size<2)pinchD=0;}
+canvas.addEventListener("pointerup",endPointer);
+canvas.addEventListener("pointercancel",endPointer);
+canvas.addEventListener("wheel",function(e){e.preventDefault();cam.dist=Math.max(3,Math.min(14,cam.dist*(1+Math.sign(e.deltaY)*0.08)));},{passive:false});
+applyPreset(0);
+requestAnimationFrame(frame);
+/* ---------- tick boxes (saved on this device) ---------- */
+var KEY="smoke-steam-altspace-ticks-v1",saved={};
+try{saved=JSON.parse(localStorage.getItem(KEY)||"{}");}catch(e){saved={};}
+document.querySelectorAll("ol.step-checklist").forEach(function(ol){
+ var list=ol.getAttribute("data-list");
+ var items=Array.prototype.slice.call(ol.children);
+ var bar=document.createElement("div");bar.className="step-progress";
+ bar.innerHTML='<span class="count"></span><span class="track"><span class="fill" style="display:block"></span></span>';
+ var reset=document.createElement("button");reset.type="button";reset.className="step-reset";reset.textContent="Reset ticks";
+ var note=document.createElement("span");note.className="saved";note.textContent="Ticks saved on this device.";
+ bar.appendChild(reset);bar.appendChild(note);
+ ol.parentNode.insertBefore(bar,ol);
+ function update(){
+  var done=items.filter(function(li){return li.classList.contains("done");}).length;
+  bar.querySelector(".count").textContent=done+" / "+items.length+" done";
+  bar.querySelector(".fill").style.width=(items.length?done/items.length*100:0)+"%";
+ }
+ items.forEach(function(li,i){
+  var id=list+"-"+i;
+  var num=document.createElement("span");num.className="step-num";num.textContent=(i+1)+".";
+  var body=document.createElement("span");body.className="step-body";
+  while(li.firstChild)body.appendChild(li.firstChild);
+  var tick=document.createElement("label");tick.className="step-tick";
+  tick.setAttribute("aria-label","Mark step "+(i+1)+" done");
+  var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!saved[id];
+  if(cb.checked)li.classList.add("done");
+  cb.addEventListener("change",function(){
+   li.classList.toggle("done",cb.checked);
+   if(cb.checked)saved[id]=1;else delete saved[id];
+   try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+   update();
+  });
+  tick.appendChild(cb);
+  li.className="step-item";
+  li.appendChild(num);li.appendChild(body);li.appendChild(tick);
+ });
+ function syncRestored(){
+  var changed=false;
+  items.forEach(function(li,i){
+   var cb=li.querySelector("input[type=checkbox]");
+   if(cb&&cb.checked&&!saved[list+"-"+i]){saved[list+"-"+i]=1;changed=true;}
+   li.classList.toggle("done",!!(cb&&cb.checked));
+  });
+  if(changed){try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}}
+  update();
+ }
+ window.addEventListener("pageshow",syncRestored);
+ window.addEventListener("load",syncRestored);
+ setTimeout(syncRestored,0);
+ reset.addEventListener("click",function(){
+  items.forEach(function(li,i){
+   li.classList.remove("done");
+   var cb=li.querySelector("input[type=checkbox]");if(cb)cb.checked=false;
+   delete saved[list+"-"+i];
+  });
+  try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+  update();
+ });
+ update();
+});
+})();
+
+</script>
+</body>
+</html>

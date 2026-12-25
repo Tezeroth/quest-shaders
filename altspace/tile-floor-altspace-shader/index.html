@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Tile Floor — AltspaceVR Shader</title>
+<style>*{box-sizing:border-box}:root{--bg:#0a0a0b;--panel:#131314;--panel2:#17181a;--line:#2c2c2f;--ink:#f2f2f0;--dim:#a9a9a6;--acc:#57c8c0;--acc2:#7fe8dc;--amber:#e8b34b}
+html{background:var(--bg)}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+main{max-width:1060px;margin:0 auto;padding:18px 16px 56px}
+.backnav{margin:0 0 14px}.backnav a{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:10px 16px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-family:ui-monospace,Menlo,monospace;font-size:13px;letter-spacing:.06em}
+.backnav a span{color:var(--dim)}
+.kicker{font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.14em;color:var(--acc);text-transform:uppercase;margin:6px 0 8px}
+h1{font-size:clamp(30px,6vw,48px);line-height:1.05;margin:0 0 10px}h2{font-size:22px;margin:34px 0 10px}
+p{color:var(--dim);max-width:72ch}p strong,li strong{color:var(--ink)}
+.stage{position:relative;border:1px solid var(--line);background:#0b1517;margin-top:18px}
+canvas{display:block;width:100%;height:48vh;min-height:300px;touch-action:none}
+@media(max-width:759px){canvas{height:48vh;min-height:405px}}
+.status{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.08em;color:var(--dim);margin:8px 0 0}
+#fallback{display:none;border:1px solid #6b5518;background:#1d1808;padding:12px 16px;color:#e8d9ae}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+button{font:inherit;min-height:40px;padding:8px 14px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);cursor:pointer;border-radius:2px}
+button:hover{border-color:var(--acc)}button.on{background:var(--acc);color:#04222a;border-color:var(--acc);font-weight:700}
+#controls details{border-top:1px solid #26272a;padding:2px 0}
+#controls summary{font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--acc);min-height:40px;display:flex;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px;color:var(--dim)}
+.row .val{font-family:ui-monospace,Menlo,monospace;font-size:11px;text-align:right}
+input[type=range]{width:110px;accent-color:var(--acc);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line);background:var(--panel2);padding:2px;cursor:pointer}
+select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:2px;padding:6px 8px;font:inherit;font-size:12px;width:110px;min-height:36px}
+@media(min-width:760px){.row{grid-template-columns:300px 220px 50px}input[type=range],input[type=color],select{width:220px}}
+.dl{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 6px}
+.dl a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;background:var(--acc);color:#04222a;border:1px solid var(--acc);font-weight:700;text-decoration:none;border-radius:2px}
+ol.steps{list-style:none;padding:0;margin:10px 0}
+ol.steps li{border-bottom:1px solid #1b1b1d}
+ol.steps label{display:flex;gap:12px;align-items:flex-start;padding:11px 2px;cursor:pointer;color:var(--dim);min-height:44px}
+ol.steps label>span{min-width:0;overflow-wrap:anywhere}
+p,li,td{min-width:0;overflow-wrap:break-word}code{overflow-wrap:anywhere;font-family:ui-monospace,Menlo,monospace;font-size:.92em;color:var(--acc2);background:#101d1c;padding:1px 5px}
+ol.steps input{width:20px;height:20px;flex:0 0 auto;margin-top:2px;accent-color:var(--acc)}
+ol.steps .n{font-family:ui-monospace,Menlo,monospace;color:var(--acc);flex:0 0 auto}
+ol.steps li.done label{color:#6f6f6c;text-decoration:line-through}
+.note{border:1px solid var(--line);background:var(--panel);padding:12px 16px;color:var(--dim)}
+.warn{border:1px solid #6b5518;background:#1d1808;padding:12px 16px;color:#e8d9ae;max-width:none}
+.warn strong{color:#f4c95d}.lede{font-size:17px}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #1b1b1d;color:var(--dim);vertical-align:top}
+th{color:var(--ink);font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+@media(max-width:640px){table,thead,tbody,tr,th,td{display:block}thead{display:none}tr{border-bottom:1px solid var(--line);padding:6px 0}td{border:0;padding:3px 2px}}
+.burger{border:1px solid var(--line);background:var(--panel);margin:0 0 14px}
+.burger summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:10px 14px;font-family:ui-monospace,Menlo,monospace;font-size:13px;letter-spacing:.08em}
+.burger nav{display:flex;flex-direction:column;padding:0 14px 12px}
+.burger nav a{color:var(--dim);text-decoration:none;min-height:36px;display:flex;align-items:center;border-top:1px solid #1b1b1d}
+figure.diagram{margin:16px 0;border:1px solid var(--line);background:#101114;padding:12px}
+figure.diagram svg{width:100%;height:auto;display:block}
+figure.diagram figcaption{color:var(--dim);font-size:14px;margin-top:10px}
+.tickreset{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:6px 0 2px}
+.tickreset .cnt{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--dim)}
+ul,ol{color:var(--dim);max-width:72ch}li{margin:4px 0}a{color:var(--acc2)}
+.hash{font-size:11px;word-break:break-all;max-width:none}
+
+.start{border:2px solid var(--acc);background:var(--panel);padding:18px 18px 8px;margin:22px 0}
+.start h2{margin-top:0;font-size:26px}
+.box{border:1px solid var(--line);background:var(--panel);margin:0 0 18px}
+.box>summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:10px;padding:12px 16px;font-weight:700;font-size:17px;list-style:none}
+.box>summary::-webkit-details-marker{display:none}
+.box>summary::before{content:"\25B8";color:var(--acc);flex:0 0 auto;transition:transform .15s}
+.box[open]>summary::before{transform:rotate(90deg)}
+.boxbody{padding:2px 16px 16px;border-top:1px solid var(--line)}
+.boxbody h2{margin-top:14px}
+.boxintro{margin:22px 0 8px}
+#controls details{border:1px solid var(--line);background:var(--panel);padding:0 14px;margin:0 0 10px}
+#controls summary{list-style:none;gap:10px}
+#controls summary::-webkit-details-marker{display:none}
+#controls summary::before{content:"\25B8";color:var(--acc)}
+#controls details[open] summary::before{transform:rotate(90deg)}
+.row .labwrap{min-width:0}
+.row .desc{display:block;font-size:12px;color:#8b8b88;margin-top:2px;line-height:1.4}
+.dl{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:760px){.dl{grid-template-columns:1fr 1fr}}
+.dl a{display:block;line-height:1.45}
+.dl a small{display:block;font-weight:400;font-size:13px}
+.choice{display:grid;grid-template-columns:1fr;gap:10px;margin:12px 0}
+@media(min-width:760px){.choice{grid-template-columns:1fr 1fr}}
+.choice>div{border:1px solid var(--line);background:var(--panel2);padding:12px 14px}
+.choice h3{margin:0 0 6px;font-size:16px}
+.choice p{margin:0}
+.box>summary .sumwrap{min-width:0}
+.box>summary .sumintro{display:block;font-weight:400;font-size:14px;line-height:1.45;color:var(--dim);margin-top:4px}
+</style>
+</head>
+<body>
+<main>
+<nav class="backnav" aria-label="Back to main page"><a href="../../quest-shaders/index.html">← Quest Shaders <span>· Back to main page</span></a></nav>
+<details class="burger"><summary>☰ Contents</summary><nav>
+<a href="#start-here">Start here — quick apply (downloads + steps)</a>
+<a href="#presets-box">Presets — 24 (preview)</a><a href="#controls-box">Controls — 28 (preview)</a>
+<a href="#setup-diagram">Setup diagram</a><a href="#read-this-first">Read this first</a>
+<a href="#properties">All 30 Unity properties</a><a href="#how-it-works">How it works</a>
+<a href="#bake-triplanar-uv">Bake-down / triplanar / UV compared</a>
+<a href="#route-b">Route B — UV mode (moving / hero)</a><a href="#route-c">Route C — slim export</a>
+<a href="#route-d">Route D — bake-down to URP Lit</a><a href="#route-e">Route E — light, probe and POM tuning</a>
+<a href="#preset-values">Preset values — all 24</a><a href="#upload-check">Upload check</a>
+<a href="#budgets">Standalone Quest budgets</a><a href="#cost-limits">Quest cost / limits</a>
+<a href="#performance">Performance — optimisation audit</a>
+<a href="#separate-pieces">Separate pieces (not in this shader)</a>
+<a href="#deviations">Differences from the VRChat version</a><a href="#verification">Verification status</a>
+<a href="#first-test">First test checklist / likely errors</a><a href="#references">References</a></nav></details>
+<p class="kicker">AltspaceVR shader series · 26</p>
+<h1>Tile Floor</h1>
+<p class="lede"><strong>AltspaceVR only · SideQuest Creator SDK 4.0.46 · Unity 6000.3.21f1 · URP 17.4.0 · standalone Quest assumed</strong></p>
+<p class="warn"><strong>Downloads on this page are NOT interchangeable with the VRChat Built-in version</strong> (Unity 2022.3.22f1 / Built-in RP / VRChat Worlds SDK 3.10.6) — that file renders pink here, and this URP file will not work in VRChat. Same 6 layouts, 13 materials, 24 presets and controls; no textures in either version. <strong>Unity compile, Editor GUI/bake/slim runs, Altspace upload, Quest frame time and both-eyes stereo are unverified.</strong></p>
+
+<div class="stage"><canvas id="gl" aria-label="Live 3D tile floor shader preview — drag to orbit, pinch or scroll to zoom"></canvas></div>
+<p class="status">DRAG TO ORBIT — PINCH OR SCROLL TO ZOOM · THIS PREVIEW IS ONLY A PREVIEW: PRESETS AND SLIDERS CHANGE THIS WEBGL PREVIEW, NOT THE DOWNLOAD</p>
+<p id="fallback"><strong>The live preview can't run here</strong> (WebGL2 unavailable, or its graphics context was lost — reload to retry). You can still download the shader in Start here below and use it in Unity 6000.3.21f1.</p>
+<p class="note"><strong>Preview is a WebGL approximation, not a Unity URP / Quest render.</strong> Same look and controls as the VRChat version — Altspace change is the URP pipeline underneath. Unity 6 / URP performance kept in: SRP Batcher CBUFFER, instancing, [loop] POM, uniform gates, triplanar axis skip, half4 output. The Unity material receives the main shadow, lamps and a baked reflection probe; the preview has none of those, so brightness/specular will not match exactly.</p>
+
+<section class="start" id="start-here">
+<h2>Start here — quick apply</h2>
+<p><strong>This is the whole default route.</strong> Download the files, put them in your Altspace Unity project, make one material with shader <strong>Altspace/TileFloor</strong>, drag that material onto your floor. Everything else on this page is optional detail in closed dropdowns below — open one only when you need it.</p>
+<p>Tick each step as you go — 67 tick boxes in total across this page. Ticks save on this device (in this browser), separately per section, with a Reset ticks button per section. Numbering restarts for each separate route. Overall progress: <span class="cnt" data-cnt="all">0 / 67 ticked</span> <button type="button" class="alt" data-reset="all">Reset all ticks</button></p>
+
+<h3>1. Download these files (no zip — individual files only)</h3>
+<div class="dl">
+<a href="assets/TileFloorAltspaceURP.shader" download>TileFloorAltspaceURP.shader — 47,494 bytes<small>The shader itself. Required. In Unity its shader name is Altspace/TileFloor.</small></a>
+<a href="assets/Editor/TileFloorAltspaceShaderGUI.cs" download>Editor/TileFloorAltspaceShaderGUI.cs — 20,286 bytes<small>Editor-only: adds the 24-preset Preset dropdown to the material Inspector.</small></a>
+<a href="assets/Editor/TileFloorAltspaceBakeWindow.cs" download>Editor/TileFloorAltspaceBakeWindow.cs — 4,606 bytes<small>Editor-only: Altspace &gt; Bake Tile Floor window (optional Route D).</small></a>
+<a href="assets/Editor/TileFloorAltspaceSlimExport.cs" download>Editor/TileFloorAltspaceSlimExport.cs — 4,332 bytes<small>Editor-only: Altspace &gt; Export Slim Tile Floor Shader (optional Route C).</small></a>
+<a href="assets/README.md" download>README.md — 52,670 bytes<small>The same instructions as a file to keep with the project.</small></a>
+</div>
+<p>No textures, no mesh, no generator, no zip. <strong>Zero texture memory.</strong> The three <code>.cs</code> files must sit in a folder named exactly <code>Editor</code> inside <code>Assets</code> — that is <code>Assets/Editor/</code>. They are <strong>editor-only tools</strong>: they do not run in, and do not upload to, the published world. What they write — preset values in the material, baked PNGs, a slim shader copy — does upload with the world.</p>
+
+<h3>2. The two choices, in plain terms</h3>
+<div class="choice">
+<div><h3>Procedural (default) vs bake-down</h3><p><strong>Procedural</strong> means the shader draws the tiles with maths, live: no texture files, zero texture memory, and layout, size, colours and wear stay editable in the Inspector. The cost is per-pixel maths on the headset. <strong>Bake-down</strong> (optional Route D) renders a finished floor into Albedo/Normal/Mask PNG textures for a plain URP Lit material: near-zero procedural cost and mipmapped distance behaviour, but it uses texture memory (roughly 1–2 MB at 1024² ×3 compressed) and freezes the look — re-bake after any change; the POM grout shift and live wet sheen do not survive (wet/dirt/wear are frozen into the maps), and Diamond/Hexagon/Plank bakes seam where the texture repeats (Route D). Start procedural; bake only if profiling or lightmap needs say so.</p></div>
+<div><h3>Triplanar in metres (default) vs UV</h3><p><strong>Triplanar</strong> projects the pattern from world position in true metres (Tile Size 0.3 = 30 cm tiles), so it drags straight onto static floors, steps, plinths and coves with no usable UVs and tiles flow over edges. It is world-anchored: on a moving object the pattern swims across the surface. <strong>UV mode</strong> (optional Route B) sticks the pattern to the mesh's UV unwrap, so it moves with the object, but stretched UVs stretch tiles and you set UV Scale (tiles across UV 0..1) per mesh instead of a metre size. Default route below is triplanar.</p></div>
+</div>
+
+<h3>3. Prerequisites — once per project</h3>
+<p>Do these once. Step 5 is where the downloaded files go: drag <code>TileFloorAltspaceURP.shader</code> into <code>Assets</code>, and the three <code>.cs</code> files into <code>Assets/Editor/</code>. Step 6 creates the material and sets its shader to <strong>Altspace/TileFloor</strong>.</p>
+<div class="tickreset"><span class="cnt" data-cnt="setup-common">0 / 10</span><button type="button" class="alt" data-reset="setup-common">Reset ticks</button></div><ol class="steps"><li><label><input type="checkbox" class="tick" data-sec="setup-common" data-id="setup-common-1"><span class="n">1</span><span>Install Unity <strong>6000.3.21f1</strong> exactly (Unity Hub; Android + Windows Build Support modules). Another patch can silently cap the SDK or fail to load in the app.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="setup-common" data-id="setup-common-2"><span class="n">2</span><span>Create/open the Altspace project (Universal 3D template for new projects); install Creator SDK <strong>4.0.46</strong> (installer or Package Manager Update) and confirm <strong>Creator SDK &gt; Setup</strong> shows the current SDK version.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="setup-common" data-id="setup-common-3"><span class="n">3</span><span>Run <strong>Creator SDK &gt; Setup &gt; Fix All</strong> once: Forward on Quest, Linear colour space, .NET Standard 2.1, Active Input Handling Both (restart Unity if it changed), SDK layers/tags.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="setup-common" data-id="setup-common-4"><span class="n">4</span><span>Confirm in the URP assets (including Android): <strong>Strip Unused Variants</strong> ticked, <strong>Probe Blending</strong> and <strong>Box Projection</strong> on. Do not hand-tune the rest of the URP assets.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="setup-common" data-id="setup-common-5"><span class="n">5</span><span>Drag <code>TileFloorAltspaceURP.shader</code> and <code>README.md</code> into <code>Assets</code>. Create a folder named <code>Editor</code> inside <code>Assets</code> if there is not one already (that is <code>Assets/Editor/</code> — no folder is downloaded, the files come individually), and put the three downloaded <code>.cs</code> files — <code>TileFloorAltspaceShaderGUI.cs</code>, <code>TileFloorAltspaceBakeWindow.cs</code>, <code>TileFloorAltspaceSlimExport.cs</code> — inside it. Wait for compile; Console must show no shader or script errors. Pink material = wrong file (the VRChat Built-in shader) or compile error — check Console first.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="setup-common" data-id="setup-common-6"><span class="n">6</span><span>Create the material: right-click in Project &gt; Create &gt; Material, select it, set Shader dropdown to <strong>Altspace/TileFloor</strong>.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="setup-common" data-id="setup-common-7"><span class="n">7</span><span>Pick a <strong>Preset</strong> at the top of the Inspector (24 presets; needs the Editor folder — without it, type values from Preset values below). Presets set layout/material/size/colours/finish only; rotation, seed, Normal Relief, POM, projection, UV Scale, Triplanar Sharpness and the hidden bake values are left alone, and every value stays tweakable afterwards (tweaking does not reset the Preset name in Unity).</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="setup-common" data-id="setup-common-8"><span class="n">8</span><span>Check your floor mesh scale is real-world metres (a floor modelled 10× too big needs tiles 10× bigger, or fix the mesh scale). Triplanar Tile Size is true metres.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="setup-common" data-id="setup-common-9"><span class="n">9</span><span>Scene lighting minimum: one directional light (main, casts the shadow this floor receives), ambient set, and a Reflection Probe (Type <strong>Baked</strong>, then bake) covering polished or wet floors. Realtime probes do not update on Quest.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="setup-common" data-id="setup-common-10"><span class="n">10</span><span>Keep the floor within ~200 m of the world origin and static for triplanar; plan UV mode for anything that moves.</span></label></li></ol>
+<h3>4. Drag the material onto the floor (default triplanar route)</h3>
+<p>Numbering restarts here. This is the finish of the quick route — after step 7 the floor is done; use the upload-check dropdown near the bottom when the scene is ready to build.</p>
+<div class="tickreset"><span class="cnt" data-cnt="route-a">0 / 7</span><button type="button" class="alt" data-reset="route-a">Reset ticks</button></div><ol class="steps"><li><label><input type="checkbox" class="tick" data-sec="route-a" data-id="route-a-1"><span class="n">1</span><span>Leave Projection = Triplanar. Drag the material onto the floor (steps, plinth, cove — same material, tiles flow over the edges at world position).</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-a" data-id="route-a-2"><span class="n">2</span><span>Set <strong>Tile Size (m)</strong> to the real tile size (0.3 m checker, 0.6 m large marble, 0.1 m pool mosaic). Judge standing at eye height in Scene/Game view, not from above.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-a" data-id="route-a-3"><span class="n">3</span><span>Set Layout, Material, Colour A/B, Grout Colour, Checker Mix (1 = full A/B checker, 0 = Colour A family only; Hexagon parity is hash-random, Octagon dots take the B side).</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-a" data-id="route-a-4"><span class="n">4</span><span>Grout: Grout Width (fraction of tile), Edge Bevel, Grout Recess Depth, Normal Relief Strength. Get low and close: grout should read recessed, not painted on.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-a" data-id="route-a-5"><span class="n">5</span><span>POM: leave Parallax Grout on, POM Depth 0.5, POM Fade Distance beyond where visitors stand (default 8 m). At a grazing angle the grout line should shift against tile faces.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-a" data-id="route-a-6"><span class="n">6</span><span>Finish: Tile/Grout Roughness, Detail Scale/Strength, Per-Tile Variation, Wear, Dirt, Wetness (wet needs the baked probe from prerequisite 9 to sheen).</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-a" data-id="route-a-7"><span class="n">7</span><span>Pattern Rotation / Seed if the room needs alignment or a different variation roll. Rotation rotates the pattern, not the geometry. Done — upload check below when the scene is ready.</span></label></li></ol>
+</section>
+
+<p class="boxintro"><strong>Presets (preview).</strong> Open this to try the 24 named floors in the preview above — checkerboard vinyl and diner mint, marble, terrazzo, encaustic, Moroccan/sage ceramic, slate, concrete, travertine, wood plank, hex/octagon mosaic, terracotta, porcelain, granite, pool mosaic, poolroom and bath ceramic, wet slate. Preset buttons change the WebGL preview only, not the download; in Unity the same 24 presets are the Preset dropdown on the material (needs the Editor folder). <strong>Mismatch to know:</strong> the preview opens on <strong>Moroccan Teal Ceramic</strong>, but a new Unity material starts on shader defaults — Custom preset, Square / Plain glaze, 0.3 m, checker on, near-checkerboard — which is <em>not</em> Moroccan and not exactly the Checkerboard Vinyl B/W preset values either. Pick a preset in Unity to match a preview look.</p>
+<details class="box" id="presets-box"><summary>Presets — 24 (preview only)</summary><div class="boxbody">
+<div class="presets" id="presets" role="group" aria-label="Presets"></div>
+<p>Each preset applies its 18 listed values (layout, material, tile size, checker mix, three colours, grout width, bevel, recess depth, tile/grout roughness, detail scale/strength, per-tile variation, wear, dirt, wetness) and does <strong>not</strong> reset rotation, seed, normal relief, POM on/depth/fade, projection, UV scale, triplanar sharpness or the hidden bake values — in the preview or in Unity (the preview also leaves viewer-only Sun angle alone). Any control input clears the preset mark in the preview only; in Unity the Preset name stays until another preset is picked. Exact values for typing by hand are in the “Preset values” dropdown below.</p>
+</div></details>
+
+<p class="boxintro"><strong>Controls (preview).</strong> Open a group to change the preview. Sliders and dropdowns here change the WebGL preview only — they do not change the download or any Unity material; copy the values you like into the Unity Inspector by hand. Checked against the downloadable shader: every slider range below matches the Unity property range exactly. <strong>Sun angle is viewer-only</strong> — it moves the preview light and has no Unity property. Three Unity properties have no direct preview slider: <strong>_Preset</strong> (set by the preset buttons above / Preset dropdown in Unity) and <strong>_BakeMode</strong> + <strong>_BakeTiles</strong> (hidden in the Inspector, driven only by the Editor bake window). Colour pickers are hex; the shipped Unity float defaults (0.09,0.09,0.10)/(0.91,0.90,0.87)/(0.54,0.53,0.50) ≈ #17171A/#E8E6DE/#8A8780 with 8-bit rounding, while preset hex values are exact. Some controls are inert in some modes: UV Scale does nothing in Triplanar mode (default); Triplanar Blend Sharpness does nothing in UV mode and near-nothing on a flat axis-aligned floor; POM Depth/Fade do nothing while POM is Off; Checker Mix is invisible if Colour A = Colour B.</p>
+<details class="box" id="controls-box"><summary>Controls — 28 controls in 5 groups (preview only)</summary><div class="boxbody">
+<p>27 of the 30 Unity properties are live here, plus viewer-only Sun angle. Each group below is its own closed dropdown; every control says what it does.</p>
+<div id="controls"></div>
+<p class="note"><strong>Preview divergences, stated plainly:</strong> colour pickers are hex; shipped float defaults (0.09,0.09,0.10)/(0.91,0.90,0.87)/(0.54,0.53,0.50) ≈ #17171A/#E8E6DE/#8A8780 (8-bit rounding); preset hex values are exact as listed below — typing the same hex into Unity's sRGB-aware picker reproduces the preview side. Conditionally inert controls: UV Scale does nothing in Triplanar mode (default); Triplanar Blend Sharpness does nothing in UV mode and near-nothing on a flat axis-aligned floor; POM Depth/Fade do nothing while POM is Off; Checker Mix is invisible if Colour A = Colour B. 3 properties have no direct preview control: _Preset (preset buttons only), _BakeMode + _BakeTiles (hidden, Editor bake window only). 1 viewer-only slider: Sun angle. Preview lighting is one directional light (Sun slider) + hemisphere ambient + sky-gradient reflection (Unity: main directional with shadow, additional Forward lamps ≤4/object, SH ambient, baked reflection probe); preview casts and receives <strong>no shadows</strong> (Unity material does both); fixed fog colour + tonemap col/(col+0.55)*1.55 + pow 0.4545 output (no Unity linear→sRGB/tonemapping/colour grading); test-set geometry (floor, bevelled steps, curved cove, cylinder plinth, sphere) is preview-only — in Unity the material goes on your floor and none of the preview scenery values apply; tile sizes are true metres both sides.</p>
+</div></details>
+
+<p class="boxintro"><strong>Setup diagram.</strong> Open this for the picture: tile/grout cross-section with bevel, recess and POM ray, triplanar projection over floor/step/cove, and the layout swatches.</p>
+<details class="box" id="setup-diagram"><summary>Setup diagram</summary><div class="boxbody">
+<figure class="diagram"><svg viewBox="0 0 720 340" role="img" aria-label="Setup diagram: tile and grout cross-section with bevel, recess and POM ray at a grazing angle; triplanar axes on floor, step and cove; layout swatches for square, running bond, hexagon, octagon and plank; bake and slim routes">
+<rect width="720" height="340" fill="#101114"/>
+<g font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#c9c4ba">
+<text x="16" y="24" fill="#e8b34b">SECTION — BEVEL + RECESS</text>
+<path d="M16 110 L110 110 L140 140 L190 140 L220 110 L330 110" fill="none" stroke="#57c8c0" stroke-width="3"/>
+<path d="M16 110 L110 110 L140 140 L190 140 L220 110 L330 110 L330 160 L16 160 Z" fill="rgba(87,200,192,.12)" stroke="none"/>
+<line x1="300" y1="40" x2="165" y2="138" stroke="#e8b34b" stroke-dasharray="5 4"/>
+<text x="230" y="52">POM ray (grazing)</text><text x="120" y="185">grout recess</text><text x="30" y="95">tile face</text><text x="215" y="95">bevel</text>
+<text x="380" y="24" fill="#e8b34b">TRIPLANAR — WORLD METRES</text>
+<path d="M380 150 L520 150 L520 110 L640 110 L640 70" fill="none" stroke="#57c8c0" stroke-width="3" stroke-dasharray="7 4"/>
+<text x="395" y="170">floor</text><text x="530" y="135">step</text><text x="600" y="60">cove / plinth</text>
+<text x="380" y="200">tiles flow over edges, no UVs</text>
+<text x="16" y="225" fill="#e8b34b">LAYOUTS</text>
+<g stroke="#57c8c0" fill="none"><rect x="16" y="240" width="56" height="56"/><path d="M44 240v56M16 268h56"/>
+<rect x="92" y="240" width="72" height="56"/><path d="M92 268h72M128 240v28M110 268v28M146 268v28"/>
+<path d="M205 240l24 14v28l-24 14-24-14v-28z"/>
+<path d="M268 240h36l14 14v28l-14 14h-36l-14-14v-28z"/><circle cx="286" cy="268" r="6"/>
+<rect x="340" y="240" width="110" height="56"/><path d="M340 259h110M340 278h110M395 240v19M365 259v19M425 278v18"/></g>
+<text x="16" y="315">square</text><text x="92" y="315">bond</text><text x="185" y="315">hex</text><text x="258" y="315">octagon</text><text x="370" y="315">plank</text>
+<text x="500" y="225" fill="#e8b34b">ROUTES</text>
+<text x="500" y="250">A drag on floor · B UV</text><text x="500" y="272">C slim export · D bake → Lit</text><text x="500" y="294">E light / probe / POM</text>
+</g></svg><figcaption>Tile/grout section with bevel, recess and POM ray at a grazing angle; triplanar world-metre projection over floor, step and cove; layout swatches (square, running bond, hexagon, octagon &amp; dot, plank — diamond is a 45° square grid); bake-down and slim-export routes.</figcaption></figure>
+</div></details>
+<p class="boxintro"><strong>Read this first.</strong> Open this before your first import if anything in Start here was unclear: static triplanar floors, keeping the Editor folder, and the lighting minimum (main light, lamps, baked reflection probe, no lightmap sampling).</p>
+<details class="box" id="read-this-first"><summary>Read this first — the three things that decide whether this works</summary><div class="boxbody">
+<p>Three things decide whether this works. <strong>1. Static architecture, triplanar by default.</strong> The pattern is world-anchored in true metres, so it goes straight onto big static floors with no UVs — tiles continue across step edges and between meshes — and would swim across a moving object. Moving objects and clean-unwrap hero pieces need UV mode (Route B). Judge tile size standing at eye height, not from above. Keep floors within ~200 m of the world origin (world-space hashing loses precision far out).</p>
+<p><strong>2. Keep the Editor folder.</strong> It adds the 24-preset <strong>Preset</strong> dropdown (<code>Editor/TileFloorAltspaceShaderGUI.cs</code>), the bake-down window (<code>Altspace &gt; Bake Tile Floor</code>) and the slim exporter (<code>Altspace &gt; Export Slim Tile Floor Shader</code>). All editor-only: C# does not run in published Altspace worlds, but the values they write live in the material and upload with it. Without it the shader still works — type preset values from Preset values below.</p>
+<p><strong>3. Lighting is main directional + additional lights + ambient + reflection probe.</strong> It <strong>receives the main directional light's shadow</strong> and casts shadows. Point/spot lamps light it in Forward (Quest: at most 4 extra lights per object, only the main directional casts shadows). Polished/wet tile sheen comes from a baked Reflection Probe over the floor; without one it falls back to the scene default reflection and looks flat — poolroom floors especially. Ambient is scene SH (or one baked-probe ambient per renderer) — there is <strong>no lightmap sampling</strong> in this port (a stated deviation: the VRChat original sampled lightmaps), so baked light/shadow detail does not land on the tile itself. Plan scene lighting around that (Route E).</p>
+<p><strong>Target workflow (checked 16 Dec 2026):</strong> Creator SDK <strong>4.0.46</strong>, Unity <strong>6000.3.21f1</strong> exactly, URP <strong>17.4.0</strong>, Universal 3D template, Android + Windows Build Support, Linear colour space, .NET Standard 2.1, Active Input Handling Both. Forward on Quest; Forward (suggested) or Forward+ on Windows — in Windows Forward+ lamps will not light the tile, use Forward on Windows if lamp response matters. Custom URP shaders are supported in worlds; hand-written shaders must pass the eye index or they render in one eye only — the stereo macros are in this file, in every pass. Quest opaque/depth screen textures are OFF; this shader never reads them and does not write passthrough stencil bit 128. Built-in RP shaders (including the VRChat <code>Quest/TileFloor</code> file) render <strong>pink</strong> in URP — do not drop the VRChat file into an Altspace project. Builder sign-in via Creator SDK &gt; Builder; build output <code>Assets/WebRoot/asset.world</code>; worlds are <strong>Private</strong> by default. Note: the VRChat original's header/README said "20 presets" in places — the shipped original actually has 24 presets and 13 materials; corrected here, nothing else changed.</p>
+</div></details>
+<p class="boxintro"><strong>Property table.</strong> Open this to check what a new Unity material starts with, or to look up a property's exact range and default. Inspector-only properties (_Preset, hidden _BakeMode/_BakeTiles) are listed here too.</p>
+<details class="box" id="properties"><summary>All 30 Unity properties — ranges and new-material defaults</summary><div class="boxbody">
+<p>Property lines identical to the VRChat original (script-checked 16 Dec 2026). <code>_BakeMode</code>/<code>_BakeTiles</code> are hidden and driven by the bake window. A new material is Custom preset with these defaults (near-checkerboard plain glaze), not a named preset.</p>
+<table><thead><tr><th>Property</th><th>Label</th><th>Range</th><th>Default</th></tr></thead><tbody>
+<tr><td>_Preset</td><td>Preset (GUI)</td><td>Custom + 24 presets</td><td>0 Custom</td></tr>
+<tr><td>_Layout</td><td>Layout</td><td>Square/Running bond/Diamond/Hexagon/Octagon and dot/Plank</td><td>0 Square</td></tr>
+<tr><td>_MaterialType</td><td>Material</td><td>13 materials</td><td>0 Plain glaze</td></tr>
+<tr><td>_TileSize</td><td>Tile Size (m)</td><td>0.05–1.5</td><td>0.3</td></tr>
+<tr><td>_CheckerMix</td><td>Checker Mix (A/B tiles)</td><td>0–1</td><td>1</td></tr>
+<tr><td>_Rotation</td><td>Pattern Rotation (deg)</td><td>-180–180</td><td>0</td></tr>
+<tr><td>_Seed</td><td>Seed</td><td>0–100</td><td>7</td></tr>
+<tr><td>_ColorA</td><td>Colour A</td><td>colour</td><td>(0.09, 0.09, 0.10) ≈ #17171A</td></tr>
+<tr><td>_ColorB</td><td>Colour B</td><td>colour</td><td>(0.91, 0.90, 0.87) ≈ #E8E6DE</td></tr>
+<tr><td>_GroutColor</td><td>Grout Colour</td><td>colour</td><td>(0.54, 0.53, 0.50) ≈ #8A8780</td></tr>
+<tr><td>_PerTileVariation</td><td>Per-Tile Variation</td><td>0–1</td><td>0.35</td></tr>
+<tr><td>_GroutWidth</td><td>Grout Width (fraction of tile)</td><td>0–0.3</td><td>0.035</td></tr>
+<tr><td>_Bevel</td><td>Edge Bevel</td><td>0–1</td><td>0.5</td></tr>
+<tr><td>_GroutDepth</td><td>Grout Recess Depth</td><td>0–1</td><td>0.6</td></tr>
+<tr><td>_NormalStrength</td><td>Normal Relief Strength</td><td>0–2</td><td>1</td></tr>
+<tr><td>_POM</td><td>Parallax Grout (POM)</td><td>toggle</td><td>1 on</td></tr>
+<tr><td>_POMDepth</td><td>POM Depth</td><td>0–1</td><td>0.5</td></tr>
+<tr><td>_POMFade</td><td>POM Fade Distance (m)</td><td>1–30</td><td>8</td></tr>
+<tr><td>_Roughness</td><td>Tile Roughness</td><td>0.03–1</td><td>0.35</td></tr>
+<tr><td>_GroutRoughness</td><td>Grout Roughness</td><td>0.03–1</td><td>0.9</td></tr>
+<tr><td>_DetailScale</td><td>Detail Scale</td><td>0.2–4</td><td>1</td></tr>
+<tr><td>_DetailStrength</td><td>Detail Strength (veins/chips/crackle)</td><td>0–1</td><td>0.8</td></tr>
+<tr><td>_Wear</td><td>Wear (edges and scratches)</td><td>0–1</td><td>0.25</td></tr>
+<tr><td>_Dirt</td><td>Dirt (grout and patches)</td><td>0–1</td><td>0.2</td></tr>
+<tr><td>_Wetness</td><td>Wetness (darken + sheen + puddles)</td><td>0–1</td><td>0</td></tr>
+<tr><td>_Projection</td><td>Projection</td><td>Triplanar/UV</td><td>0 Triplanar</td></tr>
+<tr><td>_UVScale</td><td>UV Scale (tiles across UV 0..1)</td><td>0.1–40</td><td>4</td></tr>
+<tr><td>_TriplanarSharpness</td><td>Triplanar Blend Sharpness</td><td>1–16</td><td>6</td></tr>
+<tr><td>_BakeMode</td><td>Bake Mode [HideInInspector]</td><td>0 off / 1 albedo / 2 normal / 3 mask</td><td>0</td></tr>
+<tr><td>_BakeTiles</td><td>Bake Tiles Across [HideInInspector]</td><td>1–16 in bake window</td><td>4</td></tr>
+</tbody></table>
+</div></details>
+<p class="boxintro"><strong>How it works.</strong> Open this for the mechanism: closed-form layouts, grout height field, derivative normal relief, gated POM, material detail, wear/dirt/wetness. Not needed to apply the floor.</p>
+<details class="box" id="how-it-works"><summary>How it works — what the shader does</summary><div class="boxbody">
+<p>One drag-and-drop procedural tile-floor smart material: 6 layouts (Square, Running bond, Diamond, Hexagon, Octagon &amp; dot, Plank), 13 materials (Plain glaze, Marble, Ceramic crackle, Terrazzo, Slate, Concrete, Encaustic motif, Wood grain, Travertine, Speckled vinyl, Porcelain, Granite, Pool glass mosaic) and 24 presets including bath/poolroom floors. Grout is recessed with bevelled tile edges, derivative normal relief and gated parallax occlusion mapping (POM, 8 steps); per-tile variation, edge wear, dirt and wetness with puddles. Projected triplanar in world metres by default — floors, steps, plinths and coves need no usable UVs and no tangents, only normals. <strong>Fully procedural: no textures at all, zero texture memory.</strong> No GrabPass, no Scene Color, no Scene Depth, no opaque texture, no stencil block, no tessellation, no runtime scripts — one opaque forward pass plus ShadowCaster and DepthOnly. 1 Unity unit = 1 m; default Tile Size 0.3 m.</p><p>Layout is closed-form maths in the projection plane (tile units): square grid, running bond (2:1, half offset), diamond (45° grid), hexagon (Checker Mix parity is hash-random per tile), octagon &amp; dot (corner dots take the Colour B side as Checker Mix rises to 1), plank (3:1 staggered). Each tile hashes its identity for per-tile tint/value/hue jitter and slight height jitter; checker parity swaps Colour A/B by Checker Mix. The analytic height field is 1 on the tile face, bevelled at the edge, recessed in the grout; derivative bump turns it into normal relief, and gated POM ray-marches that height field (8 steps + one interpolation) so grout occludes correctly at grazing angles, fading out by POM Fade Distance. Material detail is value-noise/fbm/Voronoi per material. Grout edges are anti-aliased with screen-space derivatives (ddx/ddy of pattern coords) and detail contrast fades as the pixel footprint grows, which reduces sparkle/crawl at distance (base mottling still evaluates; tiny mosaic can still shimmer — Route E). Dirt concentrates in grout and patches; wear pales edges and adds scratches; wetness darkens, drops roughness and makes puddle patches mirror-smooth — the sheen itself comes from the reflection probe and lights. Optional layers are uniform-gated (full gated list in Performance): POM off, Wetness at/below 0.001 and Checker Mix 0 skip their maths. No shader keywords for layout/material (6 × 13 = 78+ variants); slim export strips by preprocessor instead.</p>
+</div></details>
+<p class="boxintro"><strong>Detailed comparison.</strong> Open this when choosing between the default procedural triplanar route, UV mode, slim export and bake-down for a whole world — costs, gains and watch-outs side by side. The plain-terms version is in Start here.</p>
+<details class="box" id="bake-triplanar-uv"><summary>Bake-down vs procedural, triplanar vs UV vs hybrid — compared in detail</summary><div class="boxbody">
+<table><thead><tr><th></th><th>Triplanar (default, Route A)</th><th>UV (Route B)</th><th>Hybrid</th></tr></thead><tbody>
+<tr><td>Best for</td><td>Static floors/steps/plinths/coves, no usable unwrap</td><td>Moving objects, props, hero pieces with planned unwrap</td><td>A whole world</td></tr>
+<tr><td>Setup cost</td><td>None: drag material on, true-metre tiles</td><td>Unwrap time per mesh, UV Scale per mesh</td><td>Both, split by object type</td></tr>
+<tr><td>Shading cost</td><td>Pattern per contributing axis (flat floor usually 1, corners/curves 2–3; axes under 1% weight skipped)</td><td>Pattern once — cheapest per pixel</td><td>Architecture triplanar cost, objects UV cost</td></tr>
+<tr><td>Gains</td><td>Tiles flow over edges/curves/between meshes, no seams; Seed per room</td><td>Pattern sticks when object moves; per-object alignment</td><td>Each surface on its cheapest correct route</td></tr>
+<tr><td>Watch out</td><td>World-anchored: moving meshes swim; two floors align to the world grid, not each other</td><td>Stretched UVs stretch tiles; UV POM assumes up-facing floor</td><td>Two materials to keep matched (same values)</td></tr>
+</tbody></table>
+<p><strong>Bake-down vs procedural:</strong> procedural costs zero texture memory (each material is a few hundred bytes of parameters), layout/material/size/colours/wear stay live, and the cost is fragment maths. The bake window (Route D) renders a finished floor to Albedo/Normal/Mask PNGs for a plain URP Lit material: at 1024², three compressed textures are roughly 1–2 MB with mips (2048² roughly 4–8 MB). Baking trades that memory for near-zero per-pixel procedural cost and mipmapped distance behaviour, and freezes layout/material/preset/seed/size/colours/wear/dirt/wetness; the POM grout shift and live wet sheen do not survive (height jitter is frozen into the Normal/Mask height), layout repeat seams for Diamond/Hexagon/Plank, and the Mask needs repacking for Lit. Slim export (Route C) is the middle path: same look, unused layouts/materials removed from the shader code. Neither baked nor slim is claimed to beat procedural in frame time without profiling the scene in headset. A Lit bake-down is also the route if baked lightmap/AO detail on the floor itself is essential (Lit samples lightmaps; this shader does not).</p>
+</div></details>
+<p class="boxintro"><strong>Route B (optional).</strong> Open this only for a moving object or a hero piece with a clean UV unwrap, where the pattern must stick to the surface. Static floors stay on the Start here triplanar route. Numbering restarts.</p>
+<details class="box" id="route-b"><summary>Route B — UV mode for moving / hero pieces (optional)</summary><div class="boxbody">
+<div class="tickreset"><span class="cnt" data-cnt="route-b">0 / 6</span><button type="button" class="alt" data-reset="route-b">Reset ticks</button></div><ol class="steps"><li><label><input type="checkbox" class="tick" data-sec="route-b" data-id="route-b-1"><span class="n">1</span><span>Duplicate the material (keep the triplanar one for static architecture — hybrid), set Projection = UV.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-b" data-id="route-b-2"><span class="n">2</span><span>Confirm the mesh has a clean, unstretched unwrap; stretched UVs stretch tiles. No tangents needed (relief is derivative bump).</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-b" data-id="route-b-3"><span class="n">3</span><span>Set <strong>UV Scale</strong> = tiles across UV 0..1 (default 4). Tile Size (m) no longer applies in UV mode.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-b" data-id="route-b-4"><span class="n">4</span><span>Layout/material/colours/grout/finish exactly as Route A steps 3–7. Pattern now sticks to the surface when it moves; seams appear where UV islands meet — hide them under trim or align islands to whole tiles.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-b" data-id="route-b-5"><span class="n">5</span><span>UV POM assumes an up-facing floor: on walls/ceilings the parallax slope is wrong — turn POM off for non-floor UV pieces, keep normal relief.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-b" data-id="route-b-6"><span class="n">6</span><span>Per-object alignment is now yours: two UV floors line up only if their UVs and UV Scale agree.</span></label></li></ol>
+</div></details>
+<p class="boxintro"><strong>Route C (optional).</strong> Open this when a floor is finished and you want a smaller shader with only its layout/material compiled in. Editor-only tool; the slim shader it writes is what uploads. Numbering restarts.</p>
+<details class="box" id="route-c"><summary>Route C — Slim export for a finished floor (optional)</summary><div class="boxbody">
+<div class="tickreset"><span class="cnt" data-cnt="route-c">0 / 7</span><button type="button" class="alt" data-reset="route-c">Reset ticks</button></div><ol class="steps"><li><label><input type="checkbox" class="tick" data-sec="route-c" data-id="route-c-1"><span class="n">1</span><span>Finish the floor material first (layout/material final); keep the full shader in the project for editing.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-c" data-id="route-c-2"><span class="n">2</span><span>Select the material, open <strong>Altspace &gt; Export Slim Tile Floor Shader</strong> (a selected <code>Altspace/TileFloor</code> material is filled into the <strong>Tile floor material</strong> field; otherwise assign it there). It must be an <code>Altspace/TileFloor</code> material or the <strong>Export slim shader</strong> button stays disabled. <strong>Also strip POM parallax code</strong> is unticked by default.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-c" data-id="route-c-3"><span class="n">3</span><span>Tick <strong>Also strip POM parallax code</strong> only if POM is off or unwanted on this floor (cheapest form; grout relief then comes from normal relief only).</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-c" data-id="route-c-4"><span class="n">4</span><span>Click <strong>Export slim shader</strong>. It writes <code>Assets/TileFloorAltspaceSlim/TileFloorSlim_&lt;material&gt;.shader</code> (shader <code>Altspace/TileFloorSlim</code>) with only your layout and material compiled in. One slim shader name per project: a second export overwrites the name — rename the shader inside the file if you need two different slim floors.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-c" data-id="route-c-5"><span class="n">5</span><span>Duplicate the material, set its shader to <strong>Altspace/TileFloorSlim</strong> — all Inspector values carry over (same 30 properties; the preset dropdown is removed, single layout/material by design). <strong>Do not change Layout or Material on the slim copy</strong> — only the exported pair remains in its code, so another choice has no layout/material body to run. Export again from the full shader for a different pair.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-c" data-id="route-c-6"><span class="n">6</span><span>Put the slim material on the floor; compare side by side with the full version before deleting anything.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-c" data-id="route-c-7"><span class="n">7</span><span>Ship the slim material; keep the full shader + Editor folder in the project for the next floor. Slimming saves instruction cache/compile, not per-pixel maths — the executed layout/material cost is unchanged.</span></label></li></ol>
+</div></details>
+<p class="boxintro"><strong>Route D (optional).</strong> Open this to bake a finished floor to Albedo/Normal/Mask PNGs for a plain URP Lit material — for distant floors, texture-budget trade-offs, or when baked lightmap detail on the floor itself is essential. Editor-only window; the PNGs upload. Numbering restarts.</p>
+<details class="box" id="route-d"><summary>Route D — Bake-down to URP Lit textures (optional)</summary><div class="boxbody">
+<div class="tickreset"><span class="cnt" data-cnt="route-d">0 / 8</span><button type="button" class="alt" data-reset="route-d">Reset ticks</button></div><ol class="steps"><li><label><input type="checkbox" class="tick" data-sec="route-d" data-id="route-d-1"><span class="n">1</span><span>Finish the floor material; decide <strong>Texture size</strong> (512 distant, 1024 default, 2048 hero — Android textures must stay ≤2048 and compressed) and <strong>Tiles across bake</strong> (1–16, default 4). Layout repeat is seamless only for <strong>Square, Running bond and Octagon and dot</strong> — use an <strong>even</strong> tiles-across count for checker/parity patterns there. <strong>Diamond, Hexagon and Plank bakes seam where the texture repeats</strong>, and non-periodic noise/per-tile detail (material detail, variation, dirt, wear, grout speckle, height jitter) is not wrapped, so check the repeat edge on any layout.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-d" data-id="route-d-2"><span class="n">2</span><span>Open <strong>Altspace &gt; Bake Tile Floor</strong> and assign the finished material in the <strong>Tile floor material</strong> field (the window does not pre-select it; <strong>Bake tileable PBR set</strong> stays disabled until the assigned material uses <code>Altspace/TileFloor</code>). Set <strong>Texture size</strong> and <strong>Tiles across bake</strong>, then click <strong>Bake tileable PBR set</strong>. The bake renders unrotated in UV space and <strong>ignores Projection, Pattern Rotation, POM (on/depth/fade), UV Scale, Triplanar Blend Sharpness and Preset</strong>; Tile Size sets only the reported metre size, not the pattern. It uses layout, material, seed, colours, Checker Mix, grout/bevel/recess, roughness, detail, variation, wear, dirt and wetness (Normal Relief shapes the Normal PNG only). PNGs land in <code>Assets/TileFloorAltspaceBakes</code> as <code>&lt;material&gt;_Albedo.png</code>, <code>_Normal.png</code> and <code>_Mask.png</code> (spaces in the material name become underscores); the window reports the whole texture's metre size (tiles across × Tile Size). The material's hidden bake values are restored afterwards. Bake run unverified in Unity.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-d" data-id="route-d-3"><span class="n">3</span><span>Import settings: Normal PNG → Texture Type <strong>Normal map</strong>; Albedo → sRGB (Color Texture) on; Mask → sRGB off (linear data). Set Wrap Mode <strong>Repeat</strong> on all three. Android tab: Max Size ≤2048, compression on.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-d" data-id="route-d-4"><span class="n">4</span><span>Mask channels are R = roughness, G = unused, B = height. URP Lit has no roughness-map slot: either set Lit <strong>Smoothness</strong> by hand (≈ 1 − Tile Roughness) and ignore the Mask, or repack externally into Lit's Metallic map (R = metallic 0, A = smoothness = 1 − Mask R) and assign it. Height (Mask B) can feed Lit Height Map / parallax if wanted.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-d" data-id="route-d-5"><span class="n">5</span><span>Create a URP Lit material: Base Map = Albedo, Normal Map = Normal, Metallic 0, Smoothness as step 4. Set Tiling to (floorWidth / bakeMetres, floorDepth / bakeMetres) using the metre size the window reported.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-d" data-id="route-d-6"><span class="n">6</span><span>Put the Lit material on the floor (needs UVs — bake-down is a UV route; triplanar flow over edges is lost). Compare against the procedural version: the POM grout shift and live wet-puddle sheen do not survive, and live layout/material/preset/seed changes no longer apply — wet/dirt/wear are frozen into the Albedo/Mask as set, and normal relief (from grout height only, not material micro-height) and grout colour/roughness carry over.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-d" data-id="route-d-7"><span class="n">7</span><span>Use baked floors for distant/large areas, procedural for hero floors near visitors (hybrid), or bake everything if texture budget allows. Baked Lit also samples lightmaps, which the procedural port does not.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-d" data-id="route-d-8"><span class="n">8</span><span>Re-bake after any material change (preset, layout, material, seed, colour, size, finish) — the PNGs are a frozen copy and do not follow the procedural material.</span></label></li></ol>
+</div></details>
+<p class="boxintro"><strong>Route E.</strong> Open this after the floor is on: main-light shadow, lamp limits, baked probe for polished/wet sheen, ambient without lightmaps, and the POM cost dial. Applies to every route. Numbering restarts.</p>
+<details class="box" id="route-e"><summary>Route E — Light, reflection probe and POM tuning</summary><div class="boxbody">
+<div class="tickreset"><span class="cnt" data-cnt="route-e">0 / 7</span><button type="button" class="alt" data-reset="route-e">Reset ticks</button></div><ol class="steps"><li><label><input type="checkbox" class="tick" data-sec="route-e" data-id="route-e-1"><span class="n">1</span><span>Main directional: angle it so grout relief and tile sheen read at standing height; this floor receives its shadow (Quest: hard shadows, one cascade, 1024 map — keep the shadow camera tight to the play area).</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-e" data-id="route-e-2"><span class="n">2</span><span>Lamps: point/spot lights light the tile in Forward; Quest allows at most 4 extra lights per object and only the main directional casts shadows. More lamps than that = some objects lose lamp response; bake or merge.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-e" data-id="route-e-3"><span class="n">3</span><span>Reflection Probe over polished/wet floors: Type <strong>Baked</strong>, bake after placing; Probe Blending/Box Projection on (prerequisite 4). Poolroom/porcelain presets (roughness 0.08–0.09) look dull without one.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-e" data-id="route-e-4"><span class="n">4</span><span>Ambient: scene SH / baked-probe ambient only — no lightmap on this material. If the floor looks flat next to lightmapped walls, raise ambient/probe intensity or bake the floor down to Lit (Route D).</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-e" data-id="route-e-5"><span class="n">5</span><span>POM cost dial: POM off = cheapest; POM Fade Distance short (e.g. 4 m) keeps the effect where visitors stand and skips the march beyond. POM reads at grazing angles, not top-down.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-e" data-id="route-e-6"><span class="n">6</span><span>Sparkle at distance: detail already fades with pixel footprint; if tiny mosaic still shimmers across a big room, raise Tile Size slightly or bake that floor down so mipmaps take over.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="route-e" data-id="route-e-7"><span class="n">7</span><span>Wet floors: Wetness darkens and smooths, puddles go mirror-smooth — all of it needs the probe (step 3) and a light to reflect; wet + no probe = just darker.</span></label></li></ol>
+</div></details>
+<p class="boxintro"><strong>Preset values.</strong> Open this if the Editor folder is missing (no Preset dropdown) or to check exactly what a preset sets. Values are listed in a fixed order explained at the top of the box.</p>
+<details class="box" id="preset-values"><summary>Preset values — all 24, to type in by hand</summary><div class="boxbody">
+<p>Order per preset: Layout, Material, TileSize, CheckerMix, ColourA, ColourB, Grout, GroutWidth, Bevel, GroutDepth, Roughness, GroutRoughness, DetailScale, DetailStrength, PerTileVariation, Wear, Dirt, Wetness. Presets do not set Rotation, Seed, Normal Relief, POM, Projection, UV Scale, Triplanar Sharpness or the hidden bake values — shipped defaults (0, 7, 1, on/0.5/8 m, Triplanar, 4, 6) stand unless changed. Choosing Custom changes no values; tweaking after a preset does not reset the Preset name in Unity. A new Unity material is Custom + shipped defaults (near-checkerboard), not a named preset.</p>
+<ol><li>1. Checkerboard Vinyl B/W: Square, Plain glaze, 0.3, 1, #17181a, #e8e6df, #8a8a86, 0.03, 0.35, 0.4, 0.32, 0.85, 1, 0.5, 0.25, 0.3, 0.2, 0</li>
+<li>2. Diner Checker Mint: Square, Plain glaze, 0.3, 1, #7fb8a4, #f2ead8, #9a958a, 0.03, 0.35, 0.4, 0.3, 0.85, 1, 0.5, 0.3, 0.35, 0.25, 0</li>
+<li>3. Carrara Marble Large: Square, Marble, 0.6, 0, #e9e7e2, #5a5e66, #b9b6ae, 0.02, 0.5, 0.5, 0.16, 0.8, 1, 0.85, 0.3, 0.1, 0.08, 0</li>
+<li>4. Marble Checker: Square, Marble, 0.4, 1, #ece9e3, #23252a, #8f8c84, 0.025, 0.5, 0.55, 0.15, 0.8, 1, 0.8, 0.3, 0.15, 0.1, 0</li>
+<li>5. Terrazzo Classic: Square, Terrazzo, 0.4, 0, #d8d2c4, #8a4f3a, #a49c8c, 0.03, 0.4, 0.45, 0.28, 0.85, 1, 0.95, 0.35, 0.2, 0.15, 0</li>
+<li>6. Terrazzo Rose: Square, Terrazzo, 0.4, 0, #e3cfc6, #a85f52, #bfa79c, 0.03, 0.4, 0.45, 0.25, 0.85, 1.2, 0.95, 0.35, 0.15, 0.1, 0</li>
+<li>7. Victorian Encaustic: Square, Encaustic motif, 0.2, 0, #e6dcc4, #31456b, #7d7668, 0.04, 0.4, 0.5, 0.55, 0.9, 1, 1, 0.4, 0.45, 0.35, 0</li>
+<li>8. Encaustic Terracotta: Square, Encaustic motif, 0.2, 0, #e8d9bd, #a44a2e, #8a7a66, 0.04, 0.4, 0.5, 0.6, 0.9, 1, 1, 0.45, 0.5, 0.4, 0</li>
+<li>9. Moroccan Teal Ceramic: Square, Ceramic crackle, 0.15, 0, #1f7a78, #7fc4b8, #d8d2c0, 0.05, 0.55, 0.6, 0.22, 0.8, 1, 0.8, 0.65, 0.2, 0.12, 0</li>
+<li>10. Sage Ceramic: Square, Ceramic crackle, 0.25, 0, #9db3a0, #c9d6c6, #e3ded0, 0.04, 0.5, 0.55, 0.25, 0.8, 1, 0.7, 0.5, 0.15, 0.1, 0</li>
+<li>11. Slate Running Bond: Running bond, Slate, 0.45, 0, #3d4653, #5d6a78, #2a2e33, 0.035, 0.45, 0.65, 0.72, 0.95, 1, 0.85, 0.6, 0.3, 0.25, 0</li>
+<li>12. Concrete Large Format: Square, Concrete, 0.8, 0, #a9a9a4, #8b8b86, #6f6f6a, 0.02, 0.3, 0.4, 0.62, 0.92, 1, 0.8, 0.45, 0.35, 0.35, 0</li>
+<li>13. Travertine: Running bond, Travertine, 0.5, 0, #d9c6a8, #b89b74, #a08a6c, 0.03, 0.4, 0.5, 0.5, 0.9, 1, 0.85, 0.5, 0.3, 0.2, 0</li>
+<li>14. Wood Plank: Plank, Wood grain, 0.4, 0, #9a6b42, #6e4a2c, #4c3826, 0.02, 0.3, 0.35, 0.45, 0.85, 1, 0.85, 0.55, 0.3, 0.15, 0</li>
+<li>15. Hex Marble Mosaic: Hexagon, Marble, 0.14, 0, #e7e4dc, #6a6e76, #9c988e, 0.07, 0.5, 0.6, 0.2, 0.85, 0.7, 0.7, 0.5, 0.15, 0.12, 0</li>
+<li>16. Octagon &amp; Dot: Octagon &amp; dot, Porcelain, 0.3, 0, #eceae4, #1d1f24, #8f8c84, 0.035, 0.5, 0.55, 0.2, 0.85, 1, 0.6, 0.3, 0.2, 0.15, 0</li>
+<li>17. Diamond Marble: Diamond, Marble, 0.35, 1, #e9e6df, #3a3d44, #96928a, 0.03, 0.5, 0.55, 0.16, 0.8, 1, 0.8, 0.3, 0.12, 0.1, 0</li>
+<li>18. Terracotta Brick Floor: Running bond, Ceramic crackle, 0.3, 0, #a85438, #c4744e, #cbb99e, 0.06, 0.55, 0.7, 0.68, 0.95, 1, 0.6, 0.7, 0.5, 0.4, 0</li>
+<li>19. Porcelain Gloss: Square, Porcelain, 0.6, 0, #eef0ee, #cfd6d2, #b4b8b4, 0.018, 0.45, 0.45, 0.09, 0.75, 1, 0.5, 0.2, 0.05, 0.05, 0</li>
+<li>20. Granite: Square, Granite, 0.45, 0, #7c7f85, #b9bcc0, #55575c, 0.025, 0.4, 0.5, 0.3, 0.85, 1, 0.9, 0.4, 0.15, 0.12, 0</li>
+<li>21. Pool Mosaic Aqua: Square, Pool glass mosaic, 0.1, 0, #2fa8b8, #bfeef2, #e8f2ee, 0.09, 0.6, 0.65, 0.12, 0.7, 1, 0.9, 0.7, 0.05, 0.05, 0.55</li>
+<li>22. Poolroom White Ceramic: Square, Porcelain, 0.3, 0, #f2f5f3, #d7e4e0, #c2cfca, 0.035, 0.5, 0.55, 0.08, 0.7, 1, 0.45, 0.2, 0.05, 0.06, 0.4</li>
+<li>23. Bath Subway Gloss: Running bond, Ceramic crackle, 0.2, 0, #eef2ee, #b9cdc2, #d9dcd2, 0.045, 0.6, 0.65, 0.14, 0.75, 1, 0.65, 0.35, 0.08, 0.08, 0.15</li>
+<li>24. Wet Slate Spa: Square, Slate, 0.4, 0, #39424e, #5a6878, #262b31, 0.04, 0.45, 0.7, 0.5, 0.9, 1, 0.9, 0.6, 0.2, 0.15, 0.7</li></ol>
+</div></details>
+<p class="boxintro"><strong>Upload check.</strong> Open this when the scene is ready to build and upload: Builder sign-in, material/VR-shader/probe checks, bundle size, and the in-headset walk-through. Numbering restarts.</p>
+<details class="box" id="upload-check"><summary>Upload check — before building for AltspaceVR</summary><div class="boxbody">
+<div class="tickreset"><span class="cnt" data-cnt="upload-check">0 / 7</span><button type="button" class="alt" data-reset="upload-check">Reset ticks</button></div><ol class="steps"><li><label><input type="checkbox" class="tick" data-sec="upload-check" data-id="upload-check-1"><span class="n">1</span><span>Save the scene; one scene per project. Remove scene cameras/audio listeners that draw to screen (the player brings both).</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="upload-check" data-id="upload-check-2"><span class="n">2</span><span><strong>Creator SDK &gt; Builder</strong>: sign in (uploads need it; building works signed out). Drop the scene in, <strong>Re-check</strong>.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="upload-check" data-id="upload-check-3"><span class="n">3</span><span>Clear Builder checks, especially <strong>Materials</strong> (empty slots, Built-in/pink shaders), <strong>VR shaders</strong> (eye pass-through), <strong>Reflection probes</strong> (realtime flagged), <strong>Scene size</strong>, <strong>Android textures</strong> (baked PNGs ≤2048, compressed).</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="upload-check" data-id="upload-check-4"><span class="n">4</span><span>Read scene stats against budgets below; <strong>Analyze bundle</strong> (Android) for download size. Keep <code>asset.world</code> under 300 MB until the 1 GiB vs 300 MB documentation conflict resolves.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="upload-check" data-id="upload-check-5"><span class="n">5</span><span>Build Android + Windows; upload; world is <strong>Private</strong> by default — publish deliberately.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="upload-check" data-id="upload-check-6"><span class="n">6</span><span>In headset (standalone Quest): both eyes show the floor, tiles at true size, grout recess/POM at grazing angle, main shadow lands on the tile, lamps light it, probe sheen on polished/wet areas, sparkle at distance checked.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="upload-check" data-id="upload-check-7"><span class="n">7</span><span>Walk the whole floor: pattern does not swim (static triplanar), no seams at mesh joins, frame rate holds with the floor filling both eyes at a grazing angle (worst case).</span></label></li></ol>
+</div></details>
+<p class="boxintro"><strong>Quest budgets.</strong> Open this to check scene triangle/texture warnings, Android texture limits, light limits and the asset.world size conflict against the scene.</p>
+<details class="box" id="budgets"><summary>Standalone Quest budgets (official docs, checked 16 Dec 2026)</summary><div class="boxbody">
+<ul>
+<li>Scene warnings (not hard caps): ~<strong>1,000,000 triangles</strong> and ~<strong>1,024 MB texture memory</strong> for the whole space. This shader adds <strong>0 MB</strong> textures (procedural); a Route D bake adds its PNGs (roughly 1–2 MB at 1024² ×3 compressed, 4–8 MB at 2048² ×3).</li>
+<li>Android textures <strong>≤2048 px, compressed</strong> (uncompressed ≥1024 px warned); 1024×1024 is plenty for most Quest textures.</li>
+<li><code>asset.world</code> limit conflict: <strong>1 GiB</strong> (Publishing) vs <strong>300 MB</strong> (Troubleshooting) — plan to 300 MB.</li>
+<li>Forward on Quest; at most <strong>4 extra lights per object</strong> beyond the main directional; <strong>only the main directional casts shadows</strong>, hard, one cascade, 1024 px map; realtime reflection probes do not update on Quest (bake them).</li>
+<li>Keep <strong>Strip Unused Variants</strong> ticked; <strong>Probe Blending</strong> / <strong>Box Projection</strong> on in URP assets including Android.</li>
+<li>No official draw-call limit found in the docs checked; one material per floor mesh, GPU instancing for repeated meshes (triplanar pattern is world-anchored, so instanced copies share the world pattern, usually desired for floors).</li>
+<li>Opaque before cutout before transparent: this material is opaque, depth-writing, no overdraw layers.</li></ul>
+</div></details>
+<p class="boxintro"><strong>Cost and limits, stated plainly.</strong> Open this if frame rate is a concern or something looks wrong: per-material hash cost, triplanar axis cost, POM cost and fade, worst case, first knobs to turn, and hard limits (no lightmap, shading-only relief, ~200 m origin range).</p>
+<details class="box" id="cost-limits"><summary>Quest cost / limits — grout, POM and per-material cost</summary><div class="boxbody">
+<p>Zero texture taps. Fragment maths per blended triplanar axis is dominated by hash evaluations (value noise = 4 hash, fbm = 12 hash, Voronoi = 19 hash). Fixed overlay (per-tile variation, dirt patches, grout speckle where grout shows, scratches, height jitter) is up to 22 hash at defaults, plus material detail: Plain glaze/Encaustic/Porcelain +12, Wood +13, Vinyl +14, Concrete +17, Granite +20, Slate +24, Pool mosaic +25, Travertine +28, Ceramic crackle +43, Marble +48, Terrazzo +50. At Unity defaults a tile-face pixel is 30 hash per axis before POM (33 in grout). Wetness on adds +12. Full audit in the Performance dropdown below. A flat floor usually pays <strong>one axis</strong> (axes under 1% weight skipped); diagonal/curved faces pay 2–3 axes (multiply). UV mode pays one axis. POM marches only the cheap height field: up to ~10 height evaluations per axis, gated by POM toggle, depth and fade distance — beyond POM Fade Distance it costs nothing. Plus one GlossyEnvironmentReflection probe call (probe blending can add a second sample inside URP; skipped at roughness exactly 1), the main-light shadow lookup (tap count URP-internal), and the additional-light loop (≤4 lights on Quest, lighting maths only, pattern evaluated once). Invocation counts, not measured frame times. Worst case: marble/terrazzo floor filling both eyes at a grazing angle, POM active, curved geometry paying 3 axes. First knobs, in order: shorten POM Fade Distance → POM off → UV mode on flat floors → slim export (instruction cache) → bake distant floors down (Route D).</p>
+<p>Limits: no lightmap/APV sample; no DepthNormals (Windows SSAO/decals get no correct normals; Quest has neither); relief/POM are shading-only (silhouette and cast shadow stay flat); UV POM assumes up-facing; triplanar swims on moving objects; world-space precision fades beyond ~200 m from origin; inside faces of open geometry do not draw (Cull Back).</p>
+</div></details>
+<p class="boxintro"><strong>Performance.</strong> Open this for the 17 Dec 2026 optimisation audit, findings first: where the cost actually is, what changed (output-identical exact-zero/reuse gates only, no new toggles), the gated options that already exist (no new gated opt-in was added), and the earlier-file hashes. No frame-time gain is claimed and no baseline frame-time comparison is reported.</p>
+<details class="box" id="performance"><summary><span class="sumwrap">Performance — optimisation audit (17 Dec 2026), findings first<span class="sumintro">What this shader actually costs per pixel on standalone Quest, what the optimisation pass changed (output-identical only), and what is still unverified. Closed by default — click to open.</span></span></summary><div class="boxbody">
+<p>Target: SideQuest Creator SDK 4.0.46, Unity 6000.3.21f1, URP 17.4.0, <strong>standalone Quest assumed explicitly</strong>, Forward. This pass applied <strong>output-identical exact-zero / early-out / reuse gates only</strong>. <strong>No new gated opt-in was added</strong> — no new property, toggle or keyword, and no existing toggle was converted to a keyword (saved materials keep working), <strong>no half precision added</strong> and existing precision preserved (pattern maths float, half4 output, as before). <strong>No frame-time gain is claimed:</strong> no baseline frame-time comparison is reported here, and Unity compile, Editor GUI/bake/slim runs, Altspace upload, Quest frame time and both-eyes stereo are unverified.</p>
+<h3>Findings — where the cost actually is (from the code)</h3>
+<ul>
+<li><strong>Fragment ALU / hash, not textures.</strong> Zero texture samples in the pattern; cost scales with screen coverage in both eyes (stereo runs the fragment per eye). One hash12 is the unit: value noise = 4 hash, fbm (3 octaves) = 12 hash, Voronoi = 19 hash after this pass (18 cell hashes + 1 winning-cell id hash; before, the id hash ran on every improvement, 19–27).</li>
+<li><strong>Material detail per pattern evaluation</strong> (one triplanar axis or UV): Plain glaze 12, Porcelain 12, Encaustic 12, Wood 13, Speckled vinyl 14, Concrete 17, Granite 20, Slate 24, Pool glass mosaic 25, Travertine 28, Ceramic crackle 43, Marble 48, Terrazzo 50 hash. Layouts are a few arithmetic ops (square / running bond / diamond / octagon / plank); hexagon adds a parity hash only when parity is read (Checker Mix non-zero or Encaustic), after this pass.</li>
+<li><strong>Fixed overlay per evaluation</strong>, after this pass: per-tile tint 1 hash (Per-Tile Variation non-zero), dirt-patch fbm 12 (Dirt non-zero), grout speckle 4 (only where the grout mask is above 0), scratch noise 4 (Wear non-zero and detail not faded out), height jitter 1 (relief needed, on the tile face, variation non-zero). Wetness above 0.001 adds a 12-hash puddle fbm (gate pre-existing). At Unity defaults (Square / Plain glaze checker, variation 0.35, wear 0.25, dirt 0.2, wetness 0) that is <strong>30 hash per axis on a tile face, 33 in grout, before POM</strong>. The preview's opening Moroccan Teal Ceramic is Ceramic crackle: 61 hash per axis on a tile face before POM — the preview look is not the Unity default look.</li>
+<li><strong>Triplanar multiplier:</strong> each axis with blend weight above 0.01 runs a full evaluation (material + overlay + POM). A flat floor pays 1 axis; coves/bevels/curves pay 2–3. UV pays exactly 1. <strong>Worst case from the code:</strong> Terrazzo (50) + fixed overlay (up to 23, hexagon parity included) + wetness (12) + POM (up to 10) = up to 95 hash per axis, × 3 axes = <strong>up to 285 hash per pixel per eye</strong>, before lighting. Before this pass the same worst case was up to 366.</li>
+<li><strong>POM:</strong> up to 10 height evaluations per axis (initial + up to 8 march steps + 1 interpolation sample), each a layout evaluation plus at most 1 jitter hash (none in grout interior or with variation 0, after this pass; hexagon parity no longer hashes in height steps). Material detail is shaded once at the hit point, never per step. Existing gates: POM toggle, POM Depth and distance fade (fade/depth at or below 0.001 skip — a pre-existing near-zero quality gate, not exact-zero). Grout/bevel relief is the analytic height field plus one derivative bump (cross products + normalise, once after the triplanar blend, fading 6–18 m).</li>
+<li><strong>Normal / PBR / probe / lights / shadow actually present:</strong> SampleSH ambient (no lightmap/APV sample), main directional via one GetMainLight(shadowCoord) call receiving the main shadow (Quest: hard, one cascade, 1024 map; tap count is URP-internal), additional Forward lights via GetAdditionalLight loop (Quest max 4 extra per object, lighting maths only — pattern evaluated once, unlike the VRChat ForwardAdd repeat), Blinn specular exp2 + pow per contributing light, fresnel pow, and one GlossyEnvironmentReflection probe call (probe blending can add a second sample inside URP). No other texture samples.</li>
+<li><strong>Passes:</strong> 3 defined — UniversalForward, ShadowCaster, DepthOnly. On Quest Forward a frame runs UniversalForward per draw, plus ShadowCaster into the main shadow map when the floor casts; DepthOnly runs only when a camera depth texture is requested (Quest opaque/depth textures off, so not there; Windows). No DepthNormals, no transparent pass. Opaque (RenderType Opaque, no Blend statement — blending off), Queue Geometry, ZWrite On, Cull Back, fog via MixFog in the forward pass only: overdraw is overlapping opaque geometry only, paid in both eyes; no transparent layers. <strong>No GrabPass, no Scene Color, no Scene Depth / depth-texture read, no opaque-texture dependence, no Stencil block.</strong> Stereo macros in every pass.</li>
+<li><strong>Branches / derivatives:</strong> layout (6), material (13), projection, POM, wetness and bake mode are uniform branches — only the selected body executes; the rest is instruction cache / compile cost, which the slim export removes physically (no 78-variant keyword explosion). Per-pixel branches: triplanar axis weight, POM march break, grout / scratch / detail-fade gates, light facing/attenuation, probe amount. Derivatives: footprint ddx/ddy of pattern coords per axis (anti-shimmer fade + grout AA), plus ddx/ddy of world position and height in the derivative bump when relief is active.</li>
+<li><strong>Editor C# is separate from runtime:</strong> the preset GUI, bake window (3 Graphics.Blit passes at 512–2048 px + ReadPixels + PNG encode) and slim export (file read/write) run only in the Editor and ship nothing; what they write (material values, baked PNGs, slim shader) uploads. All three Editor scripts were byte-identical in the optimisation pass (a later text-only accuracy pass corrected bake-window wording — see below). At runtime, <code>_Preset</code> is GUI-only (declared in the CBUFFER, never read by the fragment) and hidden <code>_BakeMode</code> / <code>_BakeTiles</code> are driven only by the bake window; runtime pays one uniform bake-mode check per pixel. <strong>Bake vs procedural:</strong> bake-down (Route D) to URP Lit removes the procedural fragment cost entirely at the price of texture memory and fixed tiling; slim export (Route C) removes unused layout/material code but not the per-pixel maths of the kept one.</li>
+<li><strong>Detail Strength 0 does not make a material cheap:</strong> it removes detail contrast, but base mottling / vein / chip fields still evaluate (they are part of the look). Detail Scale changes frequency, not instruction count. The footprint detail fade reduces shimmer, not ALU, except where the exact-zero gates below close.</li>
+</ul>
+<h3>Earlier files before the optimisation pass</h3>
+<p>Recorded before that pass so the earlier files can be identified exactly. Hashes identify files; they do not by themselves restore an earlier version.</p>
+<ul class="hash">
+<li><code>index.html</code> (page) · 113361 bytes · SHA-256 b4d965fdc06c0e93e4bd9859ce23e8955a19b6d73c9329fbef628c366ee8de35</li>
+<li><code>TileFloorAltspaceURP.shader</code> · 43216 bytes · SHA-256 1ee90bf730f81147d2734437c14b047b0d689571a27915d04fb755936fcdb02f</li>
+<li><code>Editor/TileFloorAltspaceShaderGUI.cs</code> · 20286 bytes · SHA-256 f6cb2c494b33082979c293b897e539d16d9ef3089510ffc4b57db7f5c248e82e</li>
+<li><code>Editor/TileFloorAltspaceBakeWindow.cs</code> · 3922 bytes · SHA-256 d86e487adff58a5ddb6ca5beeb88e6c9f4aa145cb200c8b7f8b7ec1bf5dc7376</li>
+<li><code>Editor/TileFloorAltspaceSlimExport.cs</code> · 4332 bytes · SHA-256 d2076700252fd814894e7502990f599c626e776308aeaae680586dabc844275d</li>
+<li><code>README.md</code> · 36917 bytes · SHA-256 84ab8cf5b6e02fb4366431bf189be66492952d86b306ff2e0972dfa201225048</li></ul>
+<p>After the optimisation pass the shader was 47344 bytes (SHA-256 b471ab6a6d65d2807aebb39f91f79a72b89d2d6fa0e11220fc6ad84b1844ef09), the README was 47713 bytes (SHA-256 5d974745992a1ab543c76266de3b027e4121dc356ad3833208b016ea5636a362), and the three Editor scripts were byte-identical to the earlier files above. A later text-only accuracy pass corrected the bake window's seam/report wording and one shader comment (no maths, property, preset or Editor behaviour change), so current sizes/hashes for every download are in File details below. This page's own current hash cannot be listed in itself.</p>
+<h3>What this pass changed — output-identical only</h3>
+<ul>
+<li><strong>Reuse:</strong> shading height reuses the layout result already computed for that pixel instead of re-running the layout; Voronoi cell-id hash runs once for the winning cell instead of on every improvement (same input, same value).</li>
+<li><strong>Skipped unused parity:</strong> hexagon parity hash no longer runs in height/POM steps, nor in shading when Checker Mix is 0 and the material is not Encaustic (the only parity readers).</li>
+<li><strong>Exact-zero gates</strong> (each triggers only where the skipped maths contributed exactly nothing): Checker Mix 0 skips the A/B swap lerps; Per-Tile Variation 0 skips tint and height-jitter hashes (jitter also skips in grout interior); Dirt 0 skips the dirt-patch fbm; grout speckle skips where the grout mask is exactly 0; Wear 0 or detail faded to exactly 0 skips scratch noise; Pattern Rotation 0 (the default) skips rotation trig on every axis; Normal Relief 0 or beyond the 18 m relief fade skips height + bump maths; POM skips a zero view offset and the Grout Depth 0 + Variation 0 case (height identically 1); fully shadowed / out-of-range / black lights skip specular maths; roughness exactly 1 skips the reflection-probe sample; the editor normal-bake path skips a full pattern sample it discarded, and the albedo bake skips height it never read.</li>
+<li>Nothing else moved in the optimisation pass: all 30 properties, ranges, defaults, 24 presets and preview behaviour unchanged; no new toggles, so the preview needed no mirror change. <strong>Preview mismatch reminder:</strong> the web preview opens on Moroccan Teal Ceramic while a new Unity material starts on checker-like shader defaults, and Sun angle is viewer-only with no Unity property.</li>
+</ul>
+<h3>Gated options — what exists, and what was not added</h3>
+<p><strong>The optimisation pass added no gated opt-in</strong>: no new property, toggle or keyword, and no existing toggle was converted to a keyword, so saved materials keep working. The gates below already existed. Except slim-export POM stripping, each is a <strong>uniform material value saved in the material, not a shader keyword/variant</strong> — changing it does not compile a new variant. The automatic exact-zero gates above are not opt-ins at all: no Inspector control, output identical. Detail Strength 0 is <strong>not</strong> a gate (detail still evaluates, contrast only).</p>
+<ul>
+<li><strong>Parallax Grout (POM)</strong> — Inspector toggle + preview select, <strong>default On</strong> (not default-off). Off (or POM Depth / fade factor at or below 0.001, a pre-existing near-zero gate) skips the march — up to 10 height evaluations per axis. Look: grout shift gone, bevel + normal relief stay. Shorter <strong>POM Fade Distance</strong> (default 8 m) skips the march beyond it. First knob on a big floor.</li>
+<li><strong>Wetness</strong> — slider both sides, <strong>default 0 (off)</strong>. At or below 0.001 the 12-hash puddle fbm and wet darkening/smoothing are skipped entirely; above it they run. Look: no wet darken/sheen/puddles at 0.</li>
+<li><strong>Checker Mix</strong> — slider both sides, default 1. At exactly 0 the A/B swap is skipped (and the Hexagon parity hash, unless the material is Encaustic). Look: Colour A family only.</li>
+<li><strong>Per-Tile Variation / Dirt / Wear</strong> — sliders both sides, defaults 0.35 / 0.2 / 0.25. At exactly 0 each skips its noise (tint + height-jitter hashes / 12-hash dirt fbm / 4-hash scratch). Look: uniform tiles / no dirt patches / no edge wear or scratches.</li>
+<li><strong>Pattern Rotation</strong> — slider both sides, default 0, which skips the rotation trig with no look change at 0.</li>
+<li><strong>Normal Relief Strength</strong> — slider both sides, default 1. At 0 (or beyond the 18 m relief fade) height + derivative bump are skipped. Look: relief shading gone, grout colour stays.</li>
+<li><strong>Projection: UV instead of Triplanar</strong> — enum both sides, default Triplanar. UV guarantees one pattern evaluation; UV dependence is the cost. Higher Triplanar Blend Sharpness shrinks the multi-axis band but hardens the blend.</li>
+<li><strong>Slim export / bake-down</strong> — Editor routes, no preview mirror; judge in Unity. Slim <strong>Also strip POM parallax code</strong> is <strong>unticked by default</strong>; ticking it writes a preprocessor define into the exported slim shader (not a material value or keyword), removing POM code entirely.</li>
+<li>Fewer realtime lights touching the floor (≤4 extra on Quest, lighting maths only here), baked probe, Forward.</li>
+</ul>
+</div></details>
+<p class="boxintro"><strong>Not included.</strong> Open this to check what this shader does not do — skirting, drains, pool water, caustics, decals, real displacement, animated tiles — so nothing is expected of it that it cannot do.</p>
+<details class="box" id="separate-pieces"><summary>Separate pieces — not in this shader</summary><div class="boxbody">
+<ul><li>Skirting/trim, drain covers, pool water, caustics, wet footprints, rugs/mats, floor decals — separate meshes/materials.</li>
+<li>Baked lightmap/AO detail on the floor itself — Route D Lit bake-down or a Blender bake.</li>
+<li>Displacement / real grout geometry — model it or bake a normal map (Route D); relief here is shading-only.</li>
+<li>Animated/colour-changing tiles — no time input in this shader by design (same as VRChat original).</li></ul>
+</div></details>
+<p class="boxintro"><strong>VRChat differences.</strong> Open this if you know the VRChat original: what changed for URP (pipeline, lighting, no lightmap sampling, renamed Editor tools) and what is identical (30 properties, layouts, materials, presets).</p>
+<details class="box" id="deviations"><summary>Differences from the VRChat version</summary><div class="boxbody">
+<ul>
+<li>No drastic change; preview look/controls unchanged. Nothing removed — no Light Volumes/screen-texture feature existed to lose. Layout/material/height/POM/pattern maths and constants verbatim; 30 properties identical (two comment lines corrected: 24 presets, Editor filename).</li>
+<li>Pipeline: Built-in CGPROGRAM ForwardBase/ForwardAdd → URP HLSL UniversalForward + ShadowCaster + DepthOnly, CBUFFER 30/30 in Properties order, RenderType Opaque / Queue Geometry / Cull Back / ZWrite On explicit (no Blend statement — blending off), FallBack Off, target 3.5.</li>
+<li>Lighting: main directional via GetMainLight(shadowCoord) receiving shadow, additional Forward lights via GetAdditionalLight loop reusing the one pattern evaluation (original re-evaluated pattern without POM per ForwardAdd light), ambient SampleSH (<strong>no lightmap/APV sample</strong> — original sampled lightmaps; stated deviation), reflection GlossyEnvironmentReflection with the original fresnel/roughness amount, direct Blinn specular formula verbatim, fog MixFog. Windows Forward+ lamps do not light it (Forward loop only).</li>
+<li>Unity 6/URP performance kept in + documented: SRP Batcher CBUFFER, GPU instancing, [loop] POM, uniform gates, triplanar axis skip, distance/footprint fades, half4 output; pattern maths stays float for world-space precision.</li>
+<li>Editor tools renamed (Altspace menus/names, slim anchor in HLSL, bake guidance URP Lit + Mask repack); preset values/logic, bake mechanism (Graphics.Blit) and slim defines unchanged, apart from later text-only bake-window seam/report wording. Bake/slim/GUI not verified in Unity 6000.3.21f1.</li>
+<li>Everything else — 6 layouts, 13 materials, 24 presets, POM 8 steps, wetness/puddles, bake modes — unchanged.</li></ul>
+</div></details>
+<p class="boxintro"><strong>Verification.</strong> Open this for exactly what was checked statically and what remains unverified: Unity 6000.3.21f1 compile, Editor tools, Altspace upload, Quest frame time and both-eyes stereo are not verified.</p>
+<details class="box" id="verification"><summary>Verification status — what has and has not been checked</summary><div class="boxbody">
+<p>Static checks only (16 Dec 2026): property lines script-compared identical to the VRChat original (30/30); layout/material/pattern functions carried over verbatim; no GrabPass/Scene Color/Scene Depth/opaque-texture read or Stencil block in the file; stereo macros present in every pass in the <code>.shader</code> file; 17 Dec 2026 accuracy recheck of gated options and bake-down wording against the shader/Editor code (text-only corrections, current hashes in File details). <strong>NOT verified:</strong> Unity 6000.3.21f1 compile, Editor GUI/bake/slim behaviour and bake run, Altspace Builder upload validation, in-Altspace look, Quest frame time, both-eyes stereo.</p>
+</div></details>
+<p class="boxintro"><strong>First test / troubleshooting.</strong> Open this on first import and work down it: pink material, missing preset dropdown, POM, shadows, lamps, probe sheen, UV vs triplanar, slim/bake outputs, Builder checks, headset check. Tick each check off. Numbering restarts.</p>
+<details class="box" id="first-test"><summary>First test checklist / likely errors (troubleshooting)</summary><div class="boxbody">
+<p>Tick each check on first import/test.</p><div class="tickreset"><span class="cnt" data-cnt="first-test">0 / 15</span><button type="button" class="alt" data-reset="first-test">Reset ticks</button></div><ol class="steps"><li><label><input type="checkbox" class="tick" data-sec="first-test" data-id="first-test-1"><span class="n">1</span><span>Console clean on import (no shader/script errors); material not pink. Pink = VRChat Built-in file or compile error.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="first-test" data-id="first-test-2"><span class="n">2</span><span>Shader dropdown shows <strong>Altspace/TileFloor</strong>; Preset dropdown lists Custom + 24 presets (Editor folder in place).</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="first-test" data-id="first-test-3"><span class="n">3</span><span>New material defaults match Properties table (Square, Plain glaze, 0.3 m, checker on) before picking a preset.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="first-test" data-id="first-test-4"><span class="n">4</span><span>Pick Moroccan Teal Ceramic and Checkerboard Vinyl B/W: layout/material/colours/size change; rotation, seed, Normal Relief, POM, projection, UV Scale and Triplanar Sharpness untouched.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="first-test" data-id="first-test-5"><span class="n">5</span><span>Drag onto a flat floor: tiles true metres, grout recessed, no UVs needed; step/plinth with same material flows over edges.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="first-test" data-id="first-test-6"><span class="n">6</span><span>Grazing angle close-up: POM grout shifts against tile faces; POM off removes the shift but keeps normal relief.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="first-test" data-id="first-test-7"><span class="n">7</span><span>Beyond POM Fade Distance: no POM shift; sparkle checked, detail fades with distance.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="first-test" data-id="first-test-8"><span class="n">8</span><span>Main directional shadow falls across the tile; floor casts shadow onto lower geometry.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="first-test" data-id="first-test-9"><span class="n">9</span><span>Point/spot lamp lights the floor (Forward); 5th extra light on one object may not contribute on Quest (documented cap).</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="first-test" data-id="first-test-10"><span class="n">10</span><span>Baked reflection probe: polished/wet preset sheens; without probe it looks flat (expected, not a bug).</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="first-test" data-id="first-test-11"><span class="n">11</span><span>UV mode on a plane: UV Scale changes tiles-across; pattern sticks when the plane moves; triplanar swims (expected).</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="first-test" data-id="first-test-12"><span class="n">12</span><span>Slim export: writes shader, duplicate material swaps to Altspace/TileFloorSlim, look unchanged; do not change Layout/Material on the slim copy.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="first-test" data-id="first-test-13"><span class="n">13</span><span>Bake window: Albedo/Normal/Mask PNGs written, material restored (not left in bake mode); Square/Running bond/Octagon layout repeat seamless at even tiles-across for checker, Diamond/Hexagon/Plank seam at the repeat, and the repeat edge checked for noise/per-tile detail.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="first-test" data-id="first-test-14"><span class="n">14</span><span>Builder Re-check: Materials/VR shaders/Reflection probes/Scene size/Android textures clear or understood.</span></label></li>
+<li><label><input type="checkbox" class="tick" data-sec="first-test" data-id="first-test-15"><span class="n">15</span><span>Headset: both eyes, true tile size, frame rate with floor filling view at grazing angle; profile before shipping.</span></label></li></ol>
+</div></details>
+<p class="boxintro"><strong>File details.</strong> Open this to verify a download byte-for-byte: exact filename, size in bytes and SHA-256 for all five files. No zip; individual files only.</p>
+<details class="box" id="file-details"><summary>Download file details — exact sizes and SHA-256 hashes</summary><div class="boxbody">
+<ul class="hash">
+<li><code>TileFloorAltspaceURP.shader</code> · 47494 bytes · SHA-256 68a00cdd39a5beeb042d0413ac0d17bfde6334d30c99739913ed185c5d2deb2f</li>
+<li><code>Editor/TileFloorAltspaceShaderGUI.cs</code> · 20286 bytes · SHA-256 f6cb2c494b33082979c293b897e539d16d9ef3089510ffc4b57db7f5c248e82e</li>
+<li><code>Editor/TileFloorAltspaceBakeWindow.cs</code> · 4606 bytes · SHA-256 d4aeb9b9cb7133544187fe01426f0efd3a776e3d7a5c5ac68c4516e3e8207c48</li>
+<li><code>Editor/TileFloorAltspaceSlimExport.cs</code> · 4332 bytes · SHA-256 d2076700252fd814894e7502990f599c626e776308aeaae680586dabc844275d</li>
+<li><code>README.md</code> · 52670 bytes · SHA-256 c23fb0d94299c292b9ddba619978800e3816af45cdf5bb76d40dcccd042df4ba</li></ul>
+</div></details>
+<p class="boxintro"><strong>References.</strong> Open this for the technique notes and the AltspaceVR Creator SDK documentation this page's target versions and budgets were checked against (16 Dec 2026).</p>
+<details class="box" id="references"><summary>References</summary><div class="boxbody">
+<ul>
+<li>Technique: closed-form tile layouts (square/bond/diamond/hex/octagon/plank), analytic grout height field with derivative bump + 8-step parallax occlusion marching, value-noise/fbm/Voronoi material detail with footprint anti-shimmer fades, triplanar world-metre projection — implemented for this shader series; no third-party code copied.</li>
+<li>AltspaceVR Creator SDK docs (checked 16 Dec 2026): SideQuestVR/CreatorSDK GitHub Docs; altvr.app Creator docs. SDK 4.0.46 / Unity 6000.3.21f1 / URP 17.4.0, Forward on Quest, opaque/depth textures off on Quest, passthrough stencil bit 128, Safe BS/Mobile scope (avatars/inventory, not worlds), ~1M tris / 1024MB texture scene warnings, Android textures ≤2048 compressed, Strip Unused Variants, Probe Blending/Box Projection, 4 extra lights/object, main-only hard shadows 1 cascade 1024, realtime probes frozen on Quest, asset.world 300MB plan vs 1GiB conflict, no official draw-call limit found. <a href="https://altvr.app/download/creator-sdk">altvr.app/download/creator-sdk</a> · <a href="https://altvr.app/docs/">altvr.app/docs</a> · <a href="https://github.com/SideQuestVR/CreatorSDK">github.com/SideQuestVR/CreatorSDK</a></li></ul>
+</div></details>
+
+</main>
+<script>
+"use strict";
+var PRESETS=[{"name": "Checkerboard Vinyl B/W", "layout": 0, "mat": 0, "tile": 0.3, "checker": 1, "A": "#17181a", "B": "#e8e6df", "grout": "#8a8a86", "groutW": 0.03, "bevel": 0.35, "depth": 0.4, "rough": 0.32, "groutRough": 0.85, "detail": 1, "detailStr": 0.5, "var": 0.25, "wear": 0.3, "dirt": 0.2, "wet": 0}, {"name": "Diner Checker Mint", "layout": 0, "mat": 0, "tile": 0.3, "checker": 1, "A": "#7fb8a4", "B": "#f2ead8", "grout": "#9a958a", "groutW": 0.03, "bevel": 0.35, "depth": 0.4, "rough": 0.3, "groutRough": 0.85, "detail": 1, "detailStr": 0.5, "var": 0.3, "wear": 0.35, "dirt": 0.25, "wet": 0}, {"name": "Carrara Marble Large", "layout": 0, "mat": 1, "tile": 0.6, "checker": 0, "A": "#e9e7e2", "B": "#5a5e66", "grout": "#b9b6ae", "groutW": 0.02, "bevel": 0.5, "depth": 0.5, "rough": 0.16, "groutRough": 0.8, "detail": 1, "detailStr": 0.85, "var": 0.3, "wear": 0.1, "dirt": 0.08, "wet": 0}, {"name": "Marble Checker", "layout": 0, "mat": 1, "tile": 0.4, "checker": 1, "A": "#ece9e3", "B": "#23252a", "grout": "#8f8c84", "groutW": 0.025, "bevel": 0.5, "depth": 0.55, "rough": 0.15, "groutRough": 0.8, "detail": 1, "detailStr": 0.8, "var": 0.3, "wear": 0.15, "dirt": 0.1, "wet": 0}, {"name": "Terrazzo Classic", "layout": 0, "mat": 3, "tile": 0.4, "checker": 0, "A": "#d8d2c4", "B": "#8a4f3a", "grout": "#a49c8c", "groutW": 0.03, "bevel": 0.4, "depth": 0.45, "rough": 0.28, "groutRough": 0.85, "detail": 1, "detailStr": 0.95, "var": 0.35, "wear": 0.2, "dirt": 0.15, "wet": 0}, {"name": "Terrazzo Rose", "layout": 0, "mat": 3, "tile": 0.4, "checker": 0, "A": "#e3cfc6", "B": "#a85f52", "grout": "#bfa79c", "groutW": 0.03, "bevel": 0.4, "depth": 0.45, "rough": 0.25, "groutRough": 0.85, "detail": 1.2, "detailStr": 0.95, "var": 0.35, "wear": 0.15, "dirt": 0.1, "wet": 0}, {"name": "Victorian Encaustic", "layout": 0, "mat": 6, "tile": 0.2, "checker": 0, "A": "#e6dcc4", "B": "#31456b", "grout": "#7d7668", "groutW": 0.04, "bevel": 0.4, "depth": 0.5, "rough": 0.55, "groutRough": 0.9, "detail": 1, "detailStr": 1, "var": 0.4, "wear": 0.45, "dirt": 0.35, "wet": 0}, {"name": "Encaustic Terracotta", "layout": 0, "mat": 6, "tile": 0.2, "checker": 0, "A": "#e8d9bd", "B": "#a44a2e", "grout": "#8a7a66", "groutW": 0.04, "bevel": 0.4, "depth": 0.5, "rough": 0.6, "groutRough": 0.9, "detail": 1, "detailStr": 1, "var": 0.45, "wear": 0.5, "dirt": 0.4, "wet": 0}, {"name": "Moroccan Teal Ceramic", "layout": 0, "mat": 2, "tile": 0.15, "checker": 0, "A": "#1f7a78", "B": "#7fc4b8", "grout": "#d8d2c0", "groutW": 0.05, "bevel": 0.55, "depth": 0.6, "rough": 0.22, "groutRough": 0.8, "detail": 1, "detailStr": 0.8, "var": 0.65, "wear": 0.2, "dirt": 0.12, "wet": 0}, {"name": "Sage Ceramic", "layout": 0, "mat": 2, "tile": 0.25, "checker": 0, "A": "#9db3a0", "B": "#c9d6c6", "grout": "#e3ded0", "groutW": 0.04, "bevel": 0.5, "depth": 0.55, "rough": 0.25, "groutRough": 0.8, "detail": 1, "detailStr": 0.7, "var": 0.5, "wear": 0.15, "dirt": 0.1, "wet": 0}, {"name": "Slate Running Bond", "layout": 1, "mat": 4, "tile": 0.45, "checker": 0, "A": "#3d4653", "B": "#5d6a78", "grout": "#2a2e33", "groutW": 0.035, "bevel": 0.45, "depth": 0.65, "rough": 0.72, "groutRough": 0.95, "detail": 1, "detailStr": 0.85, "var": 0.6, "wear": 0.3, "dirt": 0.25, "wet": 0}, {"name": "Concrete Large Format", "layout": 0, "mat": 5, "tile": 0.8, "checker": 0, "A": "#a9a9a4", "B": "#8b8b86", "grout": "#6f6f6a", "groutW": 0.02, "bevel": 0.3, "depth": 0.4, "rough": 0.62, "groutRough": 0.92, "detail": 1, "detailStr": 0.8, "var": 0.45, "wear": 0.35, "dirt": 0.35, "wet": 0}, {"name": "Travertine", "layout": 1, "mat": 8, "tile": 0.5, "checker": 0, "A": "#d9c6a8", "B": "#b89b74", "grout": "#a08a6c", "groutW": 0.03, "bevel": 0.4, "depth": 0.5, "rough": 0.5, "groutRough": 0.9, "detail": 1, "detailStr": 0.85, "var": 0.5, "wear": 0.3, "dirt": 0.2, "wet": 0}, {"name": "Wood Plank", "layout": 5, "mat": 7, "tile": 0.4, "checker": 0, "A": "#9a6b42", "B": "#6e4a2c", "grout": "#4c3826", "groutW": 0.02, "bevel": 0.3, "depth": 0.35, "rough": 0.45, "groutRough": 0.85, "detail": 1, "detailStr": 0.85, "var": 0.55, "wear": 0.3, "dirt": 0.15, "wet": 0}, {"name": "Hex Marble Mosaic", "layout": 3, "mat": 1, "tile": 0.14, "checker": 0, "A": "#e7e4dc", "B": "#6a6e76", "grout": "#9c988e", "groutW": 0.07, "bevel": 0.5, "depth": 0.6, "rough": 0.2, "groutRough": 0.85, "detail": 0.7, "detailStr": 0.7, "var": 0.5, "wear": 0.15, "dirt": 0.12, "wet": 0}, {"name": "Octagon & Dot", "layout": 4, "mat": 10, "tile": 0.3, "checker": 0, "A": "#eceae4", "B": "#1d1f24", "grout": "#8f8c84", "groutW": 0.035, "bevel": 0.5, "depth": 0.55, "rough": 0.2, "groutRough": 0.85, "detail": 1, "detailStr": 0.6, "var": 0.3, "wear": 0.2, "dirt": 0.15, "wet": 0}, {"name": "Diamond Marble", "layout": 2, "mat": 1, "tile": 0.35, "checker": 1, "A": "#e9e6df", "B": "#3a3d44", "grout": "#96928a", "groutW": 0.03, "bevel": 0.5, "depth": 0.55, "rough": 0.16, "groutRough": 0.8, "detail": 1, "detailStr": 0.8, "var": 0.3, "wear": 0.12, "dirt": 0.1, "wet": 0}, {"name": "Terracotta Brick Floor", "layout": 1, "mat": 2, "tile": 0.3, "checker": 0, "A": "#a85438", "B": "#c4744e", "grout": "#cbb99e", "groutW": 0.06, "bevel": 0.55, "depth": 0.7, "rough": 0.68, "groutRough": 0.95, "detail": 1, "detailStr": 0.6, "var": 0.7, "wear": 0.5, "dirt": 0.4, "wet": 0}, {"name": "Porcelain Gloss", "layout": 0, "mat": 10, "tile": 0.6, "checker": 0, "A": "#eef0ee", "B": "#cfd6d2", "grout": "#b4b8b4", "groutW": 0.018, "bevel": 0.45, "depth": 0.45, "rough": 0.09, "groutRough": 0.75, "detail": 1, "detailStr": 0.5, "var": 0.2, "wear": 0.05, "dirt": 0.05, "wet": 0}, {"name": "Granite", "layout": 0, "mat": 11, "tile": 0.45, "checker": 0, "A": "#7c7f85", "B": "#b9bcc0", "grout": "#55575c", "groutW": 0.025, "bevel": 0.4, "depth": 0.5, "rough": 0.3, "groutRough": 0.85, "detail": 1, "detailStr": 0.9, "var": 0.4, "wear": 0.15, "dirt": 0.12, "wet": 0}, {"name": "Pool Mosaic Aqua", "layout": 0, "mat": 12, "tile": 0.1, "checker": 0, "A": "#2fa8b8", "B": "#bfeef2", "grout": "#e8f2ee", "groutW": 0.09, "bevel": 0.6, "depth": 0.65, "rough": 0.12, "groutRough": 0.7, "detail": 1, "detailStr": 0.9, "var": 0.7, "wear": 0.05, "dirt": 0.05, "wet": 0.55}, {"name": "Poolroom White Ceramic", "layout": 0, "mat": 10, "tile": 0.3, "checker": 0, "A": "#f2f5f3", "B": "#d7e4e0", "grout": "#c2cfca", "groutW": 0.035, "bevel": 0.5, "depth": 0.55, "rough": 0.08, "groutRough": 0.7, "detail": 1, "detailStr": 0.45, "var": 0.2, "wear": 0.05, "dirt": 0.06, "wet": 0.4}, {"name": "Bath Subway Gloss", "layout": 1, "mat": 2, "tile": 0.2, "checker": 0, "A": "#eef2ee", "B": "#b9cdc2", "grout": "#d9dcd2", "groutW": 0.045, "bevel": 0.6, "depth": 0.65, "rough": 0.14, "groutRough": 0.75, "detail": 1, "detailStr": 0.65, "var": 0.35, "wear": 0.08, "dirt": 0.08, "wet": 0.15}, {"name": "Wet Slate Spa", "layout": 0, "mat": 4, "tile": 0.4, "checker": 0, "A": "#39424e", "B": "#5a6878", "grout": "#262b31", "groutW": 0.04, "bevel": 0.45, "depth": 0.7, "rough": 0.5, "groutRough": 0.9, "detail": 1, "detailStr": 0.9, "var": 0.6, "wear": 0.2, "dirt": 0.15, "wet": 0.7}];
+
+var LAYOUTS=["Square","Running bond","Diamond","Hexagon","Octagon & dot","Plank"];
+var MATERIALS=["Plain glaze","Marble","Ceramic crackle","Terrazzo","Slate","Concrete","Encaustic motif","Wood grain","Travertine","Speckled vinyl","Porcelain","Granite","Pool glass mosaic"];
+var state={layout:0,mat:0,tile:0.30,checker:1,rotation:0,seed:7,A:"#17181a",B:"#e8e6df",grout:"#8a8a86",
+ var:0.25,groutW:0.03,bevel:0.35,depth:0.4,relief:1,pom:1,pomDepth:0.5,pomFade:8,
+ rough:0.32,groutRough:0.85,detail:1,detailStr:0.5,wear:0.3,dirt:0.2,wet:0,
+ projection:0,uvScale:4,sharp:6,sun:35};
+var GROUPS=[
+ ["Layout & material",[
+  {k:"layout",label:"Layout",type:"select",opts:LAYOUTS},
+  {k:"mat",label:"Material",type:"select",opts:MATERIALS},
+  {k:"tile",label:"Tile Size (m)",min:0.05,max:1.5,step:0.01},
+  {k:"checker",label:"Checker Mix (A/B tiles)",min:0,max:1,step:0.01},
+  {k:"rotation",label:"Pattern Rotation (deg)",min:-180,max:180,step:1},
+  {k:"seed",label:"Seed",min:0,max:100,step:1}]],
+ ["Colours",[
+  {k:"A",label:"Colour A",type:"color"},
+  {k:"B",label:"Colour B",type:"color"},
+  {k:"grout",label:"Grout Colour",type:"color"},
+  {k:"var",label:"Per-Tile Variation",min:0,max:1,step:0.01}]],
+ ["Grout, bevel & POM",[
+  {k:"groutW",label:"Grout Width (fraction)",min:0,max:0.3,step:0.005},
+  {k:"bevel",label:"Edge Bevel",min:0,max:1,step:0.01},
+  {k:"depth",label:"Grout Recess Depth",min:0,max:1,step:0.01},
+  {k:"relief",label:"Normal Relief Strength",min:0,max:2,step:0.01},
+  {k:"pom",label:"Parallax Grout (POM)",type:"select",opts:["Off","On"]},
+  {k:"pomDepth",label:"POM Depth",min:0,max:1,step:0.01},
+  {k:"pomFade",label:"POM Fade Distance (m)",min:1,max:30,step:0.5}]],
+ ["Surface",[
+  {k:"rough",label:"Tile Roughness",min:0.03,max:1,step:0.01},
+  {k:"groutRough",label:"Grout Roughness",min:0.03,max:1,step:0.01},
+  {k:"detail",label:"Detail Scale",min:0.2,max:4,step:0.05},
+  {k:"detailStr",label:"Detail Strength",min:0,max:1,step:0.01},
+  {k:"wear",label:"Wear",min:0,max:1,step:0.01},
+  {k:"dirt",label:"Dirt",min:0,max:1,step:0.01},
+  {k:"wet",label:"Wetness",min:0,max:1,step:0.01}]],
+ ["Projection & viewer",[
+  {k:"projection",label:"Projection",type:"select",opts:["Triplanar","UV"]},
+  {k:"uvScale",label:"UV Scale (tiles across)",min:0.1,max:40,step:0.1},
+  {k:"sharp",label:"Triplanar Blend Sharpness",min:1,max:16,step:0.5},
+  {k:"sun",label:"Sun angle (viewer only)",min:-80,max:80,step:1}]]
+];
+function hexRgb(h){return [1,3,5].map(function(i){return Math.pow(parseInt(h.slice(i,i+2),16)/255,2.2);});}
+
+/* ---------- WebGL2 preview: same pattern maths as TileFloorQuest.shader ---------- */
+var canvas=document.getElementById("gl");
+var gl=null;
+try{gl=canvas.getContext("webgl2",{antialias:true});}catch(e){gl=null;}
+function showFallback(){document.getElementById("fallback").style.display="block";canvas.style.display="none";}
+if(!gl)showFallback();
+canvas.addEventListener("webglcontextlost",function(e){e.preventDefault();gl=null;showFallback();});
+var VS="#version 300 es\n"+
+"layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNorm; layout(location=2) in vec2 aUv;\n"+
+"uniform mat4 uMVP; out vec3 vWp; out vec3 vN; out vec2 vUv;\n"+
+"void main(){vWp=aPos; vN=aNorm; vUv=aUv; gl_Position=uMVP*vec4(aPos,1.0);}\n";
+var FS="#version 300 es\nprecision highp float;\n"+
+"in vec3 vWp; in vec3 vN; in vec2 vUv; out vec4 frag;\n"+
+"uniform vec3 uCam; uniform vec3 uSunDir;\n"+
+"uniform float uLayout,uMat,uTile,uChecker,uRot,uSeed,uVar,uGroutW,uBevel,uDepth,uRelief;\n"+
+"uniform float uPom,uPomDepth,uPomFade,uRough,uGroutRough,uDetail,uDetailStr,uWear,uDirt,uWet;\n"+
+"uniform float uProj,uUvScale,uSharp;\n"+
+"uniform vec3 uColA,uColB,uColGrout;\n"+
+"float hash12(vec2 p){vec3 p3=fract(vec3(p.xyx)*0.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}\n"+
+"float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);"+
+"float a=hash12(i),b=hash12(i+vec2(1,0)),c=hash12(i+vec2(0,1)),d=hash12(i+vec2(1,1));"+
+"return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}\n"+
+"float fbm(vec2 p){float v=0.0,a=0.5;for(int k=0;k<3;k++){v+=a*vnoise(p);p=mat2(1.6,-1.2,1.2,1.6)*p;a*=0.5;}return v;}\n"+
+"vec3 voronoi(vec2 p){vec2 ip=floor(p),fp=fract(p);float f1=8.0,f2=8.0,id=0.0;"+
+"for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j));"+
+"vec2 o=vec2(hash12(ip+g),hash12(ip+g+19.19));vec2 r=g+o-fp;float d=dot(r,r);"+
+"if(d<f1){f2=f1;f1=d;id=hash12(ip+g+7.7);}else if(d<f2){f2=d;}}"+
+"return vec3(sqrt(f1),sqrt(f2),id);}\n"+
+"void layoutInfo(vec2 p,out vec2 id,out vec2 local,out float edge,out float parity){\n"+
+"int lay=int(uLayout+0.5); id=floor(p); local=fract(p); parity=0.0; edge=0.5;\n"+
+"if(lay==1){vec2 q=vec2(p.x,p.y*2.0);float row=floor(q.y);q.x+=0.5*mod(abs(row),2.0);"+
+"id=vec2(floor(q.x),row);local=fract(q);edge=min(min(local.x,1.0-local.x),min(local.y,1.0-local.y)*0.5);"+
+"parity=mod(abs(id.x+row),2.0);}\n"+
+"else if(lay==5){vec2 q=vec2(p.x/3.0,p.y*2.0);float row=floor(q.y);q.x+=fract(row*0.381966);"+
+"id=vec2(floor(q.x),row);local=fract(q);edge=min(min(local.x,1.0-local.x)*3.0,min(local.y,1.0-local.y)*0.5);"+
+"parity=mod(abs(id.x+row),2.0);}\n"+
+"else if(lay==2){vec2 q=vec2(p.x-p.y,p.x+p.y)*0.70710678;id=floor(q);local=fract(q);"+
+"edge=min(min(local.x,1.0-local.x),min(local.y,1.0-local.y));parity=mod(abs(id.x+id.y),2.0);}\n"+
+"else if(lay==3){vec2 r=vec2(1.0,1.7320508);vec2 h=r*0.5;"+
+"vec2 a=mod(p,r)-h;vec2 b=mod(p-h,r)-h;"+
+"vec2 gv=(dot(a,a)<dot(b,b))?a:b;id=floor((p-gv)*2.0);local=gv+0.5;"+
+"vec2 ag=abs(gv);edge=0.5-max(dot(ag,vec2(0.8660254,0.5)),ag.x);parity=step(0.5,hash12(id+uSeed));}\n"+
+"else if(lay==4){id=floor(p);local=fract(p);vec2 q=abs(local-0.5);"+
+"float oct=max(max(q.x,q.y),(q.x+q.y)*0.70710678);float dOct=0.455-oct;"+
+"float dDot=min(q.x,q.y)-0.405;edge=max(dOct,dDot);parity=(dDot>dOct)?1.0:0.0;}\n"+
+"else{id=floor(p);local=fract(p);edge=min(min(local.x,1.0-local.x),min(local.y,1.0-local.y));"+
+"parity=mod(abs(id.x+id.y),2.0);}}\n"+
+"float heightAt(vec2 p){vec2 id,local;float edge,parity;layoutInfo(p,id,local,edge,parity);"+
+"float gh=uGroutW*0.5;float bw=0.02+uBevel*0.16;"+
+"float t=clamp((edge-gh)/bw,0.0,1.0);float h=t*t*(3.0-2.0*t);"+
+"h=mix(1.0-uDepth,1.0,pow(h,0.75));"+
+"h+=(hash12(id+uSeed*3.1)-0.5)*0.05*uVar*step(gh,edge);return h;}\n"+
+"vec2 parallax(vec2 p,vec2 viewT,float fade){\n"+
+"if(uPom<0.5||fade<=0.001||uPomDepth<=0.001)return p;\n"+
+"float depth=uPomDepth*0.09*fade;vec2 delta=viewT*depth/8.0;float layer=1.0/8.0;\n"+
+"float curDepth=0.0;vec2 cur=p;float curH=1.0-heightAt(cur);\n"+
+"for(int k=0;k<8;k++){if(curDepth>=curH)break;cur-=delta;curDepth+=layer;curH=1.0-heightAt(cur);}\n"+
+"vec2 prev=cur+delta;float after=curH-curDepth;\n"+
+"float before=(1.0-heightAt(prev))-(curDepth-layer);\n"+
+"float w=after/max(after-before,1e-5);return mix(cur,prev,clamp(w,0.0,1.0));}\n"+
+"vec3 materialAlbedo(vec2 p,vec2 id,vec2 local,float parity,float detailFade,out float rough,out float microH){\n"+
+"int mtype=int(uMat+0.5);float ds=uDetail;float str=uDetailStr*detailFade;\n"+
+"vec2 sp=p+uSeed*13.73;float swap=parity*uChecker;\n"+
+"vec3 colA=mix(uColA,uColB,swap);vec3 colB=mix(uColB,uColA,swap);\n"+
+"vec3 alb=colA;rough=uRough;microH=0.0;\n"+
+"if(mtype==1){float warp=fbm(sp*1.4*ds);float vf=fbm(sp*2.6*ds+warp*3.5);"+
+"float vein=pow(clamp(1.0-abs(vf*2.0-1.14),0.0,1.0),7.0);"+
+"float vein2=pow(clamp(1.0-abs(fbm(sp*6.0*ds+4.7)*2.0-1.1),0.0,1.0),12.0);"+
+"float cloud=fbm(sp*0.9*ds+9.1);alb=colA*(0.92+cloud*0.16);"+
+"alb=mix(alb,colB,clamp(vein*1.2+vein2*0.7,0.0,1.0)*str);microH=vein*0.15;}\n"+
+"else if(mtype==2){float mot=fbm(sp*3.0*ds);alb=colA*(0.90+mot*0.20);"+
+"alb=mix(alb,colB,smoothstep(0.55,0.85,fbm(sp*1.2*ds+3.3))*0.35*str);"+
+"vec3 v=voronoi(sp*14.0*ds);float crack=1.0-smoothstep(0.0,0.06,v.y-v.x);"+
+"alb*=1.0-crack*0.22*str;rough=uRough*(0.8+mot*0.5);microH=crack*0.2;}\n"+
+"else if(mtype==3){vec3 v=voronoi(sp*9.0*ds);vec3 v2=voronoi(sp*23.0*ds+31.0);"+
+"float chip=smoothstep(0.42,0.30,v.x);float chip2=smoothstep(0.40,0.28,v2.x);"+
+"vec3 chipCol=mix(colB,vec3(0.55,0.42,0.34),step(0.66,v.z));"+
+"chipCol=mix(chipCol,vec3(0.30,0.31,0.34),step(v.z,0.33));chipCol*=0.75+v.z*0.5;"+
+"alb=colA*(0.94+fbm(sp*5.0*ds)*0.12);alb=mix(alb,chipCol,chip*str);"+
+"alb=mix(alb,colB*(0.6+v2.z*0.7),chip2*0.8*str);rough=uRough*(0.85+chip*0.3);microH=chip*0.1;}\n"+
+"else if(mtype==4){float lay=fbm(vec2(sp.x*1.5,sp.y*7.0)*ds);float lay2=fbm(sp*6.0*ds);"+
+"alb=mix(colA,colB,clamp(lay*1.3-0.15,0.0,1.0));alb*=0.85+lay2*0.3;"+
+"rough=clamp(uRough*(0.9+lay2*0.25),0.0,1.0);microH=lay*0.6*str;}\n"+
+"else if(mtype==5){float mot=fbm(sp*2.2*ds);float pit=smoothstep(0.72,0.85,vnoise(sp*26.0*ds));"+
+"float spk=hash12(floor(sp*90.0*ds));alb=mix(colA,colB,mot*0.8);alb*=0.88+mot*0.24;"+
+"alb*=1.0-pit*0.35*str;alb*=0.96+step(0.92,spk)*0.10*detailFade;"+
+"rough=clamp(uRough*(0.9+mot*0.2),0.0,1.0);microH=pit*0.5;}\n"+
+"else if(mtype==6){vec2 l=local-0.5;if(parity>0.5)l=vec2(-l.y,l.x);"+
+"float r=length(l);float diamond=abs(l.x)+abs(l.y);"+
+"float motif=smoothstep(0.34,0.32,diamond);float ring=smoothstep(0.035,0.02,abs(r-0.30));"+
+"float centre=smoothstep(0.13,0.11,r);"+
+"float corner=smoothstep(0.20,0.18,length(abs(l)-vec2(0.5,0.5)));"+
+"float petal=smoothstep(0.16,0.14,length(vec2(abs(l.x),abs(l.y))-vec2(0.28,0.0)));"+
+"alb=colA*(0.94+fbm(sp*4.0)*0.12);alb=mix(alb,colB,clamp(motif*0.85+corner,0.0,1.0)*str);"+
+"alb=mix(alb,colA,ring*str);alb=mix(alb,colB,clamp(centre+petal*0.7,0.0,1.0)*str);microH=motif*0.08;}\n"+
+"else if(mtype==7){float tone=hash12(id+uSeed);"+
+"float grain=fbm(vec2(sp.x*1.2,sp.y*14.0)*ds+tone*7.0);"+
+"float lines=pow(clamp(1.0-abs(grain*2.0-1.0),0.0,1.0),3.0);"+
+"alb=mix(colA,colB,clamp(grain*1.4-0.2,0.0,1.0));alb*=0.82+tone*0.36;"+
+"alb*=1.0-lines*0.18*str;rough=uRough*(0.85+grain*0.3);microH=lines*0.2;}\n"+
+"else if(mtype==8){float band=sin((sp.y*9.0+fbm(sp*1.5*ds)*4.0)*ds*3.14159);"+
+"float pit=smoothstep(0.68,0.82,vnoise(vec2(sp.x*6.0,sp.y*30.0)*ds));"+
+"alb=mix(colA,colB,0.5+band*0.28);alb*=0.92+fbm(sp*3.0*ds)*0.16;"+
+"alb*=1.0-pit*0.30*str;microH=pit*0.6;}\n"+
+"else if(mtype==9){float cloud=fbm(sp*1.6*ds);"+
+"float spk1=hash12(floor(sp*70.0*ds));float spk2=hash12(floor(sp*70.0*ds)+41.0);"+
+"alb=mix(colA,colB,cloud*0.55);alb=mix(alb,colB*1.15,step(0.88,spk1)*detailFade);"+
+"alb=mix(alb,colA*0.55,step(0.90,spk2)*detailFade);}\n"+
+"else if(mtype==10){float cloud=fbm(sp*1.1*ds);alb=colA*(0.96+cloud*0.08);"+
+"alb=mix(alb,colB,smoothstep(0.6,0.9,cloud)*0.18*str);}\n"+
+"else if(mtype==11){vec3 v=voronoi(sp*16.0*ds);float spk=hash12(floor(sp*110.0*ds));"+
+"alb=mix(colA,colB,v.z);alb*=0.8+v.z*0.45;"+
+"alb=mix(alb,vec3(0.05,0.05,0.06),step(0.93,spk)*detailFade);"+
+"alb=mix(alb,vec3(0.95,0.95,0.96),step(spk,0.06)*detailFade);"+
+"rough=uRough*(0.8+v.z*0.4);microH=v.z*0.15;}\n"+
+"else if(mtype==12){vec3 v=voronoi(sp*6.0*ds);float chipTone=hash12(id*3.7+uSeed);"+
+"alb=mix(colA,colB,chipTone);alb=mix(alb,colB*1.2,smoothstep(0.5,0.9,v.z)*0.5);"+
+"alb*=0.82+vnoise(sp*20.0*ds)*0.36;float spk=hash12(floor(sp*130.0*ds));"+
+"alb+=step(0.97,spk)*0.35*detailFade;rough=uRough*(0.6+chipTone*0.5);microH=chipTone*0.2;}\n"+
+"else{float mot=fbm(sp*2.5*ds);alb=colA*(0.94+mot*0.12);rough=uRough*(0.85+mot*0.3);}\n"+
+"return alb;}\n"+
+"struct TileSample{vec3 albedo;float rough;float height;};\n"+
+"TileSample samplePattern(vec2 p,vec2 viewT,float pomFade){\n"+
+"p=parallax(p,viewT,pomFade);\n"+
+"vec2 id,local;float edge,parity;layoutInfo(p,id,local,edge,parity);\n"+
+"float footprint=max(length(vec2(dFdx(p.x),dFdy(p.x))),length(vec2(dFdx(p.y),dFdy(p.y))));\n"+
+"float detailFade=clamp(1.0-footprint*6.0,0.0,1.0);\n"+
+"float aa=max(footprint*0.7,0.0015);\n"+
+"float rough,microH;vec3 alb=materialAlbedo(p,id,local,parity,detailFade,rough,microH);\n"+
+"float tv=hash12(id+uSeed*1.37);alb*=1.0+(tv-0.5)*0.36*uVar;\n"+
+"alb=mix(alb,alb*vec3(1.04,0.99,0.92),(tv-0.5)*uVar);\n"+
+"float gh=uGroutW*0.5;float grout=1.0-smoothstep(gh-aa,gh+aa,edge);\n"+
+"float dirtPatch=fbm(p*0.35+uSeed);\n"+
+"vec3 groutCol=uColGrout*(0.85+vnoise(p*18.0)*0.3);\n"+
+"groutCol*=1.0-uDirt*(0.35+dirtPatch*0.45);\n"+
+"alb*=1.0-uDirt*smoothstep(0.45,0.85,dirtPatch)*0.35;\n"+
+"float edgeWear=smoothstep(gh+0.10,gh+0.01,edge)*(1.0-grout);\n"+
+"float scratch=pow(clamp(1.0-abs(vnoise(vec2(p.x*2.0,p.y*60.0))*2.0-1.0),0.0,1.0),8.0);\n"+
+"alb=mix(alb,alb*1.25+0.06,edgeWear*uWear*0.7);\n"+
+"alb*=1.0+scratch*uWear*0.12*detailFade;\n"+
+"rough=clamp(rough+edgeWear*uWear*0.25,0.0,1.0);\n"+
+"alb=mix(alb,groutCol,grout);rough=mix(rough,uGroutRough,grout);\n"+
+"if(uWet>0.001){float puddle=smoothstep(0.55,0.75,fbm(p*0.5+uSeed*2.0))*uWet;\n"+
+"alb*=1.0-uWet*0.28-puddle*0.15;rough=mix(rough,rough*0.25,uWet*0.8);\n"+
+"rough=mix(rough,0.05,puddle);}\n"+
+"TileSample s;s.albedo=alb;s.rough=clamp(rough,0.0,1.0);\n"+
+"s.height=heightAt(p)+microH*0.04*(1.0-grout)*detailFade;\n"+
+"s.albedo*=mix(1.0,0.82,grout*uDepth);return s;}\n"+
+"vec3 perturbNormal(vec3 n,vec3 pos,float h,float strength){\n"+
+"vec3 dpx=dFdx(pos),dpy=dFdy(pos);float dhx=dFdx(h),dhy=dFdy(h);\n"+
+"vec3 r1=cross(dpy,n),r2=cross(n,dpx);float det=dot(dpx,r1);\n"+
+"vec3 grad=sign(det)*(dhx*r1+dhy*r2);\n"+
+"return normalize(abs(det)*n-grad*strength);}\n"+
+"vec2 rot2(vec2 p,float deg){float a=deg*0.01745329252;float c=cos(a),s=sin(a);"+
+"return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}\n"+
+"vec2 capViewT(vec2 t){float l=length(t);return t*min(1.0,2.5/max(l,1e-4));}\n"+
+"void main(){\n"+
+"vec3 wp=vWp;vec3 wn=normalize(vN);\n"+
+"vec3 viewDir=normalize(uCam-wp);float camDist=distance(wp,uCam);\n"+
+"float pomFade=1.0-smoothstep(uPomFade*0.6,uPomFade,camDist);\n"+
+"TileSample s;\n"+
+"if(uProj>0.5){vec2 p=rot2(vUv*uUvScale,uRot);"+
+"vec2 vt=capViewT(viewDir.xz/max(viewDir.y,0.2));s=samplePattern(p,vt,pomFade);}\n"+
+"else{vec3 w=pow(abs(wn),vec3(uSharp));w/=(w.x+w.y+w.z);\n"+
+"s.albedo=vec3(0.0);s.rough=0.0;s.height=0.0;\n"+
+"if(w.x>0.01){TileSample a=samplePattern(rot2(wp.zy/uTile,uRot),"+
+"capViewT(viewDir.zy/max(abs(viewDir.x),0.2)*sign(viewDir.x)),pomFade);"+
+"s.albedo+=a.albedo*w.x;s.rough+=a.rough*w.x;s.height+=a.height*w.x;}\n"+
+"if(w.y>0.01){TileSample a=samplePattern(rot2(wp.xz/uTile,uRot),"+
+"capViewT(viewDir.xz/max(abs(viewDir.y),0.2)*sign(viewDir.y)),pomFade);"+
+"s.albedo+=a.albedo*w.y;s.rough+=a.rough*w.y;s.height+=a.height*w.y;}\n"+
+"if(w.z>0.01){TileSample a=samplePattern(rot2(wp.xy/uTile,uRot),"+
+"capViewT(viewDir.xy/max(abs(viewDir.z),0.2)*sign(viewDir.z)),pomFade);"+
+"s.albedo+=a.albedo*w.z;s.rough+=a.rough*w.z;s.height+=a.height*w.z;}}\n"+
+"float reliefFade=1.0-smoothstep(6.0,18.0,camDist);\n"+
+"vec3 n=perturbNormal(wn,wp,s.height*uDepth*0.05,uRelief*reliefFade);\n"+
+"vec3 lightDir=normalize(uSunDir);\n"+
+"float ndl=max(dot(n,lightDir),0.0);\n"+
+"vec3 ambient=mix(vec3(0.16,0.15,0.14),vec3(0.42,0.48,0.50),n.y*0.5+0.5);\n"+
+"vec3 diffuse=s.albedo*(vec3(1.25,1.16,1.02)*ndl+ambient);\n"+
+"vec3 halfDir=normalize(lightDir+viewDir);\n"+
+"float shininess=exp2(10.0*(1.0-s.rough)+1.0);\n"+
+"float spec=pow(max(dot(n,halfDir),0.0),shininess)*(1.0-s.rough)*0.6;\n"+
+"float fresnel=pow(1.0-max(dot(n,viewDir),0.0),5.0);\n"+
+"vec3 refl=reflect(-viewDir,n);\n"+
+"vec3 sky=mix(vec3(0.10,0.13,0.14),vec3(0.55,0.68,0.70),clamp(refl.y*0.5+0.5,0.0,1.0));\n"+
+"float reflAmt=mix(0.04,1.0,fresnel)*(1.0-s.rough)*(1.0-s.rough);\n"+
+"vec3 col=diffuse+vec3(1.25,1.16,1.02)*spec*ndl+sky*reflAmt;\n"+
+"float fog=1.0-exp(-max(camDist-9.0,0.0)*0.045);\n"+
+"col=mix(col,vec3(0.05,0.09,0.10),clamp(fog,0.0,1.0));\n"+
+"col=col/(col+0.55)*1.55;\n"+
+"frag=vec4(pow(col,vec3(0.4545)),1.0);}\n";
+function compile(type,src){var sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
+ if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(sh));}
+ return sh;}
+var prog=null,uni={},vao=null,vertCount=0;
+if(gl){
+ prog=gl.createProgram();
+ gl.attachShader(prog,compile(gl.VERTEX_SHADER,VS));
+ gl.attachShader(prog,compile(gl.FRAGMENT_SHADER,FS));
+ gl.linkProgram(prog);
+ if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){console.error(gl.getProgramInfoLog(prog));gl=null;showFallback();}
+ var names=["uMVP","uCam","uSunDir","uLayout","uMat","uTile","uChecker","uRot","uSeed","uVar","uGroutW","uBevel","uDepth","uRelief","uPom","uPomDepth","uPomFade","uRough","uGroutRough","uDetail","uDetailStr","uWear","uDirt","uWet","uProj","uUvScale","uSharp","uColA","uColB","uColGrout"];
+ if(gl)names.forEach(function(n){uni[n]=gl.getUniformLocation(prog,n);});
+}
+/* geometry: floor, bevelled steps, curved cove, plinth, sphere */
+function buildGeometry(){
+ var pos=[],nor=[],uv=[];
+ function quad(a,b,c,d,n){ // a b c / a c d
+  [a,b,c,a,c,d].forEach(function(v){pos.push(v[0],v[1],v[2]);nor.push(n[0],n[1],n[2]);uv.push(v[0]*0.25+0.5,v[2]*0.25+0.5);});}
+ function tri(a,b,c,n){[a,b,c].forEach(function(v){pos.push(v[0],v[1],v[2]);nor.push(n[0],n[1],n[2]);uv.push(v[0]*0.25+0.5,v[2]*0.25+0.5);});}
+ function norm3(a,b,c){var ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  var nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz)||1;return [nx/l,ny/l,nz/l];}
+ // floor 18x18
+ quad([-9,0,9],[9,0,9],[9,0,-9],[-9,0,-9],[0,1,0]);
+ // bevelled slab: cx,cz,w,d,h,bevel
+ function slab(cx,cz,w,d,h,bv){
+  var x0=cx-w/2,x1=cx+w/2,z0=cz-d/2,z1=cz+d/2;
+  var tx0=x0+bv,tx1=x1-bv,tz0=z0+bv,tz1=z1-bv,ty=h;
+  quad([tx0,ty,tz1],[tx1,ty,tz1],[tx1,ty,tz0],[tx0,ty,tz0],[0,1,0]); // top
+  var sides=[
+   [[x0,0,z1],[x1,0,z1],[tx1,ty,tz1],[tx0,ty,tz1]],       // front bevel
+   [[x1,0,z0],[x0,0,z0],[tx0,ty,tz0],[tx1,ty,tz0]],       // back
+   [[x1,0,z1],[x1,0,z0],[tx1,ty,tz0],[tx1,ty,tz1]],       // right
+   [[x0,0,z0],[x0,0,z1],[tx0,ty,tz1],[tx0,ty,tz0]]];      // left
+  sides.forEach(function(s){var n=norm3(s[0],s[1],s[2]);quad(s[0],s[1],s[2],s[3],n);});
+  // vertical skirt below bevel start (bevel occupies top bv of height via ty; skirt from 0..h-bv approx by second slab look)
+ }
+ slab(-2.6,1.6,3.4,2.2,0.32,0.10);
+ slab(-2.6,1.6,2.6,1.6,0.64,0.10);
+ slab(-2.6,1.6,1.8,1.1,0.96,0.10);
+ // curved cove at back: quarter arc radius 1.6, width 7, centre z=-3.4
+ (function(){var R=1.6,seg=28,x0=-3.5,x1=3.5,cz=-3.4;
+  for(var i=0;i<seg;i++){var a0=(i/seg)*Math.PI/2,a1=((i+1)/seg)*Math.PI/2;
+   function pt(a,x){return [x,R*(1-Math.cos(a)),cz-R*Math.sin(a)];}
+   function nm(a){return [0,Math.cos(a),Math.sin(a)];}
+   var p00=pt(a0,x0),p10=pt(a0,x1),p11=pt(a1,x1),p01=pt(a1,x0);
+   // two tris with per-vertex normals approx via quad using mid normal
+   var n=nm((a0+a1)/2);
+   tri(p00,p10,p11,n);tri(p00,p11,p01,n);}
+  // back wall above cove
+  quad([x0,R,cz-R],[x1,R,cz-R],[x1,3.4,cz-R],[x0,3.4,cz-R],[0,0,1]);
+ })();
+ // cylinder plinth
+ (function(){var cx=2.7,cz=1.4,R=0.85,H=1.05,seg=48;
+  for(var i=0;i<seg;i++){var a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2;
+   var p00=[cx+Math.cos(a0)*R,0,cz+Math.sin(a0)*R],p10=[cx+Math.cos(a1)*R,0,cz+Math.sin(a1)*R];
+   var p11=[p10[0],H,p10[2]],p01=[p00[0],H,p00[2]];
+   var n0=[Math.cos(a0),0,Math.sin(a0)],n1=[Math.cos(a1),0,Math.sin(a1)];
+   [[p00,n0],[p10,n1],[p11,n1]].forEach(function(v){pos.push(v[0][0],v[0][1],v[0][2]);nor.push(v[1][0],v[1][1],v[1][2]);uv.push(v[0][0]*0.25+0.5,v[0][2]*0.25+0.5);});
+   [[p00,n0],[p11,n1],[p01,n0]].forEach(function(v){pos.push(v[0][0],v[0][1],v[0][2]);nor.push(v[1][0],v[1][1],v[1][2]);uv.push(v[0][0]*0.25+0.5,v[0][2]*0.25+0.5);});}
+  for(var j=0;j<seg;j++){var b0=j/seg*Math.PI*2,b1=(j+1)/seg*Math.PI*2;
+   tri([cx,H,cz],[cx+Math.cos(b1)*R,H,cz+Math.sin(b1)*R],[cx+Math.cos(b0)*R,H,cz+Math.sin(b0)*R],[0,1,0]);}
+ })();
+ // sphere on plinth
+ (function(){var cx=2.7,cy=1.75,cz=1.4,R=0.68,la=28,lo=40;
+  function pt(i,j){var th=i/la*Math.PI,ph=j/lo*Math.PI*2;
+   var n=[Math.sin(th)*Math.cos(ph),Math.cos(th),Math.sin(th)*Math.sin(ph)];
+   return {p:[cx+n[0]*R,cy+n[1]*R,cz+n[2]*R],n:n};}
+  for(var i=0;i<la;i++)for(var j=0;j<lo;j++){
+   var a=pt(i,j),b=pt(i,j+1),c=pt(i+1,j+1),d=pt(i+1,j);
+   [a,b,c,a,c,d].forEach(function(v){pos.push(v.p[0],v.p[1],v.p[2]);nor.push(v.n[0],v.n[1],v.n[2]);uv.push(v.p[0]*0.25+0.5,v.p[2]*0.25+0.5);});}
+ })();
+ return {pos:new Float32Array(pos),nor:new Float32Array(nor),uv:new Float32Array(uv),count:pos.length/3};
+}
+if(gl){
+ var geo=buildGeometry();vertCount=geo.count;
+ vao=gl.createVertexArray();gl.bindVertexArray(vao);
+ function buf(data,loc,size){var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+  gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0);}
+ buf(geo.pos,0,3);buf(geo.nor,1,3);buf(geo.uv,2,2);
+ gl.enable(gl.DEPTH_TEST);
+}
+/* camera orbit */
+var yaw=0.55,pitch=0.62,dist=9.5,target=[0,0.35,-0.4];
+var pointers={},lastPinch=0;
+canvas.addEventListener("pointerdown",function(e){pointers[e.pointerId]=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointermove",function(e){
+ if(!pointers[e.pointerId])return;
+ var prev=pointers[e.pointerId];pointers[e.pointerId]=[e.clientX,e.clientY];
+ var ids=Object.keys(pointers);
+ if(ids.length===1){yaw-=(e.clientX-prev[0])*0.006;pitch+=(e.clientY-prev[1])*0.005;
+  pitch=Math.max(0.08,Math.min(1.45,pitch));requestDraw();}
+ else if(ids.length===2){var a=pointers[ids[0]],b=pointers[ids[1]];
+  var d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+  if(lastPinch>0)dist=Math.max(3,Math.min(20,dist*lastPinch/Math.max(d,1)));
+  lastPinch=d;requestDraw();}
+});
+function endPointer(e){delete pointers[e.pointerId];if(Object.keys(pointers).length<2)lastPinch=0;}
+canvas.addEventListener("pointerup",endPointer);
+canvas.addEventListener("pointercancel",endPointer);
+canvas.addEventListener("wheel",function(e){e.preventDefault();
+ dist=Math.max(3,Math.min(20,dist*(1+Math.sign(e.deltaY)*0.08)));requestDraw();},{passive:false});
+function mvp(aspect){
+ var f=1/Math.tan(0.42),near=0.1,far=60;
+ var P=[f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0];
+ var eye=[target[0]+dist*Math.cos(pitch)*Math.sin(yaw),
+          target[1]+dist*Math.sin(pitch),
+          target[2]+dist*Math.cos(pitch)*Math.cos(yaw)];
+ var z=norm(sub(eye,target)),x=norm(cross([0,1,0],z)),y=cross(z,x);
+ var V=[x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+        -dot(x,eye),-dot(y,eye),-dot(z,eye),1];
+ return {m:mul(P,V),eye:eye};
+}
+function sub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+function norm(a){var l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];}
+function mul(A,B){var o=new Array(16).fill(0);
+ for(var c=0;c<4;c++)for(var r=0;r<4;r++)for(var k=0;k<4;k++)o[c*4+r]+=A[k*4+r]*B[c*4+k];
+ return o;}
+function resize(){
+ var dpr=Math.min(window.devicePixelRatio||1,1.5);
+ var w=canvas.clientWidth,h=canvas.clientHeight;
+ if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+}
+function draw(){
+ if(!gl)return;
+ resize();
+ gl.viewport(0,0,canvas.width,canvas.height);
+ gl.clearColor(0.04,0.07,0.08,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.useProgram(prog);gl.bindVertexArray(vao);
+ var cam=mvp(canvas.width/Math.max(canvas.height,1));
+ gl.uniformMatrix4fv(uni.uMVP,false,cam.m);
+ gl.uniform3fv(uni.uCam,cam.eye);
+ var sa=state.sun*Math.PI/180;
+ gl.uniform3fv(uni.uSunDir,[Math.sin(sa)*0.8,0.85,Math.cos(sa)*0.55]);
+ function F(n,v){gl.uniform1f(uni[n],v);}
+ F("uLayout",state.layout);F("uMat",state.mat);F("uTile",state.tile);
+ F("uChecker",state.checker);F("uRot",state.rotation);F("uSeed",state.seed);
+ F("uVar",state["var"]);F("uGroutW",state.groutW);F("uBevel",state.bevel);
+ F("uDepth",state.depth);F("uRelief",state.relief);F("uPom",state.pom);
+ F("uPomDepth",state.pomDepth);F("uPomFade",state.pomFade);
+ F("uRough",state.rough);F("uGroutRough",state.groutRough);
+ F("uDetail",state.detail);F("uDetailStr",state.detailStr);
+ F("uWear",state.wear);F("uDirt",state.dirt);F("uWet",state.wet);
+ F("uProj",state.projection);F("uUvScale",state.uvScale);F("uSharp",state.sharp);
+ gl.uniform3fv(uni.uColA,hexRgb(state.A));
+ gl.uniform3fv(uni.uColB,hexRgb(state.B));
+ gl.uniform3fv(uni.uColGrout,hexRgb(state.grout));
+ gl.drawArrays(gl.TRIANGLES,0,vertCount);
+}
+var drawQueued=false;
+function requestDraw(){if(!gl||drawQueued)return;drawQueued=true;
+ requestAnimationFrame(function(){drawQueued=false;draw();});}
+if(gl)requestDraw();
+window.addEventListener("resize",requestDraw);
+
+/* ---------- controls & presets ---------- */
+var DESC={layout:"Tile pattern shape: Square, Running bond, Diamond, Hexagon, Octagon & dot, or Plank. Unity _Layout.",
+mat:"Surface finish drawn on each tile (marble veins, crackle, terrazzo chips, wood grain, etc.). Unity _MaterialType.",
+tile:"Real tile size in metres in Triplanar mode (0.3 = 30 cm). Does not set size in UV mode. Unity _TileSize, 0.05\u20131.5.",
+checker:"How strongly alternate tiles swap to Colour B: 1 = full A/B checker, 0 = Colour A family only. Hexagon parity is hash-random; Octagon dots take the B side. Unity _CheckerMix.",
+rotation:"Rotates the pattern in degrees, not the geometry. Unity _Rotation, -180\u2013180.",
+seed:"Variation roll: reshuffles per-tile tint/height, material detail, dirt/wet patches and Hexagon parity without changing layout. Unity _Seed, 0\u2013100.",
+A:"Main tile colour. Unity _ColorA.",B:"Alternate/checker and detail colour (also the octagon dot as Checker Mix rises to 1). Unity _ColorB.",
+grout:"Colour of the grout lines between tiles. Unity _GroutColor.",
+"var":"How much each tile's tint/value varies from its neighbours. Unity _PerTileVariation.",
+groutW:"Grout line width as a fraction of one tile (0.035 = 3.5% of tile size). Unity _GroutWidth, 0\u20130.3.",
+bevel:"How rounded/soft the tile edge into the grout looks. Unity _Bevel.",
+depth:"How deep the grout sits below the tile face in the relief/POM height field. Unity _GroutDepth.",
+relief:"Strength of the normal-relief shading on bevels, grout and detail. Unity _NormalStrength, 0\u20132.",
+pom:"Parallax grout: grout shifts against tile faces at grazing angles. Off is cheapest. Unity _POM toggle.",
+pomDepth:"How strong the parallax grout shift is. Does nothing while POM is Off. Unity _POMDepth.",
+pomFade:"Distance in metres where POM fades out and stops costing. Does nothing while POM is Off. Unity _POMFade, 1\u201330.",
+rough:"Tile roughness: low = polished/shiny, high = matte. Unity _Roughness, 0.03\u20131.",
+groutRough:"Grout roughness, separate from tile. Unity _GroutRoughness, 0.03\u20131.",
+detail:"Scale of the material detail pattern (veins/chips/crackle grain). Unity _DetailScale, 0.2\u20134.",
+detailStr:"Strength of the material detail pattern. Unity _DetailStrength.",
+wear:"Edge wear and scratches: pales edges, adds scuffs. Unity _Wear.",
+dirt:"Dirt in grout and patches. Unity _Dirt.",
+wet:"Wetness: darkens, drops roughness, puddle patches go mirror-smooth (needs a baked reflection probe in Unity to sheen). Unity _Wetness.",
+projection:"Triplanar = world-metre projection for static floors, no UVs needed. UV = pattern sticks to the mesh unwrap. Unity _Projection.",
+uvScale:"Tiles across UV 0..1 in UV mode only; does nothing in Triplanar mode. Unity _UVScale, 0.1\u201340.",
+sharp:"How sharply triplanar blends between projection axes at corners/curves; does nothing in UV mode. Unity _TriplanarSharpness, 1\u201316.",
+sun:"Viewer only: moves the preview light. No Unity property \u2014 Unity uses your scene lights."};
+
+var inputs={};
+var controlsEl=document.getElementById("controls");
+GROUPS.forEach(function(group,gi){
+ var det=document.createElement("details");det.open=false;
+ var sum=document.createElement("summary");sum.textContent=group[0];det.appendChild(sum);
+ group[1].forEach(function(c){
+  var row=document.createElement("div");row.className="row";
+  var lab=document.createElement("label");lab.textContent=c.label;lab.htmlFor="ctl-"+c.k;
+  var labwrap=document.createElement("span");labwrap.className="labwrap";labwrap.appendChild(lab);
+  var dsc=document.createElement("span");dsc.className="desc";dsc.textContent=DESC[c.k]||"";labwrap.appendChild(dsc);
+  var inp,val=document.createElement("span");val.className="val";
+  if(c.type==="select"){inp=document.createElement("select");
+   c.opts.forEach(function(o,i){var op=document.createElement("option");op.value=i;op.textContent=o;inp.appendChild(op);});
+   inp.addEventListener("change",function(){state[c.k]=parseInt(inp.value,10);markCustom();});}
+  else if(c.type==="color"){inp=document.createElement("input");inp.type="color";
+   inp.addEventListener("input",function(){state[c.k]=inp.value;val.textContent=inp.value;markCustom();});}
+  else{inp=document.createElement("input");inp.type="range";
+   inp.min=c.min;inp.max=c.max;inp.step=c.step;
+   inp.addEventListener("input",function(){state[c.k]=parseFloat(inp.value);
+    val.textContent=fmt(state[c.k]);markCustom();});}
+  inp.id="ctl-"+c.k;inputs[c.k]={inp:inp,val:val,ctl:c};
+  row.appendChild(labwrap);row.appendChild(inp);row.appendChild(val);det.appendChild(row);
+ });
+ controlsEl.appendChild(det);
+});
+function fmt(v){return (Math.round(v*100)/100).toString();}
+function syncControls(){
+ Object.keys(inputs).forEach(function(k){var e=inputs[k];
+  if(e.ctl.type==="color"){e.inp.value=state[k];e.val.textContent=state[k];}
+  else if(e.ctl.type==="select"){e.inp.value=state[k];e.val.textContent="";}
+  else{e.inp.value=state[k];e.val.textContent=fmt(state[k]);}});
+}
+var presetBtns=[];
+var presetsEl=document.getElementById("presets");
+PRESETS.forEach(function(p,i){
+ var b=document.createElement("button");b.type="button";b.textContent=p.name;
+ b.addEventListener("click",function(){applyPreset(i);});
+ presetsEl.appendChild(b);presetBtns.push(b);
+});
+function applyPreset(i){
+ var p=PRESETS[i];
+ ["layout","mat","tile","checker","A","B","grout","groutW","bevel","depth","rough","groutRough","detail","detailStr","var","wear","dirt","wet"].forEach(function(k){state[k]=p[k];});
+ presetBtns.forEach(function(b,j){b.classList.toggle("on",j===i);});
+ syncControls();requestDraw();
+}
+function markCustom(){presetBtns.forEach(function(b){b.classList.remove("on");});requestDraw();}
+/* Preview opens on Moroccan Teal Ceramic (not the Unity new-material default). */
+applyPreset(PRESETS.findIndex(function(p){return p.name==="Moroccan Teal Ceramic";}));
+</script>
+<script>(function(){
+  var KEY='tile-floor-altspace-ticks-v1', saved={};
+  try{ saved=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){ saved={}; }
+  if(!saved||typeof saved!=='object'||Array.isArray(saved))saved={};
+  var ticks=[].slice.call(document.querySelectorAll('.tick'));
+  function store(){ try{ localStorage.setItem(KEY,JSON.stringify(saved)); }catch(e){} }
+  function refresh(){
+    var per={};
+    per.all=[0,0]; ticks.forEach(function(t){ var s=t.dataset.sec; per[s]=per[s]||[0,0]; per[s][1]++; per.all[1]++; if(t.checked){per[s][0]++;per.all[0]++;}
+      t.closest('li').classList.toggle('done',t.checked); });
+    document.querySelectorAll('[data-cnt]').forEach(function(el){ var p=per[el.dataset.cnt]; if(p)el.textContent=p[0]+' / '+p[1]+' ticked'; });
+  }
+  ticks.forEach(function(t){ t.checked=!!saved[t.dataset.id];
+    t.addEventListener('change',function(){ saved[t.dataset.id]=t.checked; store(); refresh(); }); });
+  document.querySelectorAll('[data-reset]').forEach(function(b){
+    b.addEventListener('click',function(){ ticks.forEach(function(t){ if(b.dataset.reset==='all'||t.dataset.sec===b.dataset.reset){ t.checked=false; saved[t.dataset.id]=false; } }); store(); refresh(); }); });
+  refresh();
+  function openHash(){ if(!location.hash)return; var el=document.getElementById(location.hash.slice(1));
+    if(!el)return; var d=el.closest('details'); if(d)d.open=true; if(el.tagName==='DETAILS')el.open=true; }
+  window.addEventListener('hashchange',openHash); openHash();
+})();
+</script>
+</body>
+</html>
