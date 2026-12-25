@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Neon Sign Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#08080e;--panel:#10101a;--panel2:#16161f;--line:#262633;--line-strong:#3d3d52;
+--ink:#f2f0fa;--ink-dim:#b3aec4;--ink-faint:#7a7590;--accent:#ff4d1c;--accent-bright:#ff8a5c;--pink:#ff2e88;--amber:#ffb03a;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--accent-bright);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em}
+.back-nav a:active{border-color:var(--accent);color:var(--accent-bright)}
+header{max-width:880px;margin:0 auto;padding:12px 16px 8px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:8px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#05050a;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:44vh;min-height:300px;touch-action:none;background:#07070d}
+@media(min-width:760px){canvas{height:58vh}}
+#hint{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;letter-spacing:.1em;color:#e6e2f2;padding:7px 10px;background:#12121c;border-top:1px solid var(--line)}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#d5d0e6}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent-bright)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #1d1d2a;padding:2px 0}
+#controls summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--accent-bright);min-height:40px;display:flex;align-items:center;list-style:none}
+#controls summary::-webkit-details-marker{display:none}
+#controls summary::after{content:"\25B8";margin-left:auto;flex:0 0 auto;color:var(--ink-dim);transition:transform .15s}
+#controls details[open]>summary::after{transform:rotate(90deg)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+input[type=range]{width:110px;accent-color:var(--accent);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+input[type=checkbox].ctl{width:22px;height:22px;accent-color:var(--accent);cursor:pointer;justify-self:start}
+input[type=text]{width:110px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);padding:6px 8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.18em;text-transform:uppercase}
+select.ctl-sel{width:110px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);padding:6px;font-size:13px}
+button.mini-btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;cursor:pointer;min-height:36px;width:110px}
+@media(min-width:760px){.row{grid-template-columns:300px 220px 50px}input[type=range]{width:220px}input[type=color]{width:220px}input[type=text]{width:220px}select.ctl-sel{width:220px}button.mini-btn{width:220px}}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#2a0d02;font-weight:700;font-size:15px;padding:14px 16px;min-height:52px;border-radius:2px;border:0;cursor:pointer;font:inherit;font-weight:700;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.dl-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dl-row button{flex:1 1 160px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;border-radius:2px;text-align:center;cursor:pointer}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#dcd8ea;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#dcd8ea;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+a{color:var(--accent-bright)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:44%}
+table.spec td{color:var(--ink-dim)}
+dl{margin:0 0 12px}dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#dcd8ea;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(255,77,28,.08)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.jump-nav{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:12px 16px 0}
+.jump-nav a{display:inline-flex;align-items:center;min-height:40px;padding:8px 12px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--accent-bright);text-decoration:none;font-size:13px}
+.preview-label{max-width:880px;margin:0 auto;padding:6px 16px 8px;font-size:13px;color:var(--ink-dim);line-height:1.55}
+.preview-label b{color:var(--ink)}
+.controls-head{max-width:880px;margin:0 auto;padding:16px 16px 0}
+.controls-head h2{border-top:1px solid var(--line-strong);padding-top:16px}
+.controls-note{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:0 0 6px}
+.controls-note b{color:var(--ink)}
+.preset-note{max-width:880px;margin:0 auto;padding:2px 16px 0;font-size:13px;color:var(--ink-dim)}
+.reset-btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.row label .prop{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;color:var(--ink-faint);margin-top:1px}
+.dropdown{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 12px}
+.dropdown>summary{list-style:none;cursor:pointer;padding:14px 16px;min-height:44px;display:flex;gap:12px;align-items:flex-start}
+.dropdown>summary::-webkit-details-marker{display:none}
+.dropdown>summary .arrow{flex:0 0 auto;color:var(--accent);font-size:15px;line-height:1.5;transition:transform .15s}
+.dropdown[open]>summary .arrow{transform:rotate(90deg)}
+.dropdown>summary .d-title{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.dropdown>summary .d-intro{display:block;font-size:13.5px;color:var(--ink-dim);line-height:1.55;margin-top:4px}
+.dropdown .d-body{padding:2px 16px 10px;border-top:1px solid var(--line)}
+.dropdown .d-body h3:first-child{margin-top:12px}
+.quick-intro{font-size:14.5px;color:#dcd8ea;line-height:1.65;margin:0 0 12px}
+.dl-label{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);margin:16px 0 2px}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.verify-btn{background:none;border:1px solid var(--line);color:var(--ink-dim);border-radius:2px;padding:7px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;cursor:pointer;min-height:36px;margin-top:14px}
+.verify-box{display:none;margin-top:10px;font-size:12.5px;color:var(--ink-dim);line-height:1.65;border-top:1px solid var(--line);padding-top:10px}
+.verify-box.open{display:block}
+.verify-box code{font-size:11px;overflow-wrap:anywhere}
+#dl-modal{display:none;position:fixed;inset:0;background:rgba(3,3,8,.72);z-index:50;align-items:center;justify-content:center;padding:20px}
+#dl-modal.open{display:flex}
+#dl-modal .box{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:20px;max-width:420px;width:100%}
+#dl-modal h3{margin:0 0 8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+#dl-modal p{font-size:14px}
+#dl-modal .row-btns{display:flex;gap:8px;margin-top:14px}
+#dl-modal .row-btns button{flex:1;min-height:48px;border-radius:2px;cursor:pointer;font:inherit;font-size:14px}
+#dl-confirm{background:var(--accent);color:#2a0d02;font-weight:700;border:0}
+#dl-cancel{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong)}
+.stage{max-width:880px;margin:0 auto}
+@media(min-width:1100px){
+.stage{max-width:1380px;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(360px,1fr);gap:22px;padding:0 16px;align-items:start}
+.stage-view{position:sticky;top:12px}
+.stage-view .preview-label,.stage-view .jump-nav{max-width:none;padding-left:0;padding-right:0}
+.stage-side .controls-head,.stage-side .section-label,.stage-side .presets,.stage-side .preset-note,.stage-side #controls,.stage-side .viewer-note{max-width:none;margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+.stage-side .controls-head{padding-top:0}
+.stage-side .controls-head h2{border-top:0;padding-top:2px}
+.stage canvas{height:56vh}
+.stage-side .row{grid-template-columns:minmax(0,1fr) 150px 44px}
+.stage-side input[type=range],.stage-side input[type=color],.stage-side input[type=text],.stage-side select.ctl-sel,.stage-side button.mini-btn{width:150px}
+}
+@media(prefers-reduced-motion:reduce){#controls summary::after,.dropdown>summary .arrow{transition:none}}
+</style>
+</head>
+<body>
+<nav class="back-nav"><a href="../../quest-shaders/index.html" aria-label="Back to main page">&#8592; Quest Shaders &mdash; Back to main page</a></nav>
+<header>
+  <h1>38 &middot; Neon Sign Shader</h1>
+  <div class="sub">VRCHAT &middot; UNITY 2022.3.22f1 &middot; BUILT-IN RP &middot; WORLDS SDK 3.10.6 &middot; STANDALONE QUEST</div>
+  <p class="lede">A <strong>real neon sign</strong> for Quest worlds with <strong>no bloom, no realtime lights and no scripts</strong>: one single-pass unlit shader reads a lettering <strong>SDF atlas once</strong> and builds the whole glow — near-white core, tight halo, wide bath — from that one distance value, in-shader. Flicker, hum and ignition are computed per letter from seeds, and a switched-off sign stays visible as <strong>dim grey glass</strong>. Two routes, one shader: <strong>Route A</strong> flat SDF lettering (default) and <strong>Route B</strong> real tube geometry.</p>
+</header>
+<div class="stage">
+<div class="stage-view">
+<p class="preview-label"><b>Preview</b> &mdash; watch the sign strike letter by letter when the page loads, then settle into its hum; in the Classic Neon preset the last letter faults every few seconds. Drag sideways to shift the viewpoint. This is a <b>WebGL approximation, not a Quest render</b> &mdash; it runs the same maths, properties, defaults and presets as the downloadable shader. <b>Unity compilation, VRChat upload, Quest frame time and both-eyes behaviour have NOT been verified.</b></p>
+<div id="wrap"><canvas id="gl"></canvas><div id="hint">DRAG TO SHIFT VIEW &mdash; PRESETS &amp; CONTROLS SIT WITH THE PREVIEW &mdash; REPLAY IGNITION IS IN THE FLICKER GROUP</div></div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live neon preview can&rsquo;t run here. You can still download the shader below and use it in Unity 2022.3.22f1 &mdash; see the setup steps.</p>
+<nav class="jump-nav" aria-label="On this page">
+  <a href="#quick">Quick setup &amp; download</a>
+  <a href="#preview-controls">Preview controls</a>
+  <a href="#steps">Advanced guide</a>
+  <a href="#presets-info">Presets</a>
+  <a href="#troubleshooting">Troubleshooting</a>
+</nav>
+</div>
+<div class="stage-side">
+<div class="controls-head" id="preview-controls">
+  <h2>Preview presets &amp; controls</h2>
+  <p class="controls-note"><b>These change the preview at the top of this page only</b> &mdash; they do not change anything in Unity. When you like a look, copy the values onto your material by hand; the small grey name under each control (for example <code>_CoreGain</code>) is the exact Unity property. <b>Every Unity range and default below matches the shader file.</b> The viewer-only controls (sign wording, wall splash toggle, replay ignition) are marked as such and are not Unity properties.</p>
+</div>
+<div class="section-label">Presets &mdash; one tap sets the preview sliders</div>
+<div class="presets" id="presets"></div>
+<p class="preset-note">What each preset sets is listed with exact values in <a href="#presets-info">section 04</a>. Moving any slider by hand clears the preset highlight. Watch a faulty-letter preset for a full six seconds — the fault runs on a six-second cycle.</p>
+<div class="section-label">Controls &mdash; grouped; tap a group heading to open or close it</div>
+<div id="controls"></div>
+<div class="presets"><button type="button" class="reset-btn" id="reset-controls">Reset all preview controls to their defaults</button></div>
+<p class="viewer-note"><b>Reminder:</b> the preview runs the <b>same glow stack, flicker and ignition maths</b> as the Unity shader (three falloffs of one SDF sample, per-channel clipping for the white core, per-letter seeds, photosafe fault cycle). The preview&rsquo;s lettering SDF is generated in the page from a stroke font; in Unity you bake your own atlas (Part 1 of the guide). It is still a <b>WebGL approximation, not a Quest render</b> &mdash; treat it as a look guide, and judge the final result in headset.</p>
+</div>
+</div>
+
+<div class="download-wrap" id="quick">
+  <div class="download-card">
+    <h2><span class="n">01</span> Start here &mdash; quick setup &amp; download</h2>
+    <p class="quick-intro">For most wall signs this is the whole job: <strong>download the shader, import it, bake an SDF atlas of your lettering, make one material, drag it onto a quad</strong>. No scripts, no lights, no post-processing. Tick each step off as you do it; ticks are saved on this device and stay after reloading the page. The full version — tube geometry, wall splash, baking — is in the <a href="#steps">Advanced Guide, section 03</a>. <strong>Every download on this page asks for confirmation first</strong> &mdash; nothing downloads on one tap.</p>
+    <button type="button" class="download-btn" data-dl="assets/NeonSign.zip" data-name="NeonSign.zip">Download NeonSign.zip (shader + README)</button>
+    <ol class="step-checklist" data-group="quick">
+      <li>Download <code>NeonSign.zip</code> (button above) and unzip it. Inside are two files: <code>NeonSign.shader</code> and <code>README.md</code> with the same instructions as this page.</li>
+      <li>In Unity 2022.3.22f1 (Built-in RP, VRChat Worlds SDK 3.10.6), make a folder <code>Assets/Shaders</code> and drag the shader file into it. Check the Console (Window &rarr; General &rarr; Console) for red errors &mdash; none expected.</li>
+      <li>Bake your lettering into an SDF atlas: one texture, maximum 1024&times;1024, <strong>A channel = signed distance with 0.5 exactly on the tube edge</strong>, and a <strong>wide distance range — at least 4 tube radii</strong> either side of the edge, or the wide glow layer gets clipped. Stroke / single-line lettering bakes best. Full detail in the Advanced Guide, Part 1.</li>
+      <li>Create a material (right-click in Project &rarr; Create &rarr; Material), name it <code>NeonSign</code>, and set its Shader dropdown to <strong>Quest &rarr; NeonSign</strong>. Set <strong>SDF atlas</strong> (<code>_SDFTex</code>) to your atlas texture.</li>
+      <li>Set <strong>SDF spread</strong> (<code>_SDFSpread</code>, default <strong>0.125</strong>) to the texture-value distance from the edge (0.5) to the stroke centreline in your bake — this is what tells the shader how thick one tube is.</li>
+      <li>Drag the material onto a quad pulled tight to the lettering, plus a small margin so the glow is not cut off. Keep the defaults: Mode = SDF, Src blend = One, Dst blend = One (additive), ZWrite = Off, Cull = Off.</li>
+      <li>Pick a preset from <a href="#presets-info">section 04</a> and copy its values onto the material, or keep the Classic Neon defaults. Then give the wall its splash of light — Part 4 of the Advanced Guide (baked, or one splash plane).</li>
+      <li>Check the Console again and test in headset — Unity compile, VRChat upload, Quest frame time and both-eyes behaviour are <strong>not yet verified</strong>. On load, the letters should strike one by one in about a second, then hum almost still.</li>
+    </ol>
+    <p class="dl-label">Individual files &mdash; the same files as inside the zip</p>
+    <div class="dl-row">
+      <button type="button" data-dl="assets/NeonSign.shader" data-name="NeonSign.shader">Shader only<br>NeonSign.shader</button>
+      <button type="button" data-dl="assets/README.md" data-name="README.md">Instructions<br>README.md</button>
+    </div>
+    <p class="download-meta">The material has 20 Inspector properties, listed in section 05. There is no custom editor script &mdash; the standard material Inspector is used. Its name inside Unity is <code>Quest/NeonSign</code>.</p>
+    <button type="button" class="verify-btn" id="verify-btn" aria-expanded="false">Verify / file details</button>
+    <div class="verify-box" id="verify-box">
+      <p style="margin:0 0 8px">These long codes (SHA-256) are a fingerprint of each file: if a file changes, its code changes, so you can check a download is exactly the file this page published.</p>
+      <p style="margin:0">Zip: <code>NeonSign.zip</code> &mdash; 6,589 bytes &middot; SHA-256 <code>928a4825b5fee238f4a8e59bfb83d5a379625e0e54c35767be60be0cff3c513c</code><br>
+      Shader: <code>NeonSign.shader</code> &mdash; 10,985 bytes &middot; SHA-256 <code>d3c832e41df53c908e3add08ba719020717f84b6059cc869264e2f1f8262ed18</code><br>
+      README: <code>README.md</code> &mdash; 5,658 bytes &middot; SHA-256 <code>a9bbbcead8a84b35982f5ea6d8a88020bc91aea379b085bcb9be0efd440381fe</code></p>
+    </div>
+  </div>
+</div>
+
+<main>
+<section id="how">
+  <h2><span class="n">02</span> How it works</h2>
+  <p>VRChat disables post-processing completely on Android, so the usual emissive-plus-bloom route simply does not exist on Quest — a sign built on bloom arrives on the headset with no glow at all. This shader fakes the whole glow inside one fragment pass instead, the way real neon actually behaves:</p>
+  <ul>
+    <li><strong>One sample, three falloffs.</strong> The fragment shader samples the SDF atlas <strong>once</strong>, converts it to a distance from the tube centreline (in tube radii), and evaluates three exponential falloffs of that same value: a <strong>wide bath</strong> (radius 4r, gain 0.4), a <strong>tube halo</strong> (1r, gain 2) and a <strong>hot core</strong> (0.3r, gain 6) — the layer ratios published by Andrew Detwiler&rsquo;s three-layer glow study. Three layers as maths cost two extra <code>exp</code> calls on a small quad; three layers as geometry would cost three transparent passes over a much bigger area. On a tile-based mobile GPU, maths is cheap and fill is not.</li>
+    <li><strong>White core by clipping, never by mixing.</strong> The saturated hue is <strong>multiplied</strong> by the gains and each channel clips at 1.0 in its own time — with a cyan of (0.10, 0.85, 1.00) at gain 6, blue saturates first, then green, red last. That staggered arrival is exactly the real signature: colour in the halo, near-white only in the core. Mixing the hue toward white would wash the halo out to pastel. Quest has no tonemapper to do this for you, so the shader does it per-channel in LDR.</li>
+    <li><strong>Crisp stroke.</strong> A <code>smoothstep</code> at the tube edge, widened by <code>fwidth(distance)</code>, keeps the tube boundary sharp at about one screen pixel at any viewing distance — the reason SDF lettering stays readable across a room where a painted texture would smear.</li>
+    <li><strong>Flicker from seeds, not scripts.</strong> Each letter carries a seed in its vertex colour R channel (letter index &times; 0.05). The shader combines three behaviours from that seed and Unity&rsquo;s built-in <code>_Time</code>: a <strong>hum</strong> (the whole sign swelling &plusmn;4.5% over about 1.25 s, imitating transformer hum), an <strong>ignition</strong> strike sequence, and a <strong>faulty letter</strong> — one letter only, because in a real sign a fault localises to one tube or one series segment. No C#, no Udon, no Animator, no per-frame CPU cost.</li>
+    <li><strong>Photosafe by construction.</strong> The faulty letter dips at most three times in a repeating six-second cycle, with dips spaced so the worst case — fault plus the one ignition strike — is <strong>2 flashes in any second</strong>, inside the WCAG limit of 3 flashes per second.</li>
+    <li><strong>Off means grey glass, not gone.</strong> A dead tube is still visible: grey-tinted glass, its colour faintly mixed with the wall behind it. So the off state (and every flicker dip) blends toward <code>hue &times; 0.08 + 0.03 grey</code> inside the tube — letters never pop in and out of existence.</li>
+    <li><strong>The wall splash is part of the sign.</strong> A sign with no light pool on the wall behind it reads as a sticker. The splash is <strong>baked into the lightmap</strong> (free at runtime) and, only where the bake is too soft, topped up with <strong>one</strong> additive splash plane that flickers with the sign. Never a stack of halo shells, never a realtime light. Part 4 of the guide covers both.</li>
+  </ul>
+</section>
+
+<section id="steps">
+  <h2><span class="n">03</span> Advanced guide &mdash; Unity 2022.3.22f1 / VRChat setup</h2>
+  <p><strong>Prerequisites (stated once):</strong> Unity <strong>2022.3.22f1</strong>, <strong>Built-in Render Pipeline</strong> (Edit &rarr; Project Settings &rarr; Graphics: Scriptable Render Pipeline Settings = <strong>None</strong>), <strong>VRChat Worlds SDK 3.10.6</strong>, build target <strong>Android</strong> for standalone Quest. This shader does <strong>not</strong> work in URP or HDRP.</p>
+  <p>The <a href="#quick">quick setup in section 01</a> covers a plain wall sign. This section is the full job in dropdown boxes that start closed — <strong>open only the box you need</strong>. <strong>Part 1</strong> (import + SDF atlas) is done once. Then pick your route: <strong>Part 2</strong> (Route A, flat SDF lettering) or <strong>Part 3</strong> (Route B, tube geometry) — each part numbers its own steps from 1. <strong>Part 4</strong> (wall splash) applies to both routes, <strong>Part 5</strong> explains flicker and ignition, and <strong>Part 6</strong> is the PC variant and final checks. Every step has a tick box; ticks are saved on this device.</p>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 1 — Import the shader and bake the SDF atlas (once)</span><span class="d-intro">One shader file plus one atlas texture shared by every sign in the world. The atlas bake is the one step that decides how good the glow can be.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part1">
+    <li>Download <code>NeonSign.zip</code> from section 01 and unzip it. You get two files: <code>NeonSign.shader</code> and <code>README.md</code>.</li>
+    <li>In Unity&rsquo;s Project window, make a folder <code>Assets/Shaders</code> (right-click Assets &rarr; Create &rarr; Folder). Drag <code>NeonSign.shader</code> into it and wait for the import spinner to stop.</li>
+    <li>Right-click in the Project window &rarr; Create &rarr; Material. Name the material <code>NeonSign</code>. Select it, and in the Inspector&rsquo;s Shader dropdown choose <strong>Quest &rarr; NeonSign</strong>.</li>
+    <li>Check the Console (Window &rarr; General &rarr; Console) for red shader errors. None expected; if any appear, see Troubleshooting, section 08.</li>
+    <li>Bake the atlas: in your SDF tool (for example msdfgen, a font-to-SDF baker, or TextMeshPro&rsquo;s font asset creator used as a baker), rasterise every glyph and symbol your signs need into <strong>one atlas texture, maximum 1024&times;1024</strong>, shared by all signs. Store the signed distance in the <strong>Alpha channel</strong>, with <strong>0.5 exactly on the tube edge</strong>, values above 0.5 inside the stroke and below 0.5 outside it.</li>
+    <li>Set the bake&rsquo;s distance range <strong>wide: at least 4 tube radii</strong> on the outside of the edge. A narrow-range bake (the default in many font tools) saturates a few pixels from the edge and clips the wide bath layer flat — the sign then has a core and halo but no bath, and looks pasted on.</li>
+    <li>Prefer <strong>stroke / single-line lettering</strong> (a neon-style font, or hand-drawn centreline paths converted to distance). Real neon is one bent tube per stroke; filled bold glyphs bake into slabs whose centres sit at uneven distances, and the core line wanders.</li>
+    <li>Import the atlas into Unity, select it, and set: Texture Type = <strong>Default</strong>, sRGB (Color Texture) = <strong>off</strong> (distance data must stay linear), Wrap Mode = <strong>Clamp</strong>, Filter Mode = <strong>Bilinear</strong>, Compression = <strong>None</strong> (compression artefacts become wobbles in the glow edge).</li>
+    <li>On the material, set <strong>SDF atlas</strong> (<code>_SDFTex</code>) to the atlas, then set <strong>SDF spread</strong> (<code>_SDFSpread</code>) to the texture-value distance from the edge (0.5) to the stroke centreline in your bake. Example: if your bake maps 4 tube radii onto the value range 0.5 &rarr; 0.0 outside the edge, one radius is 0.5 / 4 = <strong>0.125</strong>, the default. If the letters look too fat, raise <code>_SDFSpread</code> slightly; too thin, lower it.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 2 — Route A: flat / wall SDF sign (the default)</span><span class="d-intro">One tight quad per sign, one transparent draw, per-letter flicker from vertex colours. Start here unless the sign must be seen from the side or behind.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part2">
+    <li>Create a Quad (GameObject &rarr; 3D Object &rarr; Quad) and scale it <strong>tight to the lettering plus a margin of about half a letter height</strong> on each side, so the bath layer has room and is not clipped by the quad edge. Position it 1–2 cm off the wall to avoid z-fighting.</li>
+    <li>Set the quad&rsquo;s UVs to the lettering&rsquo;s region of the atlas (for a composed sign texture, the whole 0–1 UV range maps to the whole composed sign). One material, one draw call.</li>
+    <li>Drag the <code>NeonSign</code> material onto the quad. Confirm these material values: <strong>Mode</strong> (<code>_Mode</code>) = <strong>SDF</strong>, <strong>Src blend</strong> = <strong>One</strong>, <strong>Dst blend</strong> = <strong>One</strong> (additive), <strong>ZWrite</strong> = <strong>Off</strong>, <strong>Cull</strong> = <strong>Off</strong>.</li>
+    <li>Set <strong>Tube colour</strong> (<code>_Color</code>) to the gas colour: pure neon is orange-red, argon reads pale blue, most other hues are phosphor colours. Keep the hue fully saturated — the white core comes from the gains clipping it, not from the colour you pick.</li>
+    <li><strong>Per-letter seeds (for flicker and ignition order):</strong> split the sign into one quad per letter, all sharing the same material, each quad UV-mapped to its glyph&rsquo;s atlas cell. Paint each letter mesh&rsquo;s <strong>vertex colour R</strong> to <strong>letter index &times; 0.05</strong> — letter 0 = 0.00, letter 1 = 0.05, letter 2 = 0.10, letter 3 = 0.15 — in your 3D tool or a vertex-paint script, then merge or static-batch the letters. Skipping this is fine: an unpainted mesh has R = 1 on every vertex, so the whole sign strikes and faults as one segment (which is also realistic — tubes on one transformer are wired in series).</li>
+    <li>Set <strong>Faulty letter seed</strong> (<code>_FaultSeed</code>) to the seed of the one letter that should fault — with the default seed spacing, 0.15 faults the fourth letter. Set it to <strong>−1</strong> for a healthy sign. Set <strong>Fault amount</strong> (<code>_FaultAmount</code>) for dip depth: 0.75 dips to about a quarter brightness; 1 dips to the full grey-glass off state.</li>
+    <li>Give each different sign in the world its own <strong>Sign seed</strong> (<code>_Seed</code>) value (0, 1, 2, …) so their hum phases and fault cycles do not synchronise.</li>
+    <li>Tune in this order: <strong>Core gain</strong> (<code>_CoreGain</code>) for how hot the tube reads; <strong>Halo gain</strong> (<code>_HaloGain</code>) for the tight glow; <strong>Bath gain</strong> (<code>_BathGain</code>) last and lowest — it is the room-filling layer and the first to look wrong when overdone. Change the radii (<code>_CoreRadius</code>, <code>_HaloRadius</code>, <code>_BathRadius</code>) only to match a thicker or thinner tube than the defaults assume.</li>
+    <li>If the sign must read over a <strong>bright</strong> background, additive blending washes it to white and it vanishes. Switch that material: <strong>Src blend</strong> = <strong>SrcAlpha</strong>, <strong>Dst blend</strong> = <strong>OneMinusSrcAlpha</strong>. The shader outputs the glow&rsquo;s peak as alpha for exactly this case. Dark walls — the normal neon setting — should stay additive, because overlapping letters then brighten like real light.</li>
+    <li>Editing the quad later does not break anything: the lettering follows the UVs. If you re-bake the atlas with different cell positions, update the quad UVs to match, and re-check <code>_SDFSpread</code> if the bake&rsquo;s range changed.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 3 — Route B: tube geometry (signs in the round)</span><span class="d-intro">Real tube depth for hero signs, shapes and anything players walk around. Same shader, Tube mode, no transparency at all on the tube itself.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part3">
+    <li>In Blender: <code>Add &rarr; Text</code>, Tab, type the words. In Object Data Properties &rarr; Font, choose a <strong>single-line / neon-style font</strong> — filled bold fonts make slabs, not tubes.</li>
+    <li>With the text object selected: <code>Object &rarr; Convert &rarr; Curve</code>. Then in the Curve properties &rarr; Geometry panel, raise <strong>Bevel Depth</strong> until the tube is round. Keep the bevel resolution low — a sign tube needs only about 6–8 sides to read as round at world distances.</li>
+    <li>Paint <strong>vertex colour R = letter index &times; 0.05</strong> per letter now, while the letters are still separate objects or vertex groups — this is what gives the merged mesh per-letter flicker later.</li>
+    <li><code>Object &rarr; Convert &rarr; Mesh</code>. Check the normals point outward. Merge the letters into one mesh per sign (one draw call), then <code>File &rarr; Export &rarr; FBX</code>.</li>
+    <li>In Unity, select the imported model and tick <strong>Generate Lightmap UVs</strong> if the sign will sit inside a baked-lighting scene (it should), then Apply. Drag the mesh into the scene.</li>
+    <li>Make a <strong>separate material</strong> for tubes (do not reuse the Route A material — its render state differs). Set its Shader to <strong>Quest &rarr; NeonSign</strong>, then: <strong>Mode</strong> (<code>_Mode</code>) = <strong>Tube</strong>, <strong>Src blend</strong> = <strong>One</strong>, <strong>Dst blend</strong> = <strong>Zero</strong> (opaque), <strong>ZWrite</strong> = <strong>On</strong>, <strong>Cull</strong> = <strong>Back</strong>.</li>
+    <li>Set the tube material&rsquo;s <strong>Render Queue</strong> to <strong>2000</strong> (Geometry): select the material, open the Inspector&rsquo;s ⋮ menu &rarr; Debug, and set Render Queue there — or set <code>material.renderQueue = 2000</code> from an editor script. The shader&rsquo;s declared queue is Transparent because the other modes need it; the tube material overrides it.</li>
+    <li>Set <strong>Tube colour</strong> (<code>_Color</code>), <strong>Core gain</strong> and <strong>Faulty letter seed</strong> exactly as in Part 2 steps 4 and 6. Tube mode computes its core whitening from the tube&rsquo;s facing direction, so no texture is needed at all — <code>_SDFTex</code> and <code>_MainTex</code> are unused in this mode.</li>
+    <li>Tube mode draws <strong>no halo in the air</strong> — real tubes do not glow in empty air at Quest brightness, the glow lives on surfaces. Give the sign its wall splash from Part 4, or a tube sign floating in space will look flat from the front however good its core is.</li>
+    <li>Word changes mean a re-export from Blender — the wording is geometry now. That is the price of the in-the-round route; keep the Blender file with the world&rsquo;s source assets.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 4 — Wall splash: baked first, one splash plane at most</span><span class="d-intro">The coloured pool on the wall is half the effect. Bake it if you can; add at most one flickering splash plane where the bake is too soft.</span></span></summary><div class="d-body">
+  <p><strong>Read this first:</strong> a custom shader only contributes emission to lightmaps if it has a Meta pass. <strong>This shader does not include one</strong> — so the sign itself will not bake. The steps below use a hidden Standard-material proxy for the bake, which is the standard workaround and costs nothing at runtime.</p>
+  <h3>Baked splash (preferred — zero runtime cost)</h3>
+  <ol class="step-checklist" data-group="part4a">
+    <li>Duplicate the sign quad (or tube mesh) in place. Name the duplicate <code>SignName_BakeProxy</code>.</li>
+    <li>Create a material for the proxy using the <strong>Standard</strong> shader. Tick <strong>Emission</strong>, set the Emission colour to the sign&rsquo;s <code>_Color</code> at roughly the sign&rsquo;s average lit brightness, and set <strong>Global Illumination = Baked</strong> in the Emission section. (From an editor script, the same setting is <code>material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;</code>)</li>
+    <li>Select the proxy <strong>and</strong> the walls and floor that should receive the splash. In each Inspector, open the <strong>Static</strong> dropdown and tick <strong>Contribute GI</strong>.</li>
+    <li>Open Window &rarr; Rendering &rarr; Lighting, Scene tab, and set: <strong>Baked Global Illumination</strong> = On, <strong>Lightmapper</strong> = Progressive GPU, <strong>Lightmap Resolution</strong> = 20 (a starting value for a small room — VRChat guidance is to keep lightmap resolution low), <strong>Max Lightmap Size</strong> = 1024, <strong>Auto Generate</strong> = Off. Click <strong>Generate Lighting</strong>.</li>
+    <li>After the bake, <strong>disable the proxy&rsquo;s Mesh Renderer</strong>. Its light stays in the lightmap; the real sign (Route A or B) is what players see. If you retune the sign&rsquo;s colour, update the proxy&rsquo;s Emission colour and re-bake.</li>
+    <li>Add a <strong>Light Probe Group</strong> (GameObject &rarr; Light &rarr; Light Probe Group) and place probes through the player space, on both sides of the sign&rsquo;s light pool. Without this the splash exists on the wall but avatars walking through it stay unlit.</li>
+    <li>Optional: add one <strong>Baked Reflection Probe</strong> in front of the sign so glossy floors and props pick up the coloured tubes in their reflections, at no realtime cost.</li>
+    <li><strong>Know the limit:</strong> baked light cannot flicker or switch off — the stored splash remains even when the sign is off. Bake at the sign&rsquo;s <em>average</em> brightness, and let the splash plane below carry the flicker dip.</li>
+  </ol>
+  <h3>Splash plane (only where the bake lacks punch — one per sign)</h3>
+  <ol class="step-checklist" data-group="part4b">
+    <li>Create a Plane or Quad sized to the sign plus about one letter height of margin, placed <strong>1–2 cm off the wall</strong> behind the sign (between the wall and a Route A quad; behind the tubes for Route B).</li>
+    <li>Make a material with Shader = <strong>Quest &rarr; NeonSign</strong> and set: <strong>Mode</strong> (<code>_Mode</code>) = <strong>Splash</strong>, <strong>Src blend</strong> = <strong>One</strong>, <strong>Dst blend</strong> = <strong>One</strong>, <strong>ZWrite</strong> = <strong>Off</strong>, <strong>Cull</strong> = <strong>Off</strong>.</li>
+    <li>Set <strong>Painted / splash texture</strong> (<code>_MainTex</code>) to a <strong>blurred mask of the lettering</strong> — the same artwork as the SDF bake, blurred hard, stored in the Alpha channel. A plain radial gradient also works for shape signs. 256&times;256 is plenty; this texture is a soft pool, not lettering.</li>
+    <li>Set the splash material&rsquo;s <strong>Tube colour</strong> (<code>_Color</code>), <strong>Sign seed</strong> (<code>_Seed</code>) and <strong>Ignition start time</strong> (<code>_IgnitionTime</code>) to the <strong>same values as the sign&rsquo;s material</strong>, so plane and tubes hum, strike and dip together. Set <strong>Bath gain</strong> (<code>_BathGain</code>) low — 0.4 is the guide value; the splash should be felt, not seen as a rectangle.</li>
+    <li>Never stack splash planes and never make one per letter. One plane per sign is the whole budget for this layer; if the pool still looks weak, the fix is the bake (above) or a higher <code>_BathGain</code> on the sign itself, not more planes.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 5 — Flicker, ignition and photosafety: how the seeds behave</span><span class="d-intro">Nothing to wire up — this part explains exactly what the shader does with _Seed, _FaultSeed and _IgnitionTime so you can predict it.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part5">
+    <li><strong>Hum (always on, no property):</strong> the whole sign&rsquo;s brightness swells and falls by &plusmn;4.5% over about 1.25 s — the visual echo of transformer hum. It is deliberately below the level that reads as flashing. <strong>Sign seed</strong> (<code>_Seed</code>) shifts its phase per sign.</li>
+    <li><strong>Ignition (on world load):</strong> letters strike in seed order across about 1.2 s. Each letter&rsquo;s strike is stepped, like a real tube: lit for 0.07 s, dark for 0.13 s, then full — and some letters stutter once more on the way up (decided by the letter&rsquo;s seed hash). Because it runs from <code>_Time</code>, the sequence plays when the world loads; a player who arrives later sees the sign already lit.</li>
+    <li><strong>Replay ignition (optional, the only script touch):</strong> from an Udon interact, set the material&rsquo;s <strong>Ignition start time</strong> (<code>_IgnitionTime</code>) to the current time once. One uniform set on an interaction is not per-frame CPU cost. The splash plane&rsquo;s material must get the same value (Part 4).</li>
+    <li><strong>Faulty letter:</strong> the letter whose seed matches <strong>Faulty letter seed</strong> (<code>_FaultSeed</code>, within a small tolerance) dips on a repeating 6 s cycle: up to three dips per cycle, dip centres at least ~1.4 s apart, each dip about 0.1 s deep toward the off state, scaled by <strong>Fault amount</strong> (<code>_FaultAmount</code>). Some cycles are quiet. No other letter is affected.</li>
+    <li><strong>Photosafety budget:</strong> worst case is the fault dips plus the single ignition strike = <strong>2 flashes in any one second</strong>, inside the WCAG 2.3.1 limit of 3. Do not raise dip frequency by editing the shader without re-checking this budget — the spacing is the safety mechanism, not a style choice.</li>
+    <li><strong>Long sessions:</strong> the shader wraps <code>_Time</code> at 3600 s for its hash and hum maths, so the flicker does not degrade after hours in a world instance. Ignition uses unwrapped time and is long finished by then.</li>
+    <li><strong>Master off:</strong> <strong>Master on/off</strong> (<code>_On</code>) at 0 renders every letter as dim grey glass — the sign is visibly present but dead. Values between 0 and 1 dim the sign toward that state. An Udon switch driving <code>_On</code> is the supported way to let players toggle a sign.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 6 — PC variant and final checks</span><span class="d-intro">Bloom is a PC-only bonus, never the foundation. Then the headset checks that decide whether the sign is done.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part6">
+    <li><strong>PC variant (optional):</strong> in the PC build only, you may add a Post Process Volume with Bloom over the same signs for extra spread. Keep the Quest look complete without it — VRChat disables post-processing completely on Android, so anything the bloom carries is something Quest players will never see. Remove or disable the post-processing objects in the Android build to keep it clean.</li>
+    <li>Enable <strong>GPU Instancing</strong> on the sign materials (material Inspector &rarr; Advanced Options) and share one material across every sign that uses the same atlas — extra materials become extra draw calls.</li>
+    <li>Open the <strong>Frame Debugger</strong> (Window &rarr; Analysis) in Play mode and count: <strong>1 draw per sign</strong> (2 where a splash plane is used). More means a material or mesh got split somewhere.</li>
+    <li>Open the Scene view&rsquo;s <strong>Overdraw</strong> draw mode and look at the signs: the halo footprints should be tight around the lettering. A sign whose glow quad covers half the wall is paying fill for empty pixels — shrink the quad (Part 2, step 1) rather than lowering gains.</li>
+    <li>Check the world against the platform budgets: download size <strong>under 100 MB</strong>, textures at or under 1024&times;1024, and <strong>zero realtime lights</strong> added for signs.</li>
+    <li>Build for Quest standalone and check <strong>in headset</strong>: lettering readable across the room, core near-white but halo still coloured, splash present on the wall, faulty letter dipping gently (watch a full 6 s), off state reading as grey glass. Profile frame time with a sign filling the view — the PC profiler does not represent Android.</li>
+    <li>Leave the world running for ten minutes and confirm the flicker still behaves (the time-wrapping check in Part 5, step 6). <strong>Unity compile, VRChat upload, Quest frame time and both-eyes behaviour are not yet verified for this shader</strong> — these steps are that verification.</li>
+  </ol>
+  </div></details>
+</section>
+
+<section id="presets-info">
+  <h2><span class="n">04</span> Presets</h2>
+  <p>Each preset starts from the defaults, then applies the values listed — anything not listed keeps its default. Presets set the <strong>preview</strong> controls only; to use one in Unity, click it here, then copy the values onto your material. The property names, ranges and defaults are the same as the shader file. The sign wording is a preview convenience — in Unity the wording is whatever you baked into the atlas or modelled as tubes.</p>
+  <table class="spec">
+    <tr><th>Classic Neon (default)</th><td>Wording <strong>NEON</strong> &middot; Mode <strong>SDF</strong> &middot; Colour <strong>#FF3808</strong> (pure neon orange-red) &middot; Core gain <strong>6</strong> &middot; Halo gain <strong>2</strong> &middot; Bath gain <strong>0.4</strong> &middot; Faulty letter seed <strong>0.15</strong> (the fourth letter) &middot; Fault amount <strong>0.75</strong> &middot; Blend <strong>Additive</strong>. The general wall sign: hot core, coloured halo, one letter on the way out.</td></tr>
+    <tr><th>Bar Pink</th><td>Wording <strong>BAR</strong> &middot; Mode <strong>SDF</strong> &middot; Colour <strong>#FF2E88</strong> &middot; Core gain <strong>6.5</strong> &middot; Faulty letter seed <strong>−1</strong> (healthy sign, hum only) &middot; Fault amount <strong>0</strong>. Phosphor pink over a bar — steady, saturated, no fault.</td></tr>
+    <tr><th>Cyan Open</th><td>Wording <strong>OPEN</strong> &middot; Mode <strong>SDF</strong> &middot; Colour <strong>#1AD9FF</strong> (0.10, 0.85, 1.00) &middot; Bath gain <strong>0.5</strong> &middot; Faulty letter seed <strong>−1</strong> &middot; Fault amount <strong>0</strong>. The Detwiler cyan: watch the core whiten channel by channel — blue clips first, then green, red last — while the halo stays cyan.</td></tr>
+    <tr><th>Faulty Motel</th><td>Wording <strong>HOTEL</strong> &middot; Mode <strong>SDF</strong> &middot; Colour <strong>#FF6B9E</strong> &middot; Halo gain <strong>1.6</strong> &middot; Faulty letter seed <strong>0.20</strong> (the fifth letter, L) &middot; Fault amount <strong>1</strong> (dips all the way to grey glass). The roadside-motel cliché, kept photosafe: at most 2 flashes in any second.</td></tr>
+    <tr><th>Tube Diner</th><td>Wording <strong>DINER</strong> &middot; Mode <strong>Tube</strong> &middot; Colour <strong>#4DFF88</strong> &middot; Core gain <strong>5</strong> &middot; Faulty letter seed <strong>−1</strong> &middot; Fault amount <strong>0</strong>. Route B: the same shader on tube geometry — no halo in the air, the glow you see spilling is the wall splash. In the preview the tubes are faked from the SDF; in Unity this mode needs real tube meshes (Part 3).</td></tr>
+    <tr><th>Dead Sign</th><td>Wording <strong>NEON</strong> &middot; Mode <strong>SDF</strong> &middot; Master on/off (<code>_On</code>) <strong>0</strong>. A switched-off sign: dim grey glass tubes, still readable as lettering against the wall. This is also exactly what a flicker dip bottoms out into.</td></tr>
+  </table>
+</section>
+
+<section id="controls-list">
+  <h2><span class="n">05</span> All 20 Inspector controls</h2>
+  <p>Every property on the material, with its range and default — the same list as the preview controls above, generated from the same definitions so the two cannot drift apart. Blend, ZWrite and Cull are render-state properties set per route (Parts 2 and 3); they are listed here with the values each route uses.</p>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Open the full list of 20 controls</span><span class="d-intro">Reference only — names, ranges and defaults exactly as in the shader file, with what each gate switches off.</span></span></summary><div class="d-body">
+  <table class="spec" id="spec-table"></table>
+  </div></details>
+</section>
+
+<section id="cost">
+  <h2><span class="n">06</span> Quest cost — read this</h2>
+  <div class="callout"><span class="tag">Where the cost actually is</span>
+  <p>Not draw calls and not lights — <strong>transparent fill</strong>. VRChat&rsquo;s Android guidance is blunt: alpha fill rate is a significant performance sink on mobile GPUs, and overlapping transparency is what hurts. This shader is shaped around that: <strong>one</strong> transparent layer per sign, over a quad kept tight to the lettering, with a <code>discard</code> outside the visible glow footprint so empty halo corners shade nothing. The glow&rsquo;s three layers are arithmetic on that small area (two extra <code>exp</code> calls), not extra passes. <strong>No frame-time figure is claimed</strong> — Unity compile, VRChat upload, Quest frame time and both-eyes behaviour are unverified; measure on device with a sign filling the view (Part 6, step 6).</p></div>
+  <table class="spec">
+    <tr><th>Per-sign budget (this shader&rsquo;s design targets)</th><td><strong>1 draw call</strong> per sign (2 with a splash plane) &middot; <strong>1 transparent layer</strong> over any pixel (2 where the splash plane overlaps) &middot; <strong>0 realtime lights</strong> &middot; one shared SDF atlas <strong>&le;1024&times;1024 for all signs</strong> &middot; splash gradient 256&times;256 shared. Aim for all the neon in a room to stay in single-digit draws by sharing the atlas material.</td></tr>
+    <tr><th>VRChat Android platform limits (official)</th><td>World download <strong>&le;100 MB</strong> &middot; about <strong>250,000 triangles</strong> for the whole world &middot; textures <strong>&le;1024&times;1024</strong> as a rule of thumb &middot; <strong>post-processing disabled completely</strong> on Android &middot; bake lighting, write off realtime lights, use light probes extensively. Source: VRChat&rsquo;s Android content optimisation doc, linked in section 09.</td></tr>
+  </table>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">What is free when switched off — the gated features</span><span class="d-intro">Features sit behind uniform branches on material values, so at 0 the GPU skips them per pixel. No keyword variants are used for gates. Closed by default.</span></span></summary><div class="d-body">
+  <ul>
+    <li><strong>Bath gain 0</strong> — the wide bath <code>exp</code> is skipped. <strong>Halo gain 0</strong> and <strong>Core gain 0</strong> skip their terms the same way (Core gain 0 also skips the crisp-stroke term).</li>
+    <li><strong>Fault amount 0, or Faulty letter seed −1</strong> — the whole fault hash block is skipped; only hum and ignition run.</li>
+    <li><strong>Master on/off 0</strong> — the glow stack is multiplied to nothing and only the grey-glass term renders inside the tube; outside the tube the pixel is discarded.</li>
+    <li><strong>Tube mode</strong> — no texture is sampled at all, and with the opaque render state (Part 3) there is no transparency cost: the cheapest mode per pixel.</li>
+    <li><strong>Painted mode</strong> — one texture sample and the sign-level on value; the per-letter machinery is not evaluated.</li>
+    <li><strong>Always paid (SDF mode):</strong> one SDF texture sample, the distance conversion, whichever glow terms have non-zero gains, one <code>fwidth</code> for the stroke AA, and the flicker combine. One pass, no GrabPass, no screen-space texture, no depth texture. All maths is full float precision — no half precision anywhere.</li>
+    <li><strong>The splash bake is the biggest lever:</strong> a baked splash costs exactly zero at runtime. The splash plane exists only for the flicker the bake cannot do.</li>
+  </ul>
+  </div></details>
+</section>
+
+<section id="limits">
+  <h2><span class="n">07</span> Limits</h2>
+  <ul>
+    <li><strong>No bloom on Quest — by platform, not by choice.</strong> VRChat disables post-processing completely on Android. The PC build may add bloom (Part 6, step 1), but the Quest look must never depend on it.</li>
+    <li><strong>The sign does not light the room.</strong> The glow is faked on the sign and its splash; it casts no light on avatars or props. The baked splash plus light probes (Part 4) is what sells it — skip the bake and the sign floats on a dark wall.</li>
+    <li><strong>Baked splash is frozen.</strong> It cannot flicker, dim or switch off with the sign. Bake at average brightness; only the splash plane follows the flicker.</li>
+    <li><strong>Atlas range limits the bath.</strong> The glow can only reach as far as your SDF bake&rsquo;s distance range (Part 1, step 6). A narrow-range atlas clips the bath layer no matter what the gains say.</li>
+    <li><strong>One faulty letter per material.</strong> <code>_FaultSeed</code> names a single seed. Two faulty letters need two materials (two draws), or accept the whole-sign segment fault you get from unpainted vertex colours.</li>
+    <li><strong>Ignition plays at world load.</strong> It is driven by <code>_Time</code>; late joiners see a lit sign. Replaying it needs the one Udon uniform set in Part 5, step 3.</li>
+    <li><strong>Tube wording is frozen geometry.</strong> Route B text changes mean a Blender re-export (Part 3, step 10).</li>
+    <li><strong>Built-in RP only.</strong> Not a drop-in URP/HDRP material.</li>
+    <li><strong>Not yet verified:</strong> Unity 2022.3.22f1 compile, VRChat upload, Quest frame time and both-eyes behaviour have not been run. The preview and downloads are checked; the headset check is Part 6, steps 6–7.</li>
+  </ul>
+</section>
+
+<section id="troubleshooting">
+  <h2><span class="n">08</span> Troubleshooting</h2>
+  <p>Something looks wrong? Open the box and find the symptom that matches.</p>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Open troubleshooting</span><span class="d-intro">Magenta material, no glow, clipped bath, wrong letter faulting, strobing, z-fighting, and more.</span></span></summary><div class="d-body">
+  <dl>
+    <dt>The material is magenta / pink</dt>
+    <dd>The shader failed to compile or is missing. Check <code>NeonSign.shader</code> is inside Assets, read the red errors in the Console, and confirm the project is Unity 2022.3 Built-in RP — it will not compile in URP/HDRP. Re-pick the shader on the material: Inspector &rarr; Shader dropdown &rarr; <strong>Quest &rarr; NeonSign</strong>.</dd>
+    <dt>The sign is invisible</dt>
+    <dd>Check <strong>Master on/off</strong> (<code>_On</code>) is 1, and that the material&rsquo;s <strong>Mode</strong> matches the mesh: SDF mode on a mesh whose UVs do not map to the atlas shows whatever the atlas says at those UVs — usually the far-distance value, which the shader discards. Also check the quad is not inside the wall (offset it 1–2 cm) and that <strong>Cull</strong> is Off for a plane viewed from behind.</dd>
+    <dt>Letters glow but there is no wide bath around them</dt>
+    <dd>Your atlas bake&rsquo;s distance range is too narrow — the SDF saturates a few pixels out and the bath layer has no distance left to fall off through. Re-bake with a range of at least 4 tube radii (Part 1, step 6). Raising <code>_BathGain</code> cannot fix a clipped distance field; it just brightens the clipped edge.</dd>
+    <dt>The core is coloured, not near-white</dt>
+    <dd>Raise <strong>Core gain</strong> (<code>_CoreGain</code>) — the whitening is per-channel clipping of the multiplied hue, so it needs gain. Also check the hue is saturated: a pastel <code>_Color</code> clips all channels at once and reads flat white-grey instead of white-hot with a coloured halo.</dd>
+    <dt>The whole sign washes out to white</dt>
+    <dd>The gains are too high for the hue, or the sign is additively blended over a bright background. Lower <code>_HaloGain</code> first, then <code>_CoreGain</code>. Over a bright wall, switch the material to alpha blending (Part 2, step 9).</dd>
+    <dt>Letters look too fat / too thin</dt>
+    <dd><strong>SDF spread</strong> (<code>_SDFSpread</code>) is miscalibrated for your bake: it must equal the texture-value distance from the edge (0.5) to the stroke centreline. Too fat — raise it; too thin — lower it (Part 1, step 9).</dd>
+    <dt>The wrong letter flickers — or all of them do</dt>
+    <dd><strong>Faulty letter seed</strong> (<code>_FaultSeed</code>) matches a letter&rsquo;s vertex-colour R seed within a small tolerance. If every letter shares one seed (unpainted mesh, R = 1), either all letters are the faulty segment or none is, depending on the value. Paint per-letter seeds (Part 2, step 5) and set <code>_FaultSeed</code> to the exact seed of the letter you want (index &times; 0.05), or −1 for none.</dd>
+    <dt>The flicker strobes too fast</dt>
+    <dd>It should not — the fault is three dips per six-second cycle by construction, and hum is a slow swell. Fast strobing means something else is animating the material: check for an Animator or Udon script writing <code>_On</code>, <code>_FaultAmount</code> or <code>_IgnitionTime</code> every frame. If the dips themselves feel harsh, lower <strong>Fault amount</strong> — the depth is the dial, not the rate.</dd>
+    <dt>The sign never does its ignition sequence</dt>
+    <dd>Ignition runs from world load (Part 5, step 2) — if you entered the world after the first second, you missed it; it is finished, not broken. To see it again, replay via <code>_IgnitionTime</code> (Part 5, step 3), or in the editor, re-enter Play mode.</dd>
+    <dt>The wall behind the sign stays black</dt>
+    <dd>The sign shader never lights the wall by itself — that is the splash&rsquo;s job. Either the bake is missing (the proxy material must have Global Illumination = Baked and Contribute GI ticked, Part 4) or there is no splash plane. Also check the wall itself is marked Contribute GI and is lightmapped.</dd>
+    <dt>Avatars walk through the splash and stay dark</dt>
+    <dd>Light Probes are missing or too sparse — add a Light Probe Group through the player space (Part 4, baked splash step 6). Lightmaps only light static surfaces; probes are how dynamic objects receive the baked light.</dd>
+    <dt>The splash plane shows as a visible rectangle</dt>
+    <dd>Its gradient texture has a hard edge or <strong>Bath gain</strong> is too high. The mask&rsquo;s alpha must fade to zero well inside the plane&rsquo;s edges, and the plane should sit 1–2 cm off the wall — flush planes z-fight, and a z-fighting splash flickers in a way that is <em>not</em> photosafe by design.</dd>
+    <dt>Tube-mode sign renders behind the wall / sorts wrong</dt>
+    <dd>The tube material&rsquo;s Render Queue was left at Transparent. Set it to 2000 (Geometry) and confirm <strong>ZWrite</strong> = On and <strong>Dst blend</strong> = Zero (Part 3, steps 6–7).</dd>
+  </dl>
+  </div></details>
+</section>
+
+<section id="research">
+  <h2><span class="n">09</span> Research &amp; sources</h2>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Why the sign looks and behaves this way</span><span class="d-intro">Real-neon colour and falloff, the three-layer glow maths, flicker behaviour and photosafety, and the VRChat platform constraints the design is built on. Background reading — not needed to use the shader.</span></span></summary><div class="d-body">
+  <h3>What real neon does</h3>
+  <p>A transformer raises mains to several thousand volts (working range quoted at 2,000–15,000 V) and the discharge excites a low-pressure noble gas; the colour is set by the gas and any phosphor coating: pure neon is orange-red, argon pale lavender-blue, helium soft pink-white, most other hues argon/mercury through phosphor-coated tubing (<a href="https://helioneon.com/uk/blog/how-do-neon-lights-work/">Helio Neon — How neon lights work</a>; <a href="https://anisigns.com/is-a-buzzing-sign-dangerous/">AniSigns — buzzing sign diagnosis</a>). Photographs of real signs agree on the look: the tube centre is overexposed to near white with the colour visible at the edges, and the sign throws coloured light onto every surface near it (<a href="https://blog.opeture.com/2026/08/background-neon-textures.html">Opeture — neon textures</a>; <a href="https://sunsided.github.io/web-visual-fx/neon">Sunsided — Neon, Web Visual FX</a>).</p>
+  <h3>The three-layer glow, and whitening by multiplication</h3>
+  <p>Andrew Detwiler&rsquo;s SDF glow study quantifies the stack this shader uses — radii 4r / 1r / 0.3r with gains 0.4 / 2 / 6 — and the core rule: multiply the saturated hue by a large scalar so the brightest channel clips first and the tonemapper (or, here, per-channel LDR clipping) rolls the core toward white in stages; never mix the hue to white, which greys the halo (<a href="https://andrewdetwiler.com/sdf/notes/three-layer-glow">Detwiler — The three-layer neon glow</a>). Sunsided&rsquo;s independent implementation converges on the same structure — layers with doubling radii, three or four of them plenty — and on the dead-tube rule this shader follows: a broken tube is grey-tinted glass, not a hole (Sunsided, above). The blur-based alternative (render core, Gaussian-blur it, add it back) is bloom by another name and cannot run as fullscreen passes on Quest, which is why the layers live in one fragment pass instead (<a href="https://codemia.io/knowledge-hub/path/algorithm_for_neon_glow_graphics_programming">Codemia — Algorithm for neon glow</a>).</p>
+  <h3>Flicker behaviour and photosafety</h3>
+  <p>Healthy-sign hum: a magnetic transformer vibrates at twice line frequency (120 Hz on 60 Hz mains) and a faint steady hum is normal (AniSigns, above) — far too fast to render as flashing, so the shader imitates it as a slow &plusmn;4.5% brightness swell over about 1.25 s, the figure quantified in the MotionHub neon design spec, which also specifies the ignition this shader copies: letters strike in turn over about 1.2 s, each lit 0.07 s, dark 0.13 s, then climbing to full (<a href="https://motionhub.dev/@motionhub/neon-sign/">MotionHub — Neon Sign spec</a>). Fault localisation follows repair practice: whole-sign flicker means the supply, one flickering section means that tube (<a href="https://customneon.live/how-to-fix-a-neon-sign/">CustomNeon — Fix a neon sign</a>). Photosafety: WCAG 2.3.1 allows no more than 3 flashes in any second; Sunsided&rsquo;s shipped pattern uses 3 dips in a 6 s cycle for a worst second of 2 flashes — the budget adopted here, with ignition checked together with the fault so they cannot sum past it (Sunsided, above).</p>
+  <h3>The platform constraints</h3>
+  <p>VRChat&rsquo;s official Android optimisation doc states the ground rules: post-processing is disabled completely on Android, alpha fill rate is a significant sink on mobile GPUs, baked lighting is essential, realtime lights should be written off, textures stay at or under 1024&times;1024, worlds stay under 100 MB and around 250,000 triangles (<a href="https://creators.vrchat.com/platforms/android/quest-content-optimization/">VRChat — Android Content Optimization</a>). Community guidance agrees on overlapping transparency as the specific Quest killer (<a href="https://vrclibrary.com/wiki/books/vowgans-tutorials/page/shaders-and-polygons/revisions/848">VRCLibrary — Shaders and Polygons</a>) and on the bake discipline — lightmap resolution low, zero realtime lights as the Quest rule — used in Part 4 (<a href="https://uhiyama-lab.com/en/notes/vrchat/world-lighting-bake/">UhiyamaLab — Bake Light into a Small Room</a>). Emissive materials only reach lightmaps with Global Illumination set to Baked, and a custom shader without a Meta pass never contributes — the reason Part 4 uses a Standard-material proxy (<a href="https://support.unity.com/hc/en-us/articles/214718843-Why-doesn-t-my-emissive-material-appear-in-my-baked-lightmaps">Unity Support — Emissive in baked lightmaps</a>).</p>
+  <h3>Honest gaps</h3>
+  <p>No published, Quest-3-proven VRChat neon shader product was found in the research: the nearest commercial match in technique (self-contained glow, no bloom) is documented against Unity 6, not this stack, and neon-heavy VRChat worlds such as The Black Cat and The Midnight Bar have no published technique breakdowns. The SDF route here is an engineering synthesis of SDF practice plus VRChat&rsquo;s official constraints — sound on paper, and it still needs the on-device prototype check in Part 6 before anyone calls it proven. Detwiler&rsquo;s gains were demonstrated in a tonemapped 2D context; the per-channel LDR clipping adaptation for Quest is this shader&rsquo;s own, and may want visual tuning on device.</p>
+  </div></details>
+</section>
+
+<p class="verify"><strong>Verification status:</strong> page, preview and download files checked on this page&rsquo;s build (preview controls exercised against the shader properties — 20 of 20 matched; the Classic Neon, Faulty Motel, Tube Diner and Dead Sign presets applied and screenshotted; Core gain checked at 0, where the hot core disappears and only halo and bath remain; ignition replayed and caught mid-strike with letters part-lit in seed order; the off state screenshotted as grey glass; zip contents and SHA-256 hashes listed behind the Verify button in section 01). The faulty letter&rsquo;s dips are about a tenth of a second long by design, so they are proven by the same per-letter code path the ignition screenshots exercise, not by a caught still. <strong>Not verified:</strong> Unity 2022.3.22f1 compile, VRChat upload, Quest frame time and both-eyes behaviour — those need the Part 6 headset check.</p>
+</main>
+
+<div id="dl-modal" role="dialog" aria-modal="true" aria-labelledby="dl-title">
+  <div class="box">
+    <h3 id="dl-title">Download</h3>
+    <p>Are you sure you wish to download <strong id="dl-name">this file</strong>?</p>
+    <div class="row-btns">
+      <button type="button" id="dl-confirm">Download</button>
+      <button type="button" id="dl-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- Step checklists: tick boxes + progress, saved on this device ---------- */
+(function(){
+  var KEY="neon-sign-steps-v1", saved={};
+  try{ var raw=window.localStorage.getItem(KEY); if(raw){ var parsed=JSON.parse(raw); if(parsed&&typeof parsed==="object") saved=parsed; } }catch(e){ saved={}; }
+  function persist(){ try{ window.localStorage.setItem(KEY,JSON.stringify(saved)); }catch(e){ /* storage unavailable: ticks still work for this visit */ } }
+  document.querySelectorAll("ol.step-checklist").forEach(function(ol){
+    var group=ol.getAttribute("data-group")||"steps";
+    if(!Array.isArray(saved[group])) saved[group]=[];
+    var items=[];
+    Array.prototype.slice.call(ol.children).forEach(function(li,i){
+      var body=document.createElement("span"); body.className="step-body"; body.innerHTML=li.innerHTML;
+      li.innerHTML=""; li.className="step-item";
+      var num=document.createElement("span"); num.className="step-num"; num.textContent=(i+1)+".";
+      var tick=document.createElement("label"); tick.className="step-tick"; tick.setAttribute("aria-label","Mark step "+(i+1)+" done");
+      var cb=document.createElement("input"); cb.type="checkbox"; cb.checked=!!saved[group][i];
+      tick.appendChild(cb); li.appendChild(num); li.appendChild(tick); li.appendChild(body);
+      items.push({li:li,cb:cb});
+    });
+    var bar=document.createElement("div"); bar.className="step-progress";
+    bar.innerHTML='<span class="count"></span><span class="track"><span class="fill" style="display:block"></span></span><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are saved on this device and stay after reloading the page.</span>';
+    ol.parentNode.insertBefore(bar,ol);
+    var count=bar.querySelector(".count"), fill=bar.querySelector(".fill");
+    function upd(){ var d=0; items.forEach(function(x,ix){ if(x.cb.checked) d++; saved[group][ix]=x.cb.checked; x.li.classList.toggle("done",x.cb.checked); });
+      count.textContent=d+" / "+items.length+" done"; fill.style.width=(items.length?100*d/items.length:0)+"%"; persist(); }
+    items.forEach(function(x){ x.cb.addEventListener("change",upd); });
+    bar.querySelector(".step-reset").addEventListener("click",function(){ items.forEach(function(x){x.cb.checked=false;}); upd(); });
+    upd();
+  });
+})();
+
+/* ---------- Verify / file details toggle ---------- */
+(function(){
+  var btn=document.getElementById("verify-btn"), box=document.getElementById("verify-box");
+  btn.addEventListener("click",function(){
+    var open=box.classList.toggle("open");
+    btn.setAttribute("aria-expanded",open?"true":"false");
+  });
+})();
+
+/* ---------- Download confirmation: nothing downloads on one tap ---------- */
+(function(){
+  var modal=document.getElementById("dl-modal"), nameEl=document.getElementById("dl-name");
+  var pending=null;
+  document.querySelectorAll("[data-dl]").forEach(function(el){
+    el.addEventListener("click",function(){
+      pending={href:el.getAttribute("data-dl"), name:el.getAttribute("data-name")};
+      nameEl.textContent=pending.name;
+      modal.classList.add("open");
+    });
+  });
+  document.getElementById("dl-cancel").addEventListener("click",function(){ modal.classList.remove("open"); pending=null; });
+  modal.addEventListener("click",function(e){ if(e.target===modal){ modal.classList.remove("open"); pending=null; } });
+  document.getElementById("dl-confirm").addEventListener("click",function(){
+    if(!pending) return;
+    var a=document.createElement("a"); a.href=pending.href; a.download=pending.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    modal.classList.remove("open"); pending=null;
+  });
+})();
+
+/* ---------- Control definitions: names / ranges / defaults match the .shader file ---------- */
+var GROUPS=[
+ ["Mode & colour",true],["Glow stack — three falloffs, one sample",true],["Flicker & power",true],["Viewer only (not in Unity)",false]
+];
+var PROPS=[
+ {n:"_Mode",label:"Mode",g:0,t:"select",opts:[["1","SDF — flat lettering (Route A)"],["2","Tube — tube geometry (Route B)"],["0","Painted — textured face"],["3","Splash — wall pool only"]],def:"1",desc:"Which route the material renders. Painted 0, SDF 1, Tube 2, Splash 3. One shader, one pass — the mode is a uniform, not a keyword."},
+ {n:"_Color",label:"Tube colour (hue)",g:0,t:"color",def:"#ff3808",desc:"The gas/phosphor hue, HDR in Unity. Keep it saturated: the near-white core comes from the gains clipping this hue per channel, never from mixing it toward white."},
+ {n:"blend",label:"Blend mode (Src / Dst blend)",g:0,t:"select",opts:[["add","Additive — One / One"],["alpha","Alpha — SrcAlpha / OneMinusSrcAlpha"]],def:"add",desc:"Sets _SrcBlend and _DstBlend together. Additive on dark walls (overlaps brighten like light); Alpha where the sign must read over a bright background. Tube materials use One / Zero instead — see Part 3."},
+ {n:"_CoreGain",label:"Core gain",g:1,t:"range",min:0,max:12,step:0.1,def:6,desc:"Gain of the hot core layer (radius 0.3r). This is the gain that clips the hue to near-white. At 0 the core and the crisp-stroke term are skipped."},
+ {n:"_HaloGain",label:"Halo gain",g:1,t:"range",min:0,max:6,step:0.1,def:2,desc:"Gain of the tight halo layer (radius 1r). At 0 the halo term is skipped."},
+ {n:"_BathGain",label:"Bath gain",g:1,t:"range",min:0,max:2,step:0.02,def:0.4,desc:"Gain of the wide bath layer (radius 4r) — the room-filling wash, also what the splash plane uses. Keep it the lowest of the three. At 0 the bath term is skipped."},
+ {n:"_CoreRadius",label:"Core radius (tube radii)",g:1,t:"range",min:0.05,max:1,step:0.01,def:0.3,desc:"Falloff radius of the core layer, in tube radii from the centreline."},
+ {n:"_HaloRadius",label:"Halo radius (tube radii)",g:1,t:"range",min:0.2,max:3,step:0.05,def:1,desc:"Falloff radius of the halo layer, in tube radii."},
+ {n:"_BathRadius",label:"Bath radius (tube radii)",g:1,t:"range",min:1,max:10,step:0.1,def:4,desc:"Falloff radius of the bath layer, in tube radii. The bath can only reach as far as your SDF bake's distance range — see Part 1, step 6."},
+ {n:"_SDFSpread",label:"SDF spread (texture units per tube radius)",g:1,t:"range",min:0.02,max:0.5,step:0.005,def:0.125,desc:"Calibration for your atlas bake: the texture-value distance from the edge (0.5) to the stroke centreline. Letters too fat — raise it; too thin — lower it. SDF mode only."},
+ {n:"_On",label:"Master on/off",g:2,t:"range",min:0,max:1,step:0.01,def:1,desc:"Master brightness. At 0 the sign is off and renders as dim grey glass — visible, never a hole. The supported Udon toggle point."},
+ {n:"_FaultSeed",label:"Faulty letter seed (−1 = none)",g:2,t:"range",min:-1,max:1,step:0.05,def:0.15,desc:"Seed of the one letter that faults. Seeds are letter index × 0.05 (letter 0 = 0.00, letter 3 = 0.15). −1 = healthy sign. Dips run on a 6 s cycle, worst case 2 flashes in any second."},
+ {n:"_FaultAmount",label:"Fault amount",g:2,t:"range",min:0,max:1,step:0.01,def:0.75,desc:"Depth of the faulty letter's dips. 1 = all the way down to grey glass. At 0 (or Fault seed −1) the whole fault block is skipped."},
+ {n:"_Seed",label:"Sign seed",g:2,t:"range",min:0,max:100,step:1,def:0,desc:"Per-sign variation: shifts the hum phase and the fault cycle so signs do not synchronise. Give each sign in a world a different value."},
+ {n:"replay",label:"Replay ignition (viewer only)",g:2,t:"button",btn:"Strike the sign again",desc:"Viewer only — restarts the ignition sequence in the preview. In Unity this is _IgnitionTime: set it once from Udon to replay the strike (Part 5, step 3)."},
+ {n:"signText",label:"Sign wording (viewer only)",g:3,t:"text",def:"NEON",desc:"Viewer only — the lettering drawn in the preview (A–Z, heart ♥ and star ★; anything else becomes a space). In Unity the wording is your baked atlas or your tube geometry."},
+ {n:"splash",label:"Wall splash plane (viewer only)",g:3,t:"toggle",def:1,desc:"Viewer only — shows or hides the preview's splash plane. In Unity the splash is a separate object: a baked lightmap pool and/or one Splash-mode plane (Part 4)."}
+];
+var SPEC_EXTRA=[
+ {n:"_MainTex",label:"Painted / splash texture",txt:"Texture — the painted face artwork (Painted mode) or the blurred lettering mask / gradient (Splash mode, read from the Alpha channel). Unused in SDF and Tube modes."},
+ {n:"_SDFTex",label:"SDF atlas",txt:"Texture — A channel = signed distance, 0.5 on the tube edge, wide range (Part 1). Sampled exactly once per fragment in SDF mode; unused in other modes."},
+ {n:"_IgnitionTime",label:"Ignition start time",txt:"Float, default 0 — the time the ignition sequence starts from. Leave at 0 for strike-on-load; an Udon interact sets it once to replay (Part 5, step 3)."},
+ {n:"_SrcBlend",label:"Src blend",txt:"Blend mode enum, default One. Route A / Splash: One. Painted / alpha route: SrcAlpha. Tube: One."},
+ {n:"_DstBlend",label:"Dst blend",txt:"Blend mode enum, default One. Route A / Splash: One (additive). Alpha route: OneMinusSrcAlpha. Tube: Zero (opaque)."},
+ {n:"_ZWrite",label:"ZWrite",txt:"Off / On, default Off. Tube materials set On; all transparent modes leave Off."},
+ {n:"_Cull",label:"Cull",txt:"Off / Front / Back, default Off. Tube materials set Back; planes leave Off so the sign reads from behind the glass too."}
+];
+var state={};
+PROPS.forEach(function(p){ state[p.n]= (p.t==="color"||p.t==="select"||p.t==="text") ? p.def : +p.def; });
+state.signText="NEON";
+
+var PRESETS=[
+ {name:"Classic Neon",set:{}},
+ {name:"Bar Pink",set:{signText:"BAR",_Color:"#ff2e88",_CoreGain:6.5,_FaultSeed:-1,_FaultAmount:0}},
+ {name:"Cyan Open",set:{signText:"OPEN",_Color:"#1ad9ff",_BathGain:0.5,_FaultSeed:-1,_FaultAmount:0}},
+ {name:"Faulty Motel",set:{signText:"HOTEL",_Color:"#ff6b9e",_HaloGain:1.6,_FaultSeed:0.2,_FaultAmount:1}},
+ {name:"Tube Diner",set:{signText:"DINER",_Mode:"2",_Color:"#4dff88",_CoreGain:5,_FaultSeed:-1,_FaultAmount:0}},
+ {name:"Dead Sign",set:{_On:0}}
+];
+
+/* ---------- Build controls + spec table ---------- */
+var controlsEl=document.getElementById("controls");
+var inputs={};
+var onTextChange=null, onReplay=null;
+GROUPS.forEach(function(gd,gi){
+  var det=document.createElement("details"); if(gd[1]) det.open=true;
+  var sum=document.createElement("summary"); sum.textContent=gd[0]; det.appendChild(sum);
+  PROPS.filter(function(p){return p.g===gi;}).forEach(function(p){
+    var row=document.createElement("div"); row.className="row";
+    var lab=document.createElement("label"); lab.htmlFor="ctl-"+p.n;
+    lab.appendChild(document.createTextNode(p.label));
+    var prop=document.createElement("span"); prop.className="prop"; prop.textContent=(p.t==="button"||p.g===3)?"viewer only":p.n; lab.appendChild(prop);
+    row.appendChild(lab);
+    var inp;
+    if(p.t==="color"){ inp=document.createElement("input"); inp.type="color"; inp.value=p.def; }
+    else if(p.t==="toggle"){ inp=document.createElement("input"); inp.type="checkbox"; inp.className="ctl"; inp.checked=!!p.def; }
+    else if(p.t==="select"){ inp=document.createElement("select"); inp.className="ctl-sel"; p.opts.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; inp.appendChild(op); }); inp.value=p.def; }
+    else if(p.t==="text"){ inp=document.createElement("input"); inp.type="text"; inp.value=p.def; inp.maxLength=8; inp.setAttribute("aria-label","Sign wording"); }
+    else if(p.t==="button"){ inp=document.createElement("button"); inp.type="button"; inp.className="mini-btn"; inp.textContent=p.btn; }
+    else { inp=document.createElement("input"); inp.type="range"; inp.min=p.min; inp.max=p.max; inp.step=p.step; inp.value=p.def; }
+    inp.id="ctl-"+p.n; row.appendChild(inp);
+    var val=document.createElement("span"); val.className="val"; row.appendChild(val);
+    inputs[p.n]={inp:inp,val:val,p:p};
+    function show(){ val.textContent = p.t==="color" ? inp.value : p.t==="select" ? inp.options[inp.selectedIndex].text.split(" — ")[0] : (p.t==="toggle" ? (inp.checked?"on":"off") : (p.t==="range" ? (+inp.value).toString() : "")); }
+    if(p.t==="button"){ inp.addEventListener("click",function(){ if(onReplay) onReplay(); }); }
+    else inp.addEventListener("input",function(){
+      state[p.n]= p.t==="color"||p.t==="select"||p.t==="text" ? inp.value : (p.t==="toggle" ? (inp.checked?1:0) : +inp.value);
+      show(); clearPresets();
+      if(p.n==="signText" && onTextChange) onTextChange();
+    });
+    show(); det.appendChild(row);
+  });
+  controlsEl.appendChild(det);
+});
+function syncControls(){ PROPS.forEach(function(p){ var c=inputs[p.n]; if(!c||p.t==="button") return;
+  if(p.t==="color"||p.t==="select"||p.t==="text") c.inp.value=state[p.n]; else if(p.t==="toggle") c.inp.checked=!!state[p.n]; else c.inp.value=state[p.n];
+  c.val.textContent = p.t==="color" ? c.inp.value : p.t==="select" ? c.inp.options[c.inp.selectedIndex].text.split(" — ")[0] : (p.t==="toggle" ? (state[p.n]?"on":"off") : (p.t==="range" ? (+state[p.n]).toString() : "")); }); }
+var spec=document.getElementById("spec-table");
+PROPS.filter(function(p){return p.g<3 && p.t!=="button";}).forEach(function(p){
+  var tr=document.createElement("tr");
+  var th=document.createElement("th"); var code=document.createElement("code"); code.textContent=p.n; th.appendChild(code);
+  var td=document.createElement("td");
+  var rangeTxt = p.t==="color" ? "Colour (HDR in Unity)" : p.t==="select" ? "Enum" : ("Range "+p.min+"–"+p.max);
+  td.textContent=p.label+" — "+rangeTxt+", default "+p.def+". "+p.desc;
+  tr.appendChild(th); tr.appendChild(td); spec.appendChild(tr);
+});
+SPEC_EXTRA.forEach(function(p){
+  var tr=document.createElement("tr");
+  var th=document.createElement("th"); var code=document.createElement("code"); code.textContent=p.n; th.appendChild(code);
+  var td=document.createElement("td"); td.textContent=p.label+" — "+p.txt;
+  tr.appendChild(th); tr.appendChild(td); spec.appendChild(tr);
+});
+var presetsEl=document.getElementById("presets"), presetBtns=[];
+function clearPresets(){ presetBtns.forEach(function(b){b.classList.remove("on");}); }
+PRESETS.forEach(function(pr,ix){
+  var b=document.createElement("button"); b.type="button"; b.textContent=pr.name;
+  if(ix===0) b.classList.add("on");
+  b.addEventListener("click",function(){
+    PROPS.forEach(function(p){ if(p.t!=="button") state[p.n]= (p.t==="color"||p.t==="select"||p.t==="text") ? p.def : +p.def; });
+    Object.keys(pr.set).forEach(function(k){ state[k]=pr.set[k]; });
+    syncControls(); clearPresets(); b.classList.add("on");
+    if(onTextChange) onTextChange();
+  });
+  presetBtns.push(b); presetsEl.appendChild(b);
+});
+document.getElementById("reset-controls").addEventListener("click",function(){
+  PROPS.forEach(function(p){ if(p.t!=="button") state[p.n]= (p.t==="color"||p.t==="select"||p.t==="text") ? p.def : +p.def; });
+  syncControls(); clearPresets(); if(presetBtns[0]) presetBtns[0].classList.add("on");
+  if(onTextChange) onTextChange();
+});
+</script>
+
+<script>
+"use strict";
+/* ---------- WebGL preview: neon sign, same maths as the Unity shader ---------- */
+(function(){
+  var canvas=document.getElementById("gl");
+  var gl=null, loseExt=null, prog=null, vao=null, vb=null, signTex=null, U={};
+  var ctxLost=false, running=false, rafId=null;
+
+  /* ----- Stroke-font glyphs (unit box: x 0..0.62, y 0..1, y up) ----- */
+  function arc(cx,cy,rx,ry,a0,a1,n){ var pts=[]; for(var i=0;i<=n;i++){ var a=a0+(a1-a0)*i/n; pts.push([cx+rx*Math.cos(a), cy+ry*Math.sin(a)]); } return pts; }
+  function starPts(){ var pts=[]; for(var i=0;i<=10;i++){ var a=Math.PI/2 - i*Math.PI/5; var r=(i%2===0)?1:0.45; pts.push([0.31+0.30*r*Math.cos(a), 0.5+0.42*r*Math.sin(a)]); } return pts; }
+  var GLYPHS={
+    "A":[[[0,0],[0.31,1],[0.62,0]],[[0.135,0.36],[0.485,0.36]]],
+    "B":[[[0,0],[0,1]],[[0,1],[0.34,1],[0.5,0.9],[0.5,0.79],[0.34,0.68],[0,0.68]],[[0,0.68],[0.38,0.68],[0.54,0.55],[0.54,0.13],[0.38,0],[0,0]]],
+    "C":[arc(0.33,0.5,0.31,0.5,0.96,5.32,10)],
+    "D":[[[0,0],[0,1]],[[0,1],[0.3,1],[0.52,0.82],[0.6,0.5],[0.52,0.18],[0.3,0],[0,0]]],
+    "E":[[[0.56,1],[0,1],[0,0],[0.56,0]],[[0,0.52],[0.46,0.52]]],
+    "F":[[[0.56,1],[0,1],[0,0]],[[0,0.52],[0.44,0.52]]],
+    "G":[arc(0.33,0.5,0.31,0.5,0.96,5.32,10),[[0.62,0.4],[0.4,0.4],[0.4,0.24]]],
+    "H":[[[0,0],[0,1]],[[0.62,0],[0.62,1]],[[0,0.5],[0.62,0.5]]],
+    "I":[[[0.31,0],[0.31,1]],[[0.06,1],[0.56,1]],[[0.06,0],[0.56,0]]],
+    "K":[[[0,0],[0,1]],[[0.56,1],[0.03,0.42]],[[0.14,0.55],[0.58,0]]],
+    "L":[[[0,1],[0,0],[0.55,0]]],
+    "M":[[[0,0],[0,1],[0.31,0.3],[0.62,1],[0.62,0]]],
+    "N":[[[0,0],[0,1],[0.62,0],[0.62,1]]],
+    "O":[arc(0.31,0.5,0.31,0.5,0,Math.PI*2,14)],
+    "P":[[[0,0],[0,1]],[[0,1],[0.36,1],[0.53,0.89],[0.53,0.71],[0.36,0.6],[0,0.6]]],
+    "R":[[[0,0],[0,1]],[[0,1],[0.36,1],[0.53,0.89],[0.53,0.71],[0.36,0.6],[0,0.6]],[[0.28,0.6],[0.58,0]]],
+    "S":[[[0.55,0.87],[0.43,0.98],[0.25,1],[0.1,0.92],[0.05,0.78],[0.12,0.65],[0.28,0.55],[0.46,0.45],[0.54,0.31],[0.49,0.13],[0.32,0.01],[0.13,0.02],[0.04,0.11]]],
+    "T":[[[0,1],[0.62,1]],[[0.31,1],[0.31,0]]],
+    "U":[[[0,1],[0,0.32],[0.05,0.12],[0.17,0.02],[0.31,0],[0.45,0.02],[0.57,0.12],[0.62,0.32],[0.62,1]]],
+    "V":[[[0,1],[0.31,0],[0.62,1]]],
+    "W":[[[0,1],[0.14,0],[0.31,0.52],[0.48,0],[0.62,1]]],
+    "\u2665":[[[0.31,0.04],[0.12,0.22],[0.02,0.45],[0.02,0.68],[0.1,0.88],[0.21,0.97],[0.31,0.86],[0.41,0.97],[0.52,0.88],[0.6,0.68],[0.6,0.45],[0.5,0.22],[0.31,0.04]]],
+    "\u2605":[starPts()],
+    "-":[[[0.08,0.5],[0.54,0.5]]],
+    " ":[]
+  };
+  function segDist(px,py,ax,ay,bx,by){
+    var dx=bx-ax, dy=by-ay; var L2=dx*dx+dy*dy;
+    var t=L2>0?((px-ax)*dx+(py-ay)*dy)/L2:0; t=Math.max(0,Math.min(1,t));
+    var ex=ax+t*dx-px, ey=ay+t*dy-py; return Math.sqrt(ex*ex+ey*ey);
+  }
+
+  /* ----- Bake the sign SDF into a texture: R = SDF value (0.5 = edge), G = letter seed ----- */
+  var TW=1024, TH=288, BAKE_SPREAD=0.125;
+  var texelRadii=[80,21];
+  function buildSignTexture(){
+    var text=(state.signText||"").toUpperCase().split("").map(function(c){ return GLYPHS.hasOwnProperty(c)?c:" "; }).join("");
+    if(!text) text=" ";
+    var n=text.length;
+    var totalUnits=n*0.78-0.16;
+    var availW=TW-220;
+    var LH=Math.min(150, availW/totalUnits);
+    var tubeR=LH*0.075;
+    var textW=totalUnits*LH, x0=(TW-textW)/2, yBase=(TH-LH)/2;
+    var adv=0.78*LH, gw=0.62*LH, margin=7*tubeR;
+    var glyphs=[];
+    for(var i=0;i<n;i++){
+      var ch=text[i], polys=GLYPHS[ch]||[], segs=[];
+      var gx=x0+i*adv;
+      polys.forEach(function(poly){ for(var s=0;s+1<poly.length;s++){
+        segs.push([gx+poly[s][0]*LH, yBase+poly[s][1]*LH, gx+poly[s+1][0]*LH, yBase+poly[s+1][1]*LH]);
+      }});
+      glyphs.push({x0:gx, x1:gx+gw, segs:segs, seed:i*0.05});
+    }
+    var data=new Uint8Array(TW*TH*4);
+    for(var y=0;y<TH;y++){
+      var py=y+0.5;
+      for(var x=0;x<TW;x++){
+        var px=x+0.5, best=1e9, bseed=0;
+        for(var gi=0; gi<glyphs.length; gi++){
+          var g=glyphs[gi];
+          if(px<g.x0-margin||px>g.x1+margin) continue;
+          for(var si=0; si<g.segs.length; si++){
+            var sg=g.segs[si];
+            var d=segDist(px,py,sg[0],sg[1],sg[2],sg[3]);
+            if(d<best){ best=d; bseed=g.seed; }
+          }
+        }
+        if(best>1e8){ // far from every glyph: seed of the horizontally nearest glyph
+          var bc=1e9;
+          for(var gj=0; gj<glyphs.length; gj++){ var gc=(glyphs[gj].x0+glyphs[gj].x1)/2; var dd=Math.abs(px-gc); if(dd<bc){ bc=dd; bseed=glyphs[gj].seed; } }
+          best=8*tubeR;
+        }
+        var dRad=best/tubeR;
+        var a=Math.max(0,Math.min(1, 0.5+(1-dRad)*BAKE_SPREAD));
+        var idx=(y*TW+x)*4;
+        data[idx]=Math.round(a*255);
+        data[idx+1]=Math.round(Math.max(0,Math.min(1,bseed))*255);
+        data[idx+2]=0; data[idx+3]=255;
+      }
+    }
+    gl.bindTexture(gl.TEXTURE_2D, signTex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,TW,TH,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    texelRadii=[TW/tubeR, TH/tubeR];
+  }
+
+  var VS="#version 300 es\nlayout(location=0) in vec2 p; out vec2 vUv;\nvoid main(){ vUv=p*0.5+0.5; gl_Position=vec4(p,0.0,1.0); }";
+  var FS=`#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 outC;
+uniform sampler2D uTex;
+uniform vec2 uTexelRadii;
+uniform float uTime, uIgn, uMode, uCoreGain, uHaloGain, uBathGain, uCoreR, uHaloR, uBathR;
+uniform float uSpread, uSeed, uFaultSeed, uFaultAmt, uOn, uBlend, uSplash, uFloorY;
+uniform vec3 uColor;
+uniform vec2 uPar;
+uniform vec4 uRect;
+
+float hash11(float p){ p=fract(p*0.1031); p*=p+33.33; p*=p+p; return fract(p); }
+float ignite(float lt, float h){
+  if(lt<0.0) return 0.0;
+  if(lt<0.07) return 1.0;
+  if(lt<0.20) return 0.10;
+  if(lt<0.27) return h>0.5?0.25:1.0;
+  return 1.0;
+}
+float faulty(float t, float fseed){
+  float cycle=floor(t/6.0); float ct=t-cycle*6.0;
+  float actv=step(hash11(cycle*7.13+fseed*91.7),0.75);
+  float v=1.0;
+  for(int i=0;i<3;i++){
+    float fi=float(i);
+    float slotOn=step(hash11(cycle*3.71+fseed*57.3+fi*13.13),0.6);
+    float centre=0.8+fi*1.8+(hash11(cycle*5.31+fseed*31.9+fi*7.77)-0.5)*0.4;
+    float dip=1.0-smoothstep(0.035,0.055,abs(ct-centre));
+    v=min(v, mix(1.0,0.12,slotOn*dip));
+  }
+  return mix(1.0, v, actv);
+}
+float letterOn(float lseed){
+  float tW=mod(uTime,3600.0);
+  float hum=1.0+0.045*sin(tW*5.0265+uSeed*6.2831);
+  float lt=(uTime-uIgn)-lseed*4.0;
+  float ig=ignite(lt, hash11(lseed*127.1+uSeed*311.7));
+  float on=uOn*hum*ig;
+  if(uFaultAmt>0.001 && uFaultSeed>-0.5){
+    float isFault=1.0-smoothstep(0.012,0.024,abs(lseed-uFaultSeed));
+    if(isFault>0.001){
+      float f=faulty(tW, lseed+uSeed*0.37);
+      on*=mix(1.0, mix(1.0,f,uFaultAmt), isFault);
+    }
+  }
+  return on;
+}
+float signOn(){
+  float tW=mod(uTime,3600.0);
+  float hum=1.0+0.045*sin(tW*5.0265+uSeed*6.2831);
+  float ig=ignite(uTime-uIgn, hash11(uSeed*17.31));
+  return uOn*hum*ig;
+}
+float distAt(vec2 suv, out float seed){
+  vec2 c=clamp(suv,0.0,1.0);
+  vec4 t=texture(uTex,c);
+  float d=(0.5-t.r)/uSpread+1.0;
+  seed=t.g;
+  vec2 out2=suv-c;
+  if(dot(out2,out2)>0.0) d+=length(out2*uTexelRadii);
+  return d;
+}
+vec3 stack3(float d){
+  vec3 s=vec3(0.0);
+  if(uBathGain>0.001) s+=uColor*(exp(-d/uBathR)*uBathGain);
+  if(uHaloGain>0.001) s+=uColor*(exp(-d/uHaloR)*uHaloGain);
+  if(uCoreGain>0.001) s+=uColor*(exp(-d/uCoreR)*uCoreGain);
+  return s;
+}
+float hash21(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123); }
+void main(){
+  vec2 uv=vUv;
+  float aspect=uRect.x; // unused guard
+  // ---- wall & floor ----
+  vec3 wall=mix(vec3(0.030,0.030,0.045), vec3(0.075,0.072,0.105), smoothstep(0.0,1.0,uv.y));
+  wall+= (hash21(floor(uv*vec2(240.0,240.0)))-0.5)*0.012;
+  float fl=uFloorY;
+  if(uv.y<fl){
+    wall=mix(vec3(0.020,0.019,0.030), vec3(0.045,0.042,0.062), uv.y/fl);
+    wall*=0.9;
+  } else {
+    wall*= 1.0 - 0.25*smoothstep(0.0,0.012,uv.y-fl);
+  }
+  wall+=vec3(0.05,0.048,0.06)*exp(-abs(uv.y-fl)*420.0); // counter edge line
+  vec2 par=uPar;
+  vec2 suv=(uv-uRect.xy)/uRect.zw + par;
+  float seed; float d=distAt(suv, seed);
+  float sOn=signOn();
+  // ---- wall splash plane (bath layer, widened, sign-level on) ----
+  if(uSplash>0.5 || uMode>2.5){
+    vec2 cuv=(uv-uRect.xy-uRect.zw*0.5);
+    vec2 ssuv=cuv/(uRect.zw*1.55)+0.5 + par*0.45;
+    float sseed; float sd=distAt(ssuv, sseed);
+    float boost = uMode>2.5 ? 1.8 : 0.85;
+    wall += uColor * (exp(-sd/(uBathR*1.7)) * uBathGain * sOn * boost);
+  }
+  // ---- floor reflection smear ----
+  if(uv.y<fl && uMode<2.5){
+    float fade=(fl-uv.y)/fl;
+    vec3 refl=vec3(0.0);
+    for(int k=0;k<3;k++){
+      float fk=float(k);
+      vec2 ruv=vec2(uv.x, fl+(fl-uv.y)*(0.45+fk*0.22));
+      vec2 rsuv=(ruv-uRect.xy)/uRect.zw + par;
+      float rseed; float rd=distAt(rsuv, rseed);
+      refl+=stack3(rd)*letterOn(rseed)*(0.40-fk*0.11);
+    }
+    wall += refl * 0.16 * fade * fade;
+  }
+  vec3 col=wall;
+  float on=letterOn(seed);
+  vec3 glass=uColor*0.08+0.03;
+  if(uMode>0.5 && uMode<1.5){
+    // ---- SDF mode ----
+    float aa=fwidth(d)+0.0001;
+    float inside=1.0-smoothstep(1.0-aa,1.0+aa,d);
+    vec3 stack=stack3(d);
+    if(uCoreGain>0.001) stack+=uColor*inside*uCoreGain*0.12;
+    vec3 sc=stack*on + glass*inside*(1.0-on);
+    float peak=max(sc.r,max(sc.g,sc.b));
+    float alpha=clamp(peak,0.0,1.0);
+    if(uBlend<0.5) col+=sc; else col=sc*alpha + col*(1.0-alpha);
+  } else if(uMode>1.5 && uMode<2.5){
+    // ---- Tube mode (preview approximation from the SDF) ----
+    float aa=fwidth(d)+0.0001;
+    float inside=1.0-smoothstep(1.0-aa,1.0+aa,d);
+    // drop shadow on the wall, offset down-right
+    float shseed; float shd=distAt(suv+vec2(0.010,-0.018), shseed);
+    float shIn=1.0-smoothstep(0.7,1.15,shd);
+    col*=1.0-0.38*shIn;
+    float facing=sqrt(clamp(1.0-d*d,0.0,1.0));
+    vec3 stack=vec3(0.0);
+    if(uCoreGain>0.001) stack+=uColor*(exp(-d/uCoreR)*uCoreGain);
+    if(uHaloGain>0.001) stack+=uColor*(exp(-d/uHaloR)*uHaloGain*0.25);
+    vec3 tube=stack*on*(0.80+0.28*facing) + glass*(0.75+0.25*facing)*(1.0-on);
+    vec3 haloOut=vec3(0.0);
+    if(uHaloGain>0.001) haloOut=uColor*(exp(-d/uHaloR)*uHaloGain*0.25)*on;
+    col+=haloOut*(1.0-inside);
+    col=mix(col, tube, inside);
+  } else if(uMode<0.5){
+    // ---- Painted mode (soft, fixed halo, sign-level flicker only) ----
+    vec4 pt=textureLod(uTex, clamp(suv,0.0,1.0), 1.5);
+    float pd=(0.5-pt.r)/uSpread+1.0;
+    float mask=1.0-smoothstep(0.2,1.7,pd);
+    vec3 pc=uColor*(mask*(0.35+0.85*exp(-pd/uCoreR)*min(uCoreGain,3.0)*0.33) + exp(-pd/2.2)*0.45);
+    pc*=max(sOn,0.04);
+    float alpha=clamp(mask+exp(-pd/2.2)*0.4,0.0,1.0)*clamp(max(sOn,0.04),0.0,1.0);
+    if(uBlend<0.5) col+=pc; else col=pc*alpha + col*(1.0-alpha);
+  }
+  // vignette
+  col*=1.0-0.35*pow(length((uv-0.5)*vec2(1.15,1.3)),2.2);
+  outC=vec4(col,1.0);
+}`;
+  function sh(t,src){ var s=gl.createShader(t); gl.shaderSource(s,src); gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; }
+  /* ----- (Re-)initialise every GL resource; safe to call again after a context restore.
+         All shared names (gl, prog, vao, vb, signTex, U) live in the outer scope above and
+         are only assigned here, never re-declared, so the render loop and handlers keep working. ----- */
+  function initGL(){
+    if(!gl){
+      gl=canvas.getContext("webgl2",{antialias:true});
+      if(!gl){ document.getElementById("fallback").style.display="block"; canvas.style.display="none"; document.getElementById("hint").style.display="none"; return false; }
+      loseExt=gl.getExtension("WEBGL_lose_context");
+    }
+    signTex=gl.createTexture();
+    prog=gl.createProgram(); gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS)); gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));
+    gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){ console.error(gl.getProgramInfoLog(prog)); document.getElementById("fallback").style.display="block"; canvas.style.display="none"; return false; }
+    gl.useProgram(prog);
+    vao=gl.createVertexArray(); gl.bindVertexArray(vao);
+    vb=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,vb);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1, 3,-1, -1,3]),gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+    U={}; ["uTex","uTexelRadii","uTime","uIgn","uMode","uColor","uCoreGain","uHaloGain","uBathGain","uCoreR","uHaloR","uBathR","uSpread","uSeed","uFaultSeed","uFaultAmt","uOn","uBlend","uSplash","uPar","uRect","uFloorY"].forEach(function(k){ U[k]=gl.getUniformLocation(prog,k); });
+    gl.uniform1i(U.uTex,0);
+    buildSignTexture();
+    return true;
+  }
+  function hex(hx){ return [parseInt(hx.slice(1,3),16)/255,parseInt(hx.slice(3,5),16)/255,parseInt(hx.slice(5,7),16)/255]; }
+
+  var t0=performance.now()/1000, ignAt=0;
+  onReplay=function(){ ignAt=performance.now()/1000 - t0; };
+  var regenTimer=null;
+  onTextChange=function(){ if(regenTimer) clearTimeout(regenTimer); regenTimer=setTimeout(buildSignTexture,200); };
+
+  var parX=0, parY=0, tParX=0, tParY=0, dragging=false, lx=0, ly=0;
+  canvas.addEventListener("pointerdown",function(e){ dragging=true; lx=e.clientX; ly=e.clientY; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove",function(e){ if(!dragging) return;
+    tParX=Math.max(-0.035,Math.min(0.035, tParX-(e.clientX-lx)*0.00035));
+    tParY=Math.max(-0.02,Math.min(0.02, tParY+(e.clientY-ly)*0.0002));
+    lx=e.clientX; ly=e.clientY; });
+  canvas.addEventListener("pointerup",function(){ dragging=false; });
+  canvas.addEventListener("pointercancel",function(){ dragging=false; });
+
+  var canvasVisible=true;
+  if("IntersectionObserver" in window){ new IntersectionObserver(function(es){ canvasVisible=es[0].isIntersecting; },{rootMargin:"80px"}).observe(canvas); }
+  var renderScale=(canvas.clientWidth>900?0.6:1), frameEMA=16, frameCount=0;
+  function frame(now){
+    if(!running) return;
+    rafId=requestAnimationFrame(frame);
+    if(!canvasVisible) return;
+    if(now){ var dt=now-(frame.last||now); frame.last=now; if(dt>0&&dt<250){ frameEMA=frameEMA*0.92+dt*0.08; frameCount++;
+      if(frameCount>=10){ frameCount=0; if(frameEMA>34&&renderScale>0.45) renderScale*=0.85; else if(frameEMA<14&&renderScale<1) renderScale=Math.min(1,renderScale*1.06); } } }
+    var w=canvas.clientWidth, hgt=canvas.clientHeight, dpr=Math.min(window.devicePixelRatio||1,1.75);
+    dpr=Math.min(dpr, Math.max(0.6, Math.sqrt(1200000/Math.max(1,w*hgt))));
+    dpr*=renderScale;
+    if(canvas.width!==Math.round(w*dpr)){ canvas.width=Math.round(w*dpr); canvas.height=Math.round(hgt*dpr); }
+    gl.viewport(0,0,canvas.width,canvas.height);
+    parX+=(tParX-parX)*0.06; parY+=(tParY-parY)*0.06;
+    var t=performance.now()/1000 - t0;
+    // sign rect: centred, width 92% of frame, height by texture aspect, floor at its base area
+    var aspect=w/hgt;
+    var rectW=0.92, rectH=rectW*(TH/TW)*aspect;
+    var rectX=(1-rectW)/2, rectY=0.60-rectH/2;
+    gl.uniform2f(U.uTexelRadii, texelRadii[0], texelRadii[1]);
+    gl.uniform1f(U.uTime,t); gl.uniform1f(U.uIgn,ignAt);
+    gl.uniform1f(U.uMode, parseFloat(state._Mode));
+    gl.uniform3fv(U.uColor, hex(state._Color));
+    gl.uniform1f(U.uCoreGain,state._CoreGain); gl.uniform1f(U.uHaloGain,state._HaloGain); gl.uniform1f(U.uBathGain,state._BathGain);
+    gl.uniform1f(U.uCoreR,state._CoreRadius); gl.uniform1f(U.uHaloR,state._HaloRadius); gl.uniform1f(U.uBathR,state._BathRadius);
+    gl.uniform1f(U.uSpread,state._SDFSpread); gl.uniform1f(U.uSeed,state._Seed);
+    gl.uniform1f(U.uFaultSeed,state._FaultSeed); gl.uniform1f(U.uFaultAmt,state._FaultAmount);
+    gl.uniform1f(U.uOn,state._On);
+    gl.uniform1f(U.uBlend, state.blend==="alpha"?1:0);
+    gl.uniform1f(U.uSplash, state.splash?1:0);
+    gl.uniform2f(U.uPar, parX, parY);
+    gl.uniform4f(U.uRect, rectX, rectY, rectW, rectH);
+    gl.uniform1f(U.uFloorY, 0.16);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  /* ----- GPU release rule: stop drawing when hidden, release the context when left,
+         restore and reinitialise cleanly on return ----- */
+  function startLoop(){ if(running||ctxLost||document.hidden) return; running=true; rafId=requestAnimationFrame(frame); }
+  function stopLoop(){ running=false; if(rafId!==null){ cancelAnimationFrame(rafId); rafId=null; } }
+  canvas.addEventListener("webglcontextlost",function(e){ e.preventDefault(); ctxLost=true; stopLoop(); });
+  canvas.addEventListener("webglcontextrestored",function(){ ctxLost=false; if(initGL()) startLoop(); });
+  document.addEventListener("visibilitychange",function(){ if(document.hidden) stopLoop(); else startLoop(); });
+  window.addEventListener("pagehide",function(){ stopLoop(); if(loseExt){ ctxLost=true; loseExt.loseContext(); } });
+  window.addEventListener("pageshow",function(e){ if(!e.persisted) return;
+    if(ctxLost&&loseExt){ if(typeof loseExt.restoreContext==="function") loseExt.restoreContext(); else if(typeof loseExt.forceContextRestore==="function") loseExt.forceContextRestore(); }
+    else startLoop();
+  });
+  if(initGL()) startLoop();
+})();
+</script>
+</body>
+</html>

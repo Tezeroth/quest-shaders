@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Ice Shader</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0a0a0b; --panel:#131314; --panel2:#17181a; --diagram:#101114;
+  --line:#2c2c2f; --line-strong:#3d3d41;
+  --ink:#f2f2f0; --ink-dim:#a9a9a6; --ink-faint:#747471;
+  --teal:#57c8c0; --teal-bright:#8fe3dc; --amber:#e8b34b; --amber-bright:#ffd9a0;
+  --bottom-padding:0px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+a.backlink{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 14px;
+  background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);text-decoration:none}
+a.backlink:hover,a.backlink:focus-visible{color:var(--teal);border-color:var(--teal)}
+a.backlink:active{border-color:var(--teal)}
+.topbar{max-width:880px;margin:0 auto;padding:12px 16px 4px}
+header{max-width:880px;margin:0 auto;padding:6px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--teal);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#0b1620;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none;background:#0b1620}
+@media(min-width:760px){canvas{height:60vh}}
+#hint{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:10.5px;letter-spacing:.08em;color:#c9c4ba;background:#101114;padding:7px 16px}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;
+  padding:9px 14px;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--teal);color:var(--teal)}
+#controls{max-width:880px;margin:0 auto}
+#controls details{border-top:1px solid #26272a;padding:4px 16px}
+#controls summary{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:#c9c4ba;
+  min-height:40px;display:flex;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row output{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+.row label{line-height:1.35}
+input[type=range]{width:110px;accent-color:var(--teal);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+@media(min-width:760px){.row{grid-template-columns:260px 220px 50px}input[type=range]{width:220px}input[type=color]{width:220px}}
+.diagram-wrap{max-width:600px;margin:0 auto;padding:10px 16px 4px}
+.diagram-wrap svg{width:100%;height:auto;display:block;border:1px solid var(--line)}
+.diagram-cap{font-size:13px;color:var(--ink-dim);line-height:1.55;margin:10px 0 0}
+.diagram-cap b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--teal);padding:18px}
+.download-card h2{margin-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+  background:var(--teal);color:#06201d;font-weight:700;font-size:15px;text-decoration:none;
+  padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.download-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);
+  border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--teal)}
+h3{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:20px 0 8px}
+h3 .rn{color:var(--teal)}
+p{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}
+li::marker{color:var(--teal)}
+code{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:.92em;
+  background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--teal-bright);white-space:nowrap}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:42%}
+table.spec td{color:var(--ink-dim)}
+dl{margin:0 0 12px}
+dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d8d5cf;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+footer{max-width:880px;margin:0 auto;padding:0 16px 10px}
+/* --- step tick boxes (section 1): small visual box, full-size tap area --- */
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;color:var(--teal)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--teal);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(87,200,192,.07)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-body strong{color:var(--ink-dim)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 14px}
+.step-progress .count{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--teal);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;
+  padding:8px 14px;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.step-reset:active{border-color:var(--teal)}
+.step-reset:focus-visible,.step-tick input[type=checkbox]:focus-visible{outline:2px solid var(--teal-bright);outline-offset:2px}
+/* --- clarity pass: labelled preview controls, quick apply, dropdowns --- */
+.label-note{max-width:880px;margin:0 auto;padding:4px 16px 0;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.label-note strong{color:var(--ink);font-weight:600}
+.preview-status{max-width:880px;margin:0 auto;padding:10px 16px 0;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.preview-status strong{color:var(--amber-bright);font-weight:600}
+#presetDesc{max-width:880px;margin:0 auto;padding:6px 16px 0;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+#presetDesc strong{color:var(--ink);font-weight:600}
+.presets button:focus-visible{outline:2px solid var(--teal-bright);outline-offset:2px}
+#controls summary{list-style:none}
+#controls summary::-webkit-details-marker{display:none}
+#controls summary::before{content:"\25B8";color:var(--teal);margin-right:10px;font-size:13px}
+#controls details[open]>summary::before{content:"\25BE"}
+.quick-wrap{max-width:880px;margin:0 auto;padding:20px 16px 4px}
+.quick-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--teal);padding:18px}
+.quick-card h2{border-top:none;padding-top:0;font-size:15px}
+.quick-card .quick-intro{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px}
+.quick-card .download-btn{margin:4px 0 6px}
+.quick-card ol.step-checklist{margin-top:10px}
+.file-facts{font-size:13.5px;color:var(--ink-dim);line-height:1.65;margin:10px 0 0;padding-left:20px}
+.file-facts code{color:var(--ink);white-space:normal;overflow-wrap:anywhere}
+.adv-intro{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px}
+details.dropdown{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 6px}
+details.dropdown>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;
+  min-height:48px;padding:12px 16px;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+details.dropdown>summary::-webkit-details-marker{display:none}
+details.dropdown>summary::before{content:"\25B8";color:var(--teal);font-size:14px;flex:0 0 auto}
+details.dropdown[open]>summary::before{content:"\25BE"}
+details.dropdown>summary:hover,details.dropdown>summary:focus-visible{color:var(--teal-bright)}
+.dropdown-body{padding:4px 16px 14px;border-top:1px solid var(--line)}
+.dropdown-body .diagram-wrap{padding:10px 0 4px}
+.dropdown-body code{white-space:normal;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<nav class="topbar" aria-label="Site"><a class="backlink" href="../../quest-shaders/index.html" aria-label="Back to main page">&larr; Quest Shaders</a></nav>
+<header>
+  <h1>Ice Shader</h1>
+  <div class="sub">#6 &middot; VRCHAT STANDALONE QUEST &middot; UNITY 2022.3.22F1 &middot; VRCHAT WORLDS SDK 3.10.6 &middot; BUILT-IN RENDER PIPELINE (NOT URP) &middot; <b>SNOW OVER DARK BLUE ICE</b> &middot; NO TEXTURE FILES NEEDED</div>
+  <p class="lede">Snow-covered ice for VRChat standalone Quest worlds: <strong>white sparkly snow on top</strong>, with <strong>puddle-shaped clear patches</strong> where dark blue ice shows underneath. Cracks and bubbles sit <em>below</em> the ice surface (parallax occlusion mapping, or POM), so they shift as you move your head. It projects from world space by default (triplanar), so you can drag the material straight onto <strong>static</strong> rocks, banks, walls or terrain — no usable UVs needed. <strong>Drag the preview</strong> to look around, try the presets, then follow <strong>Start here — quick apply</strong> below the controls.</p>
+</header>
+<div id="wrap"><canvas id="gl"></canvas><div id="hint">DRAG THE PREVIEW TO LOOK AROUND — WATCH THE CRACKS SHIFT UNDER THE ICE SURFACE</div></div>
+<p class="preview-status"><strong>About this preview:</strong> it is a WebGL approximation running in your browser, <strong>not a Quest render</strong> — lighting, reflection and sharpness will differ in the headset. The shader has <strong>not yet been compiled in Unity 2022.3.22f1 or frame-time tested on Quest</strong>, and the <strong>optimisation pass described in the Performance section below has not been baseline-tested yet</strong> — its default look is intended to be unchanged, but that is unproven until it is compared in Unity. Check the Unity Console on import and test in the headset before shipping a world with it.</p>
+<p id="fallback"><strong>WebGL isn&rsquo;t available on this device</strong>, so the live ice preview can&rsquo;t run here. You can still download the Unity shader below and use it in Unity 2022.3.22f1 — follow Start here — quick apply below, or the full steps in section 1 for the triplanar vs UV routes, scale and reflection-probe settings.</p>
+<div class="section-label">Preview presets — tap one to change the preview look</div>
+<p class="label-note">Presets change <strong>this preview only</strong>; they do not change the downloaded file. Each preset sets snow coverage, patch scale, POM depth, cracks, bubbles, the snow / shallow / deep colours, and triplanar on at scale 1 — <strong>every other slider stays where you left it</strong>, so a preset is a starting point, not a full reset. To use a look in Unity, copy the slider and colour values into the material Inspector (matching names there; the two toggles are tick-boxes in Unity).</p>
+<div class="presets" id="presets"></div>
+<p id="presetDesc" aria-live="polite"><strong>Frozen lake</strong> — the default look: about half snow, half clear dark-blue ice, medium-depth cracks and bubbles.</p>
+<div class="section-label">Preview controls — sliders and colour pickers</div>
+<p class="label-note"><strong>These controls change the preview only.</strong> They do not edit <code>IceQuest.shader</code> and nothing is saved or sent anywhere — note the numbers you like and type them into the <code>Ice</code> material in Unity. Tap a group name to open it. Checked against the shader file: <strong>every slider range and default below matches the Unity material exactly, and all 5 colour defaults match</strong> — with these exceptions. <strong>Distance fog</strong> (Scene group) is preview-only; Unity uses your scene fog instead. <strong><code>_UvScale</code></strong> is Unity-only (UV mode, range 0.1–200, default 20) and has no preview slider. <strong>Triplanar projection</strong> and <strong>Performance: single-axis snow</strong> are 0/1 sliders here but tick-boxes in Unity — and because this preview is a flat plane, both look the same on or off here; their differences show on angled geometry in Unity. The preview sun and reflection are also fixed stand-ins: in Unity they come from your directional light and baked reflection probe.</p>
+<div id="controls"></div>
+<section class="quick-wrap" id="quick-apply" aria-label="Start here: quick apply">
+  <div class="quick-card">
+    <h2>Start here — quick apply</h2>
+    <p class="quick-intro">The fastest route onto <strong>static environment geometry</strong> (rocks, banks, walls, terrain) using the default triplanar projection. Five steps. Tick each box as you do it — ticks are saved on this device. If anything differs in your project, or you want a flat UV-mapped lake or a moving object, use the <a href="#full-steps">full step-by-step in section 1</a> instead.</p>
+    <a class="download-btn" id="downloadBtn" href="assets/IceQuest.shader" download="IceQuest.shader">&darr;&nbsp; Download IceQuest.shader</a>
+    <ul class="file-facts">
+      <li><strong>One file:</strong> <code>IceQuest.shader</code> — that is the exact filename, and it is the only file you need. There are <strong>no texture files</strong> to download; snow, cracks and bubbles are all procedural.</li>
+      <li><strong>Where it goes:</strong> in your Unity project under <code>Assets/Shaders/</code> (any folder under <code>Assets</code> works).</li>
+      <li><strong>Shader name in Unity:</strong> create a material and set its Shader dropdown to <code>Quest/Ice</code>.</li>
+      <li><strong>Project it needs:</strong> Unity 2022.3.22f1 with the VRChat Worlds SDK 3.10.6, Built-in Render Pipeline, Android/Quest build target. It is <strong>not</strong> a URP/HDRP drop-in.</li>
+      <li><strong>Size and checksum:</strong> 23,533 bytes, SHA-256 <code>26babc3a039351431929832dd04c1dcd36290b3a8eaddd0dc16b082d7abe918a</code>.</li>
+      <li>The file header also carries setup notes for an AI assistant working in a Unity project.</li>
+    </ul>
+    <ol data-steps="quick">
+      <li>Tap <strong>Download IceQuest.shader</strong> above. The file <code>IceQuest.shader</code> lands in your Downloads folder.</li>
+      <li>Open your VRChat world project in <strong>Unity 2022.3.22f1</strong> (Built-in RP, Android platform selected). Drag <code>IceQuest.shader</code> into <code>Assets/Shaders</code> in the Project window (create that folder first if it does not exist), then check the Console has <strong>no red shader errors</strong>.</li>
+      <li>Create the material: right-click the <code>Shaders</code> folder &rarr; <strong>Create &rarr; Material</strong>, name it <code>Ice</code>, select it, and set the <strong>Shader</strong> dropdown at the top of the Inspector to <strong>Quest &rarr; Ice</strong>.</li>
+      <li>Drag the <code>Ice</code> material onto your <strong>static</strong> mesh. Leave <strong>Triplanar projection</strong> ticked on, <strong>Triplanar world scale</strong> at 1 and <strong>blend sharpness</strong> at 6 to start. The object must not move afterwards, or the pattern swims. (Flat lake plane or moving object: use <a href="#route-b">Route B</a> in section 1.)</li>
+      <li>Add a <strong>Reflection Probe</strong> above the ice, size its box to cover the mesh, and bake it; make sure the scene has a <strong>Directional Light</strong>; keep <strong>POM steps</strong> at 8–12, and leave <strong>Performance: single-axis snow</strong> (Performance header) <strong>unticked</strong> until the default look has been baseline-tested against the previous version — see the Performance section below. Then test in the headset at a grazing angle — that is where parallax and reflections judge properly.</li>
+    </ol>
+  </div>
+</section>
+<main>
+<section id="full-steps">
+  <h2><span class="n">1 &middot;</span> Full step-by-step — Unity 2022.3.22f1 / VRChat setup</h2>
+  <p>The detailed version of the quick apply above — use it if anything differed in your project, if you want the UV route, or if you want every menu name spelled out. If the quick apply already worked, you do not need to redo these steps. Menu names are exactly as they appear in Unity 2022.3.22f1. Do the <strong>Common setup</strong> once, then follow <strong>one</strong> route — <strong>Route A</strong> (triplanar, static geometry) or <strong>Route B</strong> (UV plane) — then do the <strong>Finishing steps</strong>, which apply to either route. Numbering restarts at each part. This shader needs <strong>no scripts, no Udon and no textures</strong> — there are no texture slots to fill in the Inspector; every property is a colour or a number.</p>
+  <div class="callout"><span class="tag">Pipeline — read first</span><p>This is a <strong>Built-in Render Pipeline</strong> shader (ShaderLab / CG, one ForwardBase pass). It is <strong>not a URP or HDRP drop-in</strong>: in a URP/HDRP project it will not compile to this effect and materials will show pink. Use it in a Built-in RP project — the normal VRChat Creator Companion world project — or convert it first. Everything below assumes Built-in RP.</p></div>
+
+  <h3>Common setup — do this once</h3>
+  <ol data-steps="common">
+    <li>Open your VRChat world project in <strong>Unity 2022.3.22f1</strong> with the <strong>VRChat Worlds SDK 3.10.6</strong> (the Creator Companion project setup these steps assume). Check the Unity version under <strong>Help &rarr; About Unity</strong>. These steps are written for that version — if yours differs, stop and use the version the VRChat Creator Companion installed.</li>
+    <li>Confirm the project is <strong>Built-in RP</strong>: menu <strong>Edit &rarr; Project Settings &rarr; Graphics</strong> — the <strong>Scriptable Render Pipeline Settings</strong> field at the top must be <strong>None</strong> (empty). If a URP or HDRP asset sits in that field, do not continue in that project — see the pipeline note above.</li>
+    <li>Confirm the Quest target: menu <strong>File &rarr; Build Settings</strong> — <strong>Android</strong> must be the selected platform (standalone Quest worlds build for Android; the Creator Companion normally sets this). A PC selection builds PC content, not Quest content. Close Build Settings again.</li>
+    <li>Download <code>IceQuest.shader</code> from the <strong>Start here — quick apply</strong> section above (skip if you already have the file). It lands in your Downloads folder. It is the only file you need.</li>
+    <li>In Unity&rsquo;s <strong>Project</strong> window (usually at the bottom; if you can&rsquo;t see it, menu <strong>Window &rarr; General &rarr; Project</strong>), right-click <strong>Assets</strong> &rarr; <strong>Create &rarr; Folder</strong> and name it <code>Shaders</code>. Skip this step if that folder already exists.</li>
+    <li>Drag <code>IceQuest.shader</code> from your file explorer into <code>Assets/Shaders</code> in the Project window. Unity imports it automatically.</li>
+    <li>Click the shader file once in the Project window, then open the <strong>Console</strong> (menu <strong>Window &rarr; General &rarr; Console</strong>) and check there are <strong>no red shader errors</strong>. A pink / magenta material later means the shader failed to compile or the pipeline is wrong — see section 5.</li>
+    <li>Create the material once: in the Project window, right-click the <code>Shaders</code> folder &rarr; <strong>Create &rarr; Material</strong>, and name it <code>Ice</code>.</li>
+    <li>With the <code>Ice</code> material selected, go to the <strong>Inspector</strong> (usually on the right) and click the <strong>Shader</strong> dropdown at the top — it says <strong>Standard</strong> — then hover <strong>Quest</strong> &rarr; click <strong>Ice</strong>.</li>
+    <li>The Inspector now shows the ice controls grouped under Colours / Snow mask / Snow surface / Ice parallax / Ice detail / Reflection / Projection / Scene / Performance — <strong>27 properties</strong> in total, all listed in section 2. If <strong>Quest &rarr; Ice</strong> is <em>not</em> in the dropdown, the shader did not import or compile — see section 5. Change nothing else yet.</li>
+  </ol>
+  <p>Now choose <strong>one</strong> route. <strong>Route A</strong> is the default for ice on static environment geometry — rocks, banks, walls, badly UV&rsquo;d meshes. <strong>Route B</strong> is for a flat lake plane with clean authored UVs, and is the route to use for anything that moves.</p>
+
+  <h3><span class="rn">Route A &middot;</span> Triplanar — static geometry (choose one route)</h3>
+  <ol data-steps="route-a">
+    <li>Get your geometry in the scene: use an existing static mesh (rock, bank, wall, imported environment mesh), or make a test surface — in the <strong>Hierarchy</strong> click <strong>+ &rarr; 3D Object &rarr; Plane</strong>. Position and scale it where the ice goes. One large plane is fine for a big lake: detail is procedural per-pixel, not per-vertex, so <strong>no subdivision is needed</strong>.</li>
+    <li>Leave the object where you put it. Triplanar pattern is anchored to <strong>world position</strong>, so the object must <strong>not move or animate</strong> after placement, or the pattern swims across its surface. (The <strong>Static</strong> checkbox at the top of the Inspector is about baking and batching — the shader does not read it; what matters is that the transform stays put.)</li>
+    <li>Assign the material: drag the <code>Ice</code> material from the Project window onto the object in the Scene view, <strong>or</strong> select the object, find <strong>Mesh Renderer &rarr; Materials</strong> in the Inspector, and drag <code>Ice</code> into <strong>Element 0</strong>. If the mesh has more than one Element slot, put <code>Ice</code> in every slot you want covered in ice — the other slots keep their own materials.</li>
+    <li>Select the <code>Ice</code> material in the Project window. In the Inspector, under the <strong>Projection</strong> header, confirm <strong>Triplanar projection (static env, no UVs)</strong> is <strong>ticked on</strong> — it is a checkbox toggle and is on by default. This is the setting that switches the shader to world-space projection.</li>
+    <li>Set the scale — still under <strong>Projection</strong>: leave <strong>Triplanar world scale</strong> (<code>_TriplanarScale</code>) at <strong>1</strong> for real-world size — at 1 the pattern coordinates are world metres. Raise it to shrink patches and cracks, lower it to enlarge them, uniformly on all axes. Get it wrong and features will be giant or microscopic.</li>
+    <li>Set <strong>Triplanar blend sharpness</strong> (<code>_TriplanarSharpness</code>): leave it at the default <strong>6</strong> (good range 4–8). Lower = softer, wider blends between the X / Y / Z projections (can look smeared on 45&deg; slopes); higher = crisper axis switch (can show a seam line).</li>
+    <li>Do <strong>not</strong> do any UV or tangent fix-up for this route: triplanar mode reads world position and the mesh <strong>normals</strong> only — no usable UVs or tangents are needed, which is exactly why it works on badly UV&rsquo;d geometry. Skip straight to the Finishing steps below.</li>
+  </ol>
+  <p>Note on Unity Terrain objects: a Terrain has no Mesh Renderer Materials list, so the drag-in step above does not apply to it — these routes are written for mesh objects with a Mesh Renderer. Use a mesh (plane, rock, bank) for this walkthrough.</p>
+
+  <h3 id="route-b"><span class="rn">Route B &middot;</span> UV mode — flat plane with clean UVs (choose one route)</h3>
+  <ol data-steps="route-b">
+    <li>Get a flat surface with clean authored UVs: a Unity Plane works out of the box — in the <strong>Hierarchy</strong> click <strong>+ &rarr; 3D Object &rarr; Plane</strong> (10&times;10 m at scale 1, UVs run 0–1 across it, tangents included) — or an imported lake mesh whose UVs run cleanly 0–1 across the surface. Position and scale it where the ice goes.</li>
+    <li><strong>Imported meshes only</strong> — check the tangents, because POM marches in tangent space and wrong or missing tangents make the parallax slide the wrong way: click the model file in the Project window, and in the Inspector&rsquo;s import settings open the <strong>Model</strong> tab, set <strong>Tangents &rarr; Calculate Mikktspace</strong>, then click <strong>Apply</strong> at the bottom right. Skip this step for a built-in Unity Plane — its tangents are already correct.</li>
+    <li>Assign the material: drag the <code>Ice</code> material from the Project window onto the object in the Scene view, <strong>or</strong> select the object, find <strong>Mesh Renderer &rarr; Materials</strong> in the Inspector, and drag <code>Ice</code> into <strong>Element 0</strong>.</li>
+    <li>Select the <code>Ice</code> material in the Project window. In the Inspector, under the <strong>Projection</strong> header, <strong>untick Triplanar projection (static env, no UVs)</strong> — checkbox off means UV mode.</li>
+    <li>Set the scale — under the <strong>Scene</strong> header, set <strong>UV scale (metres across UV 0-1, UV mode)</strong> (<code>_UvScale</code>) to how many metres your UV 0–1 span covers. Unscaled Unity Plane (10 m wide) &rarr; <strong>10</strong> — note the default is 20, so change it. Plane scaled to 20 m wide &rarr; <strong>20</strong>. Blender lake 40 m across with 0–1 UVs &rarr; <strong>40</strong>. Get it wrong and patches / cracks will be giant or microscopic.</li>
+    <li>UV mode is also the route for a <strong>moving</strong> object: the pattern is locked to the mesh UVs, so it travels with the object instead of swimming. Then go to the Finishing steps below.</li>
+  </ol>
+
+  <h3>Finishing steps — do these after either route</h3>
+  <ol data-steps="finish">
+    <li>Add a reflection probe: in the <strong>Hierarchy</strong> click <strong>+ &rarr; Light &rarr; Reflection Probe</strong> (same thing via the menu: <strong>GameObject &rarr; Light &rarr; Reflection Probe</strong>).</li>
+    <li>With the probe selected, drag it so it sits <strong>above the centre of the ice</strong>. In its Inspector, under <strong>Reflection Probe &rarr; Size</strong>, widen the influence box so it <strong>covers the ice mesh</strong> — the probe only affects renderers inside that box. Leave the other probe settings at their defaults.</li>
+    <li>Bake the probe: in the probe&rsquo;s Inspector set <strong>Type &rarr; Custom</strong>, then click the <strong>Bake</strong> button in the Inspector and save the cubemap it captures into your <code>Assets</code> folder when prompted. (If your world&rsquo;s probes are <strong>Type: Baked</strong> instead, leave the Type alone and bake with the scene: menu <strong>Window &rarr; Rendering &rarr; Lighting &rarr; Generate Lighting</strong>.) Without a baked probe affecting the renderer, clear ice falls back to the scene&rsquo;s default reflection (the skybox), which may not match the local surroundings.</li>
+    <li>Check the sun: the scene needs a <strong>Directional Light</strong> — if the Hierarchy has none, click <strong>+ &rarr; Light &rarr; Directional Light</strong>. Its <strong>rotation</strong> is the sun direction the ice shades and glints from, and its Colour / Intensity (in the Light&rsquo;s Inspector) combine with the material&rsquo;s <strong>Sun intensity</strong> (<code>_SunIntensity</code>, Scene header). This shader has a single ForwardBase pass, so point and spot lights do <strong>not</strong> light the ice — don&rsquo;t rely on them for it.</li>
+    <li>Set the Quest marching quality: select the <code>Ice</code> material, and under <strong>Ice parallax</strong> confirm <strong>POM steps (Quest 8-12)</strong> (<code>_PomSteps</code>) is between <strong>8 and 12</strong> — the default 12 is fine. 16 is for PC / showcase only.</li>
+    <li>Tune the look on the material in the Inspector using section 2 — the preview&rsquo;s sliders and colour pickers above use matching names and the same ranges, so you can dial in a look here, then copy the numbers across.</li>
+    <li>Test it: press <strong>Play</strong>, or use the VRChat SDK&rsquo;s Build &amp; Test, and look at the ice at a <strong>grazing angle</strong> in the headset — parallax, sparkle and probe reflections only judge properly in VR, not in the Scene view. Check the Console once more for red errors before you Build &amp; Publish.</li>
+  </ol>
+</section>
+<section>
+  <h2>Setup diagram</h2>
+  <p class="adv-intro">One picture of how the surface is built: snow mask on top, clear patches showing the parallax ice below, projected from world space so static geometry needs no UVs. Open it if the layers or the triplanar projection are unclear.</p>
+  <details class="dropdown"><summary>Show the setup diagram</summary>
+  <div class="dropdown-body">
+<div class="diagram-wrap">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 396" role="img" aria-label="Ice shader setup diagram">
+<!-- Diagram style (shared across shader pages): dark #101114 panel, amber #e8b34b
+     accent, teal #57c8c0 secondary, off-white #e8e6e1 labels,
+     ui-monospace 10-11px uppercase labels with leader lines, dashed wireframe. -->
+<rect width="390" height="396" fill="#101114"/>
+<defs>
+ <linearGradient id="ice" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#2e7fa8"/><stop offset="1" stop-color="#06283f"/>
+ </linearGradient>
+ <marker id="arr" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+  <path d="M0,0 L7,3.5 L0,7 z" fill="#e8e6e1"/></marker>
+ <marker id="arrT" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+  <path d="M0,0 L7,3.5 L0,7 z" fill="#57c8c0"/></marker>
+</defs>
+<!-- ground plane in perspective -->
+<polygon points="30,210 360,210 330,150 70,150" fill="#1d2126" stroke="#55565c" stroke-width="1.4"/>
+<!-- snow patches (white) and clear ice patches (blue) on plane -->
+<ellipse cx="110" cy="182" rx="42" ry="12" fill="#e8e6e1" opacity=".92"/>
+<ellipse cx="300" cy="172" rx="46" ry="11" fill="#e8e6e1" opacity=".92"/>
+<ellipse cx="205" cy="196" rx="52" ry="14" fill="url(#ice)" stroke="#57c8c0" stroke-width="1.4"/>
+<ellipse cx="150" cy="162" rx="26" ry="7" fill="url(#ice)" opacity=".9"/>
+<path d="M168,196 l22,-5 l18,7 M190,191 l6,10 M222,193 l14,6" stroke="#bfe6f5" stroke-width="1.2" fill="none"/>
+<text x="30" y="140" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="10">STATIC ENV GEOMETRY — NO UVs NEEDED</text>
+<text x="30" y="232" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">TRIPLANAR DEFAULT ON · UV MODE: _UvScale</text>
+<text x="64" y="170" fill="#101114" font-family="ui-monospace,monospace" font-size="9">SNOW</text>
+<text x="272" y="160" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="9">SNOW MASK</text>
+<text x="172" y="220" fill="#57c8c0" font-family="ui-monospace,monospace" font-size="10">CLEAR PATCH = POM ICE</text>
+<!-- cross-section: POM layers below surface -->
+<line x1="30" y1="262" x2="250" y2="262" stroke="#e8e6e1" stroke-width="2"/>
+<rect x="30" y="262" width="220" height="34" fill="url(#ice)" opacity=".55"/>
+<g stroke="#57c8c0" stroke-width="1" stroke-dasharray="4 3">
+ <line x1="30" y1="270" x2="250" y2="270"/><line x1="30" y1="278" x2="250" y2="278"/>
+ <line x1="30" y1="286" x2="250" y2="286"/></g>
+<path d="M70,262 l10,12 l-6,10 M150,262 l-8,14 l10,12 M210,262 l6,16" stroke="#bfe6f5" stroke-width="1.2" fill="none"/>
+<circle cx="110" cy="284" r="3" fill="none" stroke="#bfe6f5"/><circle cx="185" cy="276" r="2.4" fill="none" stroke="#bfe6f5"/>
+<text x="30" y="254" fill="#e8b34b" font-family="ui-monospace,monospace" font-size="10">CROSS-SECTION: SURFACE</text>
+<text x="256" y="274" fill="#57c8c0" font-family="ui-monospace,monospace" font-size="9">POM LAYERS</text>
+<text x="256" y="286" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">_PomSteps 8–12</text>
+<text x="256" y="298" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">CRACKS + BUBBLES BELOW</text>
+<!-- camera + view rays at two angles -->
+<g transform="translate(322,52)">
+ <rect x="-12" y="-8" width="24" height="16" fill="none" stroke="#57c8c0" stroke-width="1.6"/>
+ <circle cx="0" cy="0" r="4.5" fill="none" stroke="#57c8c0" stroke-width="1.6"/>
+</g>
+<text x="300" y="36" fill="#57c8c0" font-family="ui-monospace,monospace" font-size="10">CAMERA</text>
+<line x1="312" y1="60" x2="222" y2="188" stroke="#57c8c0" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#arrT)"/>
+<line x1="330" y1="60" x2="262" y2="180" stroke="#e8b34b" stroke-width="1.2" stroke-dasharray="3 3"/>
+<text x="196" y="96" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">VIEW ANGLE SHIFTS</text>
+<text x="196" y="108" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">ICE FEATURES = PARALLAX</text>
+<!-- sun + reflection -->
+<circle cx="52" cy="46" r="11" fill="#ffd9a0"/>
+<line x1="64" y1="56" x2="160" y2="182" stroke="#e8b34b" stroke-width="1.2" marker-end="url(#arr)"/>
+<line x1="205" y1="188" x2="292" y2="74" stroke="#e8b34b" stroke-width="1" stroke-dasharray="2 4"/>
+<text x="30" y="28" fill="#e8b34b" font-family="ui-monospace,monospace" font-size="10">SUN</text>
+<text x="96" y="74" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">FRESNEL + REFLECTION</text>
+<text x="96" y="86" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">PROBE ON CLEAR ICE</text>
+<!-- triplanar projection inset -->
+<line x1="30" y1="316" x2="360" y2="316" stroke="#33343a" stroke-width="1"/>
+<text x="30" y="334" fill="#e8b34b" font-family="ui-monospace,monospace" font-size="10">TRIPLANAR: WORLD X / Y / Z PROJECTION</text>
+<polygon points="52,386 78,348 118,342 142,362 138,386" fill="#1d2126" stroke="#55565c" stroke-width="1.4"/>
+<ellipse cx="96" cy="352" rx="24" ry="6" fill="#e8e6e1" opacity=".92"/>
+<polygon points="118,342 142,362 138,386 112,386 108,358" fill="url(#ice)" opacity=".85"/>
+<line x1="96" y1="330" x2="96" y2="346" stroke="#57c8c0" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#arrT)"/>
+<line x1="168" y1="364" x2="146" y2="364" stroke="#57c8c0" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#arrT)"/>
+<text x="82" y="326" fill="#57c8c0" font-family="ui-monospace,monospace" font-size="9">Y</text>
+<text x="172" y="368" fill="#57c8c0" font-family="ui-monospace,monospace" font-size="9">X/Z</text>
+<text x="190" y="352" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="9">BLEND BY WORLD NORMAL</text>
+<text x="190" y="366" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">SHARPNESS + WORLD SCALE</text>
+<text x="190" y="380" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">POM: DOMINANT AXIS · STATIC</text>
+</svg>
+
+<p class="diagram-cap">How the layers stack: <b>static environment geometry — no UVs needed</b> — carries the snow mask, projected from world space on the X / Y / Z planes and blended by world normal (inset, below): white snow in most places, <b>clear patches where the POM ice shows through</b>. In cross-section the raymarch steps down through the ice in <b>_PomSteps layers (8–12 on Quest)</b> on the dominant axis only, hitting cracks and bubbles below the surface, so the hit point — and the colour — shifts with view angle. Clear ice picks up <b>Fresnel + the reflection probe</b>; snow stays matte and sparkles.</p>
+</div>
+  </div></details>
+</section>
+<section>
+  <h2>How it works</h2>
+  <p class="adv-intro">The technical version, for when you want to know what the shader is doing: how the snow mask, the parallax ice, triplanar projection and the reflection probe fit together, and what each part costs. You do not need this to apply the shader.</p>
+  <details class="dropdown"><summary>Show how it works in detail</summary>
+  <div class="dropdown-body">
+<p>One opaque pass, Built-in RP. A snow-coverage mask built from two value-noise fbm fields (four octaves each) makes the puddle shapes: where the mask is snow, the pixel shades cheaply — noise-gradient normal detail, grain, soft drift shading and hashed sparkle glints that flash as the view moves. Where the mask clears, the shader raymarches a procedural height field in tangent space (parallax occlusion mapping) built in the Crystal Gem style — no Voronoi anywhere: a ridged <code>surfHeight</code> base, ridged inclusion veins cutting down as fractures, and soft cloudy inclusions doming up. The hit depth drives the shallow-to-deep blue colour, faint strata bands, crack / bubble tint and trapped-air specks, and the normal is taken from the height gradient at the hit point.</p>
+  <p><strong>Triplanar projection is on by default</strong> (<code>_Triplanar = 1</code>): the procedural fields are projected from world space in metres on the X/Y/Z planes, blended by <code>pow(abs(worldNormal), _TriplanarSharpness)</code>. That is what makes it safe to drag onto static environment geometry whose UVs would stretch and smear a UV-mapped pattern — no usable UVs or tangents are needed in this mode, only normals. The snow mask and snow normal detail are sampled on all three axes and blended (axes under 1% weight are skipped, so flat ground pays for one axis); the POM march runs <strong>once, on the dominant axis only</strong>, rather than tripling the most expensive part. <code>_TriplanarScale</code> (default 1, range 0.1–4) resizes the whole pattern — at 1 the pattern coordinates are world metres. Because the pattern is anchored to the world, triplanar is for <strong>static geometry only</strong>: on a moving object it would swim. Switch it off for a flat lake plane with clean authored UVs — cheaper, with exact <code>_UvScale</code> control. This preview plane is flat, so both modes look the same here; the difference shows on angled geometry in Unity.</p>
+  <p>Exposed ice reflects the scene reflection-probe cubemap (<code>unity_SpecCube0</code>, roughness LOD) with Fresnel, plus a tight sun specular. Fully snow-covered pixels skip the march entirely, so the cost scales with how much clear ice is on screen — not with the whole surface. No GrabPass, no depth texture, no external textures.</p>
+  <div class="callout"><span class="tag">Colours — all changeable</span><p>Five colour properties, mirrored by the pickers above: <strong>snow</strong>, <strong>shallow ice</strong>, <strong>deep ice</strong>, <strong>crack / bubble tint</strong>, and <strong>sparkle / reflection tint</strong>. Shift the deep colour toward teal, green or near-black and the whole mood of the ice changes; the presets show four starting points.</p></div>
+  </div></details>
+</section>
+<section>
+  <h2><span class="n">2 &middot;</span> Tune it — every material setting</h2>
+  <p class="adv-intro">What each group of settings does, plus the full list of all 27 properties header by header, exactly as they appear in the Unity Inspector. Open this when you are dialling in the look on the material.</p>
+  <details class="dropdown"><summary>Show all 27 settings and what they do</summary>
+  <div class="dropdown-body">
+<p>All tuning happens on the <code>Ice</code> material in the Inspector — select the material in the Project window and change the values there. Nothing is tuned on the mesh.</p>
+  <ul>
+    <li><strong>Projection</strong> — triplanar on / off, blend sharpness, world scale (set in your route in section 1). Default on for static environment geometry; the preview toggle is 1 = on, 0 = UV mode.</li>
+    <li><strong>Colours</strong> — pickers for snow, shallow ice, deep ice, crack / bubble tint, sparkle / reflection tint. Start from a preset in the preview (Frozen lake / Thin ice / Deep blue / Snowy path) and copy the values.</li>
+    <li><strong>Snow coverage</strong> — higher = more snow, less ice showing. Patch scale sets puddle size; softness feathers patch edges; frosty rim whitens the border.</li>
+    <li><strong>POM depth</strong> — how deep the ice relief reads. 0.15–0.3 is realistic; 0.4+ is dramatic. <strong>POM steps</strong> — quality of the march: <strong>8–12 on Quest</strong>, 16 max. More steps = smoother grazing angles, more cost.</li>
+    <li><strong>Cracks / bubbles</strong> — strength of each feature in the ice: cracks are the Crystal-style ridged inclusion veins, bubbles are the soft cloudy inclusions from the second noise field.</li>
+    <li><strong>Reflection</strong> — strength, roughness (probe blur), Fresnel power.</li>
+    <li><strong>Performance</strong> — one opt-in tick-box, <strong>single-axis snow</strong>, off by default. Leave it off for the baseline look; see the Performance section below for the trade-off.</li>
+  </ul>
+  <p>The table below is the material&rsquo;s Inspector, header by header, exactly as the shader defines it — <strong>27 properties</strong>:</p>
+  <table class="spec">
+    <tr><th>Colours (5)</th><td><code>_SnowColor</code> Snow colour, <code>_ShallowColor</code> Shallow ice colour, <code>_DeepColor</code> Deep ice colour, <code>_CrackColor</code> Crack / bubble tint, <code>_SparkleColor</code> Sparkle / reflection tint</td></tr>
+    <tr><th>Snow mask (5)</th><td><code>_SnowCoverage</code> Snow coverage (ice shows above), <code>_PatchScale</code> Patch scale (per metre), <code>_PatchSoftness</code> Patch edge softness, <code>_EdgeFrost</code> Frosty rim, <code>_Seed</code> Pattern seed</td></tr>
+    <tr><th>Snow surface (2)</th><td><code>_SnowNormal</code> Snow normal detail, <code>_SnowSparkle</code> Snow sparkle</td></tr>
+    <tr><th>Ice parallax (3)</th><td><code>_PomDepth</code> POM depth, <code>_PomSteps</code> POM steps (Quest 8-12), <code>_IceScale</code> Ice feature scale</td></tr>
+    <tr><th>Ice detail (3)</th><td><code>_CrackAmount</code> Cracks, <code>_BubbleAmount</code> Bubbles, <code>_DepthTint</code> Depth colour strength</td></tr>
+    <tr><th>Reflection (3)</th><td><code>_ReflectionStrength</code> Reflection strength, <code>_Roughness</code> Reflection roughness, <code>_FresnelPower</code> Fresnel power</td></tr>
+    <tr><th>Projection (3)</th><td><code>_Triplanar</code> Triplanar projection (static env, no UVs) (toggle, default on), <code>_TriplanarSharpness</code> Triplanar blend sharpness, <code>_TriplanarScale</code> Triplanar world scale</td></tr>
+    <tr><th>Scene (2)</th><td><code>_SunIntensity</code> Sun intensity, <code>_UvScale</code> UV scale (metres across UV 0-1, UV mode)</td></tr>
+    <tr><th>Performance (1)</th><td><code>_PerfSingleAxisSnow</code> Performance: single-axis snow (opt-in) (toggle, default off)</td></tr>
+  </table>
+  <p>The preview above has 22 sliders + 5 colour pickers. 21 sliders and all 5 colours match the material properties above exactly. The exceptions: <strong>Distance fog</strong> is a preview-only slider with <strong>no Unity property</strong> — in Unity the surface uses your scene fog — and <strong><code>_UvScale</code></strong> is a Unity property with no preview slider (Route B, section 1). Sun direction is not a property at all: it comes from your scene&rsquo;s directional light.</p>
+  </div></details>
+</section>
+<section>
+  <h2><span class="n">3 &middot;</span> Quest cost — read this</h2>
+  <p class="adv-intro">The short version: keep <strong>POM steps at 8–12 on Quest</strong> (16 is PC/showcase only), and remember cost grows with how much <em>clear ice</em> fills the screen — fully snow-covered pixels skip the expensive part. Open this for the full cost picture and what to turn down first if frame time suffers.</p>
+  <details class="dropdown"><summary>Show the Quest cost details</summary>
+  <div class="dropdown-body">
+<p>POM raymarching is the expensive part of this shader. Cost scales with how much <em>clear ice</em> fills the screen (fully snow-covered pixels skip the march). Triplanar adds sampling of the snow mask and snow normal detail on up to three axes — axes under 1% blend weight are skipped, so flat ground pays for one axis and angled rock faces pay for two — but the POM march itself still runs <strong>once, on the dominant axis only</strong>.</p>
+  <ul>
+    <li>Keep <code>_PomSteps</code> at <strong>8–12</strong>. 16 is for PC / showcase only.</li>
+    <li>A whole world floor of clear ice viewed at a grazing angle is the worst case. Prefer snow coverage &ge; 0.5, or limit the ice to a lake / rink area.</li>
+    <li>If frame time suffers: lower steps first, then POM depth, then raise snow coverage. In that order.</li>
+    <li>Turning a feature fully off now also skips its code: snow normal detail 0, snow sparkle 0, reflection strength 0, and cracks 0 with bubbles 0 each skip their sampling (see Performance below).</li>
+    <li>On angled triplanar geometry, the opt-in <strong>Performance: single-axis snow</strong> tick-box cuts the snow mask/normal sampling from up to three axes to one, at the risk of seams where the dominant axis flips. It is off by default.</li>
+  </ul>
+  </div></details>
+</section>
+<section>
+  <h2>Performance — optimisation pass findings</h2>
+  <p class="adv-intro"><strong>Read this before enabling anything new:</strong> this shader has had an optimisation pass, and <strong>baseline testing against the previous version is still pending</strong>. The default look and behaviour are <strong>intended to be unchanged</strong> — the one new quality option is a tick-box that is <strong>off by default</strong> — but the shader has not been compiled in Unity 2022.3.22f1, frame-time tested on Quest, or compared against the previous version yet, so treat the default as unproven until that comparison has been done. No frame-time saving is claimed anywhere below; the numbers are counts taken from the code, not measurements. Open this for the snapshot, the cost breakdown, exactly what changed and what did not, and the baseline test steps.</p>
+  <details class="dropdown"><summary>Show performance findings, changes and baseline test</summary>
+  <div class="dropdown-body">
+  <h3>Snapshot — taken before this pass</h3>
+  <p><code>IceQuest.shader</code> is the only download file (no textures, no README). Before this pass it was <strong>17,766 bytes</strong>, SHA-256 <code>df3f8f40e55b3ac6e87ba0f7e6dc340b1d74ddd3270fbaf5188438f0147b0784</code>. After this pass it is <strong>21,896 bytes</strong>, SHA-256 <code>ec30ddb19d3306fe2d1ad3ca488d7bc20c1d360d12b36d380c4f46477f376e27</code>. The file grew because of comments and the new gated/opt-in code paths; file size is not GPU cost. A copy hashing to the first value is the pre-pass version; a copy hashing to the second value is the post-pass version. All 26 original properties keep their names, ranges and defaults, so saved materials keep their settings; the one new property defaults to off. After that pass the Voronoi height field was replaced with the Crystal Gem–style field described above, which changed the file again: the current version is <strong>23,533 bytes</strong>, SHA-256 <code>26babc3a039351431929832dd04c1dcd36290b3a8eaddd0dc16b082d7abe918a</code> — a copy hashing to that value is the current version. No property names, ranges or defaults changed in the replacement, so saved materials still keep their settings.</p>
+  <h3>Where the cost is — counted from the code</h3>
+  <p>There are <strong>no texture samples</strong> except one reflection-probe cubemap sample on clear-ice pixels. Everything else is procedural maths per pixel, dominated by the sin-based hash inside the value noise. One <code>fbm</code> is 4 noise octaves = 16 hashes. Counts below are per pixel, before any early-outs:</p>
+  <ul>
+    <li><strong>Snow mask:</strong> the patch field is 2&times; fbm = <strong>32 hashes per triplanar axis</strong>. Axes under 1% blend weight are skipped, so flat ground pays for one axis and a 45&deg; face pays for two to three.</li>
+    <li><strong>Snow normal detail:</strong> 3&times; fbm per axis = <strong>48 hashes per axis</strong>, same axis skipping. Snow grain + drift shading add another 2&times; fbm = 32 hashes on the dominant axis, and sparkle adds 3 hashes and a <code>pow</code>.</li>
+    <li><strong>Ice parallax (the expensive part):</strong> one height evaluation is <strong>32 hashes</strong> — Crystal-style <code>surfHeight</code> 16 (2-octave fbm 8 + ridged grain 4 + fine grain 4) + vein fbm 8 + cloud fbm 8. That replaces the old Voronoi field (fbm 16 + 3&times;3 voronoi 18 + fine noise 4 = 38 hashes), so each evaluation costs 6 fewer hashes; with <strong>cracks and bubbles both at 0</strong> the vein / cloud fields are gated off and one evaluation is <strong>16 hashes</strong>. The march evaluates it once, then once per step taken (it stops early when the ray reaches the height field, so typical shallow ice takes fewer than the <code>_PomSteps</code> maximum of 12 by default), then 4 more times for the ice normal gradient. The hit-point crack / bubble colouring re-samples the same two fields once (16 hashes, gated the same way). Deep fractures at grazing angles are the worst case.</li>
+    <li><strong>Branching:</strong> pure-snow pixels skip the march and pure-ice pixels skip the snow shading, but pixels in the soft patch-edge band pay for <strong>both</strong>. On tile-based Quest GPUs, mixed tiles can also run both branches.</li>
+    <li><strong>Reflection:</strong> 1 cubemap LOD sample + Fresnel <code>pow</code>, clear-ice pixels only. The surface is opaque (no transparency overdraw, no GrabPass, no depth texture), one ForwardBase pass.</li>
+    <li><strong>Distance:</strong> there is no distance fade — distant ice marches at full <code>_PomSteps</code>. That is unchanged in this pass (see below).</li>
+    <li><strong>Variants:</strong> only Unity&rsquo;s standard <code>multi_compile_fwdbase</code> and fog variants. This pass adds <strong>no new keywords or variants</strong>; toggles are runtime uniform branches, which are coherent across a draw but keep both code paths in one program.</li>
+  </ul>
+  <h3>What changed</h3>
+  <ul>
+    <li><strong>One fewer height evaluation per ice pixel, identical output.</strong> The POM refinement step used to re-evaluate the height at the previous march position (<code>iceHeight(prev)</code>), even though the march had already computed exactly that value before stepping away from it. The shader now caches and reuses it whenever the march took at least one step; if it took none, it evaluates as before. The height function is a pure function of position and material settings, so the cached value is the same value — this is the only change that saves work at the default settings.</li>
+    <li><strong>Zero now means skipped.</strong> <strong>Snow normal detail 0</strong> skips the snow gradient (the perturbation was multiplied by 0, leaving exactly the surface normal). <strong>Snow sparkle 0</strong> skips the glint hashes and <code>pow</code> (term multiplied by 0). <strong>Reflection strength 0</strong> skips the probe sample and Fresnel (the blend factor was 0). <strong>Cracks 0 and bubbles 0 together</strong> skip the crystal vein / cloud fields in every height evaluation and at the hit point (both terms multiplied by 0) — note one of them alone still pays for both fields, which are evaluated as a pair. In each case the output is mathematically unchanged; the saving only appears when you turn the feature off.</li>
+    <li><strong>New opt-in tick-box: Performance: single-axis snow</strong> (<code>_PerfSingleAxisSnow</code>, Performance header, <strong>default off</strong>). In triplanar mode the snow mask and snow normal detail normally blend up to three projection axes; with this on they use the dominant axis only — the same axis the POM march and detail already use. On angled geometry that cuts the mask + normal sampling from two–three axes to one. The trade-off: the snow pattern can show a <strong>seam where the dominant axis flips</strong>. On flat ground there is no saving and no visual difference, which is why the flat preview above looks identical with it on or off. Existing saved materials get the default (off) automatically.</li>
+  </ul>
+  <h3>What was not changed, and why</h3>
+  <ul>
+    <li><strong>No half precision added.</strong> The existing <code>half</code> material values and <code>fixed</code> colours are untouched, and positions/noise stay full float. Blanket half precision is exactly what damaged skybox quality before, so it is not applied here.</li>
+    <li><strong>Toggles not converted to shader keywords.</strong> Keyword state is stored separately from the saved float value, so an existing material with triplanar saved on could silently flip to UV mode until re-edited. Runtime branches avoid breaking saved materials.</li>
+    <li><strong>Hash and noise octaves unchanged.</strong> A cheaper hash or fewer fbm octaves would change the pattern itself — a look change, not an optimisation — so it is not done by default.</li>
+    <li><strong>No distance fade added.</strong> Fading POM steps with distance would change the distant look and needs headset tuning; <code>_PomSteps</code> 8–12 remains the lever until a baseline exists.</li>
+    <li><strong>Small terms left alone.</strong> The frosty-rim smoothstep and sun specular <code>pow</code> are a handful of operations; gating them would add branches for negligible saving. <code>_PomDepth</code> 0 still marches because the depth tint is derived from the march result — skipping it would change the colour.</li>
+  </ul>
+  <h3>Baseline test — do this before enabling the opt-in</h3>
+  <p>Tick each step as you do it; ticks are saved on this device.</p>
+  <ol data-steps="perf-baseline">
+    <li>If a previous version of <code>IceQuest.shader</code> is available, keep a copy of it (17,766 bytes, hash in the snapshot above) so the two versions can be swapped and compared. If no previous version is available, skip the comparison in step 4 and treat the default look as unverified.</li>
+    <li>Import the new <code>IceQuest.shader</code> into Unity 2022.3.22f1 (Built-in RP, Android target) and check the Console has <strong>no red shader errors</strong> and <strong>Quest &rarr; Ice</strong> is in the Shader dropdown.</li>
+    <li>On an existing <code>Ice</code> material, confirm the saved settings are unchanged after import, with <strong>Performance: single-axis snow unticked</strong>. On a new material, confirm that tick-box is unticked (its default).</li>
+    <li>Where a previous version is available, compare the default look against it from the same viewpoint — snow patches, crack/bubble depth, sparkle and reflection should match. If anything differs, that is a defect in this pass, not a setting to tune around. One deliberate exception: copies from before the Voronoi replacement have a different crack / bubble <em>pattern</em> by design — Voronoi cells were replaced with Crystal Gem–style veins and cloudy inclusions — while coverage, depth range and shading should still read the same.</li>
+    <li>Optionally check the zero-gates one at a time: snow normal detail 0, snow sparkle 0, reflection strength 0, cracks 0 with bubbles 0. Each should look exactly like the feature being off.</li>
+    <li>Only after that baseline comparison matches — or after accepting the unverified default where no previous version is available — tick <strong>Performance: single-axis snow</strong> on angled geometry (rocks, banks, slopes) and look for seams where faces turn past 45&deg;. Untick it if the seams bother you — flat ground gains nothing from it.</li>
+    <li>Test frame time in the headset at a grazing angle with as much clear ice on screen as your world will show. No saving is claimed until that measurement exists.</li>
+  </ol>
+  </div></details>
+</section>
+<section>
+  <h2><span class="n">4 &middot;</span> What is faked — limits</h2>
+  <p class="adv-intro">This is a surface effect, not real geometry: the silhouette stays flat, triplanar only works on static objects, and snow drifts are shading only. Open this for the full list of limits so none of them surprise you in the headset.</p>
+  <details class="dropdown"><summary>Show the limits</summary>
+  <div class="dropdown-body">
+<ul>
+    <li>POM is view-dependent relief, not real geometry: the silhouette stays flat, and extreme grazing angles stretch.</li>
+    <li>In triplanar mode the parallax direction follows the dominant axis, so expect it to change where the dominant axis flips near blend seams on smooth curved geometry; raise <code>_TriplanarSharpness</code> to narrow the blend.</li>
+    <li>Triplanar is world-anchored: static geometry only. Use UV mode for anything that moves.</li>
+    <li>Depth is in pattern / metre space, not true centimetres.</li>
+    <li>Snow has no displacement; drifts are shading only.</li>
+    <li>The preview&rsquo;s environment reflection is a procedural gradient; in Unity the clear ice samples your baked reflection probe.</li>
+    <li>Pairing pieces are separate from this shader: footstep crunch audio, slippery movement (Udon), crack decals, breath fog. None of that belongs in the shader — notes are in the file header.</li>
+  </ul>
+  </div></details>
+</section>
+<section>
+  <h2><span class="n">5 &middot;</span> Troubleshooting</h2>
+  <p class="adv-intro">Pink material, stretched pattern, swimming pattern, flat black ice, smearing at grazing angles — each symptom with its cause and fix. Open this when something looks wrong.</p>
+  <details class="dropdown"><summary>Show troubleshooting</summary>
+  <div class="dropdown-body">
+<dl>
+    <dt>Material is pink / magenta, or Quest &rarr; Ice is missing from the Shader dropdown</dt>
+    <dd>The shader did not compile in this project. Check the Console for the red error, and confirm the project is Unity 2022.3.22f1 with the Built-in Render Pipeline — this shader is not a URP / HDRP drop-in (section 1, Common setup steps 2 and 7).</dd>
+    <dt>Pattern stretched / smeared on rocks or walls</dt>
+    <dd>Triplanar is off and the mesh UVs are bad. Turn <code>_Triplanar</code> on (static geometry only).</dd>
+    <dt>Pattern swims when the object moves</dt>
+    <dd>Triplanar is world-anchored by design. Use UV mode for moving objects.</dd>
+    <dt>Parallax slides sideways / wrong direction</dt>
+    <dd>UV mode only: mesh tangents missing or wrong. Reimport with calculated tangents (Mikktspace).</dd>
+    <dt>Patches huge or tiny</dt>
+    <dd>Check the active route&rsquo;s scale — <code>_TriplanarScale</code> in Route A, or <code>_UvScale</code> not matching your mesh size in Route B — see section 1.</dd>
+    <dt>Ice looks flat black</dt>
+    <dd>No reflection probe baked, or deep colour too dark for your scene lighting. Raise shallow colour / sun intensity.</dd>
+    <dt>Stretched smearing at grazing angles</dt>
+    <dd>Normal POM limit; raise steps slightly or reduce depth.</dd>
+    <dt>Snow sparkle too much / little</dt>
+    <dd><code>_SnowSparkle</code>; it is view-dependent by design — check in headset, not just Scene view.</dd>
+  </dl>
+  </div></details>
+  <p class="verify">Preview verified at phone size with parallax motion (drag / auto-sway). <strong>Not yet compiled in Unity 2022.3.22f1, not frame-time tested on Quest 3, and the optimisation pass has not been baseline-tested</strong> — check the console on import, compare the default look, and profile in headset before shipping a world with it.</p>
+</section>
+</main>
+<footer><a class="backlink" href="../../quest-shaders/index.html" aria-label="Back to main page">&larr; Quest Shaders</a></footer>
+<script>
+"use strict";
+const canvas=document.getElementById('gl');
+const gl=canvas.getContext('webgl',{antialias:false});
+if(!gl){var f=document.getElementById('fallback');if(f)f.style.display='block';throw new Error('no webgl');}
+const loseExt=gl.getExtension('WEBGL_lose_context');
+const VS=`attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec4(p,0.,1.);}`;
+const FS=`
+precision highp float;varying vec2 v;
+uniform vec2 uRes;uniform float uTime,uYaw,uPitch;
+uniform vec3 uSnowCol,uShallowCol,uDeepCol,uCrackCol,uSparkleCol;
+uniform float uCoverage,uPatchScale,uPatchSoft,uSnowNormal,uSnowSparkle;
+uniform float uPomDepth,uPomSteps,uIceScale,uCrackAmt,uBubbleAmt,uReflect,uRough,uFresPow;
+uniform float uDepthTint,uEdgeFrost,uSunI,uSeed,uFog;
+uniform float uTriplanar,uTriSharp,uTriScale,uPerfSingleAxis;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.03+vec2(17.3,9.1);a*=.5;}return s;}
+// Crystal Gem style detail field, adapted to this 2D POM field with the
+// existing noise (no voronoi anywhere; mirrors IceQuest.shader exactly).
+// One noise is 4 hashes, so one fbm2 is 8 hashes.
+// 2-octave fbm with the Crystal Gem weights (0.65 / 0.35).
+float fbm2(vec2 p){return noise(p)*0.65+noise(p*2.13)*0.35;}
+// surfHeight in the Crystal Gem style, in 2D: fbm base + ridged
+// crystalline grain squared + fine grain = 16 hashes.
+float surfHeight(vec2 p){
+ float n=fbm2(p);
+ float r=1.0-abs(noise(p*2.71+13.1)*2.0-1.0);
+ float g=noise(p*5.3+27.7);
+ return n*0.55+r*r*0.30+g*0.15;}
+// Inclusion fields at one point, shared by iceHeight and the hit-point
+// colouring: .x = ridged inclusion vein (1-|2n-1|)^6 by multiply chain,
+// .y = second, offset fbm (soft cloudy inclusions). 8 + 8 = 16 hashes.
+vec2 iceFields(vec2 p){
+ float n=fbm2(p);
+ float vein=1.0-abs(n*2.0-1.0);
+ float vein2=vein*vein;
+ return vec2(vein2*vein2*vein2,fbm2(p+vec2(23.7,11.3)));}
+// ice height field: 1 = surface, lower = deeper. Vein fractures cut
+// down, cloudy inclusions dome up, over a surfHeight base.
+// Hash cost: 32 (surfHeight 16 + fields 16); 16 when gated off.
+float iceHeight(vec2 p){
+ float base=0.70+0.30*surfHeight(p*1.4+uSeed);
+ float crack=0.0; float bubble=0.0;
+ if(uCrackAmt>0.0||uBubbleAmt>0.0){
+  vec2 f=iceFields(p*2.6+uSeed*3.1);
+  crack=f.x*uCrackAmt;
+  bubble=smoothstep(0.58,0.88,f.y)*uBubbleAmt;
+ }
+ return clamp(base-crack*0.55+bubble*0.18,0.02,1.0);}
+// snow coverage field: puddle-like clear patches
+float patchField(vec2 p){
+ return fbm(p*uPatchScale+uSeed*7.7)*0.75+0.25*fbm(p*uPatchScale*3.1-uSeed);}
+// triplanar axis frames: 0 = X plane (coords zy), 1 = Y (xz), 2 = Z (xy)
+vec2 axisCoords(vec3 wp,int axis){
+ return axis==0?wp.zy:(axis==1?wp.xz:wp.xy);}
+vec3 axisU(int axis){return axis==0?vec3(0,0,1):vec3(1,0,0);}
+vec3 axisV(int axis){return axis==1?vec3(0,0,1):vec3(0,1,0);}
+vec3 envCol(vec3 d){
+ float t=clamp(d.y*1.6+0.25,0.,1.);
+ vec3 c=mix(vec3(0.10,0.16,0.22),vec3(0.62,0.74,0.86),pow(t,0.7));
+ vec3 sunDir=normalize(vec3(-0.55,0.42,-0.72));
+ c+=vec3(1.0,0.85,0.62)*pow(max(dot(d,sunDir),0.),180.)*3.0;
+ c+=vec3(1.0,0.88,0.7)*pow(max(dot(d,sunDir),0.),8.)*0.18;
+ return c;}
+void main(){
+ vec2 uv=(v*vec2(uRes.x/uRes.y,1.0));
+ float cy=cos(uYaw),sy=sin(uYaw),cp=cos(uPitch),sp=sin(uPitch);
+ vec3 fwd=normalize(vec3(sy*cp,sp,-cy*cp));
+ vec3 right=normalize(cross(fwd,vec3(0,1,0)));
+ vec3 up=cross(right,fwd);
+ vec3 ro=vec3(0.,1.65,3.2);
+ vec3 rd=normalize(fwd*1.35+right*uv.x+up*uv.y);
+ vec3 sunDir=normalize(vec3(-0.55,0.42,-0.72));
+ vec3 col;
+ if(rd.y>-0.015){
+   col=envCol(rd);
+   // distant treeline / hills silhouette
+   float hill=0.015+0.05*fbm(vec2(atan(rd.x,-rd.z)*3.0,0.0));
+   float tree=smoothstep(hill,hill-0.012,rd.y);
+   col=mix(col,vec3(0.10,0.14,0.16),tree*0.85);
+   // falling snow specks in sky band
+   float flake=step(0.997,hash(floor(vec2(uv.x*220.,uv.y*220.+uTime*14.))));
+   col+=flake*0.25;
+ } else {
+   float t=-ro.y/rd.y;
+   vec3 wp=ro+rd*t;
+   vec3 V=-rd;
+   // Surface frame + pattern coords in metres. Viewer geometry is a flat
+   // plane (normal up), so triplanar weights land on Y and coords match UV
+   // mode; the triplanar path is the same maths as the Unity shader, where
+   // it projects onto rocks/walls/terrain with no usable UVs.
+   vec3 Nworld=vec3(0,1,0);
+   vec2 p; vec3 T,B,Nsurf,viewTan;
+   vec3 triW=vec3(0,1,0); float patch;
+   if(uTriplanar>0.5){
+     triW=pow(abs(Nworld),vec3(uTriSharp));
+     triW/=max(triW.x+triW.y+triW.z,1e-4);
+     int dom=triW.x>triW.y?(triW.x>triW.z?0:2):(triW.y>triW.z?1:2);
+     T=axisU(dom); B=axisV(dom);
+     Nsurf=dom==0?vec3(sign(Nworld.x),0,0)
+          :(dom==1?vec3(0,sign(Nworld.y),0):vec3(0,0,sign(Nworld.z)));
+     p=axisCoords(wp,dom)*uTriScale;
+     viewTan=vec3(dot(T,V),dot(B,V),dot(Nsurf,V));
+     if(uPerfSingleAxis>0.5){
+       // Opt-in single-axis snow: dominant axis only. On this flat
+       // preview the dominant axis is the only axis, so the result is
+       // identical; the difference shows on angled geometry in Unity.
+       patch=patchField(p);
+     } else {
+       // triplanar-blended snow mask, skip negligible axes
+       patch=0.0; float wsum=0.0;
+       for(int a=0;a<3;a++){
+         float w=a==0?triW.x:(a==1?triW.y:triW.z);
+         if(w<0.01)continue;
+         patch+=w*patchField(axisCoords(wp,a)*uTriScale);
+         wsum+=w;
+       }
+       patch/=max(wsum,0.001);
+     }
+   } else {
+     T=vec3(1,0,0); B=vec3(0,0,1); Nsurf=Nworld;
+     p=wp.xz;                       // metres (UV mode)
+     viewTan=vec3(dot(T,V),dot(B,V),dot(Nsurf,V));
+     patch=patchField(p);
+   }
+   float iceMask=smoothstep(uCoverage-uPatchSoft,uCoverage+uPatchSoft,patch);
+   // frosty rim around patches
+   float rim=smoothstep(0.16,0.0,abs(patch-uCoverage))*uEdgeFrost;
+   vec3 snowCol;
+   {
+     // snow normal perturbation from noise gradient; triplanar blends
+     // per-axis gradients by triW (axes under 1% weight skipped)
+     float e=0.06;
+     vec3 N;
+     if(uSnowNormal<=0.0){
+       N=Nworld;
+     } else if(uTriplanar>0.5&&uPerfSingleAxis<0.5){
+       vec3 perturb=vec3(0); float wsum=0.0;
+       for(int a=0;a<3;a++){
+         float w=a==0?triW.x:(a==1?triW.y:triW.z);
+         if(w<0.01)continue;
+         vec2 pa=axisCoords(wp,a)*uTriScale;
+         float h0=fbm(pa*6.0);
+         float hx=fbm(pa*6.0+vec2(e,0.));
+         float hz=fbm(pa*6.0+vec2(0.,e));
+         perturb+=w*(-(axisU(a)*(hx-h0)+axisV(a)*(hz-h0))/e*0.10*uSnowNormal);
+         wsum+=w;
+       }
+       N=normalize(Nworld+perturb/max(wsum,0.001));
+     } else if(uTriplanar>0.5){
+       float h0=fbm(p*6.0);
+       float hx=fbm(p*6.0+vec2(e,0.));
+       float hz=fbm(p*6.0+vec2(0.,e));
+       vec3 perturb=-(T*(hx-h0)+B*(hz-h0))/e*0.10*uSnowNormal;
+       N=normalize(Nworld+perturb);
+     } else {
+       float h0=fbm(p*6.0);
+       float hx=fbm(p*6.0+vec2(e,0.));
+       float hz=fbm(p*6.0+vec2(0.,e));
+       vec3 nTan=normalize(vec3(-(hx-h0)/e*0.10*uSnowNormal,
+                                -(hz-h0)/e*0.10*uSnowNormal,1.0));
+       N=normalize(T*nTan.x+B*nTan.y+Nsurf*nTan.z);
+     }
+     float dif=max(dot(N,sunDir),0.);
+     float amb=0.42+0.20*N.y;
+     snowCol=uSnowCol*(amb+0.62*dif*uSunI);
+     snowCol*=0.92+0.13*fbm(p*22.0);              // grain
+     snowCol*=0.94+0.10*fbm(p*1.8+4.0);           // drifts shading
+     // sparkle glints: hashed micro facets flashing with view
+     vec2 cell=floor(p*90.0);
+     float g=hash(cell);
+     vec3 gn=normalize(vec3(hash(cell+1.3)-0.5,1.4,hash(cell+2.9)-0.5));
+     vec3 gnW=normalize(T*gn.x+Nsurf*gn.y+B*gn.z);
+     float glint=pow(max(dot(reflect(-sunDir,gnW),V),0.),40.)*step(0.93,g);
+     snowCol+=uSparkleCol*glint*uSnowSparkle*2.2;
+   }
+   vec3 iceCol;
+   {
+     // ---- POM raymarch into the ice (dominant axis in triplanar mode) ----
+     vec2 ip=p*uIceScale;
+     vec2 viewXY=viewTan.xy/max(viewTan.z,0.12);
+     float steps=max(uPomSteps,1.0);
+     vec2 delta=viewXY*uPomDepth/steps;
+     vec2 cur=ip; float layer=1.0; float dl=1.0/steps;
+     float h=iceHeight(cur);
+     for(int i=0;i<16;i++){
+       if(float(i)>=steps)break;
+       if(layer<=h)break;
+       cur-=delta; layer-=dl; h=iceHeight(cur);
+     }
+     // one refinement step between last two layers
+     vec2 prev=cur+delta; float hPrev=iceHeight(prev);
+     float denom=(hPrev-(layer+dl))-(h-layer);
+     float w=denom!=0.0?clamp((hPrev-(layer+dl))/denom,0.,1.):0.5;
+     vec2 hit=mix(prev,cur,w);
+     float depth=1.0-clamp(mix(layer+dl,layer,w),0.,1.);   // 0 surface .. 1 deep
+     float crackLine=0.0; float bubble=0.0;
+     if(uCrackAmt>0.0||uBubbleAmt>0.0){
+      vec2 f=iceFields(hit*2.6+uSeed*3.1);
+      crackLine=f.x*uCrackAmt;
+      bubble=smoothstep(0.58,0.88,f.y)*uBubbleAmt;
+     }
+     float strata=0.5+0.5*sin(depth*22.0+fbm(hit*3.0)*5.0);
+     vec3 base=mix(uShallowCol,uDeepCol,clamp(depth*uDepthTint+0.25*fbm(hit*2.0),0.,1.));
+     base*=0.85+0.30*strata*depth;
+     base=mix(base,uCrackCol,crackLine*0.85);
+     base=mix(base,uCrackCol*1.15,bubble*0.45);
+     // ice normal from height gradient at hit point
+     float e=0.05;
+     float hx=iceHeight(hit+vec2(e,0.))-iceHeight(hit-vec2(e,0.));
+     float hz=iceHeight(hit+vec2(0.,e))-iceHeight(hit-vec2(0.,e));
+     vec3 nTan=normalize(vec3(-hx*1.6,-hz*1.6,1.0));
+     vec3 N=normalize(T*nTan.x+B*nTan.y+Nsurf*nTan.z);
+     float dif=max(dot(N,sunDir),0.);
+     iceCol=base*(0.45+0.65*dif*uSunI);
+     // fresnel reflection-probe style env reflection on clear ice
+     float fres=pow(1.0-max(dot(N,V),0.),uFresPow);
+     vec3 refl=envCol(reflect(rd,N));
+     refl=mix(refl,vec3(dot(refl,vec3(0.333))),uRough*0.5);
+     iceCol=mix(iceCol,refl*uSparkleCol*1.6,clamp((0.06+fres)*uReflect,0.,1.));
+     float spec=pow(max(dot(reflect(-sunDir,N),V),0.),220.)*uSunI;
+     iceCol+=uSparkleCol*spec*1.8;
+     // trapped air sparkle deep in ice
+     float air=step(0.985,hash(floor(hit*60.0)))*depth;
+     iceCol+=uCrackCol*air*0.8;
+   }
+   col=mix(snowCol,iceCol,iceMask);
+   col=mix(col,uSnowCol*1.02,rim*(1.0-iceMask)*0.7);
+   float fogF=1.0-exp(-t*0.045*uFog);
+   col=mix(col,vec3(0.62,0.70,0.80),clamp(fogF,0.,1.));
+ }
+ col=pow(col,vec3(0.92));
+ gl_FragColor=vec4(col,1.0);
+}`;
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);
+ if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;}
+let prog=null;
+function initGL(){
+ prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));
+ gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
+ const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);
+ gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+}
+initGL();
+const U=n=>gl.getUniformLocation(prog,n);
+// key,label,min,max,step,group,default
+const PARAMS=[
+ ['triplanar','Triplanar projection (1=on, static env)',0,1,1,'Projection',1],
+ ['triSharp','Triplanar blend sharpness',1,16,0.5,'Projection',6],
+ ['triScale','Triplanar world scale',0.1,4,0.05,'Projection',1],
+ ['coverage','Snow coverage (ice shows above)',0.15,0.85,0.01,'Snow mask',0.46],
+ ['patchScale','Patch scale (per metre)',0.05,1.2,0.01,'Snow mask',0.26],
+ ['patchSoft','Patch edge softness',0.01,0.3,0.01,'Snow mask',0.07],
+ ['edgeFrost','Frosty rim',0,1,0.01,'Snow mask',0.6],
+ ['seed','Pattern seed',0,20,0.1,'Snow mask',3.0],
+ ['snowNormal','Snow normal detail',0,2.5,0.05,'Snow surface',1.0],
+ ['snowSparkle','Snow sparkle',0,2.5,0.05,'Snow surface',1.0],
+ ['pomDepth','POM depth',0,0.6,0.01,'Ice parallax',0.22],
+ ['pomSteps','POM steps (Quest 8–12)',4,16,1,'Ice parallax',12],
+ ['iceScale','Ice feature scale',0.3,3,0.05,'Ice parallax',1.0],
+ ['crackAmt','Cracks',0,1.5,0.05,'Ice detail',1.0],
+ ['bubbleAmt','Bubbles',0,1.5,0.05,'Ice detail',0.8],
+ ['depthTint','Depth colour strength',0,2,0.05,'Ice detail',1.0],
+ ['reflect','Reflection strength',0,2,0.05,'Reflection',1.0],
+ ['rough','Reflection roughness',0,1,0.01,'Reflection',0.25],
+ ['fresPow','Fresnel power',1,8,0.1,'Reflection',5.0],
+ ['sunI','Sun intensity',0,2,0.05,'Scene',1.0],
+ ['fog','Distance fog',0,2,0.05,'Scene',1.0],
+ ['perfSingleAxis','Performance: single-axis snow (1=on, opt-in)',0,1,1,'Performance',0],
+];
+const COLORS=[
+ ['snowCol','Snow colour','#f4f7fb'],
+ ['shallowCol','Shallow ice colour','#2e7fa8'],
+ ['deepCol','Deep ice colour','#06283f'],
+ ['crackCol','Crack / bubble tint','#bfe6f5'],
+ ['sparkleCol','Sparkle / reflection tint','#ffffff'],
+];
+const state={};PARAMS.forEach(p=>state[p[0]]=p[6]);
+COLORS.forEach(c=>state[c[0]]=c[2]);
+const PRESETS={
+ 'Frozen lake':{coverage:0.46,patchScale:0.26,pomDepth:0.22,crackAmt:1,bubbleAmt:0.8,deepCol:'#06283f',shallowCol:'#2e7fa8',snowCol:'#f4f7fb',triplanar:1,triScale:1},
+ 'Thin ice':{coverage:0.34,patchScale:0.5,pomDepth:0.08,crackAmt:1.3,bubbleAmt:0.4,deepCol:'#0d4a63',shallowCol:'#7fc4d8',snowCol:'#eef4f8',triplanar:1,triScale:1},
+ 'Deep blue':{coverage:0.48,patchScale:0.22,pomDepth:0.42,crackAmt:0.8,bubbleAmt:1.2,deepCol:'#021a33',shallowCol:'#14507e',snowCol:'#f7fafc',triplanar:1,triScale:1},
+ 'Snowy path':{coverage:0.58,patchScale:0.65,pomDepth:0.16,crackAmt:0.7,bubbleAmt:0.6,deepCol:'#0a3049',shallowCol:'#4d93b5',snowCol:'#ffffff',triplanar:1,triScale:1},
+};
+const controls=document.getElementById('controls');const inputs={};
+const groups={};
+PARAMS.forEach(p=>{(groups[p[5]]=groups[p[5]]||[]).push(p);});
+const colorGroup=document.createElement('details');
+colorGroup.innerHTML='<summary>Colours — 5 colour pickers</summary>';
+COLORS.forEach(c=>{
+ const row=document.createElement('div');row.className='row';
+ row.innerHTML=`<label for="ctl-${c[0]}">${c[1]}</label>`;
+ const inp=document.createElement('input');inp.type='color';inp.value=c[2];inp.id='ctl-'+c[0];
+ inp.oninput=()=>{state[c[0]]=inp.value;};
+ const out=document.createElement('output');out.textContent='';
+ row.append(inp,out);colorGroup.append(row);inputs[c[0]]=inp;});
+controls.append(colorGroup);
+Object.entries(groups).forEach(([g,ps])=>{
+ const d=document.createElement('details');
+ d.innerHTML=`<summary>${g} — ${ps.length} slider${ps.length===1?'':'s'}</summary>`;
+ ps.forEach(p=>{
+  const row=document.createElement('div');row.className='row';
+  row.innerHTML=`<label for="ctl-${p[0]}">${p[1]}</label>`;
+  const inp=document.createElement('input');inp.type='range';inp.id='ctl-'+p[0];
+  inp.min=p[2];inp.max=p[3];inp.step=p[4];inp.value=p[6];
+  const out=document.createElement('output');out.textContent=(+p[6]).toFixed(2);
+  inp.oninput=()=>{state[p[0]]=+inp.value;out.textContent=(+inp.value).toFixed(2);};
+  row.append(inp,out);d.append(row);inputs[p[0]]=inp;inputs[p[0]+'Out']=out;});
+ controls.append(d);});
+const PRESET_DESC={
+ 'Frozen lake':'the default look: about half snow, half clear dark-blue ice, medium-depth cracks and bubbles.',
+ 'Thin ice':'less snow and shallower ice (POM depth 0.08), paler blue, with more surface cracks — a just-frozen pond.',
+ 'Deep blue':'the deepest relief (POM depth 0.42) and darkest blue, with more bubbles trapped below — thick lake ice.',
+ 'Snowy path':'the most snow cover and smaller clear patches, so the ice only peeks through — a trodden snowy path or rink edge.',
+};
+const presetBar=document.getElementById('presets');
+const presetDesc=document.getElementById('presetDesc');
+Object.entries(PRESETS).forEach(([name,vals],i)=>{
+ const b=document.createElement('button');b.textContent=name;b.type='button';
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.title='Preview preset: '+name+' — '+PRESET_DESC[name];
+ if(i===0)b.className='on';
+ b.onclick=()=>{document.querySelectorAll('#presets button').forEach(x=>{x.className='';x.setAttribute('aria-pressed','false');});
+  b.className='on';b.setAttribute('aria-pressed','true');
+  if(presetDesc)presetDesc.innerHTML='<strong>'+name+'</strong> — '+PRESET_DESC[name];
+  Object.entries(vals).forEach(([k,val])=>{state[k]=val;
+   if(inputs[k]){inputs[k].value=val;
+    if(inputs[k+'Out'])inputs[k+'Out'].textContent=(+val).toFixed(2);}});};
+ presetBar.append(b);});
+function hexRGB(h){return [parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];}
+// orbit drag + auto sway
+let yaw=0,pitch=-0.32,dragging=false,lx=0,ly=0,lastDrag=-1e9;
+const q=new URLSearchParams(location.search);
+const fixedT=q.has('t')?parseFloat(q.get('t')):null;
+if(q.has('yaw'))yaw=parseFloat(q.get('yaw'));
+if(q.has('pitch'))pitch=parseFloat(q.get('pitch'));
+if(q.has('triplanar')){state.triplanar=parseFloat(q.get('triplanar'));
+ if(inputs.triplanar)inputs.triplanar.value=state.triplanar;}
+if(q.has('preset')){const n=q.get('preset');
+ const b=[...document.querySelectorAll('#presets button')].find(x=>x.textContent===n);
+ if(b)b.click();}
+canvas.addEventListener('pointerdown',e=>{dragging=true;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{if(!dragging)return;
+ yaw+=(e.clientX-lx)*0.005;pitch=Math.max(-0.85,Math.min(0.15,pitch-(e.clientY-ly)*0.004));
+ lx=e.clientX;ly=e.clientY;lastDrag=performance.now();});
+canvas.addEventListener('pointerup',()=>{dragging=false;lastDrag=performance.now();});
+function resize(){const d=Math.min(devicePixelRatio||1,1.5);
+ canvas.width=canvas.clientWidth*d;canvas.height=canvas.clientHeight*d;
+ gl.viewport(0,0,canvas.width,canvas.height);}
+addEventListener('resize',resize);resize();
+const t0=performance.now();
+// GPU release rule: stop drawing while hidden, release the WebGL context
+// when the page is left, and reinitialise cleanly if it is restored.
+let rafId=null,loopOn=false,ctxLost=false;
+function startLoop(){
+ if(ctxLost)return;
+ if(fixedT!==null){frame();return;}
+ if(loopOn||document.hidden)return;
+ loopOn=true;rafId=requestAnimationFrame(frame);
+}
+function stopLoop(){
+ loopOn=false;
+ if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}
+}
+function frame(){
+ if(ctxLost)return;
+ const t=fixedT!==null?fixedT:(performance.now()-t0)/1000;
+ const sway=(fixedT===null&&performance.now()-lastDrag>2500&&!dragging)?Math.sin(t*0.35)*0.16:0;
+ gl.uniform2f(U('uRes'),canvas.width,canvas.height);
+ gl.uniform1f(U('uTime'),t);
+ gl.uniform1f(U('uYaw'),yaw+sway);
+ gl.uniform1f(U('uPitch'),pitch+ (fixedT===null?Math.sin(t*0.23)*0.02:0));
+ COLORS.forEach(c=>{const rgb=hexRGB(state[c[0]]);
+  gl.uniform3f(U('u'+c[0][0].toUpperCase()+c[0].slice(1)),rgb[0],rgb[1],rgb[2]);});
+ PARAMS.forEach(p=>{const n='u'+p[0][0].toUpperCase()+p[0].slice(1);
+  const l=U(n);if(l)gl.uniform1f(l,state[p[0]]);});
+ gl.drawArrays(gl.TRIANGLES,0,3);
+ if(fixedT===null&&loopOn)rafId=requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)stopLoop();
+ else startLoop();
+});
+addEventListener('pagehide',()=>{
+ stopLoop();
+ if(loseExt)loseExt.loseContext();
+});
+addEventListener('pageshow',e=>{
+ if(e.persisted&&loseExt)loseExt.forceContextRestore();
+});
+canvas.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();
+ ctxLost=true;
+ stopLoop();
+});
+canvas.addEventListener('webglcontextrestored',()=>{
+ ctxLost=false;
+ initGL();
+ resize();
+ startLoop();
+});
+startLoop();
+</script>
+<script>
+(function(){
+  "use strict";
+  var KEY="ice-shader-steps-v1";
+  // Enhance every step list in section 1 (ol[data-steps]): numbering restarts
+  // per list, each list gets its own tick boxes, progress bar and reset.
+  var lists=document.querySelectorAll("ol[data-steps]");
+  if(!lists.length)return;
+  var saved={};
+  try{
+    var raw=window.localStorage.getItem(KEY);
+    if(raw){var arr=JSON.parse(raw);for(var k=0;k<arr.length;k++){saved[arr[k]]=true;}}
+  }catch(e){saved={};}
+  var allBoxes=[];
+  function persist(){
+    try{
+      var out=[];
+      allBoxes.forEach(function(b){if(b.checked)out.push(b.dataset.stepId);});
+      window.localStorage.setItem(KEY,JSON.stringify(out));
+    }catch(e){/* storage unavailable (e.g. private mode): ticks still work for this visit */}
+  }
+  lists.forEach(function(ol){
+    var group=ol.getAttribute("data-steps");
+    ol.classList.add("step-checklist");
+    var boxes=[];
+    // Progress + reset bar for this section, placed directly above its list.
+    var bar=document.createElement("div");
+    bar.className="step-progress";
+    bar.innerHTML='<span class="count"></span>'
+      +'<span class="track" aria-hidden="true"><span class="fill" style="display:block"></span></span>'
+      +'<button type="button" class="step-reset">Reset ticks</button>'
+      +'<span class="saved">Tick the small box beside a step when it is done. Ticks are saved on this device; Reset ticks clears this list only.</span>';
+    ol.parentNode.insertBefore(bar,ol);
+    var countEl=bar.querySelector(".count");
+    var fillEl=bar.querySelector(".fill");
+    function updateProgress(){
+      var done=0;
+      boxes.forEach(function(b){if(b.checked)done++;});
+      countEl.textContent=done+" of "+boxes.length+" steps done";
+      fillEl.style.width=(boxes.length?Math.round(done/boxes.length*100):0)+"%";
+    }
+    var items=ol.querySelectorAll(":scope > li");
+    items.forEach(function(li,idx){
+      var n=idx+1; // numbering restarts at 1 for each list
+      var id=group+"-"+n;
+      li.classList.add("step-item");
+      var num=document.createElement("span");
+      num.className="step-num";
+      num.textContent=n+".";
+      num.setAttribute("aria-hidden","true");
+      var label=document.createElement("label");
+      label.className="step-tick";
+      label.title="Mark this step done";
+      var box=document.createElement("input");
+      box.type="checkbox";
+      box.setAttribute("aria-label","Mark step "+n+" done");
+      box.dataset.stepId=id;
+      if(saved[id]){box.checked=true;li.classList.add("done");}
+      label.appendChild(box);
+      var body=document.createElement("span");
+      body.className="step-body";
+      while(li.firstChild){body.appendChild(li.firstChild);}
+      li.appendChild(num);
+      li.appendChild(label);
+      li.appendChild(body);
+      boxes.push(box);
+      allBoxes.push(box);
+      box.addEventListener("change",function(){
+        li.classList.toggle("done",box.checked);
+        persist();
+        updateProgress();
+      });
+    });
+    bar.querySelector(".step-reset").addEventListener("click",function(){
+      boxes.forEach(function(b){
+        b.checked=false;
+        var li=b.closest("li");
+        if(li)li.classList.remove("done");
+      });
+      persist();
+      updateProgress();
+    });
+    updateProgress();
+  });
+})();
+</script></body></html>

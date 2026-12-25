@@ -1,0 +1,1544 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:,">
+<title>Mountain Range Shader — VRChat Quest</title>
+<style>
+  :root{
+    --bg:#0e1214; --panel:#171d20; --panel2:#1e262a; --line:#2c383d; --text:#eef2f0; --muted:#9fb0a8; --accent:#7fd1b9; --accent2:#e8c87a; --water:#2a7f9e;
+    --radius:10px;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#eef0ee; --panel:#ffffff; --panel2:#f3f5f3; --line:#d3dcd7; --text:#18201d; --muted:#5a6b63; }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5;padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))}
+  button,select,input[type=range]{min-height:40px}
+  button{cursor:pointer}
+  .wrap{max-width:980px;margin:0 auto;padding:16px 14px 40px}
+  .topbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .back{color:var(--accent);text-decoration:none;font-family:ui-monospace,Menlo,monospace;font-size:13px;padding:10px 6px;display:inline-block}
+  h1{font-size:28px;line-height:1.1;margin:4px 0 6px;letter-spacing:-.02em;font-weight:800}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--muted);font-size:14px;max-width:680px}
+  .badges{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 14px}
+  .badge{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--line);background:var(--panel);padding:6px 9px;border-radius:999px;color:var(--muted)}
+  .badge strong{color:var(--text)}
+  /* Preview */
+  .preview-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .preview-head{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);gap:10px;flex-wrap:wrap}
+  .preview-head b{font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+  .preview-head span{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospace}
+  .canvas-wrap{background:#0a0e10;line-height:0;position:relative}
+  canvas#preview{width:100%;height:auto;display:block;aspect-ratio:1/1;image-rendering:auto}
+  canvas#preview.hidden{display:none}
+  canvas#preview3d{width:100%;height:auto;display:none;aspect-ratio:1/1;touch-action:none;cursor:grab;background:#0a0e10}
+  canvas#preview3d.show{display:block}
+  canvas#preview3d:active{cursor:grabbing}
+  .view-toggle{display:flex;gap:0;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .view-toggle button{background:var(--panel2);color:var(--muted);border:0;padding:8px 16px;font-weight:800;font-size:13px;min-height:40px}
+  .view-toggle button.active{background:var(--accent);color:#0b1512}
+  .canvas-foot{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--line);align-items:center;justify-content:space-between}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  /* Controls directly under preview */
+  .controls{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-top:12px;padding:14px}
+  .controls h2,.section h2{font-size:16px;margin:0 0 4px}
+  .controls p.hint,.section p.hint{color:var(--muted);font-size:13px;margin:0 0 12px}
+  .presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .preset{flex:1 1 140px;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:10px 12px;font-weight:700;font-size:13px;min-height:44px}
+  .preset.active{border-color:var(--accent);background:color-mix(in srgb, var(--accent) 16%, var(--panel2))}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr} h1{font-size:24px}}
+  .ctl label{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:2px}
+  .ctl label output{font-family:ui-monospace,Menlo,monospace;color:var(--accent);font-weight:700}
+  .ctl small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .ctl input[type=range]{width:100%;accent-color:var(--accent)}
+  .row-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .btn{background:var(--accent);color:#0b1512;border:0;border-radius:999px;padding:11px 16px;font-weight:800;font-size:14px;min-height:44px}
+  .btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .btn.gold{background:var(--accent2);color:#1a1405}
+  .section{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-top:12px;padding:16px 14px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.cols{grid-template-columns:1fr}}
+  .mini{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel2)}
+  .mini h3{margin:0 0 6px;font-size:14px}
+  .mini p{margin:0;color:var(--muted);font-size:13px}
+  .mini canvas{width:100%;height:auto;border-radius:6px;margin-top:8px;display:block;background:#111}
+  details{border:1px solid var(--line);border-radius:10px;padding:0;margin-top:10px;background:var(--panel2)}
+  summary{padding:12px 14px;font-weight:800;cursor:pointer;min-height:44px}
+  details>div{padding:0 14px 14px}
+  .steps{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+  .steps li{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px}
+  .steps li label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;width:100%;font-size:14px}
+  .steps input[type=checkbox]{width:22px;height:22px;margin-top:1px;accent-color:var(--accent);flex:0 0 auto}
+  .steps li.done{opacity:.62}
+  .steps li.done .st{text-decoration:line-through}
+  .prog{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--muted)}
+  .prov{border-left:4px solid var(--accent);background:color-mix(in srgb, var(--accent) 8%, var(--panel));padding:12px 14px;border-radius:0 10px 10px 0;font-size:13px}
+  .prov b{color:var(--text)}
+  code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:5px}
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .overlay.open{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;padding:18px}
+  .modal h3{margin:0 0 8px}
+  .modal p{color:var(--muted);font-size:14px}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));background:#10201a;color:#d9fff2;border:1px solid var(--accent);padding:10px 14px;border-radius:999px;font-size:13px;font-weight:700;display:none;z-index:60;max-width:92vw;text-align:center}
+  .toast.show{display:block}
+  .mono{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all}
+  .placeholder-note{margin:0;padding:10px 12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .placeholder-note strong{color:var(--text)}
+  .pair-table{margin-top:14px}
+  .pair-row{display:grid;grid-template-columns:110px 1fr;gap:4px 14px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel2);margin-top:8px}
+  .pair-row .part{font-weight:800;font-size:14px}
+  .pair-row .what{font-size:13px}
+  .pair-row .what b{color:var(--text)}
+  .pair-row .set{grid-column:2;color:var(--muted);font-size:13px}
+  @media(max-width:640px){.pair-row{grid-template-columns:1fr}.pair-row .set{grid-column:1}}
+  footer{color:var(--muted);font-size:12px;text-align:center;margin-top:18px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar"><a class="back" href="#" onclick="return false" aria-label="Quest Shaders library">← QUEST SHADERS</a></div>
+  <h1>Mountain Range <span>Shader</span></h1>
+  <p class="sub">Original mountain terrain for distant ranges and background slopes, derived from one seeded heightfield. <strong>The material you see in the preview is a placeholder blend</strong> — it exists so you can shape the terrain: find the range you want here, then download the <strong>Geometry Kit</strong> below and apply the library's own shaders to each part in Unity (rock shaders on the rock, moorland or grass on the lowland, Water on the separate water disc, and a plain white material on the snow — the pairing table in the Download section explains why). The single blended material — live shader plus baked texture set — is still available as the alternative route. Use the <strong>Flat / 3D toggle</strong> on the preview to see the same heightfield displaced on a real circular disc mesh. Raise the <strong>Valley Bowl</strong> control and the centre of the range flattens into a floor for your scene, with the mountains ringing it on all sides. The terrain is a <strong>circle, not a square</strong>: a disc of <strong class="js-footprint">1000 m diameter (radius 500 m)</strong> at the default diameter (choose 1 km or 2 km in the Geometry Kit below). The heightfield <strong>settles to ground level at the circular rim</strong> (a radial edge apron), so the range sits on your scene's ground instead of being sliced off at the border, and nothing of the terrain exists outside the circle.</p>
+  <div class="badges">
+    <span class="badge"><strong>Target</strong> VRChat Worlds SDK 3.10.6</span>
+    <span class="badge">Unity <strong>2022.3.22f1</strong></span>
+    <span class="badge"><strong>Built-in RP</strong> · Standalone Quest</span>
+    <span class="badge">Not URP — not drop-in compatible</span>
+  </div>
+
+  <!-- PREVIEW -->
+  <section class="preview-card" aria-label="Mountain preview">
+    <div class="preview-head"><b id="previewTitle">Live preview — flat disc, top-down</b><span id="resLabel">Generating…</span>
+      <div class="view-toggle" role="group" aria-label="Preview view">
+        <button type="button" id="viewFlat" class="active" aria-pressed="true">Flat</button>
+        <button type="button" id="view3d" aria-pressed="false">3D</button>
+      </div>
+    </div>
+    <div class="canvas-wrap"><canvas id="preview" width="768" height="768"></canvas><canvas id="preview3d" width="768" height="768"></canvas></div>
+    <div class="canvas-foot">
+      <div class="legend">
+        <span><i style="background:#3f7f9e"></i>Lake</span>
+        <span><i style="background:#5a7d3a"></i>Lowland / forest</span>
+        <span><i style="background:#7a7268"></i>Rock</span>
+        <span><i style="background:#eef2f2"></i>Snow</span>
+      </div>
+      <span class="prog" id="viewHint">Flat view — placeholder blend for shaping the terrain</span>
+      <span class="prog" id="genTime"></span>
+    </div>
+    <p class="placeholder-note"><strong>Placeholder material:</strong> the colours blended across this preview are only for shaping the terrain. The intended workflow is: shape the range here → download the <strong>Geometry Kit</strong> → in Unity, drag the library's own shaders onto each separate part (Rock, Lowland, Water — and a plain white material for Snow; see the pairing table below). In the 3D view the lake is drawn as its own separate circular disc mesh, exactly as it is exported in the kit. The terrain is a disc — outside the rim there is no terrain — and it settles to ground level at the rim, so no ridge is cut off at the border.</p>
+  </section>
+
+  <!-- CONTROLS DIRECTLY UNDER PREVIEW -->
+  <section class="controls" aria-label="Material controls">
+    <h2>Controls — directly under the preview</h2>
+    <p class="hint">Every slider redraws both views above — the flat disc and the 3D preview use the same values and the same heightfield. Find a look, then bake it, download the Geometry Kit, or download the Unity shader — the shader file is generated with these same slider values as its defaults.</p>
+    <div class="presets" id="presets">
+      <button class="preset active" data-preset="alpine">🏔 Alpine Peaks</button>
+      <button class="preset" data-preset="lakes">Highland Lakes</button>
+      <button class="preset" data-preset="desert">Dry Desert Range</button>
+      <button class="preset" data-preset="tundra">Snowy Tundra</button>
+      <button class="preset" data-preset="lush">Lush Valleys</button>
+      <button class="preset" data-preset="bowl">Valley Bowl</button>
+    </div>
+    <div class="grid" id="ctlGrid"></div>
+    <div class="row-btns">
+      <button class="btn" id="randomSeed">🎲 Randomise seed</button>
+      <button class="btn secondary" id="resetBtn">Reset to Alpine Peaks</button>
+    </div>
+  </section>
+
+  <!-- GEOMETRY KIT + BAKE + DOWNLOAD -->
+  <section class="section">
+    <h2>Download — two routes</h2>
+    <p class="hint"><strong>Route A — Geometry Kit (the main route):</strong> real meshes split by material band, so in Unity you drag a <em>separate shader onto each part</em> — a rock shader on the rock, moorland or grass on the lowland, the Water shader on the separate water disc, and a plain white material on the snow (see the pairing table below). <strong>Route B — Baked Set / live shader:</strong> <em>one blended material</em>, like the preview — best for a quick backdrop disc. <strong>Every download asks for confirmation first</strong> — nothing downloads silently.</p>
+    <div class="mini" style="margin-bottom:14px">
+      <h3>Geometry Kit — split terrain meshes for Unity (Route A)</h3>
+      <p>Generated in this page from your <strong>current heightfield</strong> — current Seed, Mountain Scale, Relief, Ridge Sharpness, Snow Line, Rock Exposure, Lake Level, Valley Bowl and Bowl Centre Size, edge apron included — at the moment you download. (Surface Detail, Forest Cover and Preview Sun Angle only affect the preview's colours, so they do not change the kit.)</p>
+      <p style="margin-top:8px"><strong>Terrain OBJ</strong> — a circular disc built as a polar mesh (512 spokes × 128 rings, 130,560 triangles; rim vertices placed exactly on the circle, so the border is a true circle, not a clipped square), split into three named material groups using the same height + slope band rules as the preview: <code>Lowland</code> (the grass / forest band), <code>Rock</code> and <code>Snow</code>. Each triangle is assigned to its dominant band, so the OBJ imports into Unity as <strong>three submeshes with three material slots</strong> — drag a different shader onto each. A matching <code>.mtl</code> is included so the slots arrive named.<br>
+      <strong>Water OBJ</strong> — a <em>separate</em> circular disc at the Lake Level height, with the <strong>same radius</strong> as the terrain. Plain mesh with UVs, so <strong>any</strong> material can go on it — specifically the library's own Water shader. It is only included when a lake actually exists at your current settings (Lake Level above the lowest ground); if there is no lake, the kit says so instead of exporting a useless disc.<br>
+      <strong>Diameter — choose below:</strong> the disc is <strong class="js-footprint">1000 m diameter (radius 500 m)</strong>. The 2 km option puts the rim <strong>1000 m</strong> from the centre — centred on your scene, still well inside the clean floating-point zone. <strong>Scale — exact:</strong> OBJ vertex coordinates are written <strong>in metres at true scale</strong> — the terrain measures exactly <strong class="js-diam-m">1000 m</strong> across its bounding circle in the file, every rim vertex at radius <strong class="js-radius-m">500 m</strong>. In Unity the OBJ imports at <strong>1 unit = 1 m with Scale Factor 1</strong> on the model importer (the OBJ default): leave Scale Factor at 1, place the mesh at your scene's ground height with scale 1, and it measures exactly the chosen diameter in Unity units, its rim at <strong>Y = 0</strong> all the way around so it butts flush against flat ground. Heights in metres: height scale = <strong>120 × Relief</strong> (unchanged — at Relief 1.0, up to ~120 m of rise, so at 1–2 km across the ranges read as distant background, which is what this terrain is for). The water disc's vertices are already at the correct height relative to the same origin, so import both at the same position and scale.<br>
+      <strong>Radial edge apron:</strong> over the outer ~24% of the radius the heightfield settles smoothly down to ground level — a foothill run-out, not a cliff — so no ridge or peak is sliced in half at the rim, in normal mode and in Valley Bowl mode (the ring rises inside the apron, then settles back down over it).<br>
+      <strong>Honest caveat:</strong> band boundaries follow the mesh triangles, so they are firm edges, not the preview's soft blends. At background distance this is not noticeable. For the soft blended look, use Route B (baked set / live shader) instead.</p>
+      <div class="ctl" style="max-width:420px;margin-top:10px"><label for="diamSel">Terrain diameter <output id="diamOut">1 km</output></label><select id="diamSel" aria-label="Terrain diameter" style="width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:44px"><option value="1000" selected>1 km — 1000 m diameter (radius 500 m)</option><option value="2000">2 km — 2000 m diameter (radius 1000 m)</option></select><small>Drives the Geometry Kit export scale and every scale stated on this page. The baked maps and live shader are UV-based (0–1 across the disc's bounding square), so they fit either diameter.</small></div>
+      <div class="row-btns"><button class="btn" id="dlKit">Download Geometry Kit (.zip)</button></div>
+      <p class="prog" id="kitProgress" style="margin-top:8px"></p>
+      <details>
+        <summary>Geometry Kit — what's in the zip &amp; how to use it</summary>
+        <div>
+          <p><strong>Files:</strong> <code>MountainRange_Terrain.obj</code> + <code>MountainRange_Terrain.mtl</code> (three groups: Lowland / Rock / Snow), <code>MountainRange_Water.obj</code> (only when a lake exists at current settings), and <code>MountainRange_GeometryKit_README.txt</code> with the full steps, the exact scale and your current settings.</p>
+          <p><strong>In Unity:</strong> drag the OBJ files into your project, then drag the terrain into your scene and select it there — its Mesh Renderer has three material slots named Lowland, Rock and Snow. Drag <strong>Rock Moss</strong> or <strong>Sand &amp; Rock</strong> onto Rock, <strong>Moorland Peat</strong> or <strong>Textured Grass Ground</strong> onto Lowland, and a <strong>plain white material</strong> onto Snow (the library's Snow shader is falling snow, not a ground material — see the pairing table below). Select the water disc and drag the library's <strong>Water</strong> shader's material onto it — it is a plain UV disc, so any material works. The kit README repeats these steps and the pairings in full.</p>
+          <p><strong>Generation happens on download click only</strong> — the preview itself stays light. Building the polar disc mesh (512 spokes × 128 rings, 130,560 triangles) and zipping it can take a few seconds on a phone; progress is shown under the button.</p>
+        </div>
+      </details>
+    </div>
+    <div class="mini pair-table" style="margin-bottom:14px">
+      <h3>Pairing table — which shader goes on which part (Route A)</h3>
+      <p>Checked against each shader's own file in this library. Every shader listed maps in <strong>world metres</strong> in its triplanar route, so <strong>no scale needs rescaling</strong> for a 1 km or 2 km terrain — use the triplanar route wherever the shader has one. These pairings are guidance based on how each shader applies — <strong>none has been tested in Unity from this page</strong>, so test in your project as with everything else here.</p>
+      <div class="pair-row"><span class="part">Lowland</span><span class="what"><b>Moorland Peat</b> — first choice for a Highlands look (the Highland Lakes preset's natural partner).</span><span class="set">Settings: leave <code>_Triplanar</code> ON (its default) so it maps in world space and ignores the OBJ UVs. <code>_TileSize</code> is metres per repeat (default 20 m) — no rescaling. Raise <code>_FarFadeDistance</code> toward its 400 m maximum, otherwise the band fades to its flat far colour long before backdrop distance.</span></div>
+      <div class="pair-row"><span class="part">Lowland (alt.)</span><span class="what"><b>Textured Grass Ground</b> — lusher, greener lowland.</span><span class="set">Settings: use its triplanar route; <code>_TileSize</code> is metres per tile (default 3 m) — no rescaling. Turn <code>_UsePOM</code> OFF: its parallax is top-projection only, costs per step, and resolves to nothing at background distance.</span></div>
+      <div class="pair-row"><span class="part">Rock</span><span class="what"><b>Rock Moss</b> — varied rock types with moss in the crevices.</span><span class="set">Settings: <code>_Triplanar</code> ON (default); <code>_TriplanarScale</code> 1 = world metres and <code>_RockScale</code> (Range 0.2–4, default 1) is per-metre features — no rescaling. Lower <code>_MossAmount</code> if the range should read as bare alpine rock. It has no POM, so there is nothing distance-pointless to gate off.</span></div>
+      <div class="pair-row"><span class="part">Rock (alt.)</span><span class="what"><b>Sand &amp; Rock</b> — rock with sand settled in the patches; suits drier ranges.</span><span class="set">Settings: <code>_Triplanar</code> ON (default); <code>_PatchScale</code> is per metre. Set <code>_PomDepth</code> to 0 for background use — its rock parallax costs per step and reads nothing at distance.</span></div>
+      <div class="pair-row"><span class="part">Rock (style)</span><span class="what"><b>Sandstone / Cliff Strata</b> — only for mesa / canyon-style ranges.</span><span class="set">Caveat: its strata are horizontal bands by world height (<code>_StrataScale</code> = bands per metre), so on alpine peaks the bands would ring every summit at the same heights like contour lines. Right for layered desert ranges; wrong for alpine.</span></div>
+      <div class="pair-row"><span class="part">Snow</span><span class="what"><b>No library shader — use a plain material.</b> The library's Snow shader is <em>falling snow</em> (a volume effect around the camera); it is not a ground material and cannot be dragged onto this band.</span><span class="set">Settings: a plain Built-in RP material — white, very slightly blue-white albedo, roughness around 0.5–0.6, no normal map needed at background distance. If a snow-surface shader joins the library later, this is the slot it will take.</span></div>
+      <div class="pair-row"><span class="part">Water disc</span><span class="what"><b>Water</b> — drag onto the separate water disc.</span><span class="set">Settings: its wave scales (<code>_WaveScale</code>, <code>_DetailScale</code>) were tuned on smaller water, so on a lake hundreds of metres across the waves read large — fine at background distance; lower <code>_WaveHeight</code> if the lake should sit still. Shore foam is driven by vertex colour / UV shore factor, neither of which follows this terrain's shoreline, so keep <code>_FoamAmount</code> low or 0. For Quest background use, turn ON its opt-in cheap gates (<code>_CheapDetail</code>, <code>_SkipSparkleNoise</code>).</span></div>
+      <p style="margin-top:10px"><strong>Not band materials:</strong> <strong>Wheat</strong> is a field system — geometry you place <em>on</em> the lowland, not a surface you drag onto the band, so it is deliberately not listed above. <strong>Coming:</strong> Mud &amp; Wet Earth is not in the library yet; when it lands it is the natural future alternative for the Lowland slot, and a future kit could split a dedicated shore band for it — that is an idea, not a current feature.</p>
+    </div>
+    <div class="cols">
+      <div class="mini">
+        <h3>Baked PBR set — 1024 × 1024 PNG</h3>
+        <p>Albedo, Normal, Roughness and Height generated from your current settings. Use them with the companion <code>Tezz/Mountain Range Baked</code> shader (included in the shader download below), which has a named slot for the Albedo, Normal and Roughness maps — Unity's built-in Standard shader cannot read a standalone roughness map, so do not use Standard for this set. Height is a data map for mesh displacement tools; the baked material itself uses Albedo, Normal and Roughness. Best for background discs and fixed ranges. <strong>Circular terrain:</strong> the maps are generated for the circular terrain — each square map spans the disc's bounding square, and the height map's corners are outside the disc at base level, so applying the set to a circular mesh in Unity (the Geometry Kit terrain, whose UVs run 0–1 across that square) matches the preview exactly.</p>
+        <canvas id="bakeThumb" width="256" height="256"></canvas>
+        <div class="row-btns"><button class="btn" data-bake="all">Bake &amp; download PBR set</button></div>
+        <div class="row-btns">
+          <button class="btn secondary" data-bake="albedo">Albedo only</button>
+          <button class="btn secondary" data-bake="normal">Normal only</button>
+          <button class="btn secondary" data-bake="rough">Roughness only</button>
+          <button class="btn secondary" data-bake="height">Height only</button>
+        </div>
+      </div>
+      <div class="mini">
+        <h3>Unity shader — matches this preview</h3>
+        <p>Original Built-in RP shader <code>Tezz/Mountain Range</code> with the same property names as the sliders above, including <code>_LakeLevel</code>; the file is generated with your current slider values as its defaults. Procedural in Unity, so you can keep tuning without re-baking — but it evaluates the full heightfield <strong>3 times per pixel</strong> (36 heightfield noise evaluations) plus Standard lighting, which is <strong>heavy for standalone Quest</strong>. <strong>Recommended Quest routes: the Geometry Kit (Route A) or the baked set.</strong> Use this live shader for small hero slopes, or to art-direct a look in Unity that you then bake.</p>
+        <div class="row-btns"><button class="btn gold" id="dlShader">Download .shader files + README</button></div>
+        <p style="margin-top:10px">Files: <code>MountainRange.shader</code> (live) · <code>MountainRangeBaked.shader</code> (for the baked PNG set) · provenance README.</p>
+        <div class="row-btns"><button class="btn secondary" id="verifyBtn">Verify / file details</button></div>
+        <div id="verifyBox" class="mono" style="display:none;margin-top:10px;color:var(--muted)"></div>
+      </div>
+    </div>
+    <details>
+      <summary>Bake vs. live shader — which should you use?</summary>
+      <div>
+        <p><strong>Bake (recommended for Quest backgrounds):</strong> one material sampling three of the four textures (the Height PNG is for displacement tools, not the material), no per-pixel noise cost at runtime. Use for horizon ranges, backdrop discs, valley walls that never change.</p>
+        <p><strong>Live shader:</strong> use when you want to art-direct in Unity — change seed, snow line or lake level per-instance without returning here. It evaluates the procedural heightfield 3 times per pixel, so on standalone Quest keep it to small hero slopes near the player — never a full 1–2 km backdrop disc. For backdrop discs use Route A (Geometry Kit) or the baked set.</p>
+        <p><strong>Mapping:</strong> this material is designed for a circular disc or gently shaped terrain mesh with standard UVs (0–1 across the disc's bounding square — the square maps' corners sit outside the disc at base level). It is <em>not</em> triplanar — on steep custom meshes, stretch will show. For a sculpted range mesh, bake at 2048 and let the mesh provide the silhouette; this material provides the surface bands.</p>
+        <p><strong>The 3D preview</strong> displaces a mesh with the same heightfield so you can judge the range's shape — and that raised form is exactly what the <strong>Geometry Kit</strong> exports as OBJ meshes. The baked set and live shader remain the one-material route for the disc; to get the raised 3D form from the baked set instead, apply the baked Height PNG to your own circular terrain or subdivided disc mesh (Route B, Quick Setup Step 8).</p>
+        <p><strong>Radial edge apron:</strong> the shared heightfield settles smoothly to ground level over the outer ~24% of the radius, in the flat view, the 3D view, every bake and the Geometry Kit — so the range sits on your scene's ground and no ridge is cut off at the circular rim. In Valley Bowl mode the ring of mountains rises inside that apron and settles back down over it, so the rim is at ground level all the way around.</p>
+        <p><strong>Valley Bowl:</strong> the Valley Bowl and Bowl Centre Size controls reshape the heightfield itself — centre flattened to a low floor for your scene, ranges rising to ring the edges — so the shaping is included in every bake, the Height PNG included. Set the bowl on the web page before baking (or set <code>_BowlAmount</code> / <code>_BowlSize</code> on the live shader in Unity).</p>
+        <p><strong>Intended use — distance:</strong> this material is made for distant background geometry. Its large structure (ridge layout, snow line, lake / lowland / rock / snow bands) is what reads across a scene; fine surface detail is deliberately kept soft so it does not shimmer or muddy at distance mip levels.</p>
+        <p><strong>Lakes:</strong> in the blended material (preview / baked set / live shader) lakes are a colour + roughness band on the disc — deep water colour, low roughness for sheen under a reflection probe. In the <strong>Geometry Kit</strong> the water is instead a <em>separate circular disc mesh</em> at the Lake Level height, with the same radius as the terrain, exported as its own OBJ, ready for the library's Water shader or any material you drag onto it. Raise <code>_LakeLevel</code> and every basin below that height floods; lower it and lakes shrink to the deepest hollows.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- PROVENANCE -->
+  <section class="section">
+    <h2>Provenance — original work, sellable</h2>
+    <div class="prov">
+      <b>This shader is 100% original work.</b> Code and generated texture data on this page were written from scratch for this library. Two materials in the Material Maker library — <b>“Mountains” by Adamyuyuyu (id 2001)</b> and <b>“Mountain and Lakes” (id 355)</b> — were looked at as <b>visual examples only</b>: how height, slope, snow, rock and lowland bands can be organised to read as a mountain range. No code, node graph, parameter set or texture file from those materials is copied or included here, and no licence is relied on — both listings show no licence, so they were treated as look-only references. You may use the shader and baked textures from this page in commercial work, including selling worlds or assets that include them, under your own licence terms.
+    </div>
+  </section>
+
+  <!-- INSTRUCTIONS -->
+  <section class="section">
+    <h2>Apply it in Unity — VRChat Worlds SDK 3.10.6</h2>
+    <p class="hint">Unity 2022.3.22f1 · Built-in Render Pipeline · Standalone Quest. This material is intended for <strong>distant background geometry</strong> — horizon ranges, backdrop planes and valley walls seen across a scene. Tick each step as you go — ticks last for this visit so you can keep your place. Unity compilation, VRChat upload and Quest frame time have <strong>not</strong> been run from this page — test in your project before publishing a world.</p>
+    <p class="prog"><span id="progQuick">0 / 18 setup steps</span> · <button class="btn secondary" id="resetTicks" style="min-height:36px;padding:6px 12px">Reset ticks</button></p>
+    <p class="hint" style="margin-top:12px">Two routes follow. <strong>Route A — Geometry Kit</strong> is the main route and the recommended one for Quest: real geometry, a separate shader dragged onto each part. <strong>Route B — baked set</strong> gives one blended material like the preview. Do one route or the other — you do not need both. The kit's own README repeats the Route A steps inside the zip.</p>
+    <h3 style="margin:14px 0 4px">Quick Setup — Route A: Geometry Kit (separate shader per part)</h3>
+    <ol class="steps" id="routeASteps"></ol>
+    <h3 style="margin:18px 0 4px">Quick Setup — Route B: baked set (one blended material)</h3>
+    <ol class="steps" id="quickSteps"></ol>
+    <details>
+      <summary>Advanced Guide — live shader route, tuning &amp; Quest notes (tap to open)</summary>
+      <div>
+        <p class="hint">Use this route only if you need in-Unity tuning. Otherwise the baked route above is lighter on Quest.</p>
+        <ol class="steps" id="advSteps"></ol>
+      </div>
+    </details>
+  </section>
+
+  <footer>Mountain Range Shader · Original implementation inspired by the general banding technique seen in Material Maker library examples (visual reference only).<br>The preview material is a placeholder blend for shaping the terrain: the Geometry Kit exports that same heightfield as a circular disc OBJ mesh split into Lowland / Rock / Snow groups plus a separate circular water disc, for applying the library's own shaders per part in Unity; the baked set and live shader remain the one-blended-material route. Judge colour bands here; judge final lighting in Unity with your scene light and reflection probe.</footer>
+</div>
+
+<!-- Confirm modal -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true">
+  <div class="modal">
+    <h3 id="modalTitle">Confirm download</h3>
+    <p id="modalBody"></p>
+    <div class="row-btns">
+      <button class="btn" id="modalYes">Yes, download</button>
+      <button class="btn secondary" id="modalNo">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+// ---------- State / controls definition (single source of truth; Unity shader uses same names/defaults) ----------
+var DEFS=[
+ {key:"seed", prop:"_Seed", label:"Seed", min:0, max:999, step:1, def:42, hint:"Different seed = different range. The baked set and the Geometry Kit are the exact match to this preview; the live Unity shader uses its own noise, so it gives a close look with the same bands — not the identical range."},
+ {key:"scale", prop:"_Scale", label:"Mountain Scale", min:1.2, max:6, step:0.1, def:2.6, hint:"Lower = broad massifs. Higher = more, smaller peaks packed into the disc."},
+ {key:"relief", prop:"_Relief", label:"Relief / Height Contrast", min:0.3, max:1.6, step:0.05, def:1.0, hint:"How strongly high ground separates from low ground. Drives snow, rock and lake placement."},
+ {key:"ridge", prop:"_RidgeSharpness", label:"Ridge Sharpness", min:0, max:1, step:0.05, def:0.55, hint:"0 = soft rolling hills. 1 = sharp, craggy ridgelines."},
+ {key:"snowLine", prop:"_SnowLine", label:"Snow Line", min:0.35, max:0.95, step:0.01, def:0.62, hint:"Height above which snow settles on gentler slopes. Lower it for a colder range."},
+ {key:"rock", prop:"_RockExposure", label:"Rock Exposure (slope)", min:0.15, max:0.9, step:0.01, def:0.45, hint:"Slope steepness at which bare rock replaces grass and snow. Lower = rockier mountains."},
+ {key:"lake", prop:"_LakeLevel", label:"Lake Level / Water Level", min:0.02, max:0.55, step:0.01, def:0.16, hint:"Every basin below this height floods as a lake — water colour + low roughness sheen, with a pale shore blend at the edge."},
+ {key:"forest", prop:"_ForestCover", label:"Forest Cover", min:0, max:1, step:0.05, def:0.55, hint:"Density of dark forest on low, gentle ground below the rock line."},
+ {key:"detail", prop:"_Detail", label:"Surface Detail", min:0, max:1, step:0.05, def:0.6, hint:"Fine grain in rock and grass. 0 = flat bands (cheapest). Higher = more broken-up surface."},
+ {key:"bowl", prop:"_BowlAmount", label:"Valley Bowl", min:0, max:1, step:0.05, def:0, hint:"0 = normal range, exactly as before. Raise it and the centre of the disc flattens into a low, gentle floor — where your scene sits — while the mountains are pushed out to rise toward the edges on all sides, ringing the scene. Part of the heightfield itself, so it is in the baked Height PNG too."},
+ {key:"bowlSize", prop:"_BowlSize", label:"Bowl Centre Size", min:0.1, max:0.6, step:0.02, def:0.32, hint:"How much of the middle stays flat floor before the ground starts rising toward the ring of mountains. Larger = a wider building area in the middle."},
+ {key:"sun", prop:"_SunAngle", label:"Preview Sun Angle", min:0, max:360, step:5, def:135, hint:"Preview lighting only — rotates the hillshade light so you can read the relief. It does not change the terrain, the bands or the Geometry Kit; the baked Albedo PNG keeps a soft hillshade lit from this same angle, so set it before baking if that shading matters to you."}
+];
+var PRESETS={
+ alpine:{seed:42,scale:2.6,relief:1.0,ridge:0.55,snowLine:0.62,rock:0.45,lake:0.16,forest:0.55,detail:0.6,bowl:0,bowlSize:0.32,sun:135},
+ lakes:{seed:137,scale:2.2,relief:0.85,ridge:0.4,snowLine:0.7,rock:0.52,lake:0.28,forest:0.65,detail:0.55,bowl:0,bowlSize:0.32,sun:120},
+ desert:{seed:88,scale:3.1,relief:1.05,ridge:0.65,snowLine:0.96,rock:0.38,lake:0.03,forest:0.08,detail:0.7,bowl:0,bowlSize:0.32,sun:150},
+ tundra:{seed:203,scale:2.4,relief:0.8,ridge:0.35,snowLine:0.42,rock:0.55,lake:0.2,forest:0.25,detail:0.45,bowl:0,bowlSize:0.32,sun:110},
+ lush:{seed:61,scale:2.0,relief:0.75,ridge:0.3,snowLine:0.76,rock:0.6,lake:0.24,forest:0.9,detail:0.65,bowl:0,bowlSize:0.32,sun:135},
+ bowl:{seed:42,scale:2.6,relief:1.05,ridge:0.5,snowLine:0.6,rock:0.45,lake:0.1,forest:0.6,detail:0.6,bowl:1,bowlSize:0.34,sun:135}
+};
+var S={}; DEFS.forEach(function(d){S[d.key]=d.def;});
+
+// Build controls
+var grid=document.getElementById('ctlGrid');
+DEFS.forEach(function(d){
+  var div=document.createElement('div'); div.className='ctl';
+  div.innerHTML='<label for="c_'+d.key+'">'+d.label+' <output id="o_'+d.key+'"></output></label>'+
+    '<input type="range" id="c_'+d.key+'" min="'+d.min+'" max="'+d.max+'" step="'+d.step+'" value="'+d.def+'" aria-label="'+d.label+'">'+
+    '<small>'+d.hint+' &nbsp;<code>'+d.prop+'</code></small>';
+  grid.appendChild(div);
+});
+function fmt(d,v){ return (d.step<1)? (+v).toFixed(2) : String(Math.round(v)); }
+function syncOutputs(){ DEFS.forEach(function(d){ document.getElementById('o_'+d.key).textContent=fmt(d,S[d.key]); var el=document.getElementById('c_'+d.key); if(+el.value!==+S[d.key]) el.value=S[d.key]; }); }
+DEFS.forEach(function(d){
+  document.getElementById('c_'+d.key).addEventListener('input',function(e){ S[d.key]=+e.target.value; markCustom(); syncOutputs(); scheduleRender(true); });
+  document.getElementById('c_'+d.key).addEventListener('change',function(){ scheduleRender(false); });
+});
+function markCustom(){ document.querySelectorAll('.preset').forEach(function(b){b.classList.remove('active');}); }
+document.getElementById('presets').addEventListener('click',function(e){
+  var b=e.target.closest('.preset'); if(!b) return;
+  var p=PRESETS[b.dataset.preset]; if(!p) return;
+  Object.keys(p).forEach(function(k){S[k]=p[k];});
+  document.querySelectorAll('.preset').forEach(function(x){x.classList.toggle('active',x===b);});
+  syncOutputs(); scheduleRender(); toast('Preset applied: '+b.textContent.trim());
+});
+document.getElementById('randomSeed').addEventListener('click',function(){ S.seed=Math.floor(Math.random()*1000); markCustom(); syncOutputs(); scheduleRender(); });
+document.getElementById('resetBtn').addEventListener('click',function(){
+  var p=PRESETS.alpine; Object.keys(p).forEach(function(k){S[k]=p[k];});
+  document.querySelectorAll('.preset').forEach(function(x){x.classList.toggle('active',x.dataset.preset==='alpine');});
+  syncOutputs(); scheduleRender();
+});
+
+// ---------- Original seeded noise (permutation-table value noise + fBm + ridged) — written for this page ----------
+var PERM=new Uint8Array(512); (function(){ var p=[]; for(var i=0;i<256;i++)p[i]=i; var rs=1234567; function rnd(){ rs=(Math.imul(rs,1103515245)+12345)|0; return ((rs>>>16)&32767)/32767; } for(var i=255;i>0;i--){ var j=Math.floor(rnd()*(i+1)); var t=p[i]; p[i]=p[j]; p[j]=t; } for(var k=0;k<512;k++)PERM[k]=p[k&255]; })();
+function lat(ix,iy,seed){ return PERM[(PERM[(ix+seed*57)&255]+iy+seed*131)&255]/255; }
+function smooth(t){return t*t*(3-2*t);}
+function vnoise(x,y,seed){
+  var ix=Math.floor(x), iy=Math.floor(y), fx=x-ix, fy=y-iy;
+  var a=lat(ix,iy,seed), b=lat(ix+1,iy,seed), c=lat(ix,iy+1,seed), d=lat(ix+1,iy+1,seed);
+  var ux=smooth(fx), uy=smooth(fy);
+  return a+(b-a)*ux+(c-a)*uy+(a-b-c+d)*ux*uy;
+}
+function heightAt(u,v,st){
+  // Gentle domain warp ONLY — just enough to break the noise lattice.
+  // Distortion fix: the previous warp offset sampling by up to ±0.35 of the
+  // whole plane at very low frequency, which bent ridgelines into a visible
+  // wobble/swirl. Warp is now ±0.08 of the plane at a slightly finer scale.
+  var wx=vnoise(u*2.2+13.1, v*2.2+7.3, st.seed+501)-0.5;
+  var wy=vnoise(u*2.2+3.7, v*2.2+19.9, st.seed+907)-0.5;
+  var x=(u+wx*0.16)*st.scale, y=(v+wy*0.16)*st.scale;
+  // Isotropic sampling: identical scale on both axes, and each octave is
+  // rotated by the same fixed angle (~0.65 rad) as it scales. Unrotated
+  // value-noise octaves all stack on the same square lattice, which sheared
+  // ridges toward the grid axes/diagonals (the "skewed" look). Rotation is
+  // a pure rotation — no axis is stretched more than the other.
+  var RC=0.7961, RS=0.6052;
+  var f=0, amp=0.6, tot=0, px=x, py=y;
+  for(var o=0;o<5;o++){ f+=vnoise(px,py,st.seed+o*131)*amp; tot+=amp; amp*=0.52; var qx=(px*RC-py*RS)*2.03, qy=(px*RS+py*RC)*2.03; px=qx; py=qy; }
+  f/=tot;
+  // ridged component for crests — same rotated-octave sampling.
+  // Crest smoothing: the old profile was 1-|2n-1|, whose absolute value has a
+  // hard cusp (a V point) exactly on the crest — sampled on a grid that cusp
+  // aliases into the stair-stepped, razor-sharp ridgelines. The cusp is now
+  // rounded with a soft absolute value, sqrt(d²+0.09), renormalised so the
+  // crest still reaches 1 and the flanks keep their steepness: crests read
+  // as sharp but continuous rock instead of steps. Large structure is
+  // unchanged — only the crest point is rounded.
+  var r=0, ramp=0.6, rtot=0; px=x+31.7; py=y+11.3;
+  for(var o2=0;o2<4;o2++){ var n=vnoise(px,py,st.seed+2000+o2*197); var dd=2*n-1; var rr=(1-Math.sqrt(dd*dd+0.09))/0.7; rr=clamp01(rr); rr=rr*rr; r+=rr*ramp; rtot+=ramp; ramp*=0.52; var rx=(px*RC-py*RS)*2.11, ry=(px*RS+py*RC)*2.11; px=rx; py=ry; }
+  r/=rtot;
+  // low-frequency massif mask: decides where ranges rise
+  var mask=vnoise(u*1.3+51.2, v*1.3+27.8, st.seed+3131);
+  mask=clamp01((mask-0.32)*1.9);
+  var h=f*0.45 + r*(0.28+st.ridge*0.45) + mask*0.30;
+  h=0.5+(h-0.5)*(1.1+st.relief*0.9);
+  return h;
+}
+function detailAt(u,v,st){ return vnoise(u*20,v*20,st.seed+7777); }
+function detailEff(det,st){ return 0.5+(det-0.5)*st.detail; }
+
+// Colour banding — original palette logic: lake / shore / lowland / forest / rock / snow by height+slope
+function lerp(a,b,t){return a+(b-a)*t;}
+function mix3(c1,c2,t){return [lerp(c1[0],c2[0],t),lerp(c1[1],c2[1],t),lerp(c1[2],c2[2],t)];}
+function clamp01(x){return x<0?0:(x>1?1:x);}
+function bandColor(h,slope,st,det){
+  var lake=st.lake;
+  // WATER
+  if(h<lake){
+    var depth=clamp01((lake-h)/Math.max(0.06,lake));
+    var deep=[28,84,110], shallow=[74,148,168];
+    var c=mix3(shallow,deep,depth);
+    return {rgb:c, rough:0.12, water:1};
+  }
+  var shoreT=clamp01((h-lake)/0.035);
+  var low=[122,138,74], grass=[96,128,62], forest=[52,86,44], dry=[168,142,92];
+  var base=mix3(grass, low, det*0.7);
+  // dry out low ground when forest is low (desert preset reads sandy)
+  base=mix3(dry, base, clamp01(st.forest*1.4));
+  var fNoise=det;
+  var forestMix=clamp01(st.forest*1.3 - h*0.9) * (0.35+0.65*clamp01((fNoise-0.28)/0.30));
+  base=mix3(base, forest, clamp01(forestMix));
+  // ROCK by slope
+  var rockC=[122,112,102], rockDark=[88,82,78];
+  var rockMix=clamp01((slope-st.rock)/0.28);
+  var rc=mix3(rockDark, rockC, det);
+  var col=mix3(base, rc, rockMix);
+  // high altitude rock tint even on gentle slopes
+  var altRock=clamp01((h-0.62)/0.25)*(1-rockMix);
+  col=mix3(col, rc, altRock*0.55);
+  // SNOW: high + gentle enough
+  var snowSlopeLimit=lerp(0.95,0.45,st.ridge); // sharper ridges shed snow sooner (higher slope tolerance inverted below)
+  var snowByHeight=clamp01((h-st.snowLine)/0.09);
+  var snowBySlope=clamp01(( (st.rock+0.42) - slope)/0.3);
+  var snow=snowByHeight*Math.max(0.25,snowBySlope);
+  var snowC=[238,242,242];
+  col=mix3(col, snowC, clamp01(snow));
+  // SHORE blend
+  col=mix3([196,182,140], col, shoreT);
+  var rough=lerp(0.92,0.75,det*0.3);
+  if(snow>0.4) rough=0.55;
+  if(rockMix>0.5) rough=0.95;
+  return {rgb:col, rough:rough, water:0};
+}
+
+function computeField(st,size){
+  var H=new Float32Array(size*size);
+  for(var y=0;y<size;y++){ for(var x=0;x<size;x++){ H[y*size+x]=heightAt(x/(size-1), y/(size-1), st); } }
+  // Quantile normalisation: remap this field so its own 5th percentile sits at
+  // valley level, its median at mid-slope and its 95th percentile near the
+  // peaks. This guarantees lake / lowland / rock / snow bands all appear for
+  // any seed, instead of a field that floods or flattens by chance.
+  var samp=[]; for(var i=0;i<H.length;i+=7) samp.push(H[i]);
+  samp.sort(function(a,b){return a-b;});
+  var q05=samp[Math.floor(samp.length*0.05)], q50=samp[Math.floor(samp.length*0.5)], q95=samp[Math.floor(samp.length*0.95)];
+  // Distortion fix: the two straight-line segments used to meet in a hard
+  // kink at the median, which printed a visible terrace/contour line at
+  // mid-height all the way across the range. The two lines are now blended
+  // smoothly across a band around the median. (Edge treatment is no longer
+  // done here at all — the edge apron at the end of this function settles
+  // the whole field to ground level before the border.)
+  var loDen=Math.max(1e-5,q50-q05), hiDen=Math.max(1e-5,q95-q50), blendW=Math.max(1e-4,(q95-q05)*0.22);
+  for(var j=0;j<H.length;j++){
+    var h=H[j];
+    var lowLine=0.06 + (h-q05)/loDen*0.39;
+    var highLine=0.45 + (h-q50)/hiDen*0.49;
+    var bt=clamp01((h-(q50-blendW))/(2*blendW)); bt=bt*bt*(3-2*bt);
+    H[j]=clamp01(lowLine*(1-bt)+highLine*bt);
+  }
+  // Valley Bowl reshape — part of the shared heightfield, so the flat view,
+  // the 3D displacement, every bake (Height PNG included) and the Unity
+  // shader all carry the same bowl. Skipped entirely at Bowl = 0, which
+  // leaves the terrain exactly the normal range. The centre is pulled to a
+  // floor just above the lake level (so the floor stays dry unless the user
+  // deliberately raises Lake Level over it), with a smoothstep shoulder —
+  // a valley side, not a cliff or a mask edge — and a rim lift toward the
+  // edges so a range rings the scene on all four sides.
+  if(st.bowl>0){
+    var floorH=Math.min(0.4,Math.max(0.08, st.lake+0.03));
+    var bInner=st.bowlSize, bOuter=st.bowlSize+0.38;
+    for(var b2=0;b2<H.length;b2++){
+      var bx=b2%size, by=(b2/size)|0, bu=bx/(size-1), bv=by/(size-1);
+      var bdx=bu-0.5, bdy=bv-0.5, bd=Math.sqrt(bdx*bdx+bdy*bdy)*2;
+      var tt=clamp01((bd-bInner)/(bOuter-bInner)); tt=tt*tt*(3-2*tt);
+      var hb=floorH+(H[b2]-floorH)*(0.06+0.94*tt);
+      var rt=clamp01((bd-bOuter)/(1.02-bOuter)); rt=rt*rt*(3-2*rt);
+      hb=hb+rt*(1-hb)*0.35;
+      H[b2]=clamp01(H[b2]*(1-st.bowl)+clamp01(hb)*st.bowl);
+    }
+  }
+  // Light smoothing pass (separable 3-tap, clamp-to-edge): spreads the
+  // remaining single-sample height steps so ridge crests and band edges
+  // shade as continuous lines instead of stair-steps, in both views and in
+  // the baked maps. One gentle pass only — the large structure, band layout
+  // and peak positions are untouched.
+  var tmpF=new Float32Array(H.length);
+  for(var sy=0;sy<size;sy++){ for(var sx=0;sx<size;sx++){
+    var xm2=Math.max(0,sx-1), xp2=Math.min(size-1,sx+1);
+    tmpF[sy*size+sx]=(H[sy*size+xm2]+2*H[sy*size+sx]+H[sy*size+xp2])*0.25;
+  } }
+  for(var sy2=0;sy2<size;sy2++){ for(var sx2=0;sx2<size;sx2++){
+    var ym2=Math.max(0,sy2-1), yp2=Math.min(size-1,sy2+1);
+    H[sy2*size+sx2]=(tmpF[ym2*size+sx2]+2*tmpF[sy2*size+sx2]+tmpF[yp2*size+sx2])*0.25;
+  } }
+  // RADIAL edge apron — runs LAST, after the Valley Bowl reshape and
+  // smoothing, so every consumer of this field carries it: flat view, 3D
+  // view, baked set and the exported Geometry Kit. The terrain is a DISC:
+  // over the outer ~24% of the radius the heights settle smoothly
+  // (smoothstep — flat at both ends, so it reads as a foothill run-out,
+  // not a cliff) down to the valley-floor base level, the same level the
+  // Valley Bowl uses for its centre floor. At and beyond the circular rim
+  // (normalised radius 1) every sample sits exactly at base level: no
+  // ridge or peak can cross the rim at height or be sliced in half by
+  // it, and the mesh border is a clean circle at ground level all the
+  // way round so it butts flush against a scene's flat ground. In Valley
+  // Bowl mode the ring rises inside the apron and settles back down over
+  // it. Samples outside the disc (the corners of the square field) are
+  // pinned to base level — they are not terrain.
+  var apronBase=Math.min(0.4,Math.max(0.08, st.lake+0.03));
+  var MARGIN=0.12;
+  for(var ay=0;ay<size;ay++){ for(var ax=0;ax<size;ax++){
+    var au=ax/(size-1), av=ay/(size-1);
+    var adx=au-0.5, ady=av-0.5;
+    var aDist=Math.sqrt(adx*adx+ady*ady); // 0 at centre, 0.5 on the rim circle
+    var dEdge=0.5-aDist; // inward distance from the circular rim (negative outside the disc)
+    var at=clamp01(dEdge/MARGIN); at=at*at*(3-2*at);
+    var ai=ay*size+ax;
+    H[ai]=apronBase+(H[ai]-apronBase)*at;
+  } }
+  return H;
+}
+// ---------- Heightfield cache ----------
+// computeField() is the expensive part of every render (hundreds of
+// thousands of samples x ~12 noise evaluations). The field depends ONLY on
+// seed, scale, relief, ridge, lake, bowl and bowlSize — the colour controls
+// (snow line, rock, forest, detail, sun) never change it. Cache the last few
+// fields by (size + terrain key) so colour-only slider drags, bake-thumbnail
+// redraws and repeated bakes reuse the field instead of regenerating it.
+var _fcache={}, _fcacheKeys=[];
+function fieldKey(st){ return [st.seed,st.scale,st.relief,st.ridge,st.lake,st.bowl,st.bowlSize].join('|'); }
+function getField(st,size){
+  var k=size+'|'+fieldKey(st);
+  if(_fcache[k]) return _fcache[k];
+  var H=computeField(st,size);
+  _fcache[k]=H; _fcacheKeys.push(k);
+  while(_fcacheKeys.length>4){ delete _fcache[_fcacheKeys.shift()]; }
+  return H;
+}
+function gradAt(H,size,x,y){
+  // Fine central differences on the smoothed field: the old step (size/64,
+  // 8–16 samples) averaged the slope over a wide block, which printed as
+  // faceted, stepped shading along the crests. size/256 tracks the crest
+  // continuously without reintroducing per-sample noise, because the field
+  // itself is smoothed in computeField.
+  var step=Math.max(1,Math.round(size/256));
+  var xm=Math.max(0,x-step), xp=Math.min(size-1,x+step), ym=Math.max(0,y-step), yp=Math.min(size-1,y+step);
+  var gx=(H[y*size+xp]-H[y*size+xm])*size/Math.max(1,(xp-xm));
+  var gy=(H[yp*size+x]-H[ym*size+x])*size/Math.max(1,(yp-ym));
+  return [gx,gy];
+}
+function slopeAt(H,size,x,y){
+  var g=gradAt(H,size,x,y);
+  return Math.sqrt(g[0]*g[0]+g[1]*g[1])*0.16;
+}
+
+// ---------- Geometry Kit (pure — no DOM; also exercised headlessly to verify) ----------
+// Export contract, stated on the page and in the kit README:
+//   footprint: circular disc at the chosen diameter (1 km / 2 km); height scale = 120 x Relief metres;
+//   heights offset so the apron base level (and therefore the whole mesh
+//   border) is Y = 0. Polar mesh: 512 spokes x 128 rings = 130,560 triangles.
+var KIT_RINGS=128, KIT_SPOKES=512;
+var DIAMETER=1000; // metres — driven by the Diameter selector (1 km / 2 km)
+function kitFoot(){ return DIAMETER; }
+function updateDiamLabels(){
+  var dout=document.getElementById('diamOut'); if(dout) dout.textContent=(DIAMETER/1000)+' km';
+  document.querySelectorAll('.js-diam-m').forEach(function(el){ el.textContent=DIAMETER+' m'; });
+  document.querySelectorAll('.js-diam-km').forEach(function(el){ el.textContent=(DIAMETER/1000)+' km'; });
+  document.querySelectorAll('.js-radius-m').forEach(function(el){ el.textContent=(DIAMETER/2)+' m'; });
+  document.querySelectorAll('.js-footprint').forEach(function(el){ el.textContent=DIAMETER+' m diameter (radius '+(DIAMETER/2)+' m)'; });
+}
+function kitBase(st){ return Math.min(0.4,Math.max(0.08, st.lake+0.03)); }
+function kitHeightScale(st){ return 120*st.relief; }
+// Dominant band for one sample, using the same height + slope rules as
+// bandColor(): returns 0 Lowland, 1 Rock, 2 Snow.
+function classifyBand(h,slope,st){
+  var rockMix=clamp01((slope-st.rock)/0.28);
+  var altRock=clamp01((h-0.62)/0.25)*(1-rockMix);
+  var rockW=clamp01(rockMix+altRock*0.55);
+  var snowByHeight=clamp01((h-st.snowLine)/0.09);
+  var snowBySlope=clamp01(((st.rock+0.42)-slope)/0.3);
+  var snowW=clamp01(snowByHeight*Math.max(0.25,snowBySlope));
+  var lowW=Math.max(0,1-Math.max(rockW,snowW));
+  if(snowW>=rockW && snowW>=lowW) return 2;
+  if(rockW>=lowW) return 1;
+  return 0;
+}
+function fmtN(x,n){ return (+x).toFixed(n); }
+// Builds the kit meshes from the CURRENT state. Async with yields between
+// stages so a phone never sits on a frozen page; onProgress(stage) is
+// called as work proceeds. Resolves to {terrainOBJ, mtl, waterOBJ|null, stats}.
+async function buildKitGeometry(st,onProgress){
+  function tick(stage){ if(onProgress) onProgress(stage); return new Promise(function(r){ setTimeout(r,10); }); }
+  await tick('Computing heightfield at export resolution…');
+  // DISC CONSTRUCTION: a polar mesh — one centre vertex plus KIT_RINGS
+  // concentric rings of KIT_SPOKES vertices each. The outermost ring is
+  // placed at angle steps of exactly 2π/KIT_SPOKES at radius = diameter/2,
+  // with Y forced to exactly 0, so the border is a TRUE circle at ground
+  // level (no stair-stepping: rim vertices are computed from cos/sin, not
+  // clipped from a square grid). Interior heights are bilinear samples of
+  // the same computeField() grid the previews use (field grid 257×257,
+  // its corners — outside the disc — sit at base level).
+  var rings=KIT_RINGS, spokes=KIT_SPOKES, fsize=257;
+  var H=computeField(st,fsize);
+  var base=kitBase(st), hs=kitHeightScale(st);
+  var foot=kitFoot(), radius=foot/2;
+  var minH=Infinity, maxH=-Infinity;
+  for(var i0=0;i0<H.length;i0++){ if(H[i0]<minH)minH=H[i0]; if(H[i0]>maxH)maxH=H[i0]; }
+  function sampleH(u,v){
+    var fx=Math.min(fsize-1.001,Math.max(0,u*(fsize-1))), fy=Math.min(fsize-1.001,Math.max(0,v*(fsize-1)));
+    var x0=Math.floor(fx), y0=Math.floor(fy), tx=fx-x0, ty=fy-y0;
+    var a=H[y0*fsize+x0], b=H[y0*fsize+x0+1], c=H[(y0+1)*fsize+x0], d=H[(y0+1)*fsize+x0+1];
+    return a+(b-a)*tx+(c-a)*ty+(a-b-c+d)*tx*ty;
+  }
+  function slopeNear(u,v){
+    var gx=Math.round(u*(fsize-1)), gy=Math.round(v*(fsize-1));
+    return slopeAt(H,fsize,gx,gy);
+  }
+  await tick('Writing terrain vertices…');
+  var totalVerts=1+rings*spokes;
+  var vLines=new Array(totalVerts), vtLines=new Array(totalVerts), vnLines=new Array(totalVerts);
+  function writeVert(idx,u,v,x,z,y){
+    vLines[idx]='v '+fmtN(x,3)+' '+fmtN(y,3)+' '+fmtN(z,3);
+    vtLines[idx]='vt '+fmtN(u,4)+' '+fmtN(1-v,4);
+    var gx=Math.round(u*(fsize-1)), gy=Math.round(v*(fsize-1));
+    var g=gradAt(H,fsize,gx,gy);
+    var dhdx=g[0]*hs/foot, dhdz=g[1]*hs/foot;
+    var inv=1/Math.sqrt(dhdx*dhdx+1+dhdz*dhdz);
+    vnLines[idx]='vn '+fmtN(-dhdx*inv,4)+' '+fmtN(inv,4)+' '+fmtN(-dhdz*inv,4);
+  }
+  writeVert(0,0.5,0.5,0,0,(sampleH(0.5,0.5)-base)*hs);
+  for(var k=0;k<rings;k++){
+    var rk=(k+1)/rings, isRim=(k===rings-1);
+    for(var j=0;j<spokes;j++){
+      var ang=j/spokes*Math.PI*2, ca=Math.cos(ang), sa=Math.sin(ang);
+      var u=0.5+0.5*rk*ca, v=0.5+0.5*rk*sa;
+      var y=isRim?0:(sampleH(u,v)-base)*hs; // rim forced to exactly ground level
+      writeVert(1+k*spokes+j, u, v, radius*rk*ca, radius*rk*sa, y);
+    }
+    if(k%32===31) await tick('Writing terrain vertices… ring '+(k+1)+' / '+rings);
+  }
+  await tick('Assigning triangles to Lowland / Rock / Snow…');
+  var groups=[[],[],[]], counts=[0,0,0];
+  function ringIdx(k,j){ return 1+k*spokes+(((j%spokes)+spokes)%spokes); } // k = 0 is the innermost ring
+  function vertUV(idx){
+    if(idx===0) return [0.5,0.5];
+    var kk=((idx-1)/spokes)|0, jj=(idx-1)%spokes, rk=(kk+1)/rings, ang=jj/spokes*Math.PI*2;
+    return [0.5+0.5*rk*Math.cos(ang), 0.5+0.5*rk*Math.sin(ang)];
+  }
+  function addTri(a,b,c){
+    var ua=vertUV(a), ub=vertUV(b), uc=vertUV(c);
+    var cu=(ua[0]+ub[0]+uc[0])/3, cv=(ua[1]+ub[1]+uc[1])/3;
+    var band=classifyBand(sampleH(cu,cv), slopeNear(cu,cv), st);
+    counts[band]++;
+    groups[band].push('f '+(a+1)+'/'+(a+1)+'/'+(a+1)+' '+(b+1)+'/'+(b+1)+'/'+(b+1)+' '+(c+1)+'/'+(c+1)+'/'+(c+1));
+  }
+  for(var fj=0;fj<spokes;fj++) addTri(0, ringIdx(0,fj+1), ringIdx(0,fj)); // winding chosen so faces point +Y
+  for(var qk=0;qk<rings-1;qk++){
+    for(var qj=0;qj<spokes;qj++){
+      var a2=ringIdx(qk,qj), b2=ringIdx(qk,qj+1), c2=ringIdx(qk+1,qj), d2=ringIdx(qk+1,qj+1);
+      addTri(a2,b2,c2); addTri(b2,d2,c2);
+    }
+    if(qk%32===31) await tick('Assigning triangles… ring '+(qk+1)+' / '+rings);
+  }
+  var names=['Lowland','Rock','Snow'];
+  var objParts=['# Mountain Range — Terrain (Geometry Kit)',
+    '# Generated in-page from the current heightfield: Seed '+st.seed+', Relief '+st.relief+', Valley Bowl '+st.bowl+'.',
+    '# Circular disc: diameter '+foot+' m (radius '+radius+' m), polar mesh '+spokes+' spokes x '+rings+' rings. Height scale '+fmtN(hs,1)+' m (120 x Relief).',
+    '# Border is a true circle: every rim vertex at radius '+radius+' m and Y = 0 (radial edge apron).',
+    '# Groups Lowland / Rock / Snow import into Unity as three submeshes with three material slots.',
+    'mtllib MountainRange_Terrain.mtl'];
+  objParts=objParts.concat(vLines, vtLines, vnLines);
+  for(var gi=0;gi<3;gi++){
+    objParts.push('g '+names[gi]);
+    objParts.push('usemtl '+names[gi]);
+    objParts=objParts.concat(groups[gi]);
+  }
+  var terrainOBJ=objParts.join('\n')+'\n';
+  var mtl=['# Mountain Range terrain materials — plain colours so the three slots arrive named.',
+    'newmtl Lowland','Kd 0.38 0.50 0.24','Ka 0 0 0','Ks 0 0 0','Ns 4','d 1','illum 1','',
+    'newmtl Rock','Kd 0.48 0.44 0.40','Ka 0 0 0','Ks 0 0 0','Ns 4','d 1','illum 1','',
+    'newmtl Snow','Kd 0.93 0.95 0.95','Ka 0 0 0','Ks 0 0 0','Ns 4','d 1','illum 1',''].join('\n')+'\n';
+  // Water: a separate circular DISC at lake height with the SAME radius
+  // as the terrain (centre vertex + one rim ring of spokes vertices on
+  // the exact circle). Only exported when a lake actually exists at the
+  // current settings.
+  var hasLake = st.lake > minH + 0.002;
+  var waterOBJ=null, waterY=null;
+  if(hasLake){
+    waterY=(st.lake-base)*hs;
+    var wParts=['# Mountain Range — Water disc (Geometry Kit)',
+      '# Separate circular disc at Lake Level height, same radius as the terrain ('+radius+' m).',
+      '# Same origin as the terrain OBJ: import both at the same position and scale. Y = '+fmtN(waterY,3)+' m relative to that origin.',
+      '# Plain mesh with UVs — drag ANY material onto it in Unity (the library Water shader is the intended one).',
+      'g Water','usemtl Water',
+      'v 0.000 '+fmtN(waterY,3)+' 0.000',
+      'vt 0.5000 0.5000','vn 0.0000 1.0000 0.0000'];
+    var wFaces=[];
+    for(var wj=0;wj<spokes;wj++){
+      var wang=wj/spokes*Math.PI*2, wca=Math.cos(wang), wsa=Math.sin(wang);
+      wParts.push('v '+fmtN(radius*wca,3)+' '+fmtN(waterY,3)+' '+fmtN(radius*wsa,3));
+      wParts.push('vt '+fmtN(0.5+0.5*wca,4)+' '+fmtN(0.5-0.5*wsa,4));
+      wParts.push('vn 0.0000 1.0000 0.0000');
+    }
+    for(var wf=0;wf<spokes;wf++){
+      var w1=2+wf, w2=2+((wf+1)%spokes);
+      wFaces.push('f 1/1/1 '+w2+'/'+w2+'/'+w2+' '+w1+'/'+w1+'/'+w1); // +Y facing
+    }
+    waterOBJ=wParts.concat(wFaces).join('\n')+'\n';
+  }
+  await tick('Meshes built.');
+  return { terrainOBJ:terrainOBJ, mtl:mtl, waterOBJ:waterOBJ,
+    stats:{ rings:rings, spokes:spokes, verts:totalVerts, diameter:foot, radius:radius, tris:counts[0]+counts[1]+counts[2], low:counts[0], rock:counts[1], snow:counts[2],
+      minH:minH, maxH:maxH, base:base, heightScale:hs, hasLake:hasLake, waterY:waterY,
+      terrainBytes:terrainOBJ.length, waterBytes:waterOBJ?waterOBJ.length:0 } };
+}
+function kitReadmeText(st,stats){
+  var L=[];
+  L.push('Mountain Range — GEOMETRY KIT README');
+  L.push('====================================');
+  L.push('Target: VRChat Worlds SDK 3.10.6 / Unity 2022.3.22f1 / Built-in Render Pipeline / Standalone Quest.');
+  L.push('');
+  L.push('WHAT THIS KIT IS');
+  L.push('----------------');
+  L.push('Real geometry generated from the terrain you shaped on the web page,');
+  L.push('split by material band so you can drag a DIFFERENT shader onto each');
+  L.push('part in Unity. The blended material on the web preview is only a');
+  L.push('placeholder for shaping the terrain — this kit is the deliverable.');
+  L.push('The single-material shader + baked texture set from the same page');
+  L.push('remains available for the soft blended look (Route B).');
+  L.push('');
+  L.push('FILES');
+  L.push('-----');
+  L.push('MountainRange_Terrain.obj / .mtl — the terrain DISC: a polar mesh');
+  L.push('  ('+stats.spokes+' spokes x '+stats.rings+' rings, '+stats.verts+' vertices),');
+  L.push('  '+stats.tris+' triangles, in three material groups:');
+  L.push('    Lowland — '+stats.low+' triangles — the grass / forest band (low, gentle ground).');
+  L.push('    Rock    — '+stats.rock+' triangles — steep slopes and high bare ground.');
+  L.push('    Snow    — '+stats.snow+' triangles — high, gentle-enough ground above the snow line.');
+  if(stats.hasLake){
+    L.push('MountainRange_Water.obj — a SEPARATE circular disc at the Lake Level');
+    L.push('  height (Y = '+fmtN(stats.waterY,2)+' m in terrain space), with the SAME');
+    L.push('  radius as the terrain ('+stats.radius+' m). Plain mesh with UVs.');
+  } else {
+    L.push('No water disc is included: at the settings below, Lake Level is at');
+    L.push('  or below the lowest ground, so no lake exists to export. Raise Lake');
+    L.push('  Level on the web page and download the kit again if you want one.');
+  }
+  L.push('This README.');
+  L.push('');
+  L.push('SCALE — EXACT');
+  L.push('-------------');
+  L.push('Footprint: a circular disc, '+stats.diameter+' m DIAMETER (radius '+stats.radius+' m).');
+  L.push('Height scale: '+fmtN(stats.heightScale,1)+' metres (120 x Relief, Relief = '+st.relief+').');
+  L.push('Heights are offset so the terrain border sits at Y = 0. The OBJ vertex');
+  L.push('coordinates are written in METRES at true scale: the terrain measures');
+  L.push('exactly '+stats.diameter+'.0 m across its bounding circle in the file, every rim');
+  L.push('vertex sits at radius '+stats.radius+' m and Y = 0.');
+  L.push('');
+  L.push('UNITY IMPORT SETTINGS — TRUE SIZE');
+  L.push('The OBJ imports at 1 unit = 1 m with Scale Factor 1 on the model');
+  L.push('importer (Unity\'s default for OBJ). Leave Scale Factor at 1, import');
+  L.push('terrain (and water) at position 0,0,0 with scale 1, and the disc');
+  L.push('measures exactly '+stats.diameter+' m across in Unity units — no rescaling');
+  L.push('needed or wanted. Peaks rise up to about '+fmtN((stats.maxH-stats.base)*stats.heightScale,0)+' m above the rim.');
+  if(stats.diameter>=2000){
+    L.push('Note on the 2 km size: the rim is 1 km from the centre. Centred on');
+    L.push('your scene that is still well inside the clean floating-point zone —');
+    L.push('keep the disc centred near the world origin and vertex positions');
+    L.push('stay precise.');
+  }
+  L.push('');
+  L.push('EDGE APRON — SITS FLUSH ON FLAT GROUND');
+  L.push('--------------------------------------');
+  L.push('The heightfield settles smoothly to ground level over the outer');
+  L.push('~24% of the RADIUS — a radial foothill run-out built into the');
+  L.push('terrain itself. No ridge or peak is cut off at the rim, and the');
+  L.push('mesh edge is a true circle at Y = 0 all the way round, so it butts');
+  L.push('cleanly against your scene\'s flat ground. Nothing of the terrain');
+  L.push('exists outside the circle. In Valley Bowl mode the ring of');
+  L.push('mountains rises inside the apron and settles back down over it.');
+  L.push('');
+  L.push('CIRCULAR TERRAIN & THE BAKED MAPS');
+  L.push('---------------------------------');
+  L.push('The companion baked texture set from the web page (Albedo / Normal /');
+  L.push('Roughness / Height PNGs) is generated for THIS circular terrain: the');
+  L.push('maps are square images spanning the disc\'s bounding square, and the');
+  L.push('corners of every map are outside the disc at base level. Apply them');
+  L.push('to a circular mesh whose UVs run 0-1 across that bounding square');
+  L.push('(this OBJ\'s UVs already do) and the maps line up with the preview.');
+  L.push('');
+  L.push('IMPORT STEPS (Unity)');
+  L.push('--------------------');
+  L.push('1. Drag MountainRange_Terrain.obj, MountainRange_Terrain.mtl'+(stats.hasLake?' and':''));
+  if(stats.hasLake) L.push('   MountainRange_Water.obj into your Unity project (one folder).');
+  else L.push('   into your Unity project (one folder).');
+  L.push('2. Drag the terrain into the scene at position 0,0,0, scale 1.');
+  L.push('   Its Mesh Renderer has THREE material slots: Lowland, Rock, Snow');
+  L.push('   (the .mtl gives them plain placeholder colours).');
+  L.push('3. Drag your own materials onto the slots — from this library:');
+  L.push('     Lowland slot -> Moorland Peat, or Textured Grass Ground');
+  L.push('     Rock slot    -> Rock Moss, or Sand & Rock');
+  L.push('     Snow slot    -> a plain white material (see PAIRINGS below:');
+  L.push('                     the library\'s Snow shader is falling snow,');
+  L.push('                     not a ground material)');
+  L.push('   Any Built-in RP material works; full pairings and settings are');
+  L.push('   in the PAIRINGS section below.');
+  if(stats.hasLake){
+    L.push('4. Drag the water disc into the scene at the SAME position 0,0,0');
+    L.push('   and scale 1 — its height is already correct. Drag the library\'s');
+    L.push('   Water shader material (or any material) onto it.');
+  }
+  L.push('');
+  L.push('PAIRINGS — WHICH SHADER GOES ON WHICH PART');
+  L.push('------------------------------------------');
+  L.push('Checked against each shader\'s own file in the library. Every');
+  L.push('shader listed maps in WORLD METRES in its triplanar route, so no');
+  L.push('scale needs rescaling for this 1-2 km terrain — use the triplanar');
+  L.push('route wherever the shader has one. These pairings are guidance');
+  L.push('based on how each shader applies; NONE has been tested in Unity');
+  L.push('from the web page — test in your project.');
+  L.push('');
+  L.push('LOWLAND -> Moorland Peat (first choice for a Highlands look)');
+  L.push('  Leave _Triplanar ON (default): world-space mapping, ignores the');
+  L.push('  OBJ UVs. _TileSize is metres per repeat (default 20 m) — no');
+  L.push('  rescaling. Raise _FarFadeDistance toward its 400 m maximum or');
+  L.push('  the band fades to its flat far colour before backdrop distance.');
+  L.push('LOWLAND (alt.) -> Textured Grass Ground (lusher green)');
+  L.push('  Triplanar route; _TileSize is metres per tile (default 3 m).');
+  L.push('  Turn _UsePOM OFF — top-projection parallax, costs per step,');
+  L.push('  resolves to nothing at background distance.');
+  L.push('ROCK -> Rock Moss');
+  L.push('  _Triplanar ON (default); _TriplanarScale 1 = world metres;');
+  L.push('  _RockScale (Range 0.2-4, default 1) is per-metre features — no');
+  L.push('  rescaling. Lower _MossAmount for bare alpine rock. No POM.');
+  L.push('ROCK (alt.) -> Sand & Rock (drier ranges)');
+  L.push('  _Triplanar ON (default); _PatchScale is per metre. Set');
+  L.push('  _PomDepth to 0 for background use (parallax cost, no payoff).');
+  L.push('ROCK (style) -> Sandstone / Cliff Strata — mesa/canyon ranges ONLY.');
+  L.push('  Its strata are horizontal bands by world height (_StrataScale =');
+  L.push('  bands per metre): on alpine peaks they would ring every summit');
+  L.push('  at the same heights like contour lines.');
+  L.push('SNOW -> NO library shader. Use a plain Built-in RP material:');
+  L.push('  white, slightly blue-white albedo, roughness ~0.5-0.6, no normal');
+  L.push('  map needed at distance. The library\'s Snow shader is FALLING');
+  L.push('  SNOW (a volume effect) — not a ground material; it cannot be');
+  L.push('  dragged onto this band.');
+  if(stats.hasLake){
+    L.push('WATER DISC -> the library\'s Water shader');
+    L.push('  Its wave scales (_WaveScale, _DetailScale) were tuned on');
+    L.push('  smaller water, so on a lake hundreds of metres across the');
+    L.push('  waves read large — fine at background distance; lower');
+    L.push('  _WaveHeight for a still lake. Shore foam is driven by vertex');
+    L.push('  colour / UV shore factor, neither of which follows this');
+    L.push('  terrain\'s shoreline — keep _FoamAmount low or 0. For Quest');
+    L.push('  background use turn ON its opt-in cheap gates (_CheapDetail,');
+    L.push('  _SkipSparkleNoise).');
+  }
+  L.push('');
+  L.push('NOT BAND MATERIALS: Wheat is a field system — geometry you place');
+  L.push('ON the lowland, not a surface you drag onto the band. COMING:');
+  L.push('Mud & Wet Earth is not in the library yet; when it lands it is');
+  L.push('the natural future Lowland alternative, and a future kit could');
+  L.push('split a dedicated shore band for it — an idea, not a feature.');
+  L.push('');
+  L.push('HONEST CAVEAT — FIRM EDGES');
+  L.push('--------------------------');
+  L.push('Band boundaries follow the mesh triangles, so on this geometry the');
+  L.push('snow / rock / grass edges are firm lines, not the soft blends of');
+  L.push('the web preview. At background distance this is not noticeable.');
+  L.push('If you want the blended look instead, use the single-material');
+  L.push('shader + baked texture set from the web page (Route B).');
+  L.push('');
+  L.push('SETTINGS THIS KIT WAS GENERATED WITH');
+  L.push('------------------------------------');
+  L.push('Seed '+st.seed+', Mountain Scale '+st.scale+', Relief '+st.relief+', Ridge Sharpness '+st.ridge+',');
+  L.push('Snow Line '+st.snowLine+', Rock Exposure '+st.rock+', Lake Level '+st.lake+', Forest Cover '+st.forest+',');
+  L.push('Surface Detail '+st.detail+', Valley Bowl '+st.bowl+', Bowl Centre Size '+st.bowlSize+'.');
+  L.push('Terrain height range in the field: '+fmtN(stats.minH,3)+' to '+fmtN(stats.maxH,3)+' (normalised),');
+  L.push('apron base level '+fmtN(stats.base,3)+'.');
+  L.push('');
+  L.push('PROVENANCE');
+  L.push('----------');
+  L.push('Geometry generated in-page from this library\'s original heightfield');
+  L.push('code — 100% original work, no third-party mesh or texture included.');
+  L.push('You may use it in commercial work under your own licence terms.');
+  L.push('');
+  L.push('NOT VERIFIED FROM THE WEB PAGE: Unity compilation, VRChat upload,');
+  L.push('Quest frame time. A ~131k-triangle backdrop is heavy for Quest —');
+  L.push('this kit is intended for distant background geometry; test frame');
+  L.push('time in your project before publishing.');
+  return L.join('\n')+'\n';
+}
+// ---------- Minimal ZIP writer (STORE, or DEFLATE via CompressionStream when available) ----------
+var CRC_TABLE=null;
+function crc32(data){
+  if(!CRC_TABLE){ CRC_TABLE=new Int32Array(256); for(var n=0;n<256;n++){ var c=n; for(var k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); CRC_TABLE[n]=c; } }
+  var crc=-1; for(var i=0;i<data.length;i++) crc=(crc>>>8)^CRC_TABLE[(crc^data[i])&255];
+  return (crc^-1)>>>0;
+}
+async function deflateRaw(data){
+  if(typeof CompressionStream==='undefined' || typeof Blob==='undefined' || typeof Response==='undefined') return null;
+  try{
+    var stream=new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    var buf=await new Response(stream).arrayBuffer();
+    return new Uint8Array(buf);
+  }catch(e){ return null; }
+}
+async function makeZipBytes(files){
+  var enc=new TextEncoder();
+  var chunks=[], centrals=[], offset=0;
+  var now=new Date();
+  var dosTime=((now.getHours()&31)<<11)|((now.getMinutes()&63)<<5)|((now.getSeconds()>>1)&31);
+  var dosDate=(((Math.max(0,now.getFullYear()-1980))&127)<<9)|(((now.getMonth()+1)&15)<<5)|(now.getDate()&31);
+  for(var fi=0;fi<files.length;fi++){
+    var f=files[fi], data=f.data, nameBytes=enc.encode(f.name);
+    var comp=await deflateRaw(data);
+    var method=(comp && comp.length<data.length)?8:0;
+    var payload=method===8?comp:data;
+    var crc=crc32(data);
+    var lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true);
+    lh.setUint16(8,method,true); lh.setUint16(10,dosTime,true); lh.setUint16(12,dosDate,true);
+    lh.setUint32(14,crc,true); lh.setUint32(18,payload.length,true); lh.setUint32(22,data.length,true);
+    lh.setUint16(26,nameBytes.length,true); lh.setUint16(28,0,true);
+    chunks.push(new Uint8Array(lh.buffer), nameBytes, payload);
+    var ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(8,0x0800,true);
+    ch.setUint16(10,method,true); ch.setUint16(12,dosTime,true); ch.setUint16(14,dosDate,true);
+    ch.setUint32(16,crc,true); ch.setUint32(20,payload.length,true); ch.setUint32(24,data.length,true);
+    ch.setUint16(28,nameBytes.length,true); ch.setUint32(42,offset,true);
+    centrals.push(new Uint8Array(ch.buffer), nameBytes);
+    offset+=30+nameBytes.length+payload.length;
+  }
+  var cdStart=offset, cdSize=0;
+  for(var ci=0;ci<centrals.length;ci++){ chunks.push(centrals[ci]); cdSize+=centrals[ci].length; }
+  var eo=new DataView(new ArrayBuffer(22));
+  eo.setUint32(0,0x06054b50,true); eo.setUint16(8,files.length,true); eo.setUint16(10,files.length,true);
+  eo.setUint32(12,cdSize,true); eo.setUint32(16,cdStart,true);
+  chunks.push(new Uint8Array(eo.buffer));
+  var total=0; for(var ti=0;ti<chunks.length;ti++) total+=chunks[ti].length;
+  var out=new Uint8Array(total), pos=0;
+  for(var oi=0;oi<chunks.length;oi++){ out.set(chunks[oi],pos); pos+=chunks[oi].length; }
+  return out;
+}
+function renderToCanvas(canvas,st,mode,clipDisc){
+  var size=canvas.width;
+  var H=getField(st,size);
+  var ctx=canvas.getContext('2d');
+  var img=ctx.createImageData(size,size);
+  var sunA=(st.sun*Math.PI/180), lx=Math.cos(sunA), ly=Math.sin(sunA);
+  for(var y=0;y<size;y++){
+    for(var x=0;x<size;x++){
+      var i=y*size+x, u=x/(size-1), v=y/(size-1), h=H[i];
+      if(clipDisc){ var cdx=u-0.5, cdy=v-0.5; if(cdx*cdx+cdy*cdy>0.25) continue; } // outside the disc: no terrain (transparent)
+      var o=i*4, r,g,b;
+      if(mode==='height'){
+        // Height map needs no slope, detail or band work at all.
+        var g3=Math.round(h*255); r=g=b=g3;
+      } else {
+        // One gradient per pixel, shared by the slope and the shading —
+        // the old loop computed it twice (slopeAt + gradAt) and also ran
+        // the detail noise and band logic for modes that never use them.
+        var gg=gradAt(H,size,x,y);
+        if(mode==='normal'){
+          var nx=-gg[0]*0.09, ny=gg[1]*0.09;
+          var inv=1/Math.sqrt(nx*nx+ny*ny+1);
+          r=(nx*inv*0.5+0.5)*255; g=(ny*inv*0.5+0.5)*255; b=(inv*0.5+0.5)*255;
+        } else {
+          var sl=Math.sqrt(gg[0]*gg[0]+gg[1]*gg[1])*0.16; // identical to slopeAt()
+          var det=detailEff(detailAt(u,v,st),st);
+          var bc=bandColor(h,sl,st,det);
+          if(mode==='rough'){
+            var g2=Math.round(clamp01(bc.rough)*255); r=g=b=g2;
+          } else {
+            // albedo with hillshade (preview + albedo bake uses light shade; bake albedo keeps a soft shade for readability — noted in README)
+            var shade=0.86 + (-gg[0]*lx - gg[1]*ly)*0.11; if(shade<0.52)shade=0.52; if(shade>1.12)shade=1.12;
+            if(bc.water) shade=lerp(shade,1.06,0.5); // water sheen lift
+            r=bc.rgb[0]*shade; g=bc.rgb[1]*shade; b=bc.rgb[2]*shade;
+          }
+        }
+      }
+      img.data[o]=r; img.data[o+1]=g; img.data[o+2]=b; img.data[o+3]=255;
+    }
+  }
+  ctx.putImageData(img,0,0);
+  return H;
+}
+
+// Preview rendering — lightweight: 512 on phones, 768 on larger screens; regenerate only on change
+var preview=document.getElementById('preview');
+var bakeThumb=document.getElementById('bakeThumb');
+var isPhone=Math.min(window.innerWidth, window.screen.width||9999)<700;
+var psize=isPhone?512:768;
+preview.width=psize; preview.height=psize;
+document.getElementById('resLabel').textContent=psize+' × '+psize+' · flat disc, top-down · drag sliders to update';
+var timer=null, pendingLow=false;
+var lowCanvas=document.createElement('canvas'); lowCanvas.width=lowCanvas.height=isPhone?256:320;
+// While a slider is being dragged (low=true) the flat view renders at a
+// small interaction resolution and is scaled up — dragging stays responsive
+// on a mid-range phone — and the full-resolution render runs once on
+// release ('change' event), preset click or any other control. The bake
+// thumbnail only redraws on full renders.
+function scheduleRender(low){ pendingLow=!!low; if(timer) clearTimeout(timer); timer=setTimeout(function(){ var l=pendingLow; pendingLow=false; if(!pageHidden) doRender(l); },50); }
+function doRender(low){
+  var t0=performance.now();
+  if(viewMode==='3d' && glReady){
+    update3DTextures(low?256:TEX3D); draw3D();
+    if(!low) renderToCanvas(bakeThumb,S,'albedo');
+  } else if(low){
+    renderToCanvas(lowCanvas,S,'albedo',true);
+    var pctx=preview.getContext('2d'); pctx.imageSmoothingEnabled=true; pctx.clearRect(0,0,preview.width,preview.height); pctx.drawImage(lowCanvas,0,0,preview.width,preview.height);
+  } else {
+    renderToCanvas(preview,S,'albedo',true);
+    renderToCanvas(bakeThumb,S,'albedo');
+  }
+  document.getElementById('genTime').textContent='Rendered in '+Math.round(performance.now()-t0)+' ms on this device'+(low?' · quick preview while dragging — full quality on release':'');
+}
+syncOutputs(); doRender();
+
+// ---------- 3D preview (WebGL) — SAME heightfield, displaced on a disc mesh ----------
+// The heightfield is computed by the exact same computeField()/heightAt() code
+// as the flat view and uploaded as a texture; the vertex shader displaces the
+// mesh from it, so the 3D range is the same terrain as the flat view for the
+// same seed and settings — not a second generation. Mesh: 128x128 segments on
+// phones, 192x192 on larger screens. Draws only when a control changes or the
+// camera moves — no continuous render loop, fixed-size render buffer (the DPR cap).
+var viewMode='flat', glReady=false, gl=null, glCanvas=document.getElementById('preview3d');
+var glExt=null, glLost=false, pageHidden=false;
+var SEG=isPhone?128:192, TEX3D=512, tex3dCur=512;
+var progT=null, progW=null, bufPos=null, bufUv=null, bufIdx=null, bufWater=null, texH=null, texC=null, discIdxCount=0, waterFanCount=0;
+var camAz=0.65, camEl=0.32, camDist=16.5; // low, distant three-quarter view across the range
+function m4mul(a,b){ var o=new Float32Array(16); for(var c=0;c<4;c++)for(var r=0;r<4;r++){ var s=0; for(var k=0;k<4;k++) s+=a[k*4+r]*b[c*4+k]; o[c*4+r]=s; } return o; }
+function m4persp(fov,asp,n,f){ var t=1/Math.tan(fov/2), o=new Float32Array(16); o[0]=t/asp; o[5]=t; o[10]=(f+n)/(n-f); o[11]=-1; o[14]=2*f*n/(n-f); return o; }
+function m4look(ex,ey,ez,tx,ty,tz){ var zx=ex-tx, zy=ey-ty, zz=ez-tz, zl=Math.hypot(zx,zy,zz); zx/=zl; zy/=zl; zz/=zl;
+  var xx=zz, xy=0, xz=-zx; // cross(up(0,1,0), z)
+  var xl=Math.hypot(xx,xy,xz)||1; xx/=xl; xy/=xl; xz/=xl;
+  var yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+  var o=new Float32Array(16); o[0]=xx; o[1]=yx; o[2]=zx; o[4]=xy; o[5]=yy; o[6]=zy; o[8]=xz; o[9]=yz; o[10]=zz;
+  o[12]=-(xx*ex+xy*ey+xz*ez); o[13]=-(yx*ex+yy*ey+yz*ez); o[14]=-(zx*ex+zy*ey+zz*ez); o[15]=1; return o; }
+function compileSh(type,src){ var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){ return null; } return s; }
+function makeProg(vs,fs){ var v=compileSh(gl.VERTEX_SHADER,vs), f=compileSh(gl.FRAGMENT_SHADER,fs); if(!v||!f) return null; var p=gl.createProgram(); gl.attachShader(p,v); gl.attachShader(p,f); gl.linkProgram(p); if(!gl.getProgramParameter(p,gl.LINK_STATUS)) return null; return p; }
+function initGL(){
+  if(glReady) return true;
+  try{ gl=glCanvas.getContext('webgl',{antialias:true,alpha:false})||glCanvas.getContext('experimental-webgl',{antialias:true,alpha:false}); }catch(e){ gl=null; }
+  if(!gl) return false;
+  glExt=gl.getExtension('WEBGL_lose_context');
+  if(!gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS)) return false; // vertex texture fetch required for displacement
+  var gw=isPhone?640:900; glCanvas.width=gw; glCanvas.height=gw;
+  var vsT=['attribute vec3 aPos; attribute vec2 aUv;',
+    'uniform sampler2D uHeight; uniform float uDisp; uniform float uTexel; uniform mat4 uMVP;',
+    'varying vec2 vUv; varying vec3 vN;',
+    'void main(){ vUv=aUv;',
+    ' float h=texture2D(uHeight,aUv).r;',
+    ' float e2=uTexel*2.0;',
+    ' float hx=texture2D(uHeight,aUv+vec2(e2,0.0)).r-texture2D(uHeight,aUv-vec2(e2,0.0)).r;',
+    ' float hz=texture2D(uHeight,aUv+vec2(0.0,e2)).r-texture2D(uHeight,aUv-vec2(0.0,e2)).r;',
+    ' float stepW=40.0*uTexel;',
+    ' vN=normalize(vec3(-hx*uDisp/stepW,1.0,-hz*uDisp/stepW));',
+    ' vec3 p=aPos; p.y=h*uDisp;',
+    ' gl_Position=uMVP*vec4(p,1.0); }'].join('\n');
+  var fsT=['precision mediump float;',
+    'uniform sampler2D uColor; uniform vec3 uSunDir;',
+    'varying vec2 vUv; varying vec3 vN;',
+    'void main(){ vec3 base=texture2D(uColor,vUv).rgb;',
+    ' vec3 n=normalize(vN);',
+    ' float diff=max(dot(n,uSunDir),0.0);',
+    ' float light=0.40+0.72*diff;',
+    ' gl_FragColor=vec4(base*light,1.0); }'].join('\n');
+  var vsW=['attribute vec3 aPos; uniform mat4 uMVP; uniform float uY;',
+    'void main(){ vec3 p=aPos; p.y=uY; gl_Position=uMVP*vec4(p,1.0); }'].join('\n');
+  var fsW=['precision mediump float; uniform vec4 uCol; void main(){ gl_FragColor=uCol; }'].join('\n');
+  progT=makeProg(vsT,fsT); progW=makeProg(vsW,fsW);
+  if(!progT||!progW) return false;
+  // DISC mesh in XZ: centre vertex + SEG rings of SEG spokes (polar grid,
+  // same vertex/triangle budget class as the old square grid). The rim
+  // ring's vertices sit at exactly radius 5 (preview units) on cos/sin
+  // angle steps, and the heightfield's radial apron puts their sampled
+  // height at base (ground) level — a true circle rim, not a clipped
+  // square. uv = field coords (0.5,0.5 at centre, rim on the unit circle).
+  var ANG3=SEG, RAD3=SEG;
+  var verts=1+ANG3*RAD3, pos=new Float32Array(verts*3), uv=new Float32Array(verts*2);
+  var idxCount=ANG3*3+(RAD3-1)*ANG3*6, idx=new Uint16Array(idxCount);
+  var vi=0, ui=0;
+  pos[vi++]=0; pos[vi++]=0; pos[vi++]=0; uv[ui++]=0.5; uv[ui++]=0.5;
+  for(var ir=0;ir<RAD3;ir++){ var rk=(ir+1)/RAD3; for(var ia=0;ia<ANG3;ia++){ var ang=ia/ANG3*Math.PI*2, ca=Math.cos(ang), sa=Math.sin(ang); pos[vi++]=5*rk*ca; pos[vi++]=0; pos[vi++]=5*rk*sa; uv[ui++]=0.5+0.5*rk*ca; uv[ui++]=0.5+0.5*rk*sa; } }
+  function rIdx(k,j){ return 1+k*ANG3+(((j%ANG3)+ANG3)%ANG3); }
+  var ii=0;
+  for(var fj2=0;fj2<ANG3;fj2++){ idx[ii++]=0; idx[ii++]=rIdx(0,fj2+1); idx[ii++]=rIdx(0,fj2); }
+  for(var qz=0;qz<RAD3-1;qz++){ for(var qx=0;qx<ANG3;qx++){ var a=rIdx(qz,qx), b=rIdx(qz,qx+1), c=rIdx(qz+1,qx), d=rIdx(qz+1,qx+1); idx[ii++]=a; idx[ii++]=b; idx[ii++]=c; idx[ii++]=b; idx[ii++]=d; idx[ii++]=c; } }
+  discIdxCount=idxCount;
+  bufPos=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,bufPos); gl.bufferData(gl.ARRAY_BUFFER,pos,gl.STATIC_DRAW);
+  bufUv=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,bufUv); gl.bufferData(gl.ARRAY_BUFFER,uv,gl.STATIC_DRAW);
+  bufIdx=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bufIdx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
+  // water: circular disc fan — centre + rim ring on the exact circle
+  var wv=new Float32Array((ANG3+2)*3);
+  for(var iw=0;iw<=ANG3;iw++){ var wang=(iw%ANG3)/ANG3*Math.PI*2; wv[(iw+1)*3]=5*Math.cos(wang); wv[(iw+1)*3+1]=0; wv[(iw+1)*3+2]=5*Math.sin(wang); }
+  waterFanCount=ANG3+2;
+  bufWater=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,bufWater); gl.bufferData(gl.ARRAY_BUFFER,wv,gl.STATIC_DRAW);
+  texH=gl.createTexture(); texC=gl.createTexture();
+  glReady=true; return true;
+}
+function uploadTex(tex,w,h,data,filter){
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter);
+}
+function update3DTextures(texSize){
+  if(!glReady||glLost) return;
+  var size=texSize||TEX3D; tex3dCur=size;
+  var H=getField(S,size);
+  var hd=new Uint8Array(size*size*4), cd=new Uint8Array(size*size*4);
+  for(var y=0;y<size;y++){ for(var x=0;x<size;x++){
+    var i=y*size+x, u=x/(size-1), v=y/(size-1), h=H[i];
+    var hv=Math.round(clamp01(h)*255); hd[i*4]=hv; hd[i*4+1]=hv; hd[i*4+2]=hv; hd[i*4+3]=255;
+    var bc=bandColor(h,slopeAt(H,size,x,y),S,detailEff(detailAt(u,v,S),S));
+    cd[i*4]=bc.rgb[0]; cd[i*4+1]=bc.rgb[1]; cd[i*4+2]=bc.rgb[2]; cd[i*4+3]=255;
+  } }
+  uploadTex(texH,size,size,hd,gl.LINEAR);
+  uploadTex(texC,size,size,cd,gl.LINEAR_MIPMAP_LINEAR);
+  gl.bindTexture(gl.TEXTURE_2D,texC); gl.generateMipmap(gl.TEXTURE_2D);
+}
+function dispScale(){ return 0.55+S.relief*2.0; }
+function draw3D(){
+  if(!glReady||glLost||pageHidden||viewMode!=='3d') return;
+  var w=glCanvas.width, hgt=glCanvas.height;
+  gl.viewport(0,0,w,hgt);
+  gl.clearColor(0.55,0.65,0.70,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  var ty=1.05;
+  var ex=Math.sin(camAz)*Math.cos(camEl)*camDist, ey=Math.sin(camEl)*camDist+ty, ez=Math.cos(camAz)*Math.cos(camEl)*camDist;
+  var mvp=m4mul(m4persp(0.72,w/hgt,0.1,100), m4look(ex,ey,ez,0,ty,0));
+  var sunA=S.sun*Math.PI/180;
+  var sx=Math.cos(sunA), sz=Math.sin(sunA), sl2=Math.hypot(sx,0.85,sz);
+  // terrain
+  gl.useProgram(progT);
+  gl.uniformMatrix4fv(gl.getUniformLocation(progT,'uMVP'),false,mvp);
+  gl.uniform1f(gl.getUniformLocation(progT,'uDisp'),dispScale());
+  gl.uniform1f(gl.getUniformLocation(progT,'uTexel'),1/tex3dCur);
+  gl.uniform3f(gl.getUniformLocation(progT,'uSunDir'),sx/sl2,0.85/sl2,sz/sl2);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,texH); gl.uniform1i(gl.getUniformLocation(progT,'uHeight'),0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,texC); gl.uniform1i(gl.getUniformLocation(progT,'uColor'),1);
+  var aPos=gl.getAttribLocation(progT,'aPos'), aUv=gl.getAttribLocation(progT,'aUv');
+  gl.bindBuffer(gl.ARRAY_BUFFER,bufPos); gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,bufUv); gl.enableVertexAttribArray(aUv); gl.vertexAttribPointer(aUv,2,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bufIdx);
+  gl.drawElements(gl.TRIANGLES,discIdxCount,gl.UNSIGNED_SHORT,0);
+  // lake water: one flat circular disc at the lake height, sitting in the low basins
+  gl.useProgram(progW);
+  gl.uniformMatrix4fv(gl.getUniformLocation(progW,'uMVP'),false,mvp);
+  gl.uniform1f(gl.getUniformLocation(progW,'uY'),S.lake*dispScale()+0.015);
+  gl.uniform4f(gl.getUniformLocation(progW,'uCol'),0.16,0.42,0.55,0.85);
+  var wPos=gl.getAttribLocation(progW,'aPos');
+  gl.bindBuffer(gl.ARRAY_BUFFER,bufWater); gl.enableVertexAttribArray(wPos); gl.vertexAttribPointer(wPos,3,gl.FLOAT,false,0,0);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  gl.drawArrays(gl.TRIANGLE_FAN,0,waterFanCount);
+  gl.depthMask(true); gl.disable(gl.BLEND);
+  gl.activeTexture(gl.TEXTURE0);
+}
+function setView(mode){
+  if(mode==='3d' && glLost) restoreGLContext();
+  if(mode==='3d' && !initGL()){
+    toast('3D preview is not available on this device — the flat view still works.');
+    return;
+  }
+  viewMode=mode;
+  var is3d=(mode==='3d');
+  preview.classList.toggle('hidden',is3d);
+  glCanvas.classList.toggle('show',is3d);
+  document.getElementById('viewFlat').classList.toggle('active',!is3d);
+  document.getElementById('view3d').classList.toggle('active',is3d);
+  document.getElementById('viewFlat').setAttribute('aria-pressed',String(!is3d));
+  document.getElementById('view3d').setAttribute('aria-pressed',String(is3d));
+  document.getElementById('previewTitle').textContent=is3d?'Live preview — 3D terrain disc (same heightfield)':'Live preview — flat disc, top-down';
+  document.getElementById('resLabel').textContent=is3d?(SEG+'-spoke circular disc mesh · drag to orbit · scroll or pinch to zoom'):(psize+' × '+psize+' · flat disc, top-down · drag sliders to update');
+  document.getElementById('viewHint').textContent=is3d?'3D view of the same heightfield the Geometry Kit exports — water is a separate disc mesh':'Flat view — placeholder blend for shaping the terrain';
+  scheduleRender();
+}
+document.getElementById('viewFlat').addEventListener('click',function(){ setView('flat'); });
+document.getElementById('view3d').addEventListener('click',function(){ setView('3d'); });
+// Orbit: drag to rotate, wheel / pinch to zoom. Draws only while interacting.
+var pointers={}, pinchD=0;
+glCanvas.addEventListener('pointerdown',function(e){ glCanvas.setPointerCapture(e.pointerId); pointers[e.pointerId]={x:e.clientX,y:e.clientY}; pinchD=0; });
+glCanvas.addEventListener('pointermove',function(e){
+  if(!pointers[e.pointerId]) return;
+  var prev=pointers[e.pointerId]; pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+  var ids=Object.keys(pointers);
+  if(ids.length===2){
+    var p1=pointers[ids[0]], p2=pointers[ids[1]], d=Math.hypot(p1.x-p2.x,p1.y-p2.y);
+    if(pinchD>0){ camDist=Math.min(26,Math.max(8,camDist*pinchD/d)); }
+    pinchD=d;
+  } else {
+    camAz-=(e.clientX-prev.x)*0.008;
+    camEl=Math.min(1.25,Math.max(0.08,camEl+(e.clientY-prev.y)*0.006));
+  }
+  draw3D();
+});
+function endPointer(e){ delete pointers[e.pointerId]; pinchD=0; }
+glCanvas.addEventListener('pointerup',endPointer);
+glCanvas.addEventListener('pointercancel',endPointer);
+glCanvas.addEventListener('wheel',function(e){ e.preventDefault(); camDist=Math.min(26,Math.max(8,camDist*(e.deltaY>0?1.1:0.9))); draw3D(); },{passive:false});
+
+// ---------- GPU release rule ----------
+// Browsing the library in the Quest Browser must not leave this page's
+// GPU resources behind: while hidden nothing draws at all; when the page
+// is left, the WebGL context is RELEASED via WEBGL_lose_context (freeing
+// textures, buffers and framebuffers — not merely paused); on return from
+// the back/forward cache the context is restored, every GL object is
+// rebuilt by initGL() and the current view is redrawn. The heightfield is
+// deterministic (fixed permutation table, seeded only by the controls),
+// so a reinitialised preview reproduces the identical scene.
+function restoreGLContext(){
+  if(!glExt) return;
+  try{ glExt.restoreContext(); return; }catch(e){}
+  if(typeof glExt.forceContextRestore==='function'){ try{ glExt.forceContextRestore(); }catch(e2){} }
+}
+function reinitGL(){
+  glReady=false;
+  if(!initGL()) return;
+  update3DTextures(tex3dCur);
+  if(viewMode==='3d') draw3D(); else if(viewMode==='flat') scheduleRender();
+}
+glCanvas.addEventListener('webglcontextlost',function(e){
+  e.preventDefault(); // allow the context to be restored later
+  glLost=true;
+},false);
+glCanvas.addEventListener('webglcontextrestored',function(){
+  glLost=false;
+  reinitGL();
+},false);
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden){
+    pageHidden=true;
+    if(timer){ clearTimeout(timer); timer=null; } // no frames drawn while hidden
+  } else {
+    pageHidden=false;
+    scheduleRender();
+  }
+});
+window.addEventListener('pagehide',function(){
+  if(gl && glExt){ try{ glExt.loseContext(); }catch(e){} }
+});
+window.addEventListener('pageshow',function(e){
+  if(!e.persisted) return;
+  if(gl && gl.isContextLost && gl.isContextLost()){
+    glLost=true;
+    restoreGLContext(); // webglcontextrestored fires -> reinitGL() rebuilds and redraws
+  } else if(viewMode==='3d' && glReady){
+    draw3D(); // drawing buffer is not preserved across bfcache — redraw once
+  }
+});
+
+// ---------- Downloads with confirmation ----------
+var overlay=document.getElementById('overlay'), pending=null;
+function confirmDl(title,body,fn){ document.getElementById('modalTitle').textContent=title; document.getElementById('modalBody').textContent=body; pending=fn; overlay.classList.add('open'); }
+document.getElementById('modalNo').addEventListener('click',function(){overlay.classList.remove('open'); pending=null;});
+document.getElementById('modalYes').addEventListener('click',function(){ var f=pending; overlay.classList.remove('open'); pending=null; if(f) f(); });
+overlay.addEventListener('click',function(e){ if(e.target===overlay){overlay.classList.remove('open'); pending=null;} });
+function saveBlob(blob,name){ var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href); a.remove();},400); }
+function canvasPNG(c,name){ c.toBlob(function(b){ if(b) saveBlob(b,name); },'image/png'); }
+function bakeOne(mode,name){
+  var c=document.createElement('canvas'); c.width=1024; c.height=1024;
+  renderToCanvas(c,S,mode); canvasPNG(c,name);
+}
+document.querySelectorAll('[data-bake]').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var kind=btn.dataset.bake;
+    var names={all:'Albedo + Normal + Roughness + Height (4 PNG files, 1024×1024)',albedo:'Albedo PNG (1024×1024)',normal:'Normal PNG (1024×1024)',rough:'Roughness PNG (1024×1024)',height:'Height PNG (1024×1024)'}[kind];
+    confirmDl('Download baked textures?','This will download: '+names+', generated from your current slider settings (Seed '+S.seed+', Lake Level '+S.lake.toFixed(2)+', Valley Bowl '+S.bowl.toFixed(2)+'). Generation at 1024×1024 can take a few seconds on a phone.',function(){
+      toast('Baking at 1024×1024…');
+      setTimeout(function(){
+        if(kind==='all'){ bakeOne('albedo','MountainRange_Albedo_1024.png'); setTimeout(function(){bakeOne('normal','MountainRange_Normal_1024.png');},350); setTimeout(function(){bakeOne('rough','MountainRange_Roughness_1024.png');},700); setTimeout(function(){bakeOne('height','MountainRange_Height_1024.png');},1050); }
+        else { var singleNames={albedo:'MountainRange_Albedo_1024.png',normal:'MountainRange_Normal_1024.png',rough:'MountainRange_Roughness_1024.png',height:'MountainRange_Height_1024.png'}; bakeOne(kind==='rough'?'rough':kind, singleNames[kind]); }
+        toast('Bake started — check your downloads.');
+      },30);
+    });
+  });
+});
+
+// Diameter selector — drives the kit export scale and every stated scale
+var diamSel=document.getElementById('diamSel');
+if(diamSel){ diamSel.addEventListener('change',function(){ DIAMETER=+diamSel.value; updateDiamLabels(); toast('Diameter set to '+(DIAMETER/1000)+' km — the Geometry Kit and stated scale now use it.'); }); }
+updateDiamLabels();
+
+// ---------- Geometry Kit download (confirmation first, generate on demand) ----------
+document.getElementById('dlKit').addEventListener('click',function(){
+  // Cheap low-res field purely to answer one question honestly in the
+  // confirm dialog: does a lake exist at the current settings?
+  var probe=getField(S,96), pMin=Infinity;
+  for(var i=0;i<probe.length;i++) if(probe[i]<pMin) pMin=probe[i];
+  var hasLake=S.lake>pMin+0.002;
+  var waterNote=hasLake
+    ? 'Includes MountainRange_Water.obj — a separate circular disc at Lake Level height, same radius as the terrain ('+(((S.lake-kitBase(S))*kitHeightScale(S)).toFixed(1))+' m in terrain space), ready for the library Water shader.'
+    : 'NO water disc will be included: at the current settings Lake Level ('+S.lake.toFixed(2)+') is at or below the lowest ground ('+pMin.toFixed(2)+'), so no lake exists to export. Raise Lake Level if you want a water disc.';
+  confirmDl('Download Geometry Kit?',
+    'This will generate and download MountainRange_GeometryKit.zip from your CURRENT settings (Seed '+S.seed+', Relief '+S.relief.toFixed(2)+', Snow Line '+S.snowLine.toFixed(2)+', Lake Level '+S.lake.toFixed(2)+', Valley Bowl '+S.bowl.toFixed(2)+'). '+
+    'Contents: MountainRange_Terrain.obj + .mtl — a polar disc mesh (512 spokes × 128 rings, 130,560 triangles) split into Lowland / Rock / Snow material groups, '+DIAMETER+' m diameter (radius '+(DIAMETER/2)+' m), OBJ coordinates in metres at true scale (Unity import Scale Factor 1), rim a true circle at Y = 0 — plus a README with import steps and the exact scale. '+waterNote+
+    ' Generation happens after you confirm and can take a few seconds on a phone; progress shows under the button.',
+    function(){
+      if(diamSel) DIAMETER=+diamSel.value;
+      var prog=document.getElementById('kitProgress');
+      var btn=document.getElementById('dlKit'); btn.disabled=true;
+      toast('Building Geometry Kit…');
+      buildKitGeometry(S,function(stage){ prog.textContent=stage; }).then(function(kit){
+        prog.textContent='Compressing zip…';
+        var enc=new TextEncoder();
+        var files=[{name:'MountainRange_Terrain.obj',data:enc.encode(kit.terrainOBJ)},
+                   {name:'MountainRange_Terrain.mtl',data:enc.encode(kit.mtl)}];
+        if(kit.waterOBJ) files.push({name:'MountainRange_Water.obj',data:enc.encode(kit.waterOBJ)});
+        files.push({name:'MountainRange_GeometryKit_README.txt',data:enc.encode(kitReadmeText(S,kit.stats))});
+        return makeZipBytes(files).then(function(zipBytes){
+          window.__lastKitStats=kit.stats;
+          if(window.console&&console.log) console.log('Geometry Kit:',JSON.stringify(kit.stats),'zipBytes:',zipBytes.length);
+          saveBlob(new Blob([zipBytes],{type:'application/zip'}),'MountainRange_GeometryKit.zip');
+          prog.textContent='Kit downloaded: '+kit.stats.tris+' triangles (Lowland '+kit.stats.low+' · Rock '+kit.stats.rock+' · Snow '+kit.stats.snow+')'+(kit.stats.hasLake?', water disc at Y = '+kit.stats.waterY.toFixed(1)+' m':', no water disc (no lake at these settings)')+' · zip '+(zipBytes.length/1024).toFixed(0)+' KB.';
+          toast('Geometry Kit downloaded — check your downloads.');
+          btn.disabled=false;
+        });
+      }).catch(function(err){
+        prog.textContent='Geometry Kit generation failed on this device: '+(err&&err.message?err.message:err);
+        toast('Geometry Kit failed — see the note under the button.');
+        btn.disabled=false;
+      });
+    });
+});
+
+// ---------- Unity shader (ORIGINAL — same properties/defaults as above) ----------
+function shaderText(){
+  return [
+'Shader "Tezz/Mountain Range"',
+'{',
+'    Properties',
+'    {',
+'        _Seed ("Seed", Float) = '+S.seed,
+'        _Scale ("Mountain Scale", Float) = '+S.scale,
+'        _Relief ("Relief / Height Contrast", Float) = '+S.relief,
+'        _RidgeSharpness ("Ridge Sharpness", Range(0,1)) = '+S.ridge,
+'        _SnowLine ("Snow Line", Range(0.35,0.95)) = '+S.snowLine,
+'        _RockExposure ("Rock Exposure (slope)", Range(0.15,0.9)) = '+S.rock,
+'        _LakeLevel ("Lake Level / Water Level", Range(0.02,0.55)) = '+S.lake,
+'        _ForestCover ("Forest Cover", Range(0,1)) = '+S.forest,
+'        _Detail ("Surface Detail", Range(0,1)) = '+S.detail,
+'        _BowlAmount ("Valley Bowl", Range(0,1)) = '+S.bowl,
+'        _BowlSize ("Bowl Centre Size", Range(0.1,0.6)) = '+S.bowlSize,
+'        _Glossiness ("Smoothness", Range(0,1)) = 0.12',
+'        _Metallic ("Metallic", Range(0,1)) = 0.0',
+'    }',
+'    SubShader',
+'    {',
+'        Tags { "RenderType"="Opaque" }',
+'        LOD 200',
+'        CGPROGRAM',
+'        #pragma surface surf Standard fullforwardshadows',
+'        #pragma target 3.0',
+'        struct Input { float2 uv_MainTex; float3 worldNormal; };',
+'        float _Seed, _Scale, _Relief, _RidgeSharpness, _SnowLine, _RockExposure, _LakeLevel, _ForestCover, _Detail, _BowlAmount, _BowlSize;',
+'        half _Glossiness, _Metallic;',
+'        // Original value-noise heightfield — same band logic as the web preview.',
+'        // COST (standalone Quest): this evaluates the full procedural heightfield',
+'        // 3 times per pixel (36 heightfield noise evaluations) plus Standard lighting.',
+'        // That is heavy for a large backdrop on Quest. The recommended Quest',
+'        // routes are the Geometry Kit (real mesh, your own cheap materials) or',
+'        // the BAKED texture set from the web page, which removes this per-pixel',
+'        // noise cost entirely. Keep this live shader for small hero slopes or',
+'        // for art-directing a look you then bake.',
+'        float mh_hash(float2 p){ p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }',
+'        float mh_noise(float2 p){ float2 i=floor(p), f=frac(p); f=f*f*(3-2*f);',
+'            float a=mh_hash(i), b=mh_hash(i+float2(1,0)), c=mh_hash(i+float2(0,1)), d=mh_hash(i+float2(1,1));',
+'            return lerp(lerp(a,b,f.x), lerp(c,d,f.x), f.y); }',
+'        float mh_height(float2 uv){',
+'            float2 w = float2(mh_noise(uv*2.2+13.1+_Seed*0.01), mh_noise(uv*2.2+3.7+_Seed*0.01));',
+'            float2 p = (uv + (w-0.5)*0.16) * _Scale;',
+'            float2x2 mrot = float2x2(0.7961, -0.6052, 0.6052, 0.7961);',
+'            float f=0, amp=0.6, tot=0; [unroll] for(int i=0;i<5;i++){ f+=mh_noise(p)*amp; tot+=amp; amp*=0.52; p=mul(mrot,p)*2.03; } f/=tot;',
+'            float r=0, ra=0.6, rt=0; float2 rp=(uv+(w-0.5)*0.16)*_Scale;',
+'            [unroll] for(int j=0;j<4;j++){ float n=mh_noise(rp+31.7); float dd=2.0*n-1.0; float rr=clamp((1.0-sqrt(dd*dd+0.09))/0.7,0.0,1.0); rr*=rr; r+=rr*ra; rt+=ra; ra*=0.52; rp=mul(mrot,rp)*2.11; } r/=rt;',
+'            float mask = clamp((mh_noise(uv*1.3+51.2+_Seed*0.01)-0.32)*1.9, 0, 1);',
+'            float h = f*0.45 + r*(0.28+_RidgeSharpness*0.45) + mask*0.30;',
+'            h = 0.5 + (h-0.5)*(1.1+_Relief*0.9);',
+'            // Fixed stretch approximating the web preview quantile normalisation.',
+'            h = clamp(0.5 + (h-0.42)*1.9, 0, 1);',
+'            float2 d = uv-0.5; float fall = 1 - max(0.0, length(d)*2.0-0.85)*0.8; fall=clamp(fall,0,1);',
+'            float hh = clamp(h*(0.86+0.14*fall),0,1);',
+'            if(_BowlAmount>0.001){ float bd=length(uv-0.5)*2.0; float fH=clamp(_LakeLevel+0.03,0.08,0.4); float bt=smoothstep(_BowlSize,_BowlSize+0.38,bd); float hb=fH+(hh-fH)*(0.06+0.94*bt); float rt2=smoothstep(_BowlSize+0.38,1.02,bd); hb+=rt2*(1.0-hb)*0.35; hh=lerp(hh,clamp(hb,0.0,1.0),_BowlAmount); }',
+'            // Radial edge apron — same as the web heightfield: settle to the valley-floor base over the outer ~24% of the radius so no ridge is cut off at the circular rim; outside the disc the height stays at base level.',
+'            float ed=0.5-length(uv-0.5); // radial: inward distance from the circular rim',
+'            float at2=smoothstep(0.0,0.12,ed);',
+'            hh=lerp(clamp(_LakeLevel+0.03,0.08,0.4), hh, at2);',
+'            return hh; }',
+'        void surf (Input IN, inout SurfaceOutputStandard o)',
+'        {',
+'            float2 uv = IN.uv_MainTex;',
+'            float h = mh_height(uv);',
+'            float e = 0.004;',
+'            // Forward differences: 3 height evaluations per pixel in total',
+'            // (centre + right + up) instead of 5 — the centre height is',
+'            // reused. The slope factor is doubled to compensate, so the',
+'            // band thresholds land where the old central differences put them.',
+'            float hx = mh_height(uv+float2(e,0)) - h;',
+'            float hy = mh_height(uv+float2(0,e)) - h;',
+'            float slope = length(float2(hx,hy))*28.0;',
+'            float det = 0.5 + (mh_noise(uv*20.0 + _Seed*0.01)-0.5)*_Detail;',
+'            float3 col;',
+'            float smooth = 0.08;',
+'            if (h < _LakeLevel) {',
+'                float depth = clamp((_LakeLevel-h)/max(0.06,_LakeLevel),0,1);',
+'                col = lerp(float3(0.29,0.58,0.66), float3(0.11,0.33,0.43), depth);',
+'                smooth = 0.88; // lake sheen — pair with a reflection probe',
+'            } else {',
+'                float3 grass = float3(0.38,0.50,0.24);',
+'                float3 forest = float3(0.20,0.34,0.17);',
+'                float3 dry = float3(0.66,0.56,0.36);',
+'                col = lerp(dry, lerp(grass, float3(0.48,0.54,0.29), det*0.7), clamp(_ForestCover*1.4,0,1));',
+'                float fm = clamp(_ForestCover*1.3 - h*0.9,0,1) * (det>0.35?1.0:0.35);',
+'                col = lerp(col, forest, clamp(fm,0,1));',
+'                float3 rock = lerp(float3(0.35,0.32,0.31), float3(0.48,0.44,0.40), det);',
+'                float rockMix = clamp((slope-_RockExposure)/0.28,0,1);',
+'                col = lerp(col, rock, rockMix);',
+'                col = lerp(col, rock, clamp((h-0.62)/0.25,0,1)*(1-rockMix)*0.55);',
+'                float snow = clamp((h-_SnowLine)/0.09,0,1) * max(0.25, clamp((_RockExposure+0.42-slope)/0.3,0,1));',
+'                col = lerp(col, float3(0.93,0.95,0.95), clamp(snow,0,1));',
+'                float shore = clamp((h-_LakeLevel)/0.035,0,1);',
+'                col = lerp(float3(0.77,0.71,0.55), col, shore);',
+'                smooth = (snow>0.4)? 0.45 : 0.08;',
+'                o.Normal = normalize(float3(-hx*12.0*(0.4+_Detail), -hy*12.0*(0.4+_Detail), 1.0));',
+'            }',
+'            o.Albedo = col; o.Metallic = _Metallic; o.Smoothness = smooth; o.Alpha = 1;',
+'        }',
+'        ENDCG',
+'    }',
+'    FallBack "Diffuse"',
+'}'
+].join('\n');
+}
+function bakedShaderText(){
+  return [
+'Shader "Tezz/Mountain Range Baked"',
+'{',
+'    Properties',
+'    {',
+'        _MainTex ("Albedo", 2D) = "white" {}',
+'        _BumpMap ("Normal Map", 2D) = "bump" {}',
+'        _BumpScale ("Bump Scale", Float) = 1.0',
+'        _RoughnessMap ("Roughness Map", 2D) = "white" {}',
+'        _SmoothnessScale ("Smoothness Scale", Range(0,1)) = 1.0',
+'    }',
+'    SubShader',
+'    {',
+'        Tags { "RenderType"="Opaque" }',
+'        LOD 200',
+'        CGPROGRAM',
+'        #pragma surface surf Standard fullforwardshadows',
+'        #pragma target 3.0',
+'        sampler2D _MainTex, _BumpMap, _RoughnessMap;',
+'        float _BumpScale, _SmoothnessScale;',
+'        struct Input { float2 uv_MainTex; float2 uv_BumpMap; float2 uv_RoughnessMap; };',
+'        void surf (Input IN, inout SurfaceOutputStandard o)',
+'        {',
+'            o.Albedo = tex2D(_MainTex, IN.uv_MainTex).rgb;',
+'            o.Normal = UnpackScaleNormal(tex2D(_BumpMap, IN.uv_BumpMap), _BumpScale);',
+'            float rough = tex2D(_RoughnessMap, IN.uv_RoughnessMap).r;',
+'            o.Smoothness = (1.0 - rough) * _SmoothnessScale;',
+'            o.Metallic = 0.0; o.Alpha = 1.0;',
+'        }',
+'        ENDCG',
+'    }',
+'    FallBack "Diffuse"',
+'}'
+].join('\n');
+}
+function readmeText(){
+ return 'Mountain Range Shader — README\n================================\nTarget: VRChat Worlds SDK 3.10.6 / Unity 2022.3.22f1 / Built-in Render Pipeline / Standalone Quest.\nThese are NOT URP shaders and are not drop-in compatible with URP.\nFILES IN THIS DOWNLOAD: MountainRange.shader (live procedural),\nMountainRangeBaked.shader (companion shader for the baked PNG set —\nAlbedo / Normal Map / Roughness Map slots; use it for the baked route,\nnot Unity Standard, which has no standalone roughness slot), and this README.\n\nPROVENANCE\n----------\nThis shader and any textures baked from the web page are 100% original work,\nwritten from scratch for this library. Two Material Maker library materials —\n"Mountains" by Adamyuyuyu (id 2001) and "Mountain and Lakes" (id 355) — were\nused as VISUAL EXAMPLES ONLY (how height/slope/snow/rock/lowland bands read\nas a mountain range). No code, node graph, parameters or texture files from\nthose materials are copied or included. Both listings show no licence, so\nthey were treated as look-only references and no licence is relied on.\nYou may use this shader and its baked textures in commercial work.\n\nFILES\n-----\nMountainRange.shader — live procedural version (tune in Unity).\nBaked PNGs (from the web page) — recommended for Quest backgrounds.\nQUEST COST WARNING: the live shader evaluates the full procedural\nheightfield 3 times per pixel (36 heightfield noise evaluations) plus\nStandard lighting. On standalone Quest that is heavy for a large\nbackdrop. Recommended Quest routes: the Geometry Kit from the web\npage (real mesh, your own cheap materials) or the baked PNG set with\nMountainRangeBaked.shader. Keep the live shader for small hero slopes\nor for art-directing a look you then bake.\n\nKEY PROPERTIES (same names/defaults as the web page)\n----------------------------------------------------\n_Seed, _Scale, _Relief, _RidgeSharpness, _SnowLine, _RockExposure,\n_LakeLevel (Lake Level / Water Level — basins below this height flood),\n_ForestCover, _Detail, _BowlAmount, _BowlSize.\nVALLEY BOWL: at _BowlAmount 0 the terrain is the normal range. Raise it and\nthe centre of the heightfield flattens to a low floor just above the lake\nlevel — put your scene there — while the ground rises over a smooth\nshoulder toward the edges and a rim lift makes the ranges ring the scene\non all sides. _BowlSize sets how much of the middle stays floor. The bowl\nis part of the heightfield, so it is baked into the Height PNG as well:\napply that PNG to your own circular terrain or subdivided disc mesh to get the\nbowl shape in Unity. If the centre floor floods, lower _LakeLevel.\nEDGE APRON (RADIAL): the terrain is a circular DISC. The heightfield\nsettles smoothly to the valley-floor base level over the outer ~24%\nof the radius, in the preview, the bakes, this live shader and the\nGeometry Kit — no ridge is cut off at the rim and the mesh edge is a\ntrue circle at ground level all the way round. Nothing of the terrain\nexists outside the circle.\nCIRCULAR TERRAIN & THE BAKED MAPS: the baked PNG set is generated for\nthe circular terrain. The maps are square images spanning the disc\'s\nbounding square; the corners of the height map (and every other map)\nare outside the disc at base level. Apply the maps to a circular mesh\nwith UVs running 0-1 across that bounding square — the Geometry Kit\nterrain OBJ already has those UVs — and they match the preview.\nDIAMETER: the Geometry Kit disc is exported at the diameter chosen\non the web page (1 km or 2 km, OBJ coordinates in metres at true\nscale, Unity Scale Factor 1). The live shader and baked set are\nUV-based (0-1 across the bounding square), so they fit either size.\nGEOMETRY KIT: the web page also exports this heightfield as a circular\ndisc OBJ mesh split into Lowland / Rock / Snow material groups plus a\nseparate circular water disc (its own README is in that zip) — the\nroute for applying a different shader to each band in Unity. The preview material is a\nplaceholder blend for shaping the terrain.\nNOTE ON PARITY: the web preview normalises its heightfield by its own\npercentiles so every seed shows all bands, and applies one light smoothing\npass so crests shade continuously; the live shader uses a fixed stretch\napproximating that, so the baked PNG set is the exact match to the\npreview and the live shader is the close, tunable approximation.\nCurrent values at download: Seed '+S.seed+', Scale '+S.scale+', Relief '+S.relief+', Ridge '+S.ridge+', SnowLine '+S.snowLine+', Rock '+S.rock+', LakeLevel '+S.lake+', Forest '+S.forest+', Detail '+S.detail+', BowlAmount '+S.bowl+', BowlSize '+S.bowlSize+'.\n\nNOT VERIFIED FROM THE WEB PAGE: Unity compilation, VRChat upload, Quest frame time. Test in your project.\n';
+}
+document.getElementById('dlShader').addEventListener('click',function(){
+  confirmDl('Download Unity shaders?','This will download three files: MountainRange.shader (live procedural, Built-in RP, VRChat SDK 3.10.6 / Unity 2022.3.22f1) generated with your current slider values as its defaults, MountainRangeBaked.shader (companion shader for the baked PNG set), plus a README.txt with provenance and setup notes. No download starts until you confirm.',function(){
+    saveBlob(new Blob([shaderText()],{type:'text/plain'}),'MountainRange.shader');
+    setTimeout(function(){ saveBlob(new Blob([bakedShaderText()],{type:'text/plain'}),'MountainRangeBaked.shader'); },400);
+    setTimeout(function(){ saveBlob(new Blob([readmeText()],{type:'text/plain'}),'MountainRange_README.txt'); },800);
+    toast('Shader download started.');
+  });
+});
+// Verify
+document.getElementById('verifyBtn').addEventListener('click',function(){
+  var box=document.getElementById('verifyBox'); box.style.display='block'; box.textContent='Computing SHA-256…';
+  var txt=shaderText();
+  if(window.crypto && crypto.subtle){
+    crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt)).then(function(buf){
+      var hex=Array.prototype.map.call(new Uint8Array(buf),function(b){return ('0'+b.toString(16)).slice(-2);}).join('');
+      box.innerHTML='What this is: a fingerprint of the exact .shader file above, so you can prove later that a copy has not been changed.<br><br>MountainRange.shader<br>SHA-256: '+hex+'<br>Size: '+txt.length+' characters · Unity properties: '+DEFS.filter(function(d){return d.key!=='sun';}).map(function(d){return d.prop;}).join(', ')+' (plus _Glossiness, _Metallic). _SunAngle is preview-only and is not in the shader.';
+    }).catch(function(){ box.textContent='SHA-256 unavailable in this browser. Shader size: '+txt.length+' characters.'; });
+  } else { box.textContent='SHA-256 unavailable in this browser. Shader size: '+txt.length+' characters.'; }
+});
+
+// ---------- Instructions ----------
+var ROUTEA=[
+ 'Shape the terrain on this page first: Seed and the band sliders until the preview reads correctly, Valley Bowl if the range will ring a scene, and Lake Level where you want the lakes. In the Geometry Kit section above, set the Diameter selector to 1 km or 2 km — the export and every measurement below use that choice.',
+ 'Click Download Geometry Kit (.zip) in the Download section and confirm in the dialog — nothing downloads before you confirm. The dialog tells you whether a water disc is included at your current settings (only when a lake exists). Save MountainRange_GeometryKit.zip.',
+ 'Unzip it. You get exactly these files: MountainRange_Terrain.obj, MountainRange_Terrain.mtl, MountainRange_GeometryKit_README.txt — plus MountainRange_Water.obj only when a lake exists at your settings. Keep them together in one folder.',
+ 'In Unity 2022.3.22f1 with the VRChat Worlds SDK 3.10.6 imported, create a folder named Assets/MountainRange and drag the unzipped files into it — the .obj and its .mtl must stay in the same folder so the three material slots arrive named Lowland, Rock and Snow.',
+ 'Select MountainRange_Terrain.obj in the Project window. In the Inspector, on the Model tab, check Scale Factor is 1 (the OBJ default) — if you changed it, set it back to 1 and click Apply. The OBJ coordinates are true metres, so at Scale Factor 1 the disc imports at exactly the diameter you chose. Do the same check for MountainRange_Water.obj if you have one.',
+ 'Drag the terrain into your scene and set its Position to 0, 0, 0 and Scale to 1, 1, 1. It now measures exactly 1000 m (or 2000 m) across in Unity units, centred on the origin, with its rim at Y = 0 all the way round so it sits flush on flat ground. Move it as one object if your scene centre is elsewhere — keep it near the world origin so Quest floating-point precision stays clean.',
+ 'The terrain\'s Mesh Renderer has three material slots — use the pairing table in the Download section for the full settings. In short: Moorland Peat or Textured Grass Ground onto the Lowland slot, Rock Moss or Sand & Rock onto the Rock slot, and a plain white material onto the Snow slot — the library\'s Snow shader is falling snow (a volume effect), not a ground material, so it cannot be used on the snow band. Any Built-in RP materials work. Band edges on this geometry are firm lines (they follow the triangles), not the preview\'s soft blends — at background distance this is not noticeable.',
+ 'If the kit included MountainRange_Water.obj: drag it into the scene at the same Position 0, 0, 0 and Scale 1, 1, 1 — its height is already correct relative to the terrain. Drag the library\'s Water shader material onto it (it is a plain UV disc, so any material works). If there was no water file, your settings had no lake — raise Lake Level on this page and download the kit again if you want one.',
+ 'Build and test in the VRChat SDK control panel (VRChat SDK → Show Control Panel) before publishing. The terrain is 130,560 triangles — normal for a backdrop, but check Quest frame time in your world, and set the backdrop meshes to Static with shadow casting off if your scene lighting allows it.'
+];
+var QUICK=[
+ 'In the web page, set Seed, Snow Line and Lake Level until the flat disc preview reads correctly, then use Bake & download PBR set. Keep the four PNG files together in one folder.',
+ 'Optional — Valley Bowl: if this range will surround a scene rather than sit behind it, raise the Valley Bowl slider before baking and set Bowl Centre Size for how wide the flat middle should be. The centre of the heightfield becomes a low, gentle floor where your scene sits, and the mountains rise toward the edges on all sides to ring it. The bowl is part of the heightfield, so it is baked into the Height PNG — apply that PNG to your own mesh in Step 8 and the bowl shape comes with it. Keep Lake Level low if you do not want the centre floor to flood.',
+ 'In Unity 2022.3.22f1 with the VRChat Worlds SDK 3.10.6 imported, create a folder named Assets/MountainRange and drag the four PNG files into that folder.',
+ 'Select MountainRange_Normal_1024.png in the Project window. In the Inspector set Texture Type to Normal Map, then click Apply. Leave the other three PNG files set to Texture Type: Default.',
+ 'Select all four PNG files together. Set Max Size to 1024, Compression to Normal Quality, and Android override Max Size to 1024, then click Apply. This keeps the set inside a sensible Quest texture budget.',
+ 'Use a circular disc mesh for the terrain: the Geometry Kit terrain OBJ is the ready-made one (true-scale metres, chosen diameter, rim at Y = 0). If you build your own disc instead, give it UVs running 0–1 across its bounding square — the baked maps span that square, with their corners outside the disc at base level — and scale it to the diameter you want in your world.',
+ 'Create a Material: right-click the MountainRange folder → Create → Material. Name the Material MountainRange_Baked. Leave its Shader as Standard for now. Before Step 8 you also need the companion shader file in the project: use the Download .shader files + README button in the Download section above, confirm the download, then drag MountainRangeBaked.shader into the same Assets/MountainRange folder — Step 8 then sets the Material\'s Shader to Tezz / Mountain Range Baked.',
+ 'Set the Material\'s Shader to Tezz / Mountain Range Baked (imported in Step 7 — if it does not appear in the Shader list, the .shader file is not in the project yet; Unity\'s Standard shader has no slot for a standalone roughness map, so this set must not be built on Standard). Drag MountainRange_Albedo_1024.png into the Albedo (MainTex) slot, MountainRange_Normal_1024.png into the Normal Map slot with Bump Scale 1.0, and MountainRange_Roughness_1024.png into the Roughness Map slot. The baked shader converts roughness to smoothness per pixel, so lakes stay glossy and rock and snow stay matte. MountainRange_Height_1024.png has no slot in this material: the baked material is complete without it, and the material itself stays flat. The Height PNG is how you get the raised 3D form shown in this page\'s 3D preview: apply it to your own geometry — for example import it as a heightmap on a Unity Terrain, or displace a subdivided disc mesh with it in Blender or ProBuilder — then apply this baked material (or a material of your own) over that mesh. Drag the Material onto the disc mesh.',
+ 'Add one Reflection Probe covering the backdrop area and set the disc material Environment Reflections to On, so lakes pick up sheen. Build and test in the VRChat SDK control panel before publishing.'
+];
+var ADV=[
+ 'Live route only: drag MountainRange.shader into Assets/MountainRange, create a Material, and set its Shader to Tezz / Mountain Range. The Material Inspector now shows Seed, Mountain Scale, Relief, Ridge Sharpness, Snow Line, Rock Exposure, Lake Level, Forest Cover, Surface Detail, Valley Bowl and Bowl Centre Size with the same names as the web page — and the defaults are the slider values you had set on the page when you downloaded the file, because the file is generated from them.',
+ 'Set _LakeLevel on the Material to flood or drain lakes: every point whose generated height is below _LakeLevel renders as water colour with high smoothness. Start at 0.16 and move in steps of 0.02 — small changes flood large flat basins.',
+ 'Set _SnowLine lower for a colder range and _RockExposure lower for rockier slopes. If snow appears on cliffs, raise _RockExposure; the snow band already fades on steep slopes, so the two controls work as a pair.',
+ 'Do not change the disc\'s UV mapping or stretch the disc non-uniformly after you are happy with the look: this shader maps 0–1 across the disc\'s bounding square, so stretching stretches the mountains. To cover a wider backdrop, duplicate the disc with a different _Seed instead of stretching one disc.',
+ 'Quest cost note: the live shader evaluates noise per pixel. For any disc larger than a hero slope, switch that instance to the baked route in Quick Setup and keep the live shader only where you still need to tune. Never place two live-shader backdrop discs in the same view on Quest without frame-time testing.',
+ 'Lighting note: lakes read through smoothness plus your Reflection Probe, not through transparency. If lakes look flat black, the probe is missing or stale — rebake the probe before changing _LakeLevel.',
+ 'Valley Bowl on the live shader: set _BowlAmount above 0 to flatten the centre of the heightfield into a floor for your scene, with the ranges rising to ring the edges; _BowlSize sets how much of the middle stays floor. The floor sits just above _LakeLevel, so if the middle floods, lower _LakeLevel rather than the bowl. On a raised mesh the bowl follows the heightfield, not the mesh, exactly as in the web preview.',
+ 'If you raise or sculpt the disc into a mesh in Blender or ProBuilder, keep UVs at 0–1 across the whole mesh and re-check the snow and lake lines afterwards: height in this material comes from the generated heightfield, not from mesh height, so raising mesh vertices does not raise the snow line.',
+ 'Unverified from this page: Unity compilation, VRChat upload and Quest frame time have not been run here. Build a test world, check both eyes on Quest, and measure frame time with the VRChat SDK stats before using the live route at large scale.'
+];
+function buildSteps(el,arr,prefix){
+  arr.forEach(function(t,i){
+    var li=document.createElement('li');
+    li.innerHTML='<label><input type="checkbox" data-step="'+prefix+i+'"><span class="st"><strong>Step '+(i+1)+'.</strong> '+t+'</span></label>';
+    el.appendChild(li);
+  });
+}
+buildSteps(document.getElementById('routeASteps'),ROUTEA,'r');
+buildSteps(document.getElementById('quickSteps'),QUICK,'q');
+buildSteps(document.getElementById('advSteps'),ADV,'a');
+function updateProg(){
+  var a=document.querySelectorAll('#routeASteps input:checked').length;
+  var q=document.querySelectorAll('#quickSteps input:checked').length;
+  document.getElementById('progQuick').textContent=(a+q)+' / '+(ROUTEA.length+QUICK.length)+' setup steps (Routes A + B)';
+  document.querySelectorAll('.steps li').forEach(function(li){ var cb=li.querySelector('input'); li.classList.toggle('done', !!(cb&&cb.checked)); });
+}
+document.addEventListener('change',function(e){ if(e.target.matches('.steps input')) updateProg(); });
+document.getElementById('resetTicks').addEventListener('click',function(){ document.querySelectorAll('.steps input').forEach(function(c){c.checked=false;}); updateProg(); });
+updateProg();
+
+var toastEl=document.getElementById('toast'), toastT=null;
+function toast(msg){ toastEl.textContent=msg; toastEl.classList.add('show'); if(toastT)clearTimeout(toastT); toastT=setTimeout(function(){toastEl.classList.remove('show');},2600); }
+})();
+</script>
+</body>
+</html>

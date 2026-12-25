@@ -1,0 +1,1500 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Mud &amp; Wet Earth Shader — Quest Shaders #48</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+      * { box-sizing: border-box; }
+      :root{
+        --bg:#f4f2ee; --panel:#ffffff; --panel2:#eceae4; --ink:#221d16; --muted:#6b6154;
+        --line:#d8d2c6; --accent:#7a4b21; --accent2:#a9713a; --good:#2e6b34; --warn:#9a3412;
+        --chip:#efe9df; --code:#efece6;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#17140f; --panel:#211d16; --panel2:#2a251c; --ink:#ece5d8; --muted:#a99e8a;
+          --line:#3d362a; --accent:#d99a4e; --accent2:#b57a36; --good:#7fc98a; --warn:#f0a35e;
+          --chip:#2c2619; --code:#26221a;
+        }
+      }
+      html{ -webkit-text-size-adjust:100%; }
+      body{ margin:0; background:var(--bg); color:var(--ink);
+        font:16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      main{ max-width:1060px; margin:0 auto; padding:20px 16px 48px; }
+      h1{ font-family:Georgia, "Times New Roman", serif; font-weight:700; font-size:clamp(1.7rem,4.5vw,2.5rem);
+        line-height:1.12; margin:6px 0 8px; letter-spacing:.2px; }
+      h2{ font-family:Georgia, "Times New Roman", serif; font-size:1.35rem; margin:34px 0 10px; }
+      h3{ font-size:1.02rem; margin:20px 0 6px; }
+      p{ margin:8px 0; }
+      .lede{ font-size:1.05rem; max-width:68ch; }
+      .spec{ color:var(--muted); font-size:.92rem; }
+      .spec b{ color:var(--ink); font-weight:600; }
+      .stage{ background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+      #gl{ display:block; width:100%; aspect-ratio:4/3; max-height:70vh; touch-action:none; cursor:grab; background:#0e0c09; }
+      #gl:active{ cursor:grabbing; }
+      .stagebar{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 12px; border-top:1px solid var(--line);
+        font-size:.85rem; color:var(--muted); }
+      .stagebar .dot{ width:9px; height:9px; border-radius:50%; background:var(--warn); display:inline-block; }
+      .stagebar .dot.ok{ background:var(--good); }
+      .controls{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; margin-top:12px; }
+      .controls h2{ margin-top:0; font-size:1.1rem; }
+      .presets{ display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 12px; }
+      .preset{ border:1px solid var(--line); background:var(--chip); color:var(--ink); border-radius:999px;
+        padding:8px 14px; font-size:.9rem; cursor:pointer; min-height:2.5rem; }
+      .preset[aria-pressed="true"]{ background:var(--accent); border-color:var(--accent); color:#fff; }
+      @media (prefers-color-scheme: dark){ .preset[aria-pressed="true"]{ color:#1c150c; } }
+      .sliders{ display:grid; grid-template-columns:1fr; gap:10px 22px; }
+      .sliders > .ctl{ min-width:0; }
+      .ctl select{ max-width:100%; }
+      @media (min-width:720px){ .sliders{ grid-template-columns:1fr 1fr; } }
+      .ctl label{ display:flex; justify-content:space-between; font-size:.9rem; font-weight:600; margin-bottom:2px; }
+      .ctl label output{ font-weight:400; color:var(--muted); font-variant-numeric:tabular-nums; }
+      .ctl input[type="range"]{ width:100%; accent-color:var(--accent); min-height:2rem; }
+      .ctl .hint{ font-size:.8rem; color:var(--muted); margin:0; }
+      .rowbtns{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+      button.btn{ border:1px solid var(--line); background:var(--panel2); color:var(--ink); border-radius:10px;
+        padding:8px 14px; font-size:.92rem; cursor:pointer; }
+      button.btn.primary{ background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+      @media (prefers-color-scheme: dark){ button.btn.primary{ color:#1c150c; } }
+      button.btn:disabled{ opacity:.55; cursor:wait; }
+      select{ background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:6px 8px; font-size:.95rem; }
+      .verify{ display:grid; grid-template-columns:1fr; gap:10px; margin-top:12px; }
+      @media (min-width:720px){ .verify{ grid-template-columns:repeat(3,1fr); } }
+      .vcard{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+      .vcard .k{ font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+      .vcard .v{ font-size:1.45rem; font-weight:700; font-variant-numeric:tabular-nums; margin:2px 0; }
+      .vcard p{ font-size:.85rem; color:var(--muted); margin:4px 0 0; }
+      #tilecheck{ width:100%; max-width:220px; aspect-ratio:1; border:1px solid var(--line); border-radius:8px; image-rendering:auto; display:block; }
+      table{ border-collapse:collapse; width:100%; font-size:.92rem; margin:10px 0; }
+      th,td{ border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top; }
+      th{ background:var(--panel2); font-weight:600; }
+      td.num, th.num{ text-align:right; font-variant-numeric:tabular-nums; }
+      code{ background:var(--code); padding:1px 5px; border-radius:5px; font-size:.88em;
+        font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      pre{ background:var(--code); border:1px solid var(--line); border-radius:10px; padding:12px; overflow-x:auto;
+        font-size:.8rem; line-height:1.45; }
+      pre code{ background:none; padding:0; }
+      .dlgrid{ display:grid; grid-template-columns:1fr; gap:8px; }
+      @media (min-width:720px){ .dlgrid{ grid-template-columns:1fr 1fr 1fr; } }
+      .dlset{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; }
+      .dlset h3{ margin:0 0 2px; font-size:.98rem; }
+      .dlset p{ font-size:.83rem; color:var(--muted); margin:2px 0 10px; }
+      .dlset button{ width:100%; }
+      details{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:4px 16px 12px; margin-top:12px; }
+      details summary{ cursor:pointer; font-weight:700; padding:10px 0 4px; font-size:1.02rem; }
+      ol.steps{ margin:6px 0 6px 4px; padding-left:22px; }
+      ol.steps li{ margin:7px 0; }
+      ol.steps label{ display:flex; gap:10px; align-items:flex-start; cursor:pointer; padding:4px 0; }
+      ol.steps input[type="checkbox"]{ width:20px; height:20px; margin-top:2px; flex:0 0 auto; accent-color:var(--accent); }
+      ol.steps input[type="checkbox"]:checked + span{ color:var(--muted); text-decoration:line-through; }
+      .note{ border:1px solid var(--line); background:var(--panel2); border-radius:12px; padding:12px 14px; margin-top:12px; font-size:.93rem; }
+      .note.warnbox{ border-color:var(--warn); }
+      .hashes{ display:none; margin-top:10px; }
+      .hashes.open{ display:block; }
+      .hashes table{ font-size:.8rem; }
+      .hashes td{ word-break:break-all; font-family:ui-monospace, Menlo, Consolas, monospace; }
+      .modalwrap{ position:fixed; inset:0; background:rgba(10,8,5,.55); display:none; align-items:center; justify-content:center; z-index:50; padding:16px; }
+      .modalwrap.open{ display:flex; }
+      .modal{ background:var(--panel); color:var(--ink); border-radius:14px; max-width:420px; width:100%; padding:20px; border:1px solid var(--line); }
+      .modal h2{ margin:0 0 8px; font-size:1.15rem; }
+      .modal .rowbtns{ justify-content:flex-end; }
+      .statusline{ font-size:.88rem; color:var(--muted); min-height:1.3em; margin-top:8px; }
+      .packchips{ display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+      .packchips span{ background:var(--chip); border:1px solid var(--line); border-radius:8px; padding:4px 9px; font-size:.82rem; }
+      footer{ margin-top:36px; color:var(--muted); font-size:.88rem; }
+      a{ color:var(--accent); }
+      @media (prefers-color-scheme: dark){ a{ color:var(--accent2); } }
+    </style>
+  </head>
+  <body>
+  <main>
+    <p class="spec"><b>Quest Shaders #48</b> · VRChat · Unity <b>2022.3.22f1</b> · Built-in Render Pipeline · VRChat Worlds SDK <b>3.10.6</b> · Standalone <b>Quest 3</b></p>
+    <h1>Mud &amp; Wet Earth</h1>
+    <p class="lede">Baked PBR mud built for one job: <b>throw it on a low-poly sculpt of a ground patch — or a long road or path — and forget it.</b> The sets are baked on this page from a layered height field (soil body, clods, ripples, depressions, crack plates at the dry end), the materials in the download are finished presets whose defaults already look right, and the shader projects in <b>world space</b>, so a sculpt's UVs — or total lack of them — do not matter. One <b>Wetness</b> slider drives the whole wet look on top, with no extra texture fetches.</p>
+    <p class="spec">Not a drop-in URP shader. Built-in Render Pipeline only. One baked tile = <b>7 m × 7 m</b>, with macro variation inside the bake so the repeat is not readable at normal viewing distances. In the world-space modes the tile is locked to world metres — scaling a mesh never stretches its mud.</p>
+
+    <section class="stage" aria-label="Live preview">
+      <canvas id="gl" width="960" height="720"></canvas>
+      <div class="stagebar">
+        <span class="dot" id="gldot"></span><span id="glstatus">Baking the first texture set…</span>
+        <span style="flex:1"></span><span>Drag to orbit · scroll or pinch to zoom</span>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="Preview controls">
+      <h2>Preview controls</h2>
+      <p class="spec" style="margin-top:0">The demo scene is the real workflow: a <b>sculpt patch</b> with ruts and undulation in its geometry (drawn Triplanar), a <b>gentle patch</b> and a <b>long path strip</b> (both World Planar). The preview meshes are subdivided well past what you would import, purely so their surfaces read smooth enough to judge the material — the downloadable product is unchanged by that. None of the meshes carry usable UVs — the preview never reads a UV. Presets switch the baked set and the Wetness slider together, exactly as swapping ready materials in Unity does. The preview renders <b>only</b> from the baked sets — mipmapped, anisotropic filtering up to 8× — never from the generator directly.</p>
+      <div class="presets" id="presets" role="group" aria-label="Presets"></div>
+      <div class="sliders">
+        <div class="ctl">
+          <label for="wet">Wetness <output id="wetOut">0.45</output></label>
+          <input type="range" id="wet" min="0" max="1" step="0.01" value="0.45" />
+          <p class="hint">The one global control. Multiplied by the packed map's blue channel (the dampness mask) in the shader: albedo darkens toward its square, roughness falls to the wet-soil floor of 0.38, normals soften slightly, AO releases a little. At maximum the mud is fully saturated — dark and sheeny — and there is still no standing water anywhere.</p>
+        </div>
+        <div class="ctl">
+          <label for="nrm">Normal strength <output id="nrmOut">1.60</output></label>
+          <input type="range" id="nrm" min="0" max="2" step="0.05" value="1.6" />
+          <p class="hint">Relief is normal-map only — there is no POM and no displacement in the shader. The default is 1.60 (the shipped materials' default too) so the relief reads clearly. Strength also fades with distance in the shader (Toksvig-style), which is what stops specular shimmer.</p>
+        </div>
+        <div class="ctl">
+          <label for="sun">Sun angle <output id="sunOut">35°</output></label>
+          <input type="range" id="sun" min="-80" max="80" step="1" value="35" />
+          <p class="hint">Moves the preview light only. Low sun across wet mud is where shimmer would show if the anti-shimmer term were missing.</p>
+        </div>
+        <div class="ctl">
+          <label for="projSel">Projection mode</label>
+          <select id="projSel">
+            <option value="demo" selected>Demo mix (Planar path/patch, Triplanar sculpt)</option>
+            <option value="planar">World Planar everywhere (3 samples)</option>
+            <option value="triplanar">Triplanar everywhere (9 samples)</option>
+          </select>
+          <p class="hint">Both modes are world-space — no UVs are read in either. Planar is the shader's default; Triplanar exists for steep rut walls and banks, where a top-down projection smears. Force Planar to see that smear on the sculpt's rut walls.</p>
+        </div>
+        <div class="ctl">
+          <label for="soilSel">Soil &amp; baked state (manual) </label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap">
+            <select id="soilSel" aria-label="Soil type">
+              <option value="clay">Clay</option>
+              <option value="peat">Peat / Dark Soil</option>
+              <option value="sandy">Sandy</option>
+            </select>
+            <select id="stateSel" aria-label="Baked wetness state">
+              <option value="damp">Damp</option>
+              <option value="soaked">Rain-Soaked</option>
+              <option value="drying">Drying / Cracked</option>
+            </select>
+          </div>
+          <p class="hint">9 baked sets in total: 3 soils × 3 states. Each set is 3 maps. Baking happens on this page when you pick a set or download it.</p>
+        </div>
+      </div>
+      <div class="rowbtns">
+        <button class="btn" id="shimmerBtn" type="button">Run two-frame shimmer test</button>
+        <button class="btn" id="tileBtn" type="button">Refresh 2×2 tiling check</button>
+      </div>
+      <div class="verify">
+        <div class="vcard">
+          <div class="k">Two-frame shimmer</div>
+          <div class="v" id="shimmerVal">—</div>
+          <p>Sun moved 3° between two frames; mean pixel change measured across the mud area of the actual preview. Run it after changing presets.</p>
+        </div>
+        <div class="vcard">
+          <div class="k">2×2 seamless check</div>
+          <canvas id="tilecheck" width="256" height="256"></canvas>
+          <p id="seamVal">Seam error: —</p>
+        </div>
+        <div class="vcard">
+          <div class="k">Saturated coverage — current set</div>
+          <div class="v" id="poolVal">—</div>
+          <p>Measured from the baked dampness mask of the set on screen: the share of the tile where the mask passes 0.6 — the hollows and low areas that read as saturated, dark, sheeny mud. There is no standing water in any set.</p>
+        </div>
+      </div>
+    </section>
+
+    <h2>How the maps are packed</h2>
+    <p>Three maps per set. This is exactly how the downloadable shader reads them — if you re-pack by hand, keep the channels as they are here.</p>
+    <table>
+      <tr><th>Map</th><th>Colour space</th><th>Contents</th></tr>
+      <tr><td><b>Albedo</b></td><td>sRGB</td><td>Soil colour. High ground is drier and dustier; hollows, rut floors and crack interiors are darker. The state's base dampness is already baked in.</td></tr>
+      <tr><td><b>Normal</b></td><td>Linear, OpenGL Y+</td><td>Derived from the baked height field (Sobel). Unity import: Texture Type = Normal Map.</td></tr>
+      <tr><td><b>Packed</b></td><td>Linear (sRGB OFF)</td><td><b>R</b> = metallic (0 everywhere) · <b>G</b> = ambient occlusion · <b>B</b> = dampness mask — hollows and low areas carry the highest values and are the dampest · <b>A</b> = smoothness (dry ≈ 0.15, saturated mud up to ≈ 0.58 — a sheen, never a mirror)</td></tr>
+    </table>
+    <div class="packchips" aria-label="Packed channel summary">
+      <span>R · Metallic 0</span><span>G · AO</span><span>B · Dampness mask</span><span>A · Smoothness</span>
+    </div>
+    <p>The wetness system is the staged remap used on Uncharted 4, driven by one slider at zero extra texture cost: <code>wet = Wetness × packed.B</code>, where packed.B is the dampness mask. Only the damp stages are kept: as <code>wet</code> rises the albedo lerps toward albedo-squared (wet soil darkens), roughness falls to a floor of <b>0.38</b> where the mud is saturated — an honest wet-soil sheen, not the ≈ 0.1 of open water — the normal softens by at most a quarter, and AO releases a little. <b>There is no pool stage:</b> no standing water, no flat reflective areas, no normal flattening to a water plane, in any set or at any slider value. If a scene needs actual standing water, overlap the library's <b>Water shader (#4)</b> on a plane at the wanted height over the mud — the instructions below include that route.</p>
+    <p><b>Anti-shimmer is in the shader, not optional.</b> The sampled normal's length shrinks as mips average it with distance; that lost variance is fed into roughness (Toksvig-style), and normal strength fades with distance. A previous procedural attempt at this material was deleted for specular shimmer — this term is why the baked version does not do it.</p>
+    <p><b>Projection: no UVs needed in either world-space mode.</b> <b>World Planar</b> (the default) projects the baked set top-down from world XZ — <b>3 texture samples</b>, correct metre scale on any shape; the right mode for gentle sculpt patches and long roads and paths. <b>Triplanar</b> blends three world-space projections by surface normal — <b>9 samples</b> — for rugged sculpts whose rut walls and banks are steep enough that a top-down projection smears. The honest trade: triplanar costs roughly three times the texture work, and that is the price of UV-less rugged geometry — which is why Planar stays the default and Triplanar is a per-material switch, not a separate shader. A <b>UV mode</b> remains in the shader for flat, well-UV'd ground planes only (Route B in the Advanced Guide). No POM, no planar reflections, no transparent overlays, no per-pixel procedural detail in any mode.</p>
+
+    <h2>Downloads</h2>
+    <p>Every download asks for confirmation first. Each set download is a ready-to-use mini package: the three PNGs baked at the size you choose, their <code>.meta</code> import files, and a <b>finished <code>.mat</code> material</b> with the right defaults — copy it into <code>Assets</code> keeping the .meta files and the material just works. The full package adds the shader (with its .meta), the footprint decal and a README. If the zip library is blocked, the files download one by one instead.</p>
+    <div class="ctl" style="max-width:340px; margin-bottom:12px">
+      <label for="bakeSize">Bake size</label>
+      <select id="bakeSize">
+        <option value="1024" selected>1024 × 1024 — Quest</option>
+        <option value="2048">2048 × 2048 — PC variant</option>
+      </select>
+    </div>
+    <div class="rowbtns" style="margin:0 0 12px">
+      <button class="btn primary" id="dlPackage" type="button">Download full package (shader + decal + README + current set with ready material)</button>
+      <button class="btn" id="dlShader" type="button">Download Unity shader only (.shader)</button>
+      <button class="btn" id="verifyBtn" type="button" aria-expanded="false">Verify / File details</button>
+    </div>
+    <div class="hashes" id="hashPanel">
+      <p class="spec">SHA-256 hashes are computed in your browser from the exact bytes this page generates. Bake a set (pick it above or download it) and its files appear here with their real sizes and hashes.</p>
+      <table>
+        <tr><th>File</th><th class="num">Bytes</th><th>SHA-256</th></tr>
+        <tbody id="hashBody"></tbody>
+      </table>
+    </div>
+    <h3>Texture sets — 9 downloadable sets (3 soils × 3 states), 3 maps each</h3>
+    <div class="dlgrid" id="setGrid"></div>
+    <p class="statusline" id="dlStatus" role="status"></p>
+
+    <table>
+      <tr><th>Texture memory (GPU, with full mip chain, uncompressed RGBA)</th><th class="num">1024 set</th><th class="num">2048 set</th></tr>
+      <tr><td>Per map</td><td class="num">5.59 MB</td><td class="num">22.37 MB</td></tr>
+      <tr><td>Per set (3 maps)</td><td class="num">16.78 MB</td><td class="num">67.11 MB</td></tr>
+      <tr><td>All 9 sets, if a world used every one</td><td class="num">150.99 MB</td><td class="num">603.98 MB</td></tr>
+    </table>
+    <p class="spec">Uncompressed figures are the arithmetic ceiling (size² × 4 bytes × 4⁄3 for mips). On Quest, set Android compression (ASTC) in Unity's import settings and the real cost is far lower; a world normally ships one or two sets, not all nine. PNG download sizes are measured per bake and listed under Verify / File details.</p>
+
+    <h2>Instructions</h2>
+    <p>Target: Unity <b>2022.3.22f1</b>, Built-in Render Pipeline, VRChat Worlds SDK <b>3.10.6</b>, standalone Quest 3. The workflow this page is built around: <b>import, drag a ready material onto a sculpt or a path, done.</b> Tick each step as you finish it — the ticks are there so you can stop mid-route and pick up where you left off.</p>
+
+    <h3>Common setup — do this once</h3>
+    <ol class="steps">
+      <li><label><input type="checkbox"><span><b>Step 1.</b> Download the full package from this page (or a single set below) and unzip it.</span></label></li>
+      <li><label><input type="checkbox"><span><b>Step 2.</b> Copy the unzipped files into your project's <code>Assets</code> folder, <b>keeping every <code>.meta</code> file beside its file</b>. The .meta files carry the texture import settings and the materials' texture links — lose them and the import settings in the Advanced Guide have to be applied by hand.</span></label></li>
+      <li><label><input type="checkbox"><span><b>Step 3.</b> There is no step 3. The materials (<code>Mud_Clay_Damp</code>, <code>Mud_Peat_RainSoaked</code>, …) are finished presets: shader assigned, textures linked, Wetness and Projection Mode already set for their baked state.</span></label></li>
+    </ol>
+
+    <h3>Quick Setup — a sculpted ground patch or a long path</h3>
+    <ol class="steps">
+      <li><label><input type="checkbox"><span><b>Step 1.</b> Finish Common Setup above.</span></label></li>
+      <li><label><input type="checkbox"><span><b>Step 2.</b> Select your sculpted ground patch, road or path mesh in the Scene or Hierarchy. Its UVs do not matter — in the world-space projection modes the shader never reads them, and a sculpt with no usable UVs at all is fine.</span></label></li>
+      <li><label><input type="checkbox"><span><b>Step 3.</b> Drag the ready material for the soil and state you want (for example <code>Mud_Peat_RainSoaked</code>) from the Project window onto the mesh. <b>Done.</b> The mud sits at world scale — one tile = 7 m — whatever shape the mesh is, and the defaults are the finished look, not a starting point.</span></label></li>
+      <li><label><input type="checkbox"><span><b>Step 4.</b> Only if the patch is rugged — steep rut walls, banks, ditch sides: select the material in the Project window and set <b>Projection Mode = Triplanar</b>. Gentle patches, roads and paths stay on the default <b>Planar</b>.</span></label></li>
+      <li><label><input type="checkbox"><span><b>Step 5.</b> Optional, and the only knob most scenes ever need: drag <b>Wetness</b> — down as a patch dries out, up after rain. Skipping this step is a legitimate choice; the baked defaults already suit each state.</span></label></li>
+      <li><label><input type="checkbox"><span><b>Step 6.</b> Nothing else is required. The wet sheen is in the material itself — this mud has no standing water and needs no reflection probe for pools, because there are none. For actual standing water, use the overlap part directly below.</span></label></li>
+    </ol>
+
+    <h3>Standing water — overlap the Water shader (#4)</h3>
+    <p>This material deliberately stops at saturated mud. When a scene needs real standing water — a flooded rut, a puddle sitting in a hollow — lay the library's Water shader over the mud at the height you want the water surface:</p>
+    <ol class="steps">
+      <li><label><input type="checkbox"><span><b>Step 1.</b> Finish Quick Setup above, with the mud material on your sculpt or path and <b>Wetness</b> set high (0.8–1.0), so the mud under and around the water reads saturated.</span></label></li>
+      <li><label><input type="checkbox"><span><b>Step 2.</b> Create a Plane (<b>GameObject → 3D Object → Plane</b>), position it over the area that should hold water, and scale it to cover that area.</span></label></li>
+      <li><label><input type="checkbox"><span><b>Step 3.</b> Drag the ready material from the library's <b>Water shader (#4)</b> page onto the plane.</span></label></li>
+      <li><label><input type="checkbox"><span><b>Step 4.</b> Move the plane up or down (Position Y) until its surface sits at the water height you want: mud lower than the plane is under water, mud higher than the plane stays as saturated banks and islands. Settle the height so the waterline crosses the hollows, not the high ground.</span></label></li>
+      <li><label><input type="checkbox"><span><b>Step 5.</b> Check the overlap from a low angle: the water plane should meet the mud cleanly along the waterline with no mud poking through the surface except where you want banks. Adjust Position Y in small steps (0.01–0.02 m) until it reads right.</span></label></li>
+    </ol>
+
+    <details>
+      <summary>Advanced Guide — UV planes, rut geometry, decals, variants, import settings</summary>
+
+      <h3>Route B — flat, well-UV'd ground planes (UV mode)</h3>
+      <p>UV is the one route that needs real UVs, so it is kept for flat planes that already have them. On broken or absent UVs it will smear — use the world-space modes instead.</p>
+      <ol class="steps">
+        <li><label><input type="checkbox"><span><b>Step 1.</b> Duplicate a ready material (select it, Ctrl/Cmd+D) and rename the copy, for example <code>Mud_Clay_Damp_UV</code>.</span></label></li>
+        <li><label><input type="checkbox"><span><b>Step 2.</b> On the copy, set <b>Projection Mode = UV</b>.</span></label></li>
+        <li><label><input type="checkbox"><span><b>Step 3.</b> Create a Plane (<b>GameObject → 3D Object → Plane</b>); a Unity Plane is 10 m × 10 m at scale 1. Drag the UV material onto it.</span></label></li>
+        <li><label><input type="checkbox"><span><b>Step 4.</b> Set the material's texture Tiling so one tile covers 7 m: for a 10 m plane, Tiling X = <b>1.43</b>, Y = <b>1.43</b> (plane size in metres ÷ 7). For a 20 m plane use 2.86. Keep Offset at 0.</span></label></li>
+      </ol>
+
+      <h3>Route C — ruts belong in the geometry</h3>
+      <p>The demo sculpt's ruts are carved into the mesh itself, and that is the recommended route for sculpts: a sculpted rut has a real silhouette at grazing angles, which no normal map can give you. If a rut has to be added to ground that already exists, use a separate channel mesh:</p>
+      <ol class="steps">
+        <li><label><input type="checkbox"><span><b>Step 1.</b> In Blender (or ProBuilder in Unity), make a channel strip about 0.9 m wide whose cross-section dips 0.12–0.18 m in the middle, rim edges at height 0, extruded along the path the vehicle took — a gentle curve reads better than a ruler-straight line. It needs no UVs.</span></label></li>
+        <li><label><input type="checkbox"><span><b>Step 2.</b> Place the channel so its rims sit exactly at ground height and the trough hangs below the ground surface. The intersection along the rim line is correct and is how the two meshes meet.</span></label></li>
+        <li><label><input type="checkbox"><span><b>Step 3.</b> Drag the same ready material onto the channel. Because the projection is world-space, the mud grain continues across the rim at the same scale with no UV matching. With <b>Wetness</b> at 0.7+, the channel floor — the lowest ground — reads darkest and glossiest, as saturated mud. For water standing in the channel, add the Water overlap plane from the Standing water part above.</span></label></li>
+        <li><label><input type="checkbox"><span><b>Step 4.</b> For a wheel pair, duplicate the channel at a 1.4–1.6 m offset (typical vehicle track width) and mirror it.</span></label></li>
+      </ol>
+
+      <h3>Route D — footprints and tracks are decals</h3>
+      <ol class="steps">
+        <li><label><input type="checkbox"><span><b>Step 1.</b> Use <code>FootprintDecal.png</code> from the full package (a boot-print atlas: sole and heel, white on transparent). Its .meta already sets sRGB ON and Wrap = Clamp.</span></label></li>
+        <li><label><input type="checkbox"><span><b>Step 2.</b> Create a Material with Shader = <b>Unlit → Transparent</b> (or your usual decal shader), assign the footprint texture, and set its colour to a dark muddy brown at about 60% opacity.</span></label></li>
+        <li><label><input type="checkbox"><span><b>Step 3.</b> Create a Quad (<b>GameObject → 3D Object → Quad</b>), scale it to about 0.11 m × 0.30 m (one boot print), rotate it flat (Rotation X = 90) and lift it 0.005–0.01 m above the ground to avoid z-fighting.</span></label></li>
+        <li><label><input type="checkbox"><span><b>Step 4.</b> Assign the decal material. Duplicate the quad along a walking line, alternating a horizontal flip (Scale X = −1) for left and right feet, with roughly 0.35 m between prints and a few degrees of rotation jitter on each.</span></label></li>
+        <li><label><input type="checkbox"><span><b>Step 5.</b> Keep decal counts modest — a few dozen quads for a hero path. They share one material and one texture, so they batch; thousands of individual prints is a draw-call problem, not a mud problem.</span></label></li>
+      </ol>
+
+      <h3>Route E — variants: another soil or state on the same world</h3>
+      <ol class="steps">
+        <li><label><input type="checkbox"><span><b>Step 1.</b> Download the set you want from this page. It arrives with its own ready material — use it as-is.</span></label></li>
+        <li><label><input type="checkbox"><span><b>Step 2.</b> To make a variant by hand instead: duplicate any ready material, rename it (for example <code>Mud_Sandy_Damp_Yard</code>), and swap its <b>Albedo</b>, <b>Normal</b> and <b>Packed</b> slots to the new set's three PNGs.</span></label></li>
+        <li><label><input type="checkbox"><span><b>Step 3.</b> Set the <b>Wetness</b> default to match the baked state: Damp <b>0.45</b>, Rain-Soaked <b>0.90</b>, Drying/Cracked <b>0.18</b>. Set <b>Projection Mode</b> for the mesh it will land on (Planar unless the mesh is rugged).</span></label></li>
+        <li><label><input type="checkbox"><span><b>Step 4.</b> For a different area of the world (a yard vs. a field), put the second material on that area's own mesh rather than blending sets inside one material — the shader deliberately stays cheap.</span></label></li>
+      </ol>
+
+      <h3>Projection cost, plainly</h3>
+      <p><b>Planar: 3 texture samples. Triplanar: 9. UV: 3.</b> On Quest, use Planar wherever the shape allows it — gentle patches, roads, paths, yards — and reserve Triplanar for the meshes whose steep faces actually need it. A world can mix freely: the mode is a per-material property, and both modes read the same baked sets with identical wetness behaviour.</p>
+      <p>World-space scale is locked to world metres: scaling a mesh up does not stretch its mud. If a whole world wants a finer or coarser grain, change <b>Tile Size</b> on the material (default 7 m) — every mesh using that material changes together.</p>
+
+      <h3>Large-scale variation without another texture</h3>
+      <p>One 7 m tile repeated over a big field will eventually read as repetition at long sight lines. The cheap fixes, in order: (1) paint <b>vertex colours</b> on a subdivided ground mesh and multiply them in with a vertex-colour material variant — variation at mesh resolution, zero texture cost; (2) use a <b>second material</b> with a different set on a separate mesh for a different soil at field edges and gate areas; (3) break sight lines with sculpt form, rut geometry and the decal route above. What not to do: add a second detail texture set to the shader — that is how mud shaders stop being cheap on Quest.</p>
+
+      <h3>If you imported the PNGs loose (no .meta files)</h3>
+      <ol class="steps">
+        <li><label><input type="checkbox"><span><b>Step 1.</b> Albedo PNG: Texture Type = <b>Default</b>, <b>sRGB (Color Texture)</b> = ON, Max Size = <b>1024</b> (Quest). Apply.</span></label></li>
+        <li><label><input type="checkbox"><span><b>Step 2.</b> Normal PNG: Texture Type = <b>Normal Map</b>, Max Size = <b>1024</b>. Apply.</span></label></li>
+        <li><label><input type="checkbox"><span><b>Step 3.</b> Packed PNG: Texture Type = <b>Default</b>, <b>sRGB (Color Texture)</b> = OFF — the packed data must stay linear or the wetness mask and AO will be wrong. Max Size = <b>1024</b>. Apply.</span></label></li>
+        <li><label><input type="checkbox"><span><b>Step 4.</b> On all three: Wrap Mode = <b>Repeat</b>, Filter Mode = <b>Trilinear</b>, Aniso Level = <b>4</b> (8 on PC). Generate Mip Maps stays ON — the anti-shimmer term depends on the mip chain.</span></label></li>
+        <li><label><input type="checkbox"><span><b>Step 5.</b> Create a Material, set its Shader to <b>QuestShaders → Mud &amp; Wet Earth</b>, assign the three textures, and set Wetness to match the state (Step 3 of Route E).</span></label></li>
+      </ol>
+
+      <h3>Quest notes</h3>
+      <p>Keep Max Size at 1024 on Quest builds, mip maps ON, aniso 4. The shader is single-pass opaque with no transparency, no POM and no procedural per-pixel work. If a scene is texture-memory tight, the Packed map is the one that can drop to 512 with the least visible loss — the Albedo and Normal carry the look.</p>
+    </details>
+
+    <div class="note warnbox">
+      <b>Not yet verified:</b> Unity compile, VRChat upload and Quest frame time have <b>not</b> been run for this shader. The web preview, the bake pipeline, the tiling check and the shimmer measurement on this page are verified; the Unity-side steps are written against Unity 2022.3.22f1 / SDK 3.10.6 conventions and are awaiting an on-device check.
+    </div>
+
+    <footer>
+      <p>Provenance: every texture on this page — all 9 sets, the normal maps derived from their height fields, and the footprint decal — was generated procedurally by this page's own bake code. Original work, no third-party texture files, no scanned or photographed source material.</p>
+      <p>Method references: the staged wetness remap follows the approach published for Uncharted 4 (SIGGRAPH 2016 advances in real-time rendering); the anti-shimmer term is Toksvig-style normal-variance-to-roughness filtering. Both are techniques, implemented here from scratch.</p>
+    </footer>
+  </main>
+
+  <div class="modalwrap" id="modalWrap" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h2 id="modalTitle">Are you sure you wish to download?</h2>
+      <p id="modalBody">This file will be generated and downloaded now.</p>
+      <div class="rowbtns">
+        <button class="btn" id="modalCancel" type="button">Cancel</button>
+        <button class="btn primary" id="modalOk" type="button">Download</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script>
+  "use strict";
+  /* ============================================================
+     BAKE GENERATOR — authoring-time only.
+     Builds a tileable height field in the Substance manner:
+     soil body -> clods -> ripples -> depressions (footprints,
+     wheel rut) -> crack plates at the dry end. Normal is derived
+     from height; albedo / AO / wetness mask / smoothness are
+     derived from the same height and masks. The preview and the
+     Unity shader only ever sample the baked result.
+     ============================================================ */
+  function imulHash(x, y, s) {
+    var n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 974634551);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  }
+  function smooth(t) { return t * t * (3 - 2 * t); }
+  /* Periodic value noise: lattice wraps at `per` cells, so the field tiles. */
+  function vnoise(u, v, per, seed) {
+    var x = u * per, y = v * per;
+    var ix = Math.floor(x), iy = Math.floor(y);
+    var fx = smooth(x - ix), fy = smooth(y - iy);
+    var x0 = ((ix % per) + per) % per, y0 = ((iy % per) + per) % per;
+    var x1 = (x0 + 1) % per, y1 = (y0 + 1) % per;
+    var a = imulHash(x0, y0, seed), b = imulHash(x1, y0, seed);
+    var c = imulHash(x0, y1, seed), d = imulHash(x1, y1, seed);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  }
+  function fbm(u, v, basePer, oct, seed) {
+    var sum = 0, amp = 0.5, per = basePer, tot = 0;
+    for (var i = 0; i < oct; i++) {
+      sum += amp * vnoise(u, v, per, seed + i * 131);
+      tot += amp; amp *= 0.5; per *= 2;
+    }
+    return sum / tot;
+  }
+  function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function sstep(a, b, x) { var t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  var SOILS = {
+    clay:  { base: [106, 74, 50], dry: [141, 106, 76], deep: [62, 42, 28],  clod: 1.0,  grain: 0.05, seed: 11 },
+    peat:  { base: [62, 45, 31],  dry: [88, 68, 49],  deep: [34, 24, 16],  clod: 0.85, grain: 0.04, seed: 47 },
+    sandy: { base: [152, 122, 84], dry: [180, 152, 110], deep: [104, 80, 52], clod: 0.55, grain: 0.11, seed: 83 }
+  };
+  var STATES = {
+    damp:   { crack: 0.0,  bakedWet: 0.38, smoothDry: 0.18 },
+    soaked: { crack: 0.0,  bakedWet: 0.85, smoothDry: 0.30 },
+    drying: { crack: 1.0,  bakedWet: 0.15, smoothDry: 0.12 }
+  };
+  /* Wetness stops at saturated mud: there is no water table and no
+     standing water in this material. Hollows read as darker, glossier
+     mud only. For actual standing water, overlap the library's Water
+     shader (#4) on a plane — see the instructions on the page. */
+  var TILE_METRES = 7;
+
+  /* Tileable Voronoi edge factor: 0 at cell borders (crack lines), 1 inside plates. */
+  function voroEdge(u, v, per, seed) {
+    var x = u * per, y = v * per;
+    var cx = Math.floor(x), cy = Math.floor(y);
+    var f1 = 1e9, f2 = 1e9;
+    for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) {
+      var gx = cx + i, gy = cy + j;
+      var wx = ((gx % per) + per) % per, wy = ((gy % per) + per) % per;
+      var px = gx + 0.15 + 0.7 * imulHash(wx, wy, seed);
+      var py = gy + 0.15 + 0.7 * imulHash(wx, wy, seed + 7);
+      var dx = px - x, dy = py - y, d = dx * dx + dy * dy;
+      if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) { f2 = d; }
+    }
+    return Math.sqrt(f2) - Math.sqrt(f1);
+  }
+
+  /* Footprint stamps (wrapped): each is a sole + heel pair of soft ellipses. */
+  var STAMPS = [];
+  (function () {
+    var rng = 1234567;
+    function rnd() { rng = (Math.imul(rng, 1103515245) + 12345) & 0x7fffffff; return rng / 0x7fffffff; }
+    for (var i = 0; i < 7; i++) {
+      STAMPS.push({ x: rnd(), y: rnd(), rot: rnd() * Math.PI * 2, flip: i % 2 ? 1 : -1, depth: 0.05 + rnd() * 0.035 });
+    }
+  })();
+  function stampField(u, v) {
+    var total = 0;
+    for (var s = 0; s < STAMPS.length; s++) {
+      var st = STAMPS[s];
+      var dx = u - st.x, dy = v - st.y;
+      dx -= Math.round(dx); dy -= Math.round(dy);
+      var cs = Math.cos(st.rot), sn = Math.sin(st.rot);
+      var lx = (dx * cs - dy * sn) * TILE_METRES, ly = (dx * sn + dy * cs) * TILE_METRES;
+      lx *= st.flip;
+      /* sole ellipse centred +0.05 m ahead, heel ellipse behind */
+      var sole = Math.exp(-(Math.pow(lx / 0.052, 2) + Math.pow((ly - 0.055) / 0.085, 2)));
+      var heel = Math.exp(-(Math.pow(lx / 0.048, 2) + Math.pow((ly + 0.085) / 0.05, 2)));
+      total += st.depth * Math.max(sole, heel * 0.85);
+    }
+    return total;
+  }
+  /* One meandering wheel-rut pair baked as depressions (periodic in u). */
+  function rutField(u, v) {
+    var centre = 0.5 + 0.055 * Math.sin(u * Math.PI * 2 * 1.0 + 0.7) + 0.02 * Math.sin(u * Math.PI * 2 * 3.0);
+    var d = Math.abs(v - centre) * TILE_METRES;
+    var fade = 0.55 + 0.45 * Math.sin(u * Math.PI * 2 * 2.0 + 2.1); /* ruts fade in/out along length */
+    fade = clamp01(fade);
+    var pair = Math.exp(-Math.pow((Math.abs(d) - 0.35) / 0.17, 2));
+    var ridge = Math.exp(-Math.pow(d / 0.13, 2)) * 0.35; /* squeezed-up centre ridge */
+    return { dep: pair * 0.16 * fade, ridge: ridge * 0.05 * fade, mask: pair * fade };
+  }
+
+  function bakeSet(soilKey, stateKey, size) {
+    var soil = SOILS[soilKey], st = STATES[stateKey];
+    var N = size, i, x, y;
+    var H = new Float32Array(N * N);
+    var crackF = new Float32Array(N * N);
+    var rutM = new Float32Array(N * N);
+    var seed = soil.seed + (stateKey === "drying" ? 5 : stateKey === "soaked" ? 9 : 0);
+    for (y = 0; y < N; y++) {
+      var v = y / N;
+      for (x = 0; x < N; x++) {
+        var u = x / N, idx = y * N + x;
+        /* layered height: soil body + lumps + clods + ripples */
+        var body = fbm(u, v, 3, 4, seed);
+        var lumps = fbm(u + 0.37, v + 0.61, 8, 4, seed + 300);
+        var clodN = fbm(u + 0.73, v + 0.19, 20, 3, seed + 600);
+        var clods = Math.pow(clamp01((clodN - 0.42) / 0.58), 1.6) * 0.16 * soil.clod;
+        var warp = fbm(u + 0.11, v + 0.83, 5, 3, seed + 900);
+        var ripples = Math.sin((u * 11 + v * 8) * Math.PI * 2 + warp * 9.0) * 0.008 * (1 - st.bakedWet * 0.6);
+        var h = 0.34 * body + 0.30 * lumps + clods + ripples + 0.18;
+        /* depressions: footprints + rut pair */
+        h -= stampField(u, v) * (stateKey === "soaked" ? 1.15 : 0.9);
+        var rut = rutField(u, v);
+        h -= rut.dep; h += rut.ridge; rutM[idx] = rut.mask;
+        /* crack plates at the dry end */
+        var cf = 0;
+        if (st.crack > 0) {
+          var e1 = voroEdge(u, v, 7, seed + 1200);
+          var e2 = voroEdge(u + 0.43, v + 0.29, 13, seed + 1500);
+          var edge = Math.min(e1 * 1.6, e2 * 2.1);
+          cf = (1 - sstep(0.0, 0.16, edge)) * st.crack;
+          var plateLift = sstep(0.02, 0.3, edge) * 0.02 * st.crack;
+          h += plateLift - cf * 0.045;
+          crackF[idx] = cf;
+        }
+        H[idx] = h;
+      }
+    }
+    /* height percentiles, used to scale the dampness mask so the
+       hollows and low areas of every set are its dampest parts */
+    var sample = [];
+    for (i = 0; i < N * N; i += 7) sample.push(H[i]);
+    sample.sort(function (a, b) { return a - b; });
+    var hMedian = sample[Math.floor(sample.length * 0.5)];
+    /* blurred height for cavity/AO */
+    var HB = new Float32Array(N * N);
+    var R = 3;
+    for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
+      var sum = 0, cnt = 0;
+      for (var oy = -R; oy <= R; oy += 2) for (var ox = -R; ox <= R; ox += 2) {
+        sum += H[(((y + oy + N) % N) * N) + ((x + ox + N) % N)]; cnt++;
+      }
+      HB[y * N + x] = sum / cnt;
+    }
+    var alb = new Uint8ClampedArray(N * N * 4);
+    var nrm = new Uint8ClampedArray(N * N * 4);
+    var pak = new Uint8ClampedArray(N * N * 4);
+    var dampCount = 0;
+    var heightStrength = 2.6;
+    for (y = 0; y < N; y++) {
+      var vv = y / N;
+      for (x = 0; x < N; x++) {
+        var uu = x / N, id = y * N + x, o = id * 4;
+        var h = H[id];
+        /* dampness mask: driven by height (hollows and low areas are
+           dampest), lifted overall by the state's baked wetness. It
+           never becomes standing water — saturated mud is the limit. */
+        var rawDamp = clamp01(0.45 + (hMedian - h) * 4.0);
+        var wetMask = clamp01(rawDamp * (0.3 + 0.9 * st.bakedWet) + st.bakedWet * 0.18);
+        if (wetMask > 0.6) dampCount++;
+        /* albedo */
+        var patch = fbm(uu + 0.53, vv + 0.07, 4, 3, seed + 2100);
+        var grain = (imulHash(x, y, seed + 2400) - 0.5) * 2 * soil.grain;
+        var dryness = sstep(hMedian + 0.02, hMedian + 0.22, h);
+        var rC = lerp(soil.deep[0], soil.base[0], sstep(0.15, 0.75, h + patch * 0.25));
+        var gC = lerp(soil.deep[1], soil.base[1], sstep(0.15, 0.75, h + patch * 0.25));
+        var bC = lerp(soil.deep[2], soil.base[2], sstep(0.15, 0.75, h + patch * 0.25));
+        rC = lerp(rC, soil.dry[0], dryness * 0.55); gC = lerp(gC, soil.dry[1], dryness * 0.55); bC = lerp(bC, soil.dry[2], dryness * 0.55);
+        var bakeDark = 1 - 0.42 * wetMask * (0.4 + 0.6 * st.bakedWet);
+        var crackDark = 1 - 0.35 * crackF[id];
+        alb[o]     = clamp01((rC / 255) * bakeDark * crackDark + grain) * 255;
+        alb[o + 1] = clamp01((gC / 255) * bakeDark * crackDark + grain * 0.9) * 255;
+        alb[o + 2] = clamp01((bC / 255) * bakeDark * crackDark + grain * 0.8) * 255;
+        alb[o + 3] = 255;
+        /* normal from height (Sobel, wrapped) */
+        var xl = H[y * N + ((x - 1 + N) % N)], xr = H[y * N + ((x + 1) % N)];
+        var yu = H[(((y - 1 + N) % N) * N) + x], yd = H[(((y + 1) % N) * N) + x];
+        var dx = (xl - xr) * heightStrength, dy = (yd - yu) * heightStrength;
+        var inv = 1 / Math.sqrt(dx * dx + dy * dy + 1);
+        nrm[o]     = (dx * inv * 0.5 + 0.5) * 255;
+        nrm[o + 1] = (dy * inv * 0.5 + 0.5) * 255;
+        nrm[o + 2] = (inv * 0.5 + 0.5) * 255;
+        nrm[o + 3] = 255;
+        /* packed: R metallic 0, G AO, B dampness mask, A smoothness.
+           Smoothness tops out at a wet-mud sheen (0.58) — saturated soil
+           is glossy, never a mirror; the shader's wet roughness floor
+           is 0.38. */
+        var cavity = clamp01((HB[id] - h) * 3.2);
+        var ao = clamp01(1 - cavity * 0.55 - crackF[id] * 0.3 - rutM[id] * 0.18);
+        var smooth = lerp(st.smoothDry, 0.58, wetMask);
+        pak[o]     = 0;
+        pak[o + 1] = ao * 255;
+        pak[o + 2] = wetMask * 255;
+        pak[o + 3] = clamp01(smooth) * 255;
+      }
+    }
+    function toCanvas(data) {
+      var c = document.createElement("canvas"); c.width = N; c.height = N;
+      var ctx = c.getContext("2d");
+      ctx.putImageData(new ImageData(data, N, N), 0, 0);
+      return c;
+    }
+    /* seam metric: mean |edge step| across the wrap vs mean interior step */
+    var seam = 0, inner = 0, cntS = 0, cntI = 0;
+    for (y = 0; y < N; y += 3) {
+      seam += Math.abs(H[y * N + (N - 1)] - H[y * N]); cntS++;
+      seam += Math.abs(H[(N - 1) * N + y] - H[y]); cntS++;
+      var xx = (N >> 1) + (y % 31);
+      inner += Math.abs(H[y * N + xx] - H[y * N + xx - 1]); cntI++;
+    }
+    return {
+      albedo: toCanvas(alb), normal: toCanvas(nrm), packed: toCanvas(pak),
+      coverage: dampCount / (N * N), seamRatio: (seam / cntS) / Math.max(1e-6, inner / cntI),
+      size: N, soil: soilKey, state: stateKey
+    };
+  }
+
+  /* Footprint decal atlas: boot sole + heel, white on transparent. */
+  function makeDecalCanvas() {
+    var c = document.createElement("canvas"); c.width = 256; c.height = 512;
+    var g = c.getContext("2d");
+    g.clearRect(0, 0, 256, 512);
+    g.fillStyle = "rgba(255,255,255,0.95)";
+    function rr(x, y, w, h, r) {
+      g.beginPath();
+      g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+      g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fill();
+    }
+    /* sole block with toe taper + tread bars */
+    rr(58, 40, 140, 250, 46);
+    g.fillStyle = "rgba(0,0,0,0.55)";
+    for (var i = 0; i < 5; i++) rr(70, 66 + i * 44, 116, 18, 8);
+    g.fillStyle = "rgba(255,255,255,0.95)";
+    rr(66, 348, 124, 118, 26); /* heel */
+    g.fillStyle = "rgba(0,0,0,0.55)";
+    rr(82, 372, 92, 20, 8); rr(82, 410, 92, 20, 8);
+    return c;
+  }
+  </script>
+  <script>
+  "use strict";
+  /* ============================================================
+     DOWNLOADABLE UNITY SHADER — Built-in RP, Unity 2022.3.22f1.
+     Single-pass opaque surface shader. Exactly 3 texture samples
+     (albedo, normal, packed) plus lightmap. Wetness = Uncharted 4
+     staged remap driven by one slider x packed.B, zero extra
+     fetches. Toksvig-style anti-shimmer is built in.
+     Packing (must match the baked maps):
+       Packed.R = metallic (0)   Packed.G = AO
+       Packed.B = dampness mask (hollows and low areas dampest)
+       Packed.A = smoothness (dry low, saturated mud up to ~0.58)
+     Wetness stops at saturated mud: no standing water, no pools.
+     For standing water, overlap the library's Water shader (#4)
+     on a plane at the wanted height — see the page instructions.
+     ============================================================ */
+  var UNITY_SHADER = [
+'Shader "QuestShaders/Mud & Wet Earth"',
+'{',
+'    Properties',
+'    {',
+'        _MainTex ("Albedo (sRGB)", 2D) = "white" {}',
+'        _BumpMap ("Normal (OpenGL Y+)", 2D) = "bump" {}',
+'        _PackedMap ("Packed: R Metal, G AO, B Dampness, A Smoothness", 2D) = "white" {}',
+'        [KeywordEnum(Planar, Triplanar, UV)] _Proj ("Projection Mode", Float) = 0',
+'        _TileMetres ("Tile Size (metres, world-space modes)", Float) = 7.0',
+'        _Wetness ("Wetness", Range(0, 1)) = 0.45',
+'        _BumpScale ("Normal Strength", Range(0, 2)) = 1.6',
+'        _NormalFadeDist ("Normal Fade Distance (m)", Float) = 18.0',
+'    }',
+'    SubShader',
+'    {',
+'        Tags { "RenderType" = "Opaque" }',
+'        LOD 200',
+'',
+'        CGPROGRAM',
+'        #pragma surface surf Standard fullforwardshadows',
+'        #pragma target 3.0',
+'        #pragma shader_feature _PROJ_PLANAR _PROJ_TRIPLANAR _PROJ_UV',
+'',
+'        sampler2D _MainTex;',
+'        sampler2D _BumpMap;',
+'        sampler2D _PackedMap;',
+'        float _TileMetres;',
+'        float _Wetness;',
+'        float _BumpScale;',
+'        float _NormalFadeDist;',
+'',
+'        struct Input',
+'        {',
+'            float2 uv_MainTex;',
+'            float3 worldPos;',
+'            float3 worldNormal;',
+'        };',
+'',
+'        void surf (Input IN, inout SurfaceOutputStandard o)',
+'        {',
+'            float3 wp = IN.worldPos / max(0.1, _TileMetres);',
+'            float3 gN = normalize(IN.worldNormal);',
+'            fixed4 alb;',
+'            fixed4 pk;',
+'            float3 nrm;',
+'            float nLen;',
+'',
+'            #if defined(_PROJ_TRIPLANAR)',
+'                // 9 samples: the price of UV-less rugged sculpts with',
+'                // steep rut walls and banks. Normal-weighted blend.',
+'                float3 w = pow(abs(gN), 4.0);',
+'                w /= max(1e-5, w.x + w.y + w.z);',
+'                alb = tex2D(_MainTex, wp.zy) * w.x + tex2D(_MainTex, wp.xz) * w.y + tex2D(_MainTex, wp.xy) * w.z;',
+'                pk  = tex2D(_PackedMap, wp.zy) * w.x + tex2D(_PackedMap, wp.xz) * w.y + tex2D(_PackedMap, wp.xy) * w.z;',
+'                float3 tx = UnpackNormal(tex2D(_BumpMap, wp.zy));',
+'                float3 ty = UnpackNormal(tex2D(_BumpMap, wp.xz));',
+'                float3 tz = UnpackNormal(tex2D(_BumpMap, wp.xy));',
+'                // Standard weighted-blend approximation for triplanar',
+'                // normals in a surface shader: relief softens slightly',
+'                // where projections blend, which is also where the',
+'                // Toksvig term adds roughness, so blends stay stable.',
+'                nrm = tx * w.x + ty * w.y + tz * w.z;',
+'                nLen = length(nrm);',
+'                nrm = normalize(nrm);',
+'            #elif defined(_PROJ_UV)',
+'                // 3 samples, mesh UVs. Only for flat, well-UV\'d planes.',
+'                float2 uv = IN.uv_MainTex;',
+'                alb = tex2D(_MainTex, uv);',
+'                pk  = tex2D(_PackedMap, uv);',
+'                nrm = UnpackNormal(tex2D(_BumpMap, uv));',
+'                nLen = length(nrm);',
+'            #else',
+'                // _PROJ_PLANAR (default): 3 samples, top-down world XZ.',
+'                // No UVs needed. Correct metre scale on any mesh -',
+'                // gentle sculpt patches and long paths included.',
+'                float2 uv = wp.xz;',
+'                alb = tex2D(_MainTex, uv);',
+'                pk  = tex2D(_PackedMap, uv);',
+'                nrm = UnpackNormal(tex2D(_BumpMap, uv));',
+'                nLen = length(nrm);',
+'            #endif',
+'',
+'            // Toksvig anti-shimmer, part 1: the mip-averaged normal is',
+'            // shorter than 1; the lost length is normal variance that',
+'            // must become roughness, or the specular lobe goes sharp',
+'            // and sparkles as the view moves.',
+'            float nVar = saturate(1.0 - nLen * nLen);',
+'',
+'            // Distance fade of normal strength (anti-shimmer, part 2).',
+'            float camDist = distance(_WorldSpaceCameraPos, IN.worldPos);',
+'            float fade = exp(-camDist / max(1.0, _NormalFadeDist));',
+'            nrm.xy *= _BumpScale * lerp(0.25, 1.0, fade);',
+'            nrm = normalize(nrm);',
+'',
+'            // Wetness: one slider x the baked dampness mask (B).',
+'            // Hollows and low areas carry the highest mask values,',
+'            // so they go darkest and glossiest — but the system',
+'            // stops at saturated mud. There is no pool stage.',
+'            float wet = saturate(_Wetness * pk.b * 1.6);',
+'            float dampStage = smoothstep(0.15, 0.9, wet);',
+'',
+'            // Staged remap (Uncharted 4 style, damp stages only):',
+'            // 1) albedo darkens toward its own square as it gets wet',
+'            o.Albedo = lerp(alb.rgb, alb.rgb * alb.rgb * 1.35, wet * 0.85);',
+'            // 2) roughness falls to the wet-soil floor of 0.38 where',
+'            //    the mud is saturated — a damp sheen, never a mirror',
+'            float rough = lerp(1.0 - pk.a, 0.38, dampStage);',
+'            // 3) Toksvig: variance feeds roughness as mips drop',
+'            rough = sqrt(rough * rough + nVar * 0.55);',
+'            o.Smoothness = 1.0 - saturate(rough);',
+'            // 4) normals soften slightly in saturated mud (max 25%) —',
+'            //    they are never flattened to a water plane',
+'            o.Normal = normalize(lerp(nrm, float3(0, 0, 1), dampStage * 0.25));',
+'            // 5) AO releases a little as it gets wet',
+'            o.Occlusion = lerp(pk.g, 1.0, wet * 0.4);',
+'',
+'            o.Metallic = pk.r; // baked 0',
+'            o.Alpha = 1.0;',
+'            // Wet sheen comes from the Standard BRDF at the 0.38',
+'            // roughness floor. There is no standing water in this',
+'            // material: for pools, overlap the Water shader (#4)',
+'            // on a plane at the wanted height. No planar reflections,',
+'            // no POM, no transparency, no per-pixel procedural detail.',
+'        }',
+'        ENDCG',
+'    }',
+'    FallBack "Diffuse"',
+'}',
+'',
+  ].join("\n");
+
+
+
+  var README_TEXT = [
+'MUD & WET EARTH - Quest Shaders #48',
+'VRChat - Unity 2022.3.22f1 - Built-in Render Pipeline - VRChat Worlds SDK 3.10.6 - standalone Quest 3',
+'',
+'THROW IT ON AND FORGET IT',
+'  The .mat files in this package are finished materials, not starting',
+'  points: import the folder (keep the .meta files - they carry the import',
+'  settings and the material links), drag a material onto your sculpt or',
+'  path mesh, done. No UVs are needed: the shader projects in world space.',
+'',
+'CONTENTS',
+'  MudWetEarth.shader ............ one shader, three projection modes',
+'  Mud_<Soil>_<State>.mat ........ ready material with finished defaults',
+'  <Soil>_<State>_Albedo.png ..... sRGB',
+'  <Soil>_<State>_Normal.png ..... linear, OpenGL Y+, import as Normal Map',
+'  <Soil>_<State>_Packed.png ..... linear (sRGB OFF): R metallic 0, G AO,',
+'                                  B dampness mask (hollows dampest), A smoothness',
+'  FootprintDecal.png ............ boot-print decal atlas (in the full package)',
+'  Every file has a .meta beside it. Keep them together when copying into',
+'  your project or the material will lose its texture links.',
+'',
+'PROJECTION MODES (material property "Projection Mode")',
+'  Planar (default) ... top-down world XZ projection, 3 texture samples.',
+'                       Gentle sculpt patches, long roads and paths.',
+'  Triplanar .......... normal-weighted 3-projection blend, 9 samples.',
+'                       Rugged sculpts with steep rut walls and banks.',
+'  UV ................. mesh UVs, 3 samples. Flat, well-UV\'d planes only.',
+'  World-space modes are locked to world metres: scaling a mesh does not',
+'  change the mud scale. One tile = 7 m. Adjust "Tile Size" on the material',
+'  only if you want a different grain scale everywhere.',
+'',
+'WETNESS',
+'  wet = Wetness x Packed.B (the dampness mask; hollows are dampest). Albedo',
+'  darkens toward albedo-squared, roughness falls to a floor of 0.38 where',
+'  the mud is saturated, normals soften by at most a quarter, AO releases a',
+'  little. The system stops at saturated mud: there is NO standing water,',
+'  no pools and no water plane in this material, at any slider value.',
+'  STANDING WATER: overlap the library\'s Water shader (#4) on a plane at',
+'  the wanted height over the mud - mud below the plane is under water,',
+'  mud above it stays as saturated banks. See the page instructions.',
+'  The ready materials ship with the Wetness that suits their baked state',
+'  (Damp 0.45, Rain-Soaked 0.90, Drying/Cracked 0.18) and Normal Strength',
+'  1.6; touch the sliders only if you want different weather or relief.',
+'',
+'IMPORT SETTINGS (only needed if you import the PNGs loose, without .meta)',
+'  Albedo: sRGB ON, Max Size 1024, Wrap Repeat, Trilinear, Aniso 4, mips ON.',
+'  Normal: Texture Type = Normal Map, Max Size 1024, mips ON.',
+'  Packed: sRGB OFF, Max Size 1024, mips ON (anti-shimmer needs the mips).',
+'',
+'PROVENANCE',
+'  All textures were generated procedurally by the Mud & Wet Earth page.',
+'  Original work; no third-party texture files were used.',
+'',
+'NOT VERIFIED: Unity compile, VRChat upload and Quest frame time have not',
+'been run for this shader yet.',
+'',
+  ].join("\n");
+  </script>
+  <script>
+  "use strict";
+  /* ============================================================
+     PREVIEW — renders ONLY from the baked sets.
+     Scene: a subdivided sculpt patch (ruts and undulation in its
+     geometry), a gentle patch and a long path strip, with the mud
+     material on everything.
+     ============================================================ */
+  var canvas = document.getElementById("gl");
+  var gl = null;
+  var loseExt = null;
+  var ctxLost = false;
+  var glStatus = document.getElementById("glstatus");
+  var glDot = document.getElementById("gldot");
+
+  var VS = [
+    "#version 300 es",
+    "layout(location=0) in vec3 aPos;",
+    "layout(location=1) in vec3 aNrm;",
+    "uniform mat4 uMVP; uniform mat4 uModel;",
+    "out vec3 vWP; out vec3 vN;",
+    "void main(){ vec4 wp = uModel * vec4(aPos,1.0); vWP = wp.xyz; vN = mat3(uModel) * aNrm; gl_Position = uMVP * vec4(aPos,1.0); }"
+  ].join("\n");
+
+  var FS = [
+    "#version 300 es",
+    "precision highp float;",
+    "uniform sampler2D uAlb; uniform sampler2D uNrm; uniform sampler2D uPak;",
+    "uniform float uWet; uniform float uBump; uniform float uMode; uniform vec3 uSun; uniform vec3 uCam;",
+    "in vec3 vWP; in vec3 vN;",
+    "out vec4 frag;",
+    "void main(){",
+    "  vec3 gN = normalize(vN);",
+    "  vec3 alb; vec4 pk; vec3 tn;",
+    "  if (uMode > 0.5) {",
+    "    /* Triplanar: 9 samples, normal-weighted world-space blend. No UVs. */",
+    "    vec3 w = pow(abs(gN), vec3(4.0)); w /= (w.x + w.y + w.z);",
+    "    alb = texture(uAlb, vWP.zy / 7.0).rgb * w.x + texture(uAlb, vWP.xz / 7.0).rgb * w.y + texture(uAlb, vWP.xy / 7.0).rgb * w.z;",
+    "    pk = texture(uPak, vWP.zy / 7.0) * w.x + texture(uPak, vWP.xz / 7.0) * w.y + texture(uPak, vWP.xy / 7.0) * w.z;",
+    "    vec3 tx = texture(uNrm, vWP.zy / 7.0).rgb * 2.0 - 1.0;",
+    "    vec3 ty = texture(uNrm, vWP.xz / 7.0).rgb * 2.0 - 1.0;",
+    "    vec3 tz = texture(uNrm, vWP.xy / 7.0).rgb * 2.0 - 1.0;",
+    "    tn = tx * w.x + ty * w.y + tz * w.z;",
+    "  } else {",
+    "    /* World Planar: 3 samples, top-down world XZ. No UVs. */",
+    "    vec2 uv = vWP.xz / 7.0;",
+    "    alb = texture(uAlb, uv).rgb;",
+    "    pk = texture(uPak, uv);",
+    "    tn = texture(uNrm, uv).rgb * 2.0 - 1.0;",
+    "  }",
+    "  float nLen = length(tn);",
+    "  float nVar = clamp(1.0 - nLen * nLen, 0.0, 1.0);",
+    "  float camDist = distance(uCam, vWP);",
+    "  float fade = exp(-camDist / 18.0);",
+    "  tn.xy *= uBump * mix(0.25, 1.0, fade);",
+    "  vec3 up = abs(gN.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);",
+    "  vec3 T = normalize(cross(up, gN));",
+    "  vec3 B = cross(gN, T);",
+    "  vec3 N = normalize(T * tn.x + B * tn.y + gN * tn.z);",
+    "  float wet = clamp(uWet * pk.b * 1.6, 0.0, 1.0);",
+    "  float dampStage = smoothstep(0.15, 0.9, wet);",
+    "  vec3 albedo = mix(alb, alb * alb * 1.35, wet * 0.85);",
+    "  float rough = mix(1.0 - pk.a, 0.38, dampStage);",
+    "  rough = sqrt(rough * rough + nVar * 0.55);",
+    "  N = normalize(mix(N, gN, dampStage * 0.25));",
+    "  float ao = mix(pk.g, 1.0, wet * 0.4);",
+    "  vec3 V = normalize(uCam - vWP);",
+    "  vec3 L = normalize(uSun);",
+    "  vec3 H = normalize(L + V);",
+    "  float ndl = max(dot(N, L), 0.0);",
+    "  float specPow = mix(160.0, 6.0, rough);",
+    "  float spec = pow(max(dot(N, H), 0.0), specPow) * (1.0 - rough * 0.75) * (0.4 + 0.6 * wet);",
+    "  vec3 R = reflect(-V, N);",
+    "  vec3 sky = mix(vec3(0.30,0.27,0.23), vec3(0.45,0.54,0.66), clamp(R.y, 0.0, 1.0));",
+    "  float fres = pow(1.0 - max(dot(N, V), 0.0), 5.0);",
+    "  vec3 env = sky * dampStage * fres * 0.12;",
+    "  vec3 amb = mix(vec3(0.16,0.14,0.12), vec3(0.38,0.36,0.33), gN.y * 0.5 + 0.5);",
+    "  vec3 col = albedo * (amb * 1.15 + vec3(1.05,0.98,0.88) * ndl) * ao + vec3(1.0,0.97,0.9) * spec * ndl + env;",
+    "  frag = vec4(pow(col, vec3(0.4545)), 1.0);",
+    "}",
+    ""
+  ].join("\n");
+
+  function compile(type, src) {
+    var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  var prog = null, uLoc = {};
+  /* Re-runnable GL setup: creates the context on first call, then
+     (re)builds the program, geometry and textures. Used at load and
+     again after a lost context is restored. Everything it touches
+     that other code also uses (prog, uLoc, sceneMeshes, texSet,
+     lastBaked, dirty) is declared in this shared outer scope and
+     only assigned here — never re-declared inside. */
+  function initGL() {
+    if (!gl) {
+      gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
+      if (gl) loseExt = gl.getExtension("WEBGL_lose_context");
+    }
+    if (!gl) { glStatus.textContent = "WebGL2 is not available in this browser, so the preview cannot start."; return; }
+    prog = null; uLoc = {};
+    try {
+      prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+      ["uMVP","uModel","uAlb","uNrm","uPak","uWet","uBump","uSun","uCam","uMode"].forEach(function (n) { uLoc[n] = gl.getUniformLocation(prog, n); });
+    } catch (e) {
+      glStatus.textContent = "Preview shader failed to compile: " + e.message;
+    }
+    sceneMeshes = [];
+    if (prog) {
+      sceneMeshes = [
+        { mesh: buildSculpt(), kind: "sculpt" },
+        { mesh: buildGridPatch(5.0, 4.0, 64, 48, 5.2, -3.4, function (x, z) {
+            return 0.07 * Math.sin(x * 1.1) * Math.cos(z * 0.9) + 0.03 * Math.sin(x * 2.7 + 1) * Math.sin(z * 2.2) - 0.01;
+          }), kind: "planar" },
+        { mesh: buildGridPatch(20.0, 2.3, 160, 16, 0, 4.6, function (x, z) {
+            var edge = Math.max(0, (Math.abs(z) - 0.75) / 0.4);
+            return 0.05 * Math.sin(x * 0.7 + 0.5) + 0.02 * Math.cos(z * 1.2) - 0.08 * Math.min(1, edge * edge);
+          }), kind: "planar" }
+      ];
+    }
+    if (lastBaked) uploadSet(lastBaked);
+    dirty = true;
+  }
+
+  /* --- demo geometry: the owner's actual workflow ---
+     A sculpt-style ground patch (subdivided smooth for the preview, ruts and
+     undulation IN the geometry, no usable UVs - the preview never reads
+     a UV attribute at all), a gentle patch, and a long path strip.
+     The sculpt is drawn Triplanar; gentle patch and path use World
+     Planar, unless the Projection control forces one mode everywhere. */
+  var projMode = "demo"; /* demo | planar | triplanar */
+  function meshBuffers(verts, norms, idx) {
+    var vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+    var nbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, nbo);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(norms), gl.STATIC_DRAW);
+    var ibo = null;
+    if (idx) { ibo = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(idx), gl.STATIC_DRAW); }
+    return { vbo: vbo, nbo: nbo, ibo: ibo, count: idx ? idx.length : verts.length / 3, indexed: !!idx };
+  }
+  function sculptH(x, z) {
+    var h = 0.30 * Math.sin(x * 1.25 + 1.7) * Math.cos(z * 1.05 - 0.6)
+          + 0.15 * Math.sin(x * 2.8 - 0.4) * Math.sin(z * 3.3 + 1.2)
+          + 0.06 * Math.sin(x * 6.3 + 0.9) * Math.cos(z * 5.1 - 1.1);
+    var zc = 0.45 * Math.sin(x * 0.5);
+    var dd = Math.abs(z - zc);
+    h += -0.24 * Math.exp(-Math.pow((dd - 0.55) / 0.30, 2)) + 0.05 * Math.exp(-Math.pow(dd / 0.16, 2));
+    var ex = Math.max(0, Math.abs(x) - 3.4) / 0.85, ez = Math.max(0, Math.abs(z) - 2.6) / 0.85;
+    return h * Math.exp(-(ex * ex + ez * ez) * 1.4) - 0.02;
+  }
+  function buildSculpt() {
+    /* Substantially subdivided (110 x 84) and smooth-shaded, so the
+       surface reads smooth while the sculpted ruts and undulation
+       stay in the geometry where they always were. */
+    var SX = 110, SZ = 84, W = 8.6, D = 6.8, OX = -1.8, OZ = -0.8;
+    var verts = [], norms = [], idx = [], i, j;
+    for (j = 0; j <= SZ; j++) for (i = 0; i <= SX; i++) {
+      var x = -W / 2 + W * i / SX, z = -D / 2 + D * j / SZ;
+      var e = 0.05;
+      var hx = sculptH(x + e, z) - sculptH(x - e, z), hz = sculptH(x, z + e) - sculptH(x, z - e);
+      var nx = -hx / (2 * e), nz = -hz / (2 * e), il = 1 / Math.hypot(nx, 1, nz);
+      verts.push(x + OX, sculptH(x, z), z + OZ); norms.push(nx * il, il, nz * il);
+    }
+    for (j = 0; j < SZ; j++) for (i = 0; i < SX; i++) {
+      var a = j * (SX + 1) + i, b = a + 1, c = a + SX + 1, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+    return meshBuffers(verts, norms, idx);
+  }
+  function buildGridPatch(W, D, SX, SZ, OX, OZ, hFn) {
+    var verts = [], norms = [], idx = [], i, j;
+    for (j = 0; j <= SZ; j++) for (i = 0; i <= SX; i++) {
+      var x = -W / 2 + W * i / SX, z = -D / 2 + D * j / SZ;
+      var e = 0.06;
+      var hx = hFn(x + e, z) - hFn(x - e, z), hz = hFn(x, z + e) - hFn(x, z - e);
+      var nx = -hx / (2 * e), nz = -hz / (2 * e), il = 1 / Math.hypot(nx, 1, nz);
+      verts.push(x + OX, hFn(x, z), z + OZ); norms.push(nx * il, il, nz * il);
+    }
+    for (j = 0; j < SZ; j++) for (i = 0; i < SX; i++) {
+      var a = j * (SX + 1) + i, b = a + 1, c = a + SX + 1, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+    return meshBuffers(verts, norms, idx);
+  }
+  var sceneMeshes = [];
+  function modeFor(kind) {
+    if (projMode === "planar") return 0;
+    if (projMode === "triplanar") return 1;
+    return kind === "sculpt" ? 1 : 0;
+  }
+
+  function makeTex(img, srgb) {
+    var t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    var ext = gl.getExtension("EXT_texture_filter_anisotropic");
+    if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    return t;
+  }
+  var texSet = null;
+  var lastBaked = null;
+  function uploadSet(baked) {
+    lastBaked = baked;
+    if (texSet) { gl.deleteTexture(texSet.a); gl.deleteTexture(texSet.n); gl.deleteTexture(texSet.p); }
+    texSet = { a: makeTex(baked.albedo, true), n: makeTex(baked.normal, false), p: makeTex(baked.packed, false) };
+  }
+
+  /* --- tiny mat4 helpers --- */
+  function m4persp(fov, asp, n, f) { var t = 1 / Math.tan(fov / 2), d = 1 / (n - f); return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) * d, -1, 0, 0, 2 * f * n * d, 0]; }
+  function m4look(eye, ctr, up) {
+    var zx = eye[0] - ctr[0], zy = eye[1] - ctr[1], zz = eye[2] - ctr[2];
+    var zl = Math.hypot(zx, zy, zz); zx /= zl; zy /= zl; zz /= zl;
+    var xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+    var xl = Math.hypot(xx, xy, xz) || 1; xx /= xl; xy /= xl; xz /= xl;
+    var yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    return [xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0,
+      -(xx * eye[0] + xy * eye[1] + xz * eye[2]), -(yx * eye[0] + yy * eye[1] + yz * eye[2]), -(zx * eye[0] + zy * eye[1] + zz * eye[2]), 1];
+  }
+  function m4mul(a, b) {
+    var o = new Array(16);
+    for (var c = 0; c < 4; c++) for (var r = 0; r < 4; r++) {
+      o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+    }
+    return o;
+  }
+  var IDENT = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
+
+  var cam = { az: 0.7, pol: 1.02, dist: 11.5 };
+  var params = { wet: 0.45, bump: 1.6, sunAz: 35 };
+  var dirty = true;
+  function sunDir(extraDeg) {
+    var az = (params.sunAz + (extraDeg || 0)) * Math.PI / 180, el = 0.72;
+    return [Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)];
+  }
+  function render(sunExtra) {
+    if (!prog || !texSet || ctxLost) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, w, h);
+    gl.enable(gl.DEPTH_TEST);
+    gl.clearColor(0.10, 0.09, 0.08, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    var eye = [cam.dist * Math.sin(cam.pol) * Math.sin(cam.az), cam.dist * Math.cos(cam.pol), cam.dist * Math.sin(cam.pol) * Math.cos(cam.az)];
+    var view = m4look(eye, [0.5, -0.1, 0], [0, 1, 0]);
+    var proj = m4persp(0.72, w / h, 0.1, 40);   /* tight planes: ~0.1-40 around a 14 m scene */
+    var mvp = m4mul(proj, view);
+    gl.useProgram(prog);
+    gl.uniformMatrix4fv(uLoc.uMVP, false, mvp);
+    gl.uniformMatrix4fv(uLoc.uModel, false, IDENT);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texSet.a); gl.uniform1i(uLoc.uAlb, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texSet.n); gl.uniform1i(uLoc.uNrm, 1);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, texSet.p); gl.uniform1i(uLoc.uPak, 2);
+    gl.uniform1f(uLoc.uWet, params.wet);
+    gl.uniform1f(uLoc.uBump, params.bump);
+    var sd = sunDir(sunExtra || 0);
+    gl.uniform3f(uLoc.uSun, sd[0], sd[1], sd[2]);
+    gl.uniform3f(uLoc.uCam, eye[0], eye[1], eye[2]);
+    sceneMeshes.forEach(function (sm) {
+      gl.uniform1f(uLoc.uMode, modeFor(sm.kind));
+      gl.bindBuffer(gl.ARRAY_BUFFER, sm.mesh.vbo); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, sm.mesh.nbo); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+      if (sm.mesh.indexed) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, sm.mesh.ibo); gl.drawElements(gl.TRIANGLES, sm.mesh.count, gl.UNSIGNED_INT, 0); }
+      else gl.drawArrays(gl.TRIANGLES, 0, sm.mesh.count);
+    });
+  }
+  /* --- GPU release rule: stop drawing while hidden, release the
+     WebGL context when the page is left, restore and reinitialise
+     cleanly on return. --- */
+  var rafId = null;
+  var pageVisible = !document.hidden;
+  function frame() {
+    rafId = null;
+    if (ctxLost || !pageVisible) return;
+    if (dirty) { render(0); dirty = false; }
+    rafId = requestAnimationFrame(frame);
+  }
+  function startLoop() { if (rafId === null && !ctxLost && pageVisible) rafId = requestAnimationFrame(frame); }
+  function stopLoop() { if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
+  canvas.addEventListener("webglcontextlost", function (e) { e.preventDefault(); ctxLost = true; stopLoop(); });
+  canvas.addEventListener("webglcontextrestored", function () { ctxLost = false; initGL(); startLoop(); });
+  document.addEventListener("visibilitychange", function () {
+    pageVisible = !document.hidden;
+    if (pageVisible) { dirty = true; startLoop(); } else stopLoop();
+  });
+  window.addEventListener("pagehide", function () {
+    stopLoop();
+    if (loseExt) loseExt.loseContext();
+  });
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    if (loseExt) {
+      if (typeof loseExt.restoreContext === "function") loseExt.restoreContext();
+      else if (typeof loseExt.forceContextRestore === "function") loseExt.forceContextRestore();
+    }
+    if (!ctxLost) { dirty = true; startLoop(); }
+  });
+  initGL();
+  startLoop();
+
+  /* orbit controls */
+  var drag = null;
+  canvas.addEventListener("pointerdown", function (e) { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    cam.az -= (e.clientX - drag.x) * 0.008;
+    cam.pol = Math.min(1.35, Math.max(0.25, cam.pol - (e.clientY - drag.y) * 0.006));
+    drag = { x: e.clientX, y: e.clientY }; dirty = true;
+  });
+  canvas.addEventListener("pointerup", function () { drag = null; });
+  canvas.addEventListener("wheel", function (e) { e.preventDefault(); cam.dist = Math.min(16, Math.max(3.5, cam.dist * (1 + Math.sign(e.deltaY) * 0.09))); dirty = true; }, { passive: false });
+
+  /* two-frame shimmer measurement on the real preview */
+  function shimmerTest() {
+    if (!texSet) return null;
+    render(0);
+    var w = canvas.width, h = canvas.height;
+    var a = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a);
+    render(3);
+    var b = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b);
+    render(0);
+    var sum = 0, n = 0;
+    var x0 = Math.floor(w * 0.2), x1 = Math.floor(w * 0.8), y0 = Math.floor(h * 0.2), y1 = Math.floor(h * 0.75);
+    for (var y = y0; y < y1; y += 2) for (var x = x0; x < x1; x += 2) {
+      var o = (y * w + x) * 4;
+      sum += Math.abs(a[o] - b[o]) + Math.abs(a[o + 1] - b[o + 1]) + Math.abs(a[o + 2] - b[o + 2]);
+      n += 3;
+    }
+    return (sum / n) / 255 * 100;
+  }
+  window.MUD = { shimmerTest: shimmerTest, render: function () { dirty = true; } };
+  </script>
+  <script>
+  "use strict";
+  var PRESETS = [
+    { name: "Clay — Damp",            soil: "clay",  state: "damp",   wet: 0.45 },
+    { name: "Clay — Rain-Soaked",     soil: "clay",  state: "soaked", wet: 0.90 },
+    { name: "Peat — Rain-Soaked",     soil: "peat",  state: "soaked", wet: 0.90 },
+    { name: "Peat — Damp",            soil: "peat",  state: "damp",   wet: 0.40 },
+    { name: "Sandy — Drying/Cracked", soil: "sandy", state: "drying", wet: 0.20 },
+    { name: "Clay — Drying/Cracked",  soil: "clay",  state: "drying", wet: 0.15 }
+  ];
+  var SOIL_NAMES = { clay: "Clay", peat: "Peat", sandy: "Sandy" };
+  var STATE_NAMES = { damp: "Damp", soaked: "Rain-Soaked", drying: "Drying-Cracked" };
+  var PREVIEW_SIZE = 512;
+  var bakeCache = {};   /* key soil|state|size -> baked set */
+  var current = { soil: "clay", state: "damp" };
+  var currentBaked = null;
+  var hashRows = {};    /* filename -> {bytes, hash} */
+
+  var wetEl = document.getElementById("wet"), wetOut = document.getElementById("wetOut");
+  var nrmEl = document.getElementById("nrm"), nrmOut = document.getElementById("nrmOut");
+  var sunEl = document.getElementById("sun"), sunOut = document.getElementById("sunOut");
+  var soilSel = document.getElementById("soilSel"), stateSel = document.getElementById("stateSel");
+  var dlStatus = document.getElementById("dlStatus");
+
+  function getBaked(soil, state, size) {
+    var key = soil + "|" + state + "|" + size;
+    if (!bakeCache[key]) bakeCache[key] = bakeSet(soil, state, size);
+    return bakeCache[key];
+  }
+  function drawTileCheck(baked) {
+    var c = document.getElementById("tilecheck"), g = c.getContext("2d");
+    var half = c.width / 2;
+    g.imageSmoothingEnabled = true;
+    g.drawImage(baked.albedo, 0, 0, half, half); g.drawImage(baked.albedo, half, 0, half, half);
+    g.drawImage(baked.albedo, 0, half, half, half); g.drawImage(baked.albedo, half, half, half, half);
+    document.getElementById("seamVal").textContent =
+      "Seam error: " + baked.seamRatio.toFixed(2) + "× the average interior step (1.00 = the wrap is no rougher than the surface itself; measured on the height field). The image above is the current albedo tiled 2×2.";
+  }
+  function markPresets() {
+    var btns = document.querySelectorAll("#presets .preset");
+    btns.forEach(function (b, i) {
+      var p = PRESETS[i];
+      b.setAttribute("aria-pressed", (p.soil === current.soil && p.state === current.state && Math.abs(p.wet - params.wet) < 0.011) ? "true" : "false");
+    });
+  }
+  function applySet(soil, state, wet) {
+    current = { soil: soil, state: state };
+    soilSel.value = soil; stateSel.value = state;
+    if (typeof wet === "number") { params.wet = wet; wetEl.value = wet; wetOut.textContent = wet.toFixed(2); }
+    glStatus.textContent = "Baking " + SOIL_NAMES[soil] + " — " + STATE_NAMES[state] + " set…";
+    setTimeout(function () {
+      currentBaked = getBaked(soil, state, PREVIEW_SIZE);
+      uploadSet(currentBaked);
+      document.getElementById("poolVal").textContent = (currentBaked.coverage * 100).toFixed(0) + "%";
+      drawTileCheck(currentBaked);
+      glDot.className = "dot ok";
+      glStatus.textContent = "Previewing the baked " + SOIL_NAMES[soil] + " — " + STATE_NAMES[state] + " set (512 bake; downloads bake at full size). Drag to orbit.";
+      dirty = true; markPresets();
+    }, 30);
+  }
+  var presetsEl = document.getElementById("presets");
+  PRESETS.forEach(function (p) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "preset"; b.textContent = p.name; b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", function () { applySet(p.soil, p.state, p.wet); });
+    presetsEl.appendChild(b);
+  });
+  soilSel.addEventListener("change", function () { applySet(soilSel.value, stateSel.value); });
+  stateSel.addEventListener("change", function () { applySet(soilSel.value, stateSel.value); });
+  wetEl.addEventListener("input", function () { params.wet = parseFloat(wetEl.value); wetOut.textContent = params.wet.toFixed(2); dirty = true; markPresets(); });
+  nrmEl.addEventListener("input", function () { params.bump = parseFloat(nrmEl.value); nrmOut.textContent = params.bump.toFixed(2); dirty = true; });
+  sunEl.addEventListener("input", function () { params.sunAz = parseFloat(sunEl.value); sunOut.textContent = sunEl.value + "°"; dirty = true; });
+  document.getElementById("projSel").addEventListener("change", function () { projMode = this.value; dirty = true; });
+  document.getElementById("shimmerBtn").addEventListener("click", function () {
+    var v = shimmerTest();
+    if (v !== null) document.getElementById("shimmerVal").textContent = v.toFixed(3) + "%";
+  });
+  document.getElementById("tileBtn").addEventListener("click", function () { if (currentBaked) drawTileCheck(currentBaked); });
+
+  /* ---------- downloads (all behind the confirmation modal) ---------- */
+  var modalWrap = document.getElementById("modalWrap");
+  var modalBody = document.getElementById("modalBody");
+  var pendingAction = null;
+  function confirmDownload(label, action) {
+    modalBody.textContent = label;
+    pendingAction = action;
+    modalWrap.classList.add("open");
+    document.getElementById("modalOk").focus();
+  }
+  document.getElementById("modalCancel").addEventListener("click", function () { modalWrap.classList.remove("open"); pendingAction = null; });
+  document.getElementById("modalOk").addEventListener("click", function () {
+    modalWrap.classList.remove("open");
+    var a = pendingAction; pendingAction = null;
+    if (a) setTimeout(a, 30);
+  });
+  modalWrap.addEventListener("click", function (e) { if (e.target === modalWrap) { modalWrap.classList.remove("open"); pendingAction = null; } });
+
+  function saveBlob(blob, name) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+  function canvasBlob(c) { return new Promise(function (res) { c.toBlob(res, "image/png"); }); }
+  function sha256(buf) {
+    return crypto.subtle.digest("SHA-256", buf).then(function (h) {
+      return Array.prototype.map.call(new Uint8Array(h), function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+    });
+  }
+  function recordHash(name, blob) {
+    return blob.arrayBuffer().then(function (buf) {
+      return sha256(buf).then(function (hash) {
+        hashRows[name] = { bytes: blob.size, hash: hash };
+        renderHashes();
+      });
+    });
+  }
+  function renderHashes() {
+    var body = document.getElementById("hashBody");
+    body.innerHTML = "";
+    Object.keys(hashRows).sort().forEach(function (name) {
+      var tr = document.createElement("tr");
+      var td1 = document.createElement("td"); td1.textContent = name;
+      var td2 = document.createElement("td"); td2.className = "num"; td2.textContent = hashRows[name].bytes.toLocaleString("en-GB");
+      var td3 = document.createElement("td"); td3.textContent = hashRows[name].hash;
+      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
+      body.appendChild(tr);
+    });
+  }
+  document.getElementById("verifyBtn").addEventListener("click", function () {
+    var p = document.getElementById("hashPanel");
+    var open = p.classList.toggle("open");
+    this.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  /* shader + readme hashes are available immediately */
+  recordHash("MudWetEarth.shader", new Blob([UNITY_SHADER], { type: "text/plain" }));
+  recordHash("README.txt", new Blob([README_TEXT], { type: "text/plain" }));
+
+  function bakeSize() { return parseInt(document.getElementById("bakeSize").value, 10); }
+  function setFileBase(soil, state) { return SOIL_NAMES[soil] + "_" + STATE_NAMES[state].replace(/[^A-Za-z]+/g, ""); }
+
+  /* --- Unity-ready packaging: deterministic GUIDs, .meta import files,
+         and finished .mat materials whose defaults already look right --- */
+  function guidFor(seedStr) {
+    function fnv(salt) {
+      var h = (0x811c9dc5 ^ salt) >>> 0;
+      for (var i = 0; i < seedStr.length; i++) { h ^= seedStr.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+      return ("0000000" + (h >>> 0).toString(16)).slice(-8);
+    }
+    return fnv(0) + fnv(0x9e37) + fnv(0x85eb) + fnv(0xc2b2);
+  }
+  var SHADER_GUID = guidFor("MudWetEarth.shader");
+  function texMeta(guid, srgb, isNormal, maxSize, clamp) {
+    return [
+      "fileFormatVersion: 2", "guid: " + guid, "TextureImporter:",
+      "  internalIDToNameTable: []", "  externalObjects: {}", "  serializedVersion: 12",
+      "  mipmaps:", "    mipMapMode: 0", "    enableMipMap: 1",
+      "    sRGBTexture: " + (srgb ? 1 : 0), "    linearTexture: 0", "    fadeOut: 0",
+      "    borderMipMap: 0", "    mipMapsPreserveCoverage: 0", "    alphaTestReferenceValue: 0.5",
+      "    mipMapFadeDistanceStart: 1", "    mipMapFadeDistanceEnd: 3",
+      "  bumpmap:", "    convertToNormalMap: 0", "    externalNormalMap: 0",
+      "    heightScale: 0.25", "    normalMapFilter: 0", "    flipGreenChannel: 0",
+      "  isReadable: 0", "  streamingMipmaps: 0", "  streamingMipmapsPriority: 0",
+      "  vTOnly: 0", "  ignoreMipmapLimit: 0", "  grayScaleToAlpha: 0",
+      "  generateCubemap: 6", "  cubemapConvolution: 0", "  seamlessCubemap: 0",
+      "  textureFormat: 1", "  maxTextureSize: " + maxSize,
+      "  textureSettings:", "    serializedVersion: 2", "    filterMode: 2", "    aniso: 4",
+      "    mipBias: 0", "    wrapU: " + (clamp ? 1 : 0), "    wrapV: " + (clamp ? 1 : 0), "    wrapW: " + (clamp ? 1 : 0),
+      "  nPOTScale: 0", "  lightmap: 0", "  compressionQuality: 50",
+      "  spriteMode: 0", "  spriteExtrude: 1", "  spriteMeshType: 1", "  alignment: 0",
+      "  spritePivot: {x: 0.5, y: 0.5}", "  spritePixelsToUnits: 100",
+      "  spriteBorder: {x: 0, y: 0, z: 0, w: 0}", "  spriteGenerateFallbackPhysicsShape: 1",
+      "  alphaUsage: 1", "  alphaIsTransparency: " + (clamp ? 1 : 0), "  spriteTessellationDetail: -1",
+      "  textureType: " + (isNormal ? 1 : 0), "  textureShape: 1", "  singleChannelComponent: 0",
+      "  flipbookRows: 1", "  flipbookColumns: 1", "  maxTextureSizeSet: 0",
+      "  compressionQualitySet: 0", "  textureFormatSet: 0", "  ignorePngGamma: 0",
+      "  applyGammaDecoding: 0", "  swizzle: 50462976", "  cookieLightType: 0",
+      "  platformSettings:",
+      "  - serializedVersion: 3", "    buildTarget: DefaultTexturePlatform",
+      "    maxTextureSize: " + maxSize, "    resizeAlgorithm: 0", "    textureFormat: -1",
+      "    textureCompression: 1", "    compressionQuality: 50", "    crunchedCompression: 0",
+      "    allowsAlphaSplitting: 0", "    overridden: 0", "    ignorePlatformSupport: 0",
+      "    androidETC2FallbackOverride: 0", "    forceMaximumCompressionQuality_BC6H_BC7: 0",
+      "  spriteSheet:", "    serializedVersion: 2", "    sprites: []", "    outline: []",
+      "    physicsShape: []", "    bones: []", "    spriteID: ", "    internalID: 0",
+      "    vertices: []", "    indices: ", "    edges: []", "    weights: []",
+      "    secondaryTextures: []", "    nameFileIdTable: {}",
+      "  spritePackingTag: ", "  pSDRemoveMatte: 0", "  pSDShowRemoveMatteOption: 0",
+      "  userData: ", "  assetBundleName: ", "  assetBundleVariant: ", ""
+    ].join("\n");
+  }
+  function shaderMeta(guid) {
+    return ["fileFormatVersion: 2", "guid: " + guid, "ShaderImporter:", "  externalObjects: {}",
+      "  defaultTextures: []", "  nonModifiableTextures: []", "  preprocessorOverride: 0",
+      "  userData: ", "  assetBundleName: ", "  assetBundleVariant: ", ""].join("\n");
+  }
+  function matMeta(guid) {
+    return ["fileFormatVersion: 2", "guid: " + guid, "NativeFormatImporter:", "  externalObjects: {}",
+      "  mainObjectFileID: 2100000", "  userData: ", "  assetBundleName: ", "  assetBundleVariant: ", ""].join("\n");
+  }
+  var STATE_WET = { damp: 0.45, soaked: 0.90, drying: 0.18 };
+  function matYAML(matName, albGuid, nrmGuid, pakGuid, wet) {
+    return [
+      "%YAML 1.1", "%TAG !u! tag:unity3d.com,2011:", "--- !u!21 &2100000", "Material:",
+      "  serializedVersion: 6", "  m_ObjectHideFlags: 0",
+      "  m_CorrespondingSourceObject: {fileID: 0}", "  m_PrefabInstance: {fileID: 0}",
+      "  m_PrefabAsset: {fileID: 0}", "  m_Name: " + matName,
+      "  m_Shader: {fileID: 4800000, guid: " + SHADER_GUID + ", type: 3}",
+      "  m_Parent: {fileID: 0}", "  m_ModifiedSerializedProperties: 0",
+      "  m_ValidKeywords:", "  - _PROJ_PLANAR", "  m_InvalidKeywords: []",
+      "  m_LightmapFlags: 4", "  m_EnableInstancingVariants: 0", "  m_DoubleSidedGI: 0",
+      "  m_CustomRenderQueue: -1", "  stringTagMap: {}", "  disabledShaderPasses: []",
+      "  m_SavedProperties:", "    serializedVersion: 3", "    m_TexEnvs:",
+      "    - _BumpMap:", "        m_Texture: {fileID: 2800000, guid: " + nrmGuid + ", type: 3}",
+      "        m_Scale: {x: 1, y: 1}", "        m_Offset: {x: 0, y: 0}",
+      "    - _MainTex:", "        m_Texture: {fileID: 2800000, guid: " + albGuid + ", type: 3}",
+      "        m_Scale: {x: 1, y: 1}", "        m_Offset: {x: 0, y: 0}",
+      "    - _PackedMap:", "        m_Texture: {fileID: 2800000, guid: " + pakGuid + ", type: 3}",
+      "        m_Scale: {x: 1, y: 1}", "        m_Offset: {x: 0, y: 0}",
+      "    m_Ints: []", "    m_Floats:",
+      "    - _BumpScale: 1.6", "    - _NormalFadeDist: 18", "    - _Proj: 0",
+      "    - _TileMetres: 7", "    - _Wetness: " + wet,
+      "    m_Colors: []", ""
+    ].join("\n");
+  }
+  function setFiles(soil, state, size, blobs) {
+    /* returns [{name, blob}] for one set: PNGs + .meta files + ready .mat */
+    var base = "Mud_" + setFileBase(soil, state) + "_" + size;
+    var names = [base + "_Albedo.png", base + "_Normal.png", base + "_Packed.png"];
+    var guids = names.map(function (n) { return guidFor(n); });
+    var files = [];
+    names.forEach(function (n, i) {
+      files.push({ name: n, blob: blobs[i] });
+      files.push({ name: n + ".meta", blob: new Blob([texMeta(guids[i], i === 0, i === 1, size, false)], { type: "text/plain" }) });
+    });
+    var matName = "Mud_" + setFileBase(soil, state);
+    var mat = matYAML(matName, guids[0], guids[1], guids[2], STATE_WET[state]);
+    files.push({ name: matName + ".mat", blob: new Blob([mat], { type: "text/plain" }) });
+    files.push({ name: matName + ".mat.meta", blob: new Blob([matMeta(guidFor(matName + ".mat"))], { type: "text/plain" }) });
+    return { files: files, base: base, matName: matName };
+  }
+
+  function downloadSet(soil, state) {
+    var size = bakeSize();
+    dlStatus.textContent = "Baking " + SOIL_NAMES[soil] + " — " + STATE_NAMES[state] + " at " + size + "×" + size + "… (2048 can take a while)";
+    setTimeout(function () {
+      var baked = getBaked(soil, state, size);
+      Promise.all([canvasBlob(baked.albedo), canvasBlob(baked.normal), canvasBlob(baked.packed)]).then(function (blobs) {
+        var pack = setFiles(soil, state, size, blobs);
+        pack.files.forEach(function (f) { if (f.name.indexOf(".png") > 0 || f.name.indexOf(".mat") > 0 && f.name.indexOf(".meta") < 0) recordHash(f.name, f.blob); });
+        if (window.JSZip) {
+          var zip = new JSZip();
+          pack.files.forEach(function (f) { zip.file(f.name, f.blob); });
+          zip.file("README.txt", README_TEXT);
+          zip.generateAsync({ type: "blob" }).then(function (zb) {
+            recordHash(pack.base + ".zip", zb);
+            saveBlob(zb, pack.base + ".zip");
+            dlStatus.textContent = "Downloaded " + pack.base + ".zip (" + (zb.size / 1048576).toFixed(2) + " MB) — textures, .meta import files and the ready material " + pack.matName + ".mat. Copy into Assets keeping the .meta files, then drag the material onto your mesh.";
+          });
+        } else {
+          pack.files.forEach(function (f) { saveBlob(f.blob, f.name); });
+          dlStatus.textContent = "Zip library unavailable — downloaded the " + pack.base + " files individually (PNGs, .meta files and the ready .mat).";
+        }
+      });
+    }, 30);
+  }
+  function downloadPackage() {
+    var size = bakeSize();
+    var soil = current.soil, state = current.state;
+    dlStatus.textContent = "Baking the full package (current set at " + size + "×" + size + ")…";
+    setTimeout(function () {
+      var baked = getBaked(soil, state, size);
+      Promise.all([canvasBlob(baked.albedo), canvasBlob(baked.normal), canvasBlob(baked.packed), canvasBlob(makeDecalCanvas())]).then(function (blobs) {
+        var decalBlob = blobs[3];
+        recordHash("FootprintDecal.png", decalBlob);
+        var pack = setFiles(soil, state, size, blobs.slice(0, 3));
+        pack.files.forEach(function (f) { if (f.name.indexOf(".png") > 0) recordHash(f.name, f.blob); });
+        if (window.JSZip) {
+          var zip = new JSZip();
+          zip.file("MudWetEarth.shader", UNITY_SHADER);
+          zip.file("MudWetEarth.shader.meta", shaderMeta(SHADER_GUID));
+          zip.file("README.txt", README_TEXT);
+          zip.file("FootprintDecal.png", decalBlob);
+          zip.file("FootprintDecal.png.meta", texMeta(guidFor("FootprintDecal.png"), true, false, 512, true));
+          pack.files.forEach(function (f) { zip.file(f.name, f.blob); });
+          zip.generateAsync({ type: "blob" }).then(function (zb) {
+            recordHash("MudWetEarth_Package.zip", zb);
+            saveBlob(zb, "MudWetEarth_Package.zip");
+            dlStatus.textContent = "Downloaded MudWetEarth_Package.zip (" + (zb.size / 1048576).toFixed(2) + " MB) — shader + .meta, footprint decal, README, and the " + SOIL_NAMES[soil] + " — " + STATE_NAMES[state] + " set with its ready material " + pack.matName + ".mat.";
+          });
+        } else {
+          saveBlob(new Blob([UNITY_SHADER], { type: "text/plain" }), "MudWetEarth.shader");
+          saveBlob(new Blob([README_TEXT], { type: "text/plain" }), "README.txt");
+          saveBlob(decalBlob, "FootprintDecal.png");
+          pack.files.forEach(function (f) { saveBlob(f.blob, f.name); });
+          dlStatus.textContent = "Zip library unavailable — downloaded the package files individually.";
+        }
+      });
+    }, 30);
+  }
+  document.getElementById("dlPackage").addEventListener("click", function () {
+    confirmDownload("The full package: Unity shader, footprint decal, README, and the currently selected set with its ready-made material, baked at " + bakeSize() + "×" + bakeSize() + ".", downloadPackage);
+  });
+  document.getElementById("dlShader").addEventListener("click", function () {
+    confirmDownload("MudWetEarth.shader — the Unity Built-in shader file only.", function () {
+      saveBlob(new Blob([UNITY_SHADER], { type: "text/plain" }), "MudWetEarth.shader");
+      dlStatus.textContent = "Downloaded MudWetEarth.shader.";
+    });
+  });
+  var setGrid = document.getElementById("setGrid");
+  ["clay", "peat", "sandy"].forEach(function (soil) {
+    ["damp", "soaked", "drying"].forEach(function (state) {
+      var div = document.createElement("div"); div.className = "dlset";
+      var h = document.createElement("h3"); h.textContent = SOIL_NAMES[soil] + " — " + STATE_NAMES[state];
+      var p = document.createElement("p"); p.textContent = "Albedo + Normal + Packed + ready material (.mat with finished defaults) + .meta files, baked at the size chosen above. One tile = 7 m.";
+      var b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = "Download set";
+      b.addEventListener("click", function () {
+        confirmDownload("The " + SOIL_NAMES[soil] + " — " + STATE_NAMES[state] + " set (3 PNG maps + ready .mat material + .meta files) baked at " + bakeSize() + "×" + bakeSize() + ".", function () { downloadSet(soil, state); });
+      });
+      div.appendChild(h); div.appendChild(p); div.appendChild(b);
+      setGrid.appendChild(div);
+    });
+  });
+
+  /* expose for verification probes */
+  window.MUD.applySet = applySet;
+  window.MUD.getBaked = getBaked;
+  window.MUD.setWet = function (v) { params.wet = v; wetEl.value = v; wetOut.textContent = v.toFixed(2); dirty = true; };
+  window.MUD.params = params;
+
+  /* first bake + automatic verification numbers */
+  applySet("clay", "damp", 0.45);
+  setTimeout(function () {
+    var v = shimmerTest();
+    if (v !== null) document.getElementById("shimmerVal").textContent = v.toFixed(3) + "%";
+  }, 2500);
+  </script>
+  </body>
+</html>

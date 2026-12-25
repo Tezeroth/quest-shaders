@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Plaster &amp; Painted Wall Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0a0b;--panel:#131314;--panel2:#17181a;--line:#2c2c2f;--line-strong:#3d3d41;
+--ink:#f2f2f0;--ink-dim:#a9a9a6;--ink-faint:#747471;--accent:#ff6a2a;--accent-bright:#ffa06e;--amber:#e8b34b;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:10px 14px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--ink);text-decoration:none;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em;-webkit-tap-highlight-color:transparent}
+.back-nav a:active{border-color:var(--accent);color:var(--accent)}
+.back-nav a .back-sub{color:var(--ink-dim);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px;line-height:1.7}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:linear-gradient(#8fb0c4,#c3d2d8 55%,#9aa39b);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none}
+@media(min-width:760px){canvas{height:62vh;min-height:330px}}
+#hint{margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#e8e6e1;background:rgba(16,17,20,.88);padding:8px 16px;text-align:center}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:18px 16px 0;font-weight:400;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #26272a;padding:2px 0}
+#controls summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--accent);min-height:40px;display:flex;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+input[type=range]{width:110px;accent-color:var(--accent);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+select{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:6px 8px;font:inherit;font-size:12px;width:110px}
+@media(min-width:760px){.row{grid-template-columns:300px 220px 50px}input[type=range]{width:220px}input[type=color]{width:220px}select{width:220px}}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#240f02;font-weight:700;font-size:15px;text-decoration:none;padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.dl-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dl-row a{flex:1 1 160px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;border-radius:2px;text-align:center}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+a{color:var(--accent-bright)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:34%}
+table.spec td{color:var(--ink-dim)}
+table.spec td:first-of-type{width:33%}
+@media(max-width:640px){table.spec th,table.spec td{display:block;width:auto;border-bottom:0;padding:4px 0}table.spec tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}}
+dl{margin:0 0 12px}dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d8d5cf;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(255,106,42,.09)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+
+.quick-strip{max-width:880px;margin:12px auto 0;padding:0 16px}
+.quick-strip .box{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:13px 16px}
+.quick-strip p{margin:0 0 10px;font-size:14.5px}
+.quick-strip .links{display:flex;gap:8px;flex-wrap:wrap}
+.quick-strip .links a{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--ink);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.intro-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.intro-note b{color:var(--ink);font-weight:600}
+#controls summary{list-style:none}
+#controls summary::-webkit-details-marker{display:none}
+#controls summary::after{content:"\25B8";margin-left:auto;color:var(--accent);font-size:15px;padding-left:12px}
+#controls details[open] summary::after{content:"\25BE"}
+.group-desc{font-size:13px;color:var(--ink-dim);line-height:1.55;margin:0 0 6px;max-width:64ch}
+details.advanced{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 12px}
+details.advanced>summary{cursor:pointer;list-style:none;display:flex;align-items:flex-start;gap:12px;padding:14px 16px;min-height:44px}
+details.advanced>summary::-webkit-details-marker{display:none}
+details.advanced>summary::after{content:"\25B8";margin-left:auto;flex:0 0 auto;color:var(--accent);font-size:19px;line-height:1.2}
+details.advanced[open]>summary::after{content:"\25BE"}
+.summary-text{display:block;min-width:0}
+.summary-title{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);margin:0 0 5px}
+.summary-intro{display:block;font-size:13.5px;line-height:1.55;color:var(--ink-dim)}
+.advanced-body{padding:4px 16px 14px;border-top:1px solid var(--line)}
+.advanced-body h3:first-child{margin-top:10px}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.download-contents{margin:12px 0 0}
+
+#modalBack{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;align-items:center;justify-content:center;padding:20px}
+#modalBack.open{display:flex}
+.modalBox{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:20px;max-width:440px;width:100%}
+.modalBox h3{margin:0 0 8px}
+.modalRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.modalRow button{flex:1 1 140px;min-height:48px;padding:12px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;cursor:pointer}
+.modalRow button.go{background:var(--accent);color:#240f02;font-weight:700;border-color:var(--accent)}
+</style>
+</head>
+<body>
+<nav class="back-nav"><a href="../../quest-shaders/index.html">&larr; Quest Shaders <span class="back-sub">Back to main page</span></a></nav>
+<header>
+<h1>Plaster &amp; Painted Wall</h1>
+<div class="sub">VRCHAT SHADER 44 &middot; QUEST 3 (STANDALONE) &middot; UNITY 2022.3.22f1 &middot; BUILT-IN RP &middot; VRCHAT WORLDS SDK 3.10.6<br><b>TEXTURED PBR PLASTER &amp; PAINT</b> &middot; 6 TEXTURE SETS &middot; TRIPLANAR + UV &middot; BAKE-DOWN TOOL &middot; FULLY OPAQUE</div>
+<p class="lede">Painted plaster for VRChat Quest worlds, built from <strong>actual texture files, not flat colour</strong> — six PBR sets baked from one procedural plaster height field. <strong>Plainly:</strong> the sets are procedural simulations, shaped by studying reference photographs of real peeling, cracked and damp plaster walls; they are not photographs and were not derived from photo scans. Six seamlessly tiling 1024 sets (bare plaster, painted, cracked, peeling, damp, scuffed), each with albedo, a <strong>strong normal map</strong> and an ORM map whose roughness channel varies across the surface: matte bare plaster, slightly smoother paint, rougher exposed patches, darker lower-roughness damp. <strong>Drag one material onto a wall</strong> — triplanar is on by default, no UVs needed — or switch to UV, blend the damage layers with sliders, and <strong>bake the result down to a single texture set</strong> on this page when you want the cheapest route.</p>
+</header>
+<div class="quick-strip"><div class="box">
+<p><strong>Quick apply — the short version:</strong> download <code>PlasterPaintedWallQuest.zip</code> &rarr; unzip, drag the folder into Unity <code>Assets</code> &rarr; set the texture import types for the six sets (normals = Normal map, ORM = linear, albedo = sRGB) &rarr; create a material, set shader to <strong>Quest &rarr; Plaster &amp; Painted Wall</strong>, assign the texture sets to their named slots &rarr; <strong>drag the material onto your wall</strong>. Full tick-by-tick steps are in section 02.</p>
+<div class="links"><a href="#download">Go to the download</a><a href="#quick-apply">Tick-by-tick steps</a><a href="#bake">Bake-down tool</a></div>
+</div></div>
+<h2 class="section-label">Live preview — WebGL approximation, not a Quest render</h2>
+<p class="intro-note">A wall with a block in front of it, so you can judge the flat wall, corners, edges and the top face. The preview samples <b>the same six texture sets the download contains</b>. Use the <b>Grazing light</b> button under Viewer sun to check the normal relief raking across the surface — that is the honest test of a plaster normal map.</p>
+<div id="wrap" style="margin-top:12px"><canvas id="gl" aria-label="Live preview: plaster and painted wall textures on a wall and block"></canvas><p id="hint">Drag to orbit &middot; Pinch or scroll to zoom</p></div>
+<p class="intro-note"><b>What this preview is — and is not:</b> a <b>WebGL approximation in your browser</b> sampling the shipped textures with the same layer blend, tints, mapping routes and roughness logic as the Unity shader. It is <b>not a Quest render</b> and casts no shadows; in Unity the material receives scene lighting, lightmaps and light probes. Preview triplanar uses the dominant-axis projection per fragment (the Unity shader blends all contributing axes), so corners look marginally softer here. <b>Unity compile and Quest frame time are unverified.</b></p>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live preview can&rsquo;t run here. You can still download the shader and textures below and use them in Unity 2022.3.</p>
+<h2 class="section-label">Presets — click one to try it in the preview</h2>
+<p class="intro-note">Six ready-made looks. Clicking one loads it into the <b>preview only</b> and sets the controls below to its values. In Unity, set the same values by hand — every preset&rsquo;s numbers are listed in <code>README.txt</code> in the download and in the Reference dropdown below.</p>
+<div class="presets" id="presets"></div>
+<h2 class="section-label">Preview controls — same settings as the Unity Inspector</h2>
+<p class="intro-note">These controls <b>change this preview only</b>. Ranges and defaults match the Unity shader properties of the same name. Tap a group heading to open or close it.</p>
+<div id="controls"></div>
+<div class="download-wrap" id="download">
+  <div class="download-card">
+    <h2><span class="n">01</span> Download — shader + all six texture sets</h2>
+    <p class="download-meta" style="margin:0 0 14px">Every download on this page asks for confirmation first, so nothing starts by accident on a phone. The zip contains everything: the shader, the README with every preset's values, and all 18 texture files.</p>
+    <a class="download-btn" href="#" data-dl="assets/PlasterPaintedWallQuest.zip" data-name="PlasterPaintedWallQuest.zip (16.0 MB — shader + README + 6 texture sets)">Download PlasterPaintedWallQuest.zip (16.0 MB)</a>
+    <div class="dl-row">
+      <a href="#" data-dl="assets/PlasterPaintedWallQuest.shader" data-name="PlasterPaintedWallQuest.shader only">Shader only (.shader)</a>
+      <a href="#" data-dl="assets/README.txt" data-name="README.txt only">README.txt only</a>
+    </div>
+    <ul class="download-contents">
+      <li><code>PlasterPaintedWallQuest.shader</code> — <code>Quest/Plaster &amp; Painted Wall</code> in Unity's shader menu. Fully opaque; no transparency, no GrabPass.</li>
+      <li><code>textures/</code> — 6 sets × 3 files: <code>*_albedo.jpg</code> (sRGB), <code>*_normal.png</code> (OpenGL Y+ normal map), <code>*_orm.png</code> (R = ambient occlusion, G = roughness, B = metallic, always 0). Sets: <code>painted</code>, <code>bare</code>, <code>cracked</code>, <code>peeling</code>, <code>damp</code>, <code>scuffed</code>. All 1024×1024, seamlessly tiling (wrap-safe on both axes).</li>
+      <li><code>README.txt</code> — import settings per texture type, preset values, bake-down notes.</li>
+    </ul>
+    <p class="download-meta"><strong>Texture memory on Quest:</strong> one 1024 texture in ASTC 6×6 with mipmaps is about 0.62 MB, so one three-map set is ≈ 1.9 MB and all six sets ≈ <strong>11 MB</strong> of texture memory. Layers set to Amount 0 are not sampled, but their textures still use memory while assigned — unassign sets you never use, or bake down (section 03) to a single set ≈ 1.9 MB. <strong>Built-in Render Pipeline only</strong> — not a URP/HDRP drop-in.</p>
+  </div>
+</div>
+<main>
+<section id="quick-apply">
+  <h2><span class="n">02</span> Quick apply — start here</h2>
+  <p>Assumes <strong>Unity 2022.3.22f1</strong> open with your VRChat project (<strong>VRChat Worlds SDK 3.10.6</strong>), <strong>Built-in Render Pipeline</strong>, targeting <strong>standalone Quest</strong>. Do <strong>Part 1 once</strong>. Then use <strong>one</strong> of the two routes: <strong>Route A (triplanar, default)</strong> or <strong>Route B (UV)</strong> — each route restarts at Step 1. Tick each step off as you do it; the counter is for this visit only and resets when the page reloads.</p>
+  <h3>Part 1 — import, set texture types, make the material (do once)</h3>
+  <ol class="step-checklist" data-group="part1">
+    <li><strong>Download and unzip.</strong> Download <code>PlasterPaintedWallQuest.zip</code> from section 01 and unzip it. You get the shader, <code>README.txt</code> and a <code>textures</code> folder with 18 files.</li>
+    <li><strong>Import into Unity.</strong> Drag the unzipped folder into the Project window's <code>Assets</code> folder. Wait for import to finish and check the Console shows no shader errors.</li>
+    <li><strong>Set the normal maps.</strong> Select all six <code>*_normal.png</code> files in the Project window. In the Inspector set <strong>Texture Type = Normal map</strong>, then click <strong>Apply</strong>.</li>
+    <li><strong>Set the ORM maps.</strong> Select all six <code>*_orm.png</code> files. Set <strong>Texture Type = Default</strong> and untick <strong>sRGB (Color Texture)</strong> — ORM is linear data; leaving sRGB on corrupts the roughness values. Click <strong>Apply</strong>.</li>
+    <li><strong>Check the albedo maps.</strong> Select all six <code>*_albedo.jpg</code> files. <strong>Texture Type = Default</strong>, <strong>sRGB ticked</strong>, <strong>Wrap Mode = Repeat</strong>. Click <strong>Apply</strong>.</li>
+    <li><strong>Set the Android (Quest) texture size.</strong> With the textures still selected, open the <strong>Android</strong> platform tab in the texture Inspector, tick <strong>Override for Android</strong>, set <strong>Max Size = 1024</strong> and <strong>Format = ASTC 6×6</strong> (use ASTC 5×5 for the normal maps if a hero wall needs crisper relief). Click <strong>Apply</strong>.</li>
+    <li><strong>Create the material.</strong> Right-click in the Project window → <strong>Create → Material</strong>. Name it, for example <code>Plaster_Cottage</code>.</li>
+    <li><strong>Set the shader.</strong> Select the material. At the top of the Inspector, set the <strong>Shader</strong> dropdown to <strong>Quest → Plaster &amp; Painted Wall</strong>.</li>
+    <li><strong>Assign the painted set.</strong> Drag <code>painted_albedo</code> into <strong>Painted Albedo</strong>, <code>painted_normal</code> into <strong>Painted Normal</strong> and <code>painted_orm</code> into <strong>Painted ORM</strong>. The material preview sphere should show off-white painted plaster.</li>
+    <li><strong>Assign the other five sets</strong> to their named slots the same way: Bare, Cracked, Peeling, Damp and Scuffed, each with its Albedo, Normal and ORM file. Any set you leave unassigned must have its <strong>Amount</strong> left at 0.</li>
+    <li><strong>Pick a starting look.</strong> Set the five Amount sliders and the two colours to one of the preset value lists in <code>README.txt</code> (also in the Reference dropdown below), or leave the defaults: Cracks 0.35, Peeling 0.30, Scuffs 0.25, everything else 0.</li>
+  </ol>
+  <h3>Route A — triplanar: drag onto any object (default route)</h3>
+  <p>Numbering restarts at 1. Repeat Route A for each wall or object, reusing the material from Part 1.</p>
+  <ol class="step-checklist" data-group="routeA">
+    <li><strong>Confirm Triplanar is on.</strong> Select the material and check <strong>Triplanar (1) / UV (0)</strong> is set to <strong>1</strong>. This is the default.</li>
+    <li><strong>Drag the material onto your wall, building or object.</strong> The pattern is sized in real metres from world position (<strong>Tile Size</strong>, default 2 m per tile) and wraps corners, curves and top faces. No UVs or tangents are needed.</li>
+    <li><strong>Keep the object static.</strong> Triplanar is world-anchored, so a moving mesh swims through the pattern. For anything that moves, use Route B instead.</li>
+    <li><strong>Tune the blend if a corner looks soft.</strong> Raise <strong>Triplanar Blend Sharpness</strong> (default 6) for a tighter corner transition; lower it if a curved surface shows a hard seam line.</li>
+    <li><strong>One material copy per building.</strong> Duplicate the material per building and offset it by changing <strong>Tile Size</strong> slightly (for example 2.0 on one building, 2.3 on the next) so the damage patterns do not repeat identically.</li>
+  </ol>
+  <h3>Route B — UV: for moving objects, hero walls and baked sets</h3>
+  <p>Numbering restarts at 1. Repeat Route B for each object that needs UV mapping.</p>
+  <ol class="step-checklist" data-group="routeB">
+    <li><strong>Give the mesh a clean unwrap.</strong> In your modelling tool, unwrap the wall/object so UV 0–1 spans the surface without stretching. Seams will show where islands meet — hide seams at corners and behind furniture.</li>
+    <li><strong>Switch the material to UV.</strong> Select the material and set <strong>Triplanar (1) / UV (0)</strong> to <strong>0</strong>.</li>
+    <li><strong>Set UV Scale.</strong> Set <strong>UV Scale</strong> to the pattern size in metres that UV 0–1 should cover: a 4 m wall unwrapped across UV 0–1 with a 2 m tile → <strong>UV Scale 4</strong> gives two tiles across the wall. The default 2 matches a 2 m span.</li>
+    <li><strong>Drag the material onto the object.</strong> The pattern now sticks to the mesh and moves with it.</li>
+    <li><strong>Check the scale against a doorway.</strong> One tile is <strong>Tile Size</strong> metres; cracks and peel patches should read at hand scale, not room scale. Adjust <strong>UV Scale</strong> until they do.</li>
+  </ol>
+  <p><strong>Done?</strong> That is a working plaster wall. The dropdowns below cover bake-down, the mapping trade-off in full, Quest cost and every property — open one only if you need it.</p>
+</section>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Bake-down vs staying layered — which route, and the exact bake steps</span><span class="summary-intro">Open this before baking: what a bake gains (one set sampled, cheapest, works in any shader), what it loses (the layer sliders stop being live), and the step-by-step for both the layered and baked routes on UV and on triplanar.</span></span></summary>
+  <div class="advanced-body">
+  <table class="spec">
+    <tr><th></th><td><strong>Stay layered (this shader)</strong></td><td><strong>Baked single set</strong></td></tr>
+    <tr><th>Texture memory</th><td>≈11 MB for all six sets at 1024 ASTC 6×6 with mipmaps (0.62 MB per texture × 3 maps × 6 sets); ≈1.9 MB per set actually assigned.</td><td>≈1.9 MB total at 1024 (one three-map set), whatever the blend was.</td></tr>
+    <tr><th>Fragment cost</th><td>Base set always sampled; each layer above Amount 0 adds a full set of samples (×3 axes in triplanar).</td><td>One set sampled. Cheapest option, and it can run in Unity Standard instead of this shader.</td></tr>
+    <tr><th>Flexibility</th><td>Every layer, tint and the tile size stay live per material.</td><td>Fixed. Re-bake on this page to change the look.</td></tr>
+    <tr><th>Best for</th><td>Walls you are still art-directing; several different looks from one import.</td><td>Finished walls, tight worlds, and any wall on the UV route.</td></tr>
+  </table>
+  <p><strong>About triplanar and baking:</strong> a baked set is a flat 2D texture, so it belongs to the <strong>UV route</strong>. Triplanar has no single UV space to bake into — that is exactly what triplanar avoids needing. If a triplanar wall must get cheaper, the honest options are: unassign the sets you do not use, set unused Amounts to 0 (their sampling is skipped), or convert that one wall to a UV unwrap and use the baked set. Do not bake expecting triplanar to keep working from the baked files.</p>
+  <h3>Bake route — numbering restarts at 1</h3>
+  <ol class="step-checklist" data-group="bake">
+    <li><strong>Dial in the look on this page.</strong> Pick a preset above, then set the layer amounts, colours, Tile Size and Normal Strength in the preview controls until the wall reads right — check it with the <strong>Grazing light</strong> button so the relief is baked at the strength you actually want.</li>
+    <li><strong>Choose the bake resolution</strong> in section 03: 1024 matches the source sets; 2048 only helps if the baked wall will be seen very close on a UV unwrap that gives it the space.</li>
+    <li><strong>Click Bake and confirm.</strong> Three PNGs download: <code>baked_albedo.png</code>, <code>baked_normal.png</code>, <code>baked_orm.png</code>.</li>
+    <li><strong>Import the three PNGs into Unity</strong> (drag into <code>Assets</code>). Set <code>baked_normal</code> to <strong>Texture Type = Normal map</strong>; set <code>baked_orm</code> to <strong>Default with sRGB unticked</strong>; leave <code>baked_albedo</code> at <strong>Default with sRGB ticked</strong>. Set all three to <strong>Wrap = Repeat</strong> and the same Android override as Part 1 step 6.</li>
+    <li><strong>Use the baked set.</strong> Cheapest: create a material with Unity's <strong>Standard</strong> shader, put <code>baked_albedo</code> in Albedo, <code>baked_normal</code> in Normal Map, and set <strong>Metallic = 0</strong>; roughness variation is inside the baked ORM's green channel, which Standard cannot read directly — for full fidelity instead use <strong>this shader</strong>: assign the baked files to the three <strong>Painted</strong> slots, set every Amount to 0 and unassign the other five sets.</li>
+    <li><strong>Apply it on the UV route.</strong> Follow Route B from Step 1 with this material: unwrap, Triplanar 0, set UV Scale, drag on.</li>
+  </ol>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Reference: triplanar vs UV vs using both</span><span class="summary-intro">Open this if you are deciding between the default triplanar route (static objects, no UVs), UV mode (moving or hero objects, baked sets), or using both in one world.</span></span></summary>
+  <div class="advanced-body">
+  <table class="spec">
+    <tr><th></th><td><strong>Triplanar (default)</strong></td><td><strong>UV</strong></td></tr>
+    <tr><th>Best for</th><td>Static architecture, sculpted masses, anything without a usable unwrap.</td><td>Moving objects, hero walls, baked sets, cheapest shading.</td></tr>
+    <tr><th>Setup cost</th><td>None: drag the material on. Real-metre tile size everywhere.</td><td>Unwrap time per mesh; UV Scale set per mesh.</td></tr>
+    <tr><th>Shading cost</th><td>Each sampled set is evaluated up to 3× (once per axis) and blended. Layers at Amount 0 are skipped entirely.</td><td>Each set evaluated once. Cheapest.</td></tr>
+    <tr><th>Watch out</th><td>World-anchored: moving meshes swim. Blend zones on 45° surfaces soften the pattern — raise Blend Sharpness.</td><td>Seams where UV islands meet; stretched UVs stretch the damage patterns.</td></tr>
+  </table>
+  <p><strong>Using both</strong> is the practical answer for a world: triplanar dragged onto the buildings, UV (often with a baked set) for moving and hero pieces, same control values so they match.</p>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Reference: the six texture sets and how the blend works</span><span class="summary-intro">Open this for what each set contains, how the layer masks are derived, and the preset value table.</span></span></summary>
+  <div class="advanced-body">
+  <p>All six sets were baked procedurally from the same underlying plaster height field — the layer shapes, crack networks, peel patches and damp stains were modelled on reference photographs of real plaster and painted walls — so grain, trowel undulation and pits line up across sets. Each set is 1024×1024 and tiles seamlessly. The <strong>normal maps carry the relief</strong>: trowel sweeps and grain on bare plaster, a smoother orange-peel on paint, a recessed groove along every hairline crack, and a raised curled lip around every peeling patch. The <strong>ORM green channel is a real roughness map, never a constant</strong>: bare plaster ≈ 0.90–1.00, intact paint ≈ 0.68–0.88, exposed plaster inside peel patches back up to ≈ 0.95, and damp patches down to ≈ 0.40–0.55 so damp reads darker with a slight wet sheen while the wall overall stays a high-roughness matte surface. ORM red is ambient occlusion derived from the same height field (cracks, peel recesses and pits occlude); blue (metallic) is 0 everywhere.</p>
+  <ul>
+    <li><strong>painted</strong> — the base set. Always sampled. Tint with <strong>Paint Colour</strong>.</li>
+    <li><strong>bare</strong> — unpainted plaster. <strong>Bare Amount</strong> cross-fades the whole surface to it. Tint with <strong>Plaster Colour</strong>.</li>
+    <li><strong>cracked</strong> — blended where the set's own damage is: the shader derives the crack mask from the cracked set's albedo darkness, so cracks land exactly where the texture drew them, with the cracked normal and roughness following.</li>
+    <li><strong>peeling</strong> — blended where the peeling set shows bare plaster and curled edges (darkness + normal-edge mask), so paint lifts in the texture's own patches, not in a generic blob shape.</li>
+    <li><strong>damp</strong> and <strong>scuffed</strong> — blended by their own stain/scuff darkness the same way.</li>
+  </ul>
+  <p><strong>Quality reference:</strong> these sets follow the baked-PBR-plus-controls model used by Material Maker's material library. Its <em>Spackled wall</em> material (by pixelpoops, Material Maker 1.3) was checked as the visual bar for a baked plaster set — heavy trowel relief that stays readable in the normal map under raking light. <strong>Licence, stated plainly:</strong> Material Maker's code is MIT and its bundled assets are CC0, but library uploads carry a per-asset licence chosen by the uploader (CC0, CC-BY or CC-BY-SA). That asset's individual licence could not be confirmed from its library page, so <strong>no file from it is used here</strong> — it served as a reference only, and the same note is in the README.</p>
+  <h3>Preset values (same in the preview, the README and here)</h3>
+  <table class="spec">
+    <tr><th>Preset</th><td><strong>Paint / Plaster</strong></td><td><strong>Bare · Crack · Peel · Damp · Scuff</strong></td></tr>
+    <tr><th>Fresh Painted</th><td>#E9E5DB / #B0A492</td><td>0 · 0.05 · 0 · 0 · 0.05</td></tr>
+    <tr><th>Bare Lime Plaster</th><td>#E9E5DB / #B0A492</td><td>1 · 0.15 · 0 · 0 · 0.10</td></tr>
+    <tr><th>Old Cottage</th><td>#E4DCC8 / #B0A492</td><td>0.15 · 0.45 · 0.25 · 0.20 · 0.35</td></tr>
+    <tr><th>Peeling Hallway</th><td>#DDE3DA / #AC9C84</td><td>0 · 0.30 · 0.85 · 0.15 · 0.40</td></tr>
+    <tr><th>Damp Corner</th><td>#E7E2D4 / #B0A492</td><td>0.10 · 0.25 · 0.30 · 0.90 · 0.30</td></tr>
+    <tr><th>Scuffed Corridor</th><td>#E9E5DB / #B0A492</td><td>0 · 0.15 · 0.10 · 0 · 0.90</td></tr>
+  </table>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Performance: where the cost is and what to turn down first</span><span class="summary-intro">Open this if plaster walls cost too much frame time on Quest: the sampling maths at defaults, the order to reduce settings in, and what is genuinely gated off.</span></span></summary>
+  <div class="advanced-body">
+  <p>Cost is texture sampling, counted plainly. The base (painted) set is always sampled: 3 textures. Each damage layer with Amount above 0 adds 3 more. At the page defaults (cracks, peeling, scuffs on; bare and damp off) that is <strong>4 sets = 12 samples per projection</strong>. UV mode evaluates one projection. Triplanar evaluates up to three and blends — a flat wall mostly pays for one dominant axis in practice on the GPU's blend weights, but corners and curves pay for two or three, so budget triplanar at roughly <strong>2× UV cost</strong> for mixed architecture. There are no procedural noise stacks, no POM march and no per-pixel loops in this shader — the relief is all in the normal maps.</p>
+  <ul>
+    <li><strong>Turn down in this order:</strong> (1) set unused layer Amounts to exactly 0 — sampling for that set is skipped by a uniform branch; (2) unassign sets you never use so their texture memory is freed; (3) switch large flat walls to UV mode; (4) bake finished walls down to one set (section 03); (5) drop Android texture size to 512 for background walls.</li>
+    <li><strong>Gating is a uniform branch, not a keyword</strong> — the same choice as the Brick shader: no extra shader variants, and a layer at 0 costs one branch test, not its samples.</li>
+    <li><strong>No half precision</strong> is used for world position or UV maths; texture data is standard texture precision as imported.</li>
+  </ul>
+  <p><strong>Honest status:</strong> these counts are from reading the shader source. <strong>No Quest frame-time measurement has been run</strong> — profile in headset with the plaster filling the view before shipping.</p>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Reference: every Inspector property explained</span><span class="summary-intro">Open this to look up any single material setting — mapping, tile size, colours, the five layer amounts, normal and roughness scaling.</span></span></summary>
+  <div class="advanced-body">
+  <table class="spec">
+    <tr><th>Paint Colour / Plaster Colour</th><td>Tints for the painted sets and the bare set. The textures are authored near-white / warm grey so the tint is close to the final colour.</td></tr>
+    <tr><th>Tile Size</th><td>Metres covered by one texture tile (triplanar route, and the world scale the preview uses). Default 2 m. Smaller = finer detail, more obvious repetition; larger = broader damage patches.</td></tr>
+    <tr><th>Normal Strength</th><td>Scales every set's normal map together. Default 1.4. Raise it for raking-light drama; lower it for a freshly skimmed wall.</td></tr>
+    <tr><th>Roughness Scale</th><td>Multiplies the ORM roughness channel. Default 1. Keep the wall matte: even at 0.7 the damp patches stay the smoothest thing on the wall, as they should.</td></tr>
+    <tr><th>Bare / Crack / Peel / Damp / Scuff Amount</th><td>Layer strengths 0–1. 0 skips the layer's sampling entirely. Crack, peel, damp and scuff masks come from each set's own artwork, so Amount scales real placed damage rather than generating a new pattern.</td></tr>
+    <tr><th>Triplanar (1) / UV (0)</th><td>Mapping route. 1 = world-space triplanar (default, static objects, no UVs). 0 = mesh UVs (moving objects, baked sets).</td></tr>
+    <tr><th>Blend Sharpness</th><td>Triplanar axis blend tightness at corners. Default 6.</td></tr>
+    <tr><th>UV Scale</th><td>UV route only: pattern metres spanned by UV 0–1 before tiling. See Route B step 3.</td></tr>
+  </table>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Quest standalone audit, limits and honest status</span><span class="summary-intro">Open this for what was checked for standalone Quest and, plainly, what has not been verified in Unity or on a headset.</span></span></summary>
+  <div class="advanced-body">
+  <ul>
+    <li><strong>Shader target 3.0</strong>, Built-in surface shader, <strong>fully opaque</strong>: no transparency, no GrabPass, no scene-colour or depth texture use — all safe for standalone Quest.</li>
+    <li><strong>No custom keywords or variants</strong> of its own: mapping route and layer gates are float uniforms, so the variant count stays at Unity Standard's normal set.</li>
+    <li><strong>Texture budget:</strong> six sets at 1024 ≈ 11 MB in ASTC 6×6 with mipmaps (0.62 MB per texture, 3 maps per set); one baked set ≈ 1.9 MB. Both sit comfortably inside Quest texture budgets; the cost to watch is fragment sampling on large triplanar walls, covered in the Performance dropdown.</li>
+    <li><strong>Known limits:</strong> keep triplanar architecture within roughly 200 m of the world origin (world-space precision). The preview's triplanar is a dominant-axis approximation; the Unity shader blends axes, so corners differ slightly. Layer masks are derived from each set's albedo, so extreme Paint Colour tints (very dark colours) also darken the masks' source and can strengthen apparent damage — re-check Amounts after a dark repaint.</li>
+  </ul>
+  <p><strong>Plainly unverified:</strong> Unity 2022.3 compile, VRChat upload and Quest 3 frame time have <strong>not</strong> been run. Check the Console on import, confirm the material preview shows textured plaster (not flat colour), and profile in headset before shipping a world with it.</p>
+  <p class="verify"><button class="step-reset" id="verifyBtn" type="button">Verify / file details</button></p>
+  <p class="verify" id="verifyNote" hidden>Downloads serve the exact files: <code>PlasterPaintedWallQuest.zip</code>, 16,741,786 bytes, SHA-256 <code>2343971aec90a1dfa28f28affb9b110e14b62c25590d9a07e75eb933195a8230</code>; shader 8,967 bytes, SHA-256 <code>c08cad21824ffb4e7bcfae7519d3ba611d0f75418f6ac6dfeba3bd6b8ebf478f</code>; README 3,269 bytes, SHA-256 <code>0c63356c91001fe4daeae13758a2a63f93c49a0a7d1577f35bb999f4ccc3c244</code>. The zip contains the shader, the README and all 18 texture files listed in section 01. Preview and bake verified in-browser at phone size, including grazing-angle relief. <strong>Not verified: Unity compile and Quest frame time.</strong></p>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Questions and troubleshooting</span><span class="summary-intro">Open this if the wall looks flat, swims, the damage lands in the wrong place, or you are unsure about URP, UVs or texture memory.</span></span></summary>
+  <div class="advanced-body">
+  <dl>
+    <dt>Does it work in URP or HDRP?</dt><dd>No. Built-in Render Pipeline surface shader for Unity 2022.3.22f1 / VRChat SDK 3.10.6. The baked set (section 03) can be used in other pipelines' standard materials, with the ORM caveat in the bake steps.</dd>
+    <dt>The wall reads flat and smooth.</dt><dd>Check the normal maps' Texture Type is <strong>Normal map</strong> (Part 1 step 3) — imported as Default, a normal map does almost nothing. Then raise <strong>Normal Strength</strong> and view the wall under a raking light.</dd>
+    <dt>The wall looks shiny.</dt><dd>Check the ORM maps have <strong>sRGB unticked</strong> (Part 1 step 4). sRGB ORM corrupts roughness and can drop it across the whole wall.</dd>
+    <dt>The pattern swims when my object moves.</dt><dd>Triplanar is world-anchored. Use Route B (UV) for anything that moves.</dd>
+    <dt>Damage repeats obviously across a big wall.</dt><dd>Raise <strong>Tile Size</strong> for broader patches, use a second material copy with a different Tile Size on the next wall, or bake a 2048 set for that wall.</dd>
+    <dt>Peeling shows in the wrong places after a dark repaint.</dt><dd>Layer masks are derived from the sets' own albedo; very dark Paint Colours strengthen the apparent mask. Lower the Peel Amount after dark repaints.</dd>
+  </dl>
+  </div>
+</details>
+</section>
+</main>
+<div class="download-wrap" id="bake">
+  <div class="download-card">
+    <h2><span class="n">03</span> Bake-down — turn the current blend into one texture set</h2>
+    <p class="download-meta" style="margin:0 0 12px">Bakes exactly what the preview controls are set to right now — preset, layer amounts, tints, tile size and normal strength — into a single PBR set: <code>baked_albedo.png</code>, <code>baked_normal.png</code>, <code>baked_orm.png</code>. The bake asks for confirmation first, then downloads the three PNGs one after another. Use the baked set on the <strong>UV route</strong> or in Unity's Standard shader for the cheapest possible wall; keep the layered material when you still want to change the look. Full guidance is in the “Bake-down vs staying layered” dropdown below.</p>
+    <div class="row" style="max-width:520px"><label for="bakeRes">Bake resolution</label>
+    <select id="bakeRes"><option value="512">512 × 512</option><option value="1024" selected>1024 × 1024</option><option value="2048">2048 × 2048</option></select><span class="val">PNG ×3</span></div>
+    <div class="dl-row"><a href="#" id="bakeBtn">Bake current settings &amp; download 3 PNGs</a></div>
+    <p class="download-meta" id="bakeStatus">Nothing baked yet this visit.</p>
+  </div>
+</div>
+
+<div id="modalBack"><div class="modalBox"><h3 id="modalTitle">Confirm download</h3><p id="modalText" style="font-size:14px;color:var(--ink-dim);margin:0"></p><div class="modalRow"><button id="modalCancel" type="button">Cancel</button><button id="modalGo" class="go" type="button">Download</button></div></div></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+/* ---------- state ---------- */
+var S={paint:'#e9e5db',plaster:'#b0a492',tile:2.0,normal:1.4,rough:1.0,bare:0,crack:0.35,peel:0.30,damp:0,scuff:0.25,tri:1,blend:6,uvscale:2.0,sunAz:35,sunEl:55};
+var PRESETS=[
+ {n:'Fresh Painted',v:{paint:'#e9e5db',plaster:'#b0a492',bare:0,crack:0.05,peel:0,damp:0,scuff:0.05}},
+ {n:'Bare Lime Plaster',v:{paint:'#e9e5db',plaster:'#b0a492',bare:1,crack:0.15,peel:0,damp:0,scuff:0.10}},
+ {n:'Old Cottage',v:{paint:'#e4dcc8',plaster:'#b0a492',bare:0.15,crack:0.45,peel:0.25,damp:0.20,scuff:0.35}},
+ {n:'Peeling Hallway',v:{paint:'#dde3da',plaster:'#ac9c84',bare:0,crack:0.30,peel:0.85,damp:0.15,scuff:0.40}},
+ {n:'Damp Corner',v:{paint:'#e7e2d4',plaster:'#b0a492',bare:0.10,crack:0.25,peel:0.30,damp:0.90,scuff:0.30}},
+ {n:'Scuffed Corridor',v:{paint:'#e9e5db',plaster:'#b0a492',bare:0,crack:0.15,peel:0.10,damp:0,scuff:0.90}}];
+/* ---------- presets UI ---------- */
+var pwrap=$('presets');
+PRESETS.forEach(function(p,i){var b=document.createElement('button');b.type='button';b.textContent=p.n;if(i===2)b.className='on';
+ b.addEventListener('click',function(){Object.keys(p.v).forEach(function(k){S[k]=p.v[k];});syncControls();
+  Array.prototype.forEach.call(pwrap.children,function(c){c.className='';});b.className='on';drawSoon();});
+ pwrap.appendChild(b);});
+Object.keys(PRESETS[2].v).forEach(function(k){S[k]=PRESETS[2].v[k];}); /* default Old Cottage: shows cracks+peel+damp+scuff working */
+/* ---------- controls UI ---------- */
+var GROUPS=[
+ {t:'Mapping — triplanar / UV',open:true,rows:[
+  {k:'tri',label:'Mapping route',type:'select',opts:[['1','Triplanar (world space)'],['0','UV (mesh UVs)']]},
+  {k:'tile',label:'Tile Size (m per tile)',min:0.8,max:4,step:0.1,fmt:'{v} m'},
+  {k:'blend',label:'Triplanar Blend Sharpness',min:1,max:16,step:0.5},
+  {k:'uvscale',label:'UV Scale (m per UV 0–1)',min:0.5,max:8,step:0.1,fmt:'{v} m'}]},
+ {t:'Surface — relief & roughness',open:true,rows:[
+  {k:'normal',label:'Normal Strength',min:0,max:3,step:0.05},
+  {k:'rough',label:'Roughness Scale',min:0.3,max:1.5,step:0.05}]},
+ {t:'Colours',open:false,rows:[
+  {k:'paint',label:'Paint Colour',type:'color'},
+  {k:'plaster',label:'Plaster Colour (bare)',type:'color'}]},
+ {t:'Damage layers — texture sets blended in',open:true,rows:[
+  {k:'bare',label:'Bare Plaster Amount',min:0,max:1,step:0.01},
+  {k:'crack',label:'Hairline Cracks Amount',min:0,max:1,step:0.01},
+  {k:'peel',label:'Peeling Paint Amount',min:0,max:1,step:0.01},
+  {k:'damp',label:'Damp Amount',min:0,max:1,step:0.01},
+  {k:'scuff',label:'Scuffs & Dirt Amount',min:0,max:1,step:0.01}]},
+ {t:'Viewer sun — preview only',open:true,rows:[
+  {k:'sunAz',label:'Sun Azimuth',min:-90,max:90,step:1,fmt:'{v}°'},
+  {k:'sunEl',label:'Sun Elevation',min:5,max:85,step:1,fmt:'{v}°'}]}];
+var inputs={};
+var cwrap=$('controls');
+GROUPS.forEach(function(g){
+ var d=document.createElement('details');if(g.open)d.open=true;
+ var sm=document.createElement('summary');sm.textContent=g.t;d.appendChild(sm);
+ g.rows.forEach(function(r){
+  var row=document.createElement('div');row.className='row';
+  var lb=document.createElement('label');lb.textContent=r.label;lb.htmlFor='in_'+r.k;row.appendChild(lb);
+  var inp;
+  if(r.type==='select'){inp=document.createElement('select');r.opts.forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];inp.appendChild(op);});}
+  else if(r.type==='color'){inp=document.createElement('input');inp.type='color';}
+  else{inp=document.createElement('input');inp.type='range';inp.min=r.min;inp.max=r.max;inp.step=r.step;}
+  inp.id='in_'+r.k;row.appendChild(inp);
+  var val=document.createElement('span');val.className='val';row.appendChild(val);
+  inputs[r.k]={inp:inp,val:val,row:r};
+  inp.addEventListener('input',function(){S[r.k]=(r.type==='color')?inp.value:(r.type==='select')?parseFloat(inp.value):parseFloat(inp.value);showVal(r);drawSoon();});
+  d.appendChild(row);});
+ if(g.t.indexOf('Viewer sun')===0){
+  var br=document.createElement('div');br.className='dl-row';
+  var b1=document.createElement('a');b1.href='#';b1.textContent='Grazing light (relief check)';b1.addEventListener('click',function(e){e.preventDefault();S.sunAz=78;S.sunEl=14;syncControls();drawSoon();});
+  var b2=document.createElement('a');b2.href='#';b2.textContent='Head-on light';b2.addEventListener('click',function(e){e.preventDefault();S.sunAz=10;S.sunEl=60;syncControls();drawSoon();});
+  br.appendChild(b1);br.appendChild(b2);d.appendChild(br);}
+ cwrap.appendChild(d);});
+function showVal(r){var e=inputs[r.k];if(!e)return;if(r.type==='color'||r.type==='select'){e.val.textContent='';return;}
+ var v=S[r.k];e.val.textContent=r.fmt?r.fmt.replace('{v}',(+v).toFixed(r.step<0.1?2:1)):(''+(+v).toFixed(r.step<0.1?2:1));}
+function syncControls(){Object.keys(inputs).forEach(function(k){var e=inputs[k];e.inp.value=S[k];showVal(e.row);});}
+syncControls();
+/* ---------- download confirmation modal ---------- */
+var pending=null;
+var back=$('modalBack');
+function openModal(text,fn){$('modalText').textContent=text;pending=fn;back.className='open';}
+function closeModal(){back.className='';pending=null;}
+$('modalCancel').addEventListener('click',closeModal);
+back.addEventListener('click',function(e){if(e.target===back)closeModal();});
+$('modalGo').addEventListener('click',function(){var f=pending;closeModal();if(f)f();});
+function doDownload(href,name){var a=document.createElement('a');a.href=href;a.download=name||'';document.body.appendChild(a);a.click();a.remove();}
+Array.prototype.forEach.call(document.querySelectorAll('[data-dl]'),function(el){
+ el.addEventListener('click',function(e){e.preventDefault();var href=el.getAttribute('data-dl'),name=el.getAttribute('data-name');
+  openModal('Download '+name+'? Nothing has downloaded yet — this confirmation is here so a stray tap on your phone cannot start a download.',function(){doDownload(href,name.split(' ')[0]);});});});
+/* ---------- verify toggle ---------- */
+$('verifyBtn').addEventListener('click',function(){var n=$('verifyNote');n.hidden=!n.hidden;});
+/* ---------- step checklists (this visit only) ---------- */
+Array.prototype.forEach.call(document.querySelectorAll('ol.step-checklist'),function(ol){
+ var items=Array.prototype.slice.call(ol.children);
+ var prog=document.createElement('div');prog.className='step-progress';
+ prog.innerHTML='<span class="count"></span><span class="track"><span class="fill" style="display:block"></span></span><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are kept for this visit only and reset when the page reloads.</span>';
+ ol.parentNode.insertBefore(prog,ol);
+ var count=prog.querySelector('.count'),fill=prog.querySelector('.fill');
+ function upd(){var done=items.filter(function(li){return li.classList.contains('done');}).length;count.textContent=done+' / '+items.length+' done';fill.style.width=(items.length?done/items.length*100:0)+'%';}
+ items.forEach(function(li,i){
+  var body=li.innerHTML;li.innerHTML='';
+  var num=document.createElement('span');num.className='step-num';num.textContent=(i+1)+'.';li.appendChild(num);
+  var lab=document.createElement('label');lab.className='step-tick';var cb=document.createElement('input');cb.type='checkbox';lab.appendChild(cb);li.appendChild(lab);
+  var bd=document.createElement('span');bd.className='step-body';bd.innerHTML=body;li.appendChild(bd);
+  cb.addEventListener('change',function(){li.classList.toggle('done',cb.checked);upd();});});
+ prog.querySelector('.step-reset').addEventListener('click',function(){items.forEach(function(li){li.classList.remove('done');var cb=li.querySelector('input[type=checkbox]');if(cb)cb.checked=false;});upd();});
+ upd();});
+/* ---------- WebGL preview + bake ---------- */
+var SETS=['painted','bare','cracked','peeling','damp','scuffed'];
+var canvas=$('gl');
+var gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true});
+var glErr='';
+if(!gl){$('fallback').style.display='block';}
+/* ---------- GPU release rule: lifecycle state ---------- */
+var loseExt=gl?gl.getExtension('WEBGL_lose_context'):null;
+var contextLost=false,pageVisible=!document.hidden,inView=true,rafId=null;
+var VS='#version 300 es\nlayout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec2 uv;uniform mat4 M,VP;out vec3 WP,WN;out vec2 UV;void main(){vec4 w=M*vec4(p,1.0);WP=w.xyz;WN=mat3(M)*n;UV=uv;gl_Position=VP*w;}';
+var FS=['#version 300 es',
+'precision highp float;',
+'precision highp sampler2DArray;',
+'uniform sampler2DArray tA;uniform sampler2DArray tN;uniform sampler2DArray tO;',
+'uniform vec3 paint,plaster,lightDir,eye;',
+'uniform float tile,nStr,rScale,bare,crack,peel,damp,scuff,tri,blend,uvsc;',
+'uniform int bake;',
+'in vec3 WP;in vec3 WN;in vec2 UV;out vec4 O;',
+'vec2 projUV(vec3 w,vec3 an){',
+' if(tri<0.5) return UV*(uvsc/max(tile,0.01));',
+' vec2 u=(an.x>an.y&&an.x>an.z)?w.zy:(an.y>an.z)?w.xz:w.xy;return u/max(tile,0.01);}',
+'void sampleSet(float L,vec2 u,out vec3 a,out vec3 tn,out vec3 orm){a=texture(tA,vec3(u,L)).rgb;tn=texture(tN,vec3(u,L)).rgb*2.0-1.0;orm=texture(tO,vec3(u,L)).rgb;}',
+'void main(){',
+' vec3 gn=normalize(WN);vec3 an=abs(gn);vec2 u=projUV(WP,an);',
+' vec3 alb,tn,orm;sampleSet(0.0,u,alb,tn,orm);alb*=paint*1.096;',
+' if(bare>0.001){vec3 a2,t2,r2;sampleSet(1.0,u,a2,t2,r2);a2*=plaster*1.45;alb=mix(alb,a2,bare);tn=normalize(mix(tn,t2,bare));orm=mix(orm,r2,bare);}',
+' if(crack>0.001){vec3 a2,t2,r2;sampleSet(2.0,u,a2,t2,r2);a2*=paint*1.096;float m=clamp((1.0-dot(a2,vec3(0.333))*1.15)*2.2,0.0,1.0)*crack;alb=mix(alb,a2,m);float mm=max(m,crack*0.35);tn=normalize(mix(tn,t2,mm));orm=mix(orm,r2,mm);}',
+' if(peel>0.001){vec3 a2,t2,r2;sampleSet(3.0,u,a2,t2,r2);a2*=paint*1.096;float m=clamp((0.92-dot(a2,vec3(0.333)))*3.0,0.0,1.0)*peel;float e=clamp(abs(t2.z-0.85)*3.0,0.0,1.0)*peel;float mm=clamp(m+e*0.7,0.0,1.0);alb=mix(alb,a2*vec3(1.0,0.97,0.92),mm);tn=normalize(mix(tn,t2,mm));orm=mix(orm,r2,mm);}',
+' if(damp>0.001){vec3 a2,t2,r2;sampleSet(4.0,u,a2,t2,r2);a2*=paint*1.096;float m=clamp((0.95-dot(a2,vec3(0.333)))*2.6,0.0,1.0)*damp;alb=mix(alb,a2,m);tn=normalize(mix(tn,t2,m));orm=mix(orm,r2,m);}',
+' if(scuff>0.001){vec3 a2,t2,r2;sampleSet(5.0,u,a2,t2,r2);a2*=paint*1.096;float m=clamp((0.95-dot(a2,vec3(0.333)))*2.6,0.0,1.0)*scuff;alb=mix(alb,a2,m);tn=normalize(mix(tn,t2,m*0.7));orm=mix(orm,r2,m);}',
+' tn=normalize(vec3(tn.xy*nStr,tn.z));',
+' if(bake==1){O=vec4(alb,1.0);return;}',
+' if(bake==2){O=vec4(tn*0.5+0.5,1.0);return;}',
+' if(bake==3){O=vec4(orm.r,clamp(orm.g*rScale,0.0,1.0),0.0,1.0);return;}',
+' vec3 dn=(an.x>an.y&&an.x>an.z)?vec3(1,0,0):(an.y>an.z)?vec3(0,1,0):vec3(0,0,1);',
+' if(tri<0.5) dn=gn;',
+' vec3 T=normalize(abs(dn.y)>0.9?cross(dn,vec3(1,0,0)):cross(dn,vec3(0,1,0)));vec3 B=cross(dn,T);',
+' vec3 N=normalize(T*tn.x+B*tn.y+dn*tn.z);',
+' vec3 V=normalize(eye-WP);vec3 Ld=normalize(lightDir);vec3 H=normalize(Ld+V);',
+' float rgh=clamp(orm.g*rScale,0.05,1.0);float dif=max(dot(N,Ld),0.0);',
+' float sp=pow(max(dot(N,H),0.0),mix(90.0,8.0,rgh))*(1.0-rgh)*0.55;',
+' vec3 col=alb*(0.34+0.85*dif)*orm.r+vec3(1.0,0.97,0.92)*sp*dif;',
+' O=vec4(pow(col,vec3(0.4545)),1.0);}'
+].join('\n');
+function sh(t,src){var s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){glErr+=' shader:'+gl.getShaderInfoLog(s);}return s;}
+var prog=null,uni={};
+function makeProg(){prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);
+ if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){glErr+=' link:'+gl.getProgramInfoLog(prog);}
+ gl.useProgram(prog);
+ ['M','VP','paint','plaster','lightDir','eye','tile','nStr','rScale','bare','crack','peel','damp','scuff','tri','blend','uvsc','bake','tA','tN','tO'].forEach(function(n){uni[n]=gl.getUniformLocation(prog,n);});
+ gl.uniform1i(uni.tA,0);gl.uniform1i(uni.tN,1);gl.uniform1i(uni.tO,2);}
+function texArray(kind){
+ var t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);
+ gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_T,gl.REPEAT);
+ gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,kind==='albedo'?gl.SRGB8_ALPHA8:gl.RGBA8,1024,1024,6,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ var left=SETS.length;
+ SETS.forEach(function(name,layer){
+  var img=new Image();img.onload=function(){gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,layer,img.width,img.height,1,gl.RGBA,gl.UNSIGNED_BYTE,img);if(--left===0){gl.generateMipmap(gl.TEXTURE_2D_ARRAY);drawSoon();}};
+  img.onerror=function(){glErr+=' img:'+name+'_'+kind;};
+  img.src='assets/textures/'+name+'_'+kind+'.'+(kind==='albedo'?'jpg':'png');});
+ return t;}
+var verts=[];
+function quad(a,b,c,d,n){var uvs=[[0,0],[1,0],[1,1],[0,1]];var ps=[a,b,c,a,c,d];var order=[0,1,2,0,2,3];for(var i=0;i<6;i++){var p=ps[i],q=uvs[order[i]];verts.push(p[0],p[1],p[2],n[0],n[1],n[2],q[0],q[1]);}}
+function cube(cx,cy,cz,s){var h=s/2;
+ quad([cx-h,cy-h,cz+h],[cx+h,cy-h,cz+h],[cx+h,cy+h,cz+h],[cx-h,cy+h,cz+h],[0,0,1]);
+ quad([cx+h,cy-h,cz-h],[cx+h,cy-h,cz+h],[cx+h,cy+h,cz+h],[cx+h,cy+h,cz-h],[1,0,0]);
+ quad([cx-h,cy+h,cz+h],[cx+h,cy+h,cz+h],[cx+h,cy+h,cz-h],[cx-h,cy+h,cz-h],[0,1,0]);}
+quad([-3,-2,0],[3,-2,0],[3,2.4,0],[-3,2.4,0],[0,0,1]);
+quad([-3,-2,0],[-3,-2,3],[-3,2.4,3],[-3,2.4,0],[-1,0,0]);
+cube(0.9,-1.05,1.0,1.5);
+var vcount=verts.length/8;
+var yaw=0.32,pitch=0.10,dist=5.2,need=false;
+function mat4mul(a,b){var o=new Array(16);for(var c=0;c<4;c++)for(var r=0;r<4;r++){o[c*4+r]=0;for(var k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];}return o;}
+function persp(f,asp,n,fa){var t=1/Math.tan(f/2);return [t/asp,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0];}
+function model(){var cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ var ry=[cy,0,-sy,0,0,1,0,0,sy,0,cy,0,0,0,0,1];var rx=[1,0,0,0,0,cp,sp,0,0,-sp,cp,0,0,0,0,1];
+ var tr=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,-0.4,1];return mat4mul(ry,mat4mul(rx,tr));}
+function hex(c){return [parseInt(c.slice(1,3),16)/255,parseInt(c.slice(3,5),16)/255,parseInt(c.slice(5,7),16)/255];}
+function lin(c){return c.map(function(x){return Math.pow(x,2.2);});}
+function setCommon(bakeMode){
+ gl.uniform3fv(uni.paint,lin(hex(S.paint)));gl.uniform3fv(uni.plaster,lin(hex(S.plaster)));
+ gl.uniform1f(uni.tile,S.tile);gl.uniform1f(uni.nStr,S.normal);gl.uniform1f(uni.rScale,S.rough);
+ gl.uniform1f(uni.bare,S.bare);gl.uniform1f(uni.crack,S.crack);gl.uniform1f(uni.peel,S.peel);gl.uniform1f(uni.damp,S.damp);gl.uniform1f(uni.scuff,S.scuff);
+ gl.uniform1f(uni.tri,S.tri);gl.uniform1f(uni.blend,S.blend);gl.uniform1f(uni.uvsc,S.uvscale);
+ var az=S.sunAz*Math.PI/180,el=S.sunEl*Math.PI/180;
+ gl.uniform3fv(uni.lightDir,[Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)]);
+ gl.uniform1i(uni.bake,bakeMode);}
+function setupGL(){
+ makeProg();
+ var vao=gl.createVertexArray();gl.bindVertexArray(vao);
+ var vbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,32,0);
+ gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,32,12);
+ gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,2,gl.FLOAT,false,32,24);
+ gl.enable(gl.DEPTH_TEST);
+ var ta=texArray('albedo'),tn2=texArray('normal'),to=texArray('orm');
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,ta);
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D_ARRAY,tn2);
+ gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D_ARRAY,to);
+ var e=gl.getError();if(e)glErr+=' gl:'+e;
+ if(glErr){var f=$('fallback');f.style.display='block';f.textContent='Preview problem: '+glErr;}}
+function sizeCanvas(){var dpr=Math.min(window.devicePixelRatio||1,1.5);var W=Math.round(canvas.clientWidth*dpr),H=Math.round(canvas.clientHeight*dpr);if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}}
+function draw(){if(!gl||!prog||contextLost)return;need=false;sizeCanvas();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);
+ gl.clearColor(0.16,0.17,0.18,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.useProgram(prog);setCommon(0);
+ gl.uniformMatrix4fv(uni.M,false,model());
+ var P=persp(0.85,canvas.width/canvas.height,0.1,50);var T=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,-dist,1];
+ gl.uniformMatrix4fv(uni.VP,false,mat4mul(P,T));
+ gl.uniform3fv(uni.eye,[Math.sin(yaw)*dist,Math.sin(pitch)*dist,Math.cos(yaw)*dist]);
+ gl.drawArrays(gl.TRIANGLES,0,vcount);}
+function drawSoon(){if(contextLost||!pageVisible||!inView){need=false;return;}if(!need){need=true;rafId=requestAnimationFrame(function(){rafId=null;if(need&&!contextLost&&pageVisible&&inView)draw();});}}
+if(gl){setupGL();}
+var drag=null;
+canvas.addEventListener('pointerdown',function(e){drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',function(e){if(!drag)return;yaw+=(e.clientX-drag.x)*0.008;pitch=Math.max(-0.6,Math.min(0.7,pitch+(e.clientY-drag.y)*0.006));drag={x:e.clientX,y:e.clientY};drawSoon();});
+canvas.addEventListener('pointerup',function(){drag=null;});
+canvas.addEventListener('wheel',function(e){e.preventDefault();dist=Math.max(3.2,Math.min(8,dist+e.deltaY*0.005));drawSoon();},{passive:false});
+window.addEventListener('resize',drawSoon);
+if(gl)drawSoon();
+/* ---------- GPU release rule: pause when hidden/off-screen, release on leave, restore on return ---------- */
+document.addEventListener('visibilitychange',function(){
+ pageVisible=!document.hidden;
+ if(!pageVisible){need=false;if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}}
+ else drawSoon();});
+if('IntersectionObserver' in window){
+ new IntersectionObserver(function(es){es.forEach(function(en){inView=en.isIntersecting;if(inView)drawSoon();});},{threshold:0.01}).observe(canvas);}
+canvas.addEventListener('webglcontextlost',function(e){e.preventDefault();contextLost=true;need=false;if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}},false);
+canvas.addEventListener('webglcontextrestored',function(){contextLost=false;glErr='';if(gl)setupGL();drawSoon();},false);
+window.addEventListener('pagehide',function(){
+ need=false;if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}
+ if(loseExt){try{loseExt.loseContext();}catch(err){}}});
+window.addEventListener('pageshow',function(e){
+ if(!e.persisted)return;
+ if(contextLost&&loseExt){
+  try{
+   if(typeof loseExt.restoreContext==='function')loseExt.restoreContext();
+   else if(typeof loseExt.forceContextRestore==='function')loseExt.forceContextRestore();
+  }catch(err){}
+ }else if(!contextLost){drawSoon();}});
+/* ---------- bake ---------- */
+function bakeOne(mode,res){
+ var fb=gl.createFramebuffer();var tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,res,res,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+ gl.viewport(0,0,res,res);gl.disable(gl.DEPTH_TEST);
+ gl.useProgram(prog);setCommon(mode);
+ gl.uniformMatrix4fv(uni.M,false,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+ gl.uniformMatrix4fv(uni.VP,false,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+ gl.uniform3fv(uni.eye,[0,0,5]);gl.uniform3fv(uni.lightDir,[0.3,0.8,0.5]);
+ /* reuse geometry but render only the back wall quad (first 6 verts) scaled: use a fullscreen approach via M identity and wall at z=0 spans -3..3: instead draw wall verts with VP that maps -3..3 to clip */
+ var P=[1/3,0,0,0, 0,1/3.2,0,0, 0,0,1,0, 0,-0.2/3.2,0,1];gl.uniformMatrix4fv(uni.VP,false,P);
+ gl.drawArrays(gl.TRIANGLES,0,6);
+ var px=new Uint8Array(res*res*4);gl.readPixels(0,0,res,res,gl.RGBA,gl.UNSIGNED_BYTE,px);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.enable(gl.DEPTH_TEST);gl.deleteFramebuffer(fb);gl.deleteTexture(tex);
+ var c=document.createElement('canvas');c.width=res;c.height=res;var ctx=c.getContext('2d');var id=ctx.createImageData(res,res);
+ for(var y=0;y<res;y++){var src=(res-1-y)*res*4;id.data.set(px.subarray(src,src+res*4),y*res*4);}
+ ctx.putImageData(id,0,0);return c;}
+$('bakeBtn').addEventListener('click',function(e){e.preventDefault();if(!gl){$('bakeStatus').textContent='WebGL2 is not available on this device, so the bake cannot run here.';return;}
+ var res=parseInt($('bakeRes').value,10);
+ openModal('Bake the current preview settings at '+res+' × '+res+' and download 3 PNGs (baked_albedo.png, baked_normal.png, baked_orm.png)? Nothing has downloaded yet.',function(){
+  try{
+   var names=['baked_albedo.png','baked_normal.png','baked_orm.png'];
+   for(var m=1;m<=3;m++){var c=bakeOne(m,res);(function(cc,nm){cc.toBlob(function(b){var u=URL.createObjectURL(b);doDownload(u,nm);setTimeout(function(){URL.revokeObjectURL(u);},4000);},'image/png');})(c,names[m-1]);}
+   $('bakeStatus').textContent='Baked at '+res+' × '+res+' with the current settings and downloaded 3 PNGs. Import them using Part 1 steps 3–6 settings, then follow the Bake route in the dropdown below Quick apply.';
+   drawSoon();
+  }catch(err){$('bakeStatus').textContent='Bake failed on this device: '+err.message;}});
+ });
+})();
+</script>
+</body>
+</html>

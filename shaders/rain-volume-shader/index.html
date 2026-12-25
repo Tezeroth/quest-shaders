@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Rain Volume Shader</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0a0a0b; --panel:#131314; --panel2:#17181a; --diagram:#101114;
+  --line:#2c2c2f; --line-strong:#3d3d41;
+  --ink:#f2f2f0; --ink-dim:#a9a9a6; --ink-faint:#747471;
+  --rain:#8fd3ff; --rain-bright:#d6efff; --amber:#e8b34b; --amber-bright:#ffd9a0;
+  --bottom-padding:0px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+a.backlink{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--rain-bright);
+  background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;text-decoration:none}
+a.backlink:hover,a.backlink:focus-visible{color:#fff;border-color:var(--rain)}
+a.backlink:focus-visible{outline:2px solid var(--rain);outline-offset:2px}
+.topbar{max-width:880px;margin:0 auto;padding:12px 16px 4px}
+header{max-width:880px;margin:0 auto;padding:6px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--rain);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#070b10;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none;background:#070b10}
+@media(min-width:760px){canvas{height:60vh}}
+#hint{max-width:880px;margin:0 auto;padding:8px 16px 0;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:10px;letter-spacing:.1em;color:var(--ink-dim)}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+#fallback img{display:block;width:100%;max-width:390px;height:auto;margin:10px auto 2px;border:1px solid var(--line-strong)}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;
+  padding:9px 14px;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--rain);color:var(--rain)}
+#controls{max-width:880px;margin:0 auto}
+#controls details{border-top:1px solid #26272a;padding:4px 16px}
+#controls summary{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:#c9c4ba;
+  min-height:40px;display:flex;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row output{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+.row label{line-height:1.35}
+input[type=range]{width:110px;accent-color:var(--rain);min-height:32px}
+@media(min-width:760px){.row{grid-template-columns:260px 220px 50px}input[type=range]{width:220px}}
+.diagram-wrap{max-width:600px;margin:0 auto;padding:10px 16px 4px}
+.diagram-wrap svg{width:100%;height:auto;display:block;border:1px solid var(--line)}
+.diagram-cap{font-size:13px;color:var(--ink-dim);line-height:1.55;margin:10px 0 0}
+.diagram-cap b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--rain);padding:18px}
+.download-card h2{margin-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+  background:var(--rain);color:#0a1c2c;font-weight:700;font-size:15px;text-decoration:none;
+  padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn.alt{background:transparent;color:var(--rain);border:1px solid var(--rain);margin-top:10px}
+.download-btn:active{filter:brightness(.9)}
+.download-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);
+  border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--rain)}
+p{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}
+li::marker{color:var(--rain)}
+code{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:.92em;
+  background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--rain-bright);white-space:nowrap}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:42%}
+table.spec td{color:var(--ink-dim)}
+dl{margin:0 0 12px}
+dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d8d5cf;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.steps>li{margin-bottom:9px}
+input.tick{width:14px;height:14px;accent-color:#8a8f96;vertical-align:-2px;margin:0 7px 0 1px;opacity:.7;cursor:pointer;flex:none}
+ol.steps>li.done{color:var(--ink-faint)}
+ol.steps>li.done code{color:var(--ink-dim);border-color:var(--line)}
+.stepbar{display:flex;align-items:center;gap:12px;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint);margin:0 0 12px}
+.stepbar button{background:none;border:1px solid var(--line);color:var(--ink-dim);font:inherit;letter-spacing:.12em;
+  text-transform:uppercase;padding:3px 10px;min-height:28px;cursor:pointer;border-radius:2px}
+.stepbar button:hover,.stepbar button:focus-visible{color:var(--rain);border-color:var(--rain)}
+footer{max-width:880px;margin:0 auto;padding:0 16px 10px}
+.jump{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;padding:10px 16px;background:var(--rain);color:#0a1c2c;font-weight:700;font-size:14px;text-decoration:none;border-radius:2px}
+.note{max-width:880px;margin:10px auto 0;padding:0 16px}
+.note p{background:var(--panel);border:1px solid var(--line-strong);padding:12px 14px;font-size:13.5px;margin:0}
+.note b{color:var(--amber-bright)}
+.presets button{text-align:left;line-height:1.35}
+.presets button small{display:block;font-size:11px;color:var(--ink-dim);margin-top:2px}
+.row .help{display:block;font-size:11.5px;color:var(--ink-faint);line-height:1.4;margin-top:2px}
+.row .help b{color:var(--amber);font-weight:600}
+.quick{background:var(--panel);border:1px solid var(--rain);padding:16px 18px;margin-top:18px}
+.quick h2{border-top:0;padding-top:0}
+details.drop{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 12px}
+details.drop>summary{cursor:pointer;padding:14px 16px;list-style:none;min-height:44px}
+details.drop>summary::-webkit-details-marker{display:none}
+details.drop>summary .t{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+details.drop>summary .arrow{color:var(--rain);transition:transform .15s;flex:none}
+details.drop[open]>summary .arrow{transform:rotate(90deg)}
+details.drop>summary .intro{display:block;font-size:13.5px;color:var(--ink-dim);line-height:1.55;margin-top:6px}
+details.drop>.drop-body{padding:2px 16px 14px;border-top:1px solid var(--line)}
+details.drop .drop-body section{padding-top:8px}
+details.drop .drop-body h2{display:none}
+.dl-what{font-size:13px;color:var(--ink-dim);margin:6px 0 0;line-height:1.5}
+@media(prefers-reduced-motion:reduce){details.drop>summary .arrow{transition:none}}
+</style>
+</head>
+<body>
+<div class="topbar"><a class="backlink" href="../../quest-shaders/index.html" aria-label="Back to main page">&larr; Quest Shaders</a></div>
+<header>
+  <h1>Rain Volume Shader</h1>
+  <div class="sub">STANDALONE QUEST &middot; UNITY 2022.3.22f1 &middot; BUILT-IN RP &middot; VRCHAT WORLDS SDK 3.10.6 &middot; <b>VOLUMETRIC RAIN IN A BOX</b> &middot; VERTEX-ANIMATED STREAKS &middot; ONE SCENE LIGHT &middot; NO TEXTURES &middot; NO PARTICLE SYSTEM</div>
+  <p class="lede">Falling rain that lives <strong>inside a volume you place in the world</strong> — not a particle system, not an FBX of points. A static mesh of small quads sits inside a box measured in metres; <strong>all the falling, wind, gusts and wobble are worked out in the vertex shader</strong>, so it loops forever with <strong>no per-drop CPU simulation</strong> (normal rendering cost remains). Each drop is a <strong>streak aligned to its own velocity</strong>, so wind visibly slants the rain. Streak lengths and fall speeds are locked in metres: make the box bigger and the same rain covers more ground — <strong>nothing stretches</strong>. It answers to your scene&rsquo;s <strong>one directional light plus ambient</strong>, and nothing else, which is what keeps it cheap on standalone Quest. The preview pairs it with the <strong>puddle floor plane</strong> at the volume base, the same pairing Route C below sets up in Unity. <strong>Drag the preview</strong> to look around, try Drizzle / Rain / Downpour, then use <strong>Quick apply</strong> below the preview to put it in Unity.</p>
+  <a class="jump" href="#quick-apply">&darr;&nbsp; Quick apply — get this rain into Unity</a>
+</header>
+<div id="wrap"><canvas id="gl"></canvas></div>
+<div id="hint">PREVIEW — DRAG TO LOOK AROUND. RAIN FALLS INSIDE THE VOLUME ONLY.</div>
+<div class="note"><p><b>Preview only:</b> this is a WebGL approximation in your browser, <strong>not a Quest render</strong>. The preset buttons and sliders below change <strong>this preview only</strong> — they do not change the downloads or any Unity material, so copy values you like into Unity by hand. Where a preview slider&rsquo;s range or default differs from the Unity material, the slider is flagged <b>&#9888; differs in Unity</b>. Unity compile and Quest frame time are <strong>unverified</strong> — check the Unity Console on import and profile in-headset.</p></div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live rain preview can&rsquo;t run here. The still below is a real phone screenshot of this exact preview. You can still download both Unity files below and use them in Unity 2022.3 — see the setup steps for the mesh generator, volume placement, the puddle-plane pairing and controls.<img src="assets/rain-preview.png" alt="Phone screenshot of the volumetric rain preview: fine rain streaks falling over a wet night street with puddles and ripples at the base" width="390" height="844"></p>
+<div class="section-label">Preview presets — one tap sets all preview sliders</div>
+<div class="presets" id="presets">
+  <button type="button" data-preset="drizzle">Drizzle<small>Light, slow, sparse rain</small></button>
+  <button type="button" data-preset="rain" class="on">Rain<small>Everyday rain — the starting look</small></button>
+  <button type="button" data-preset="downpour">Downpour<small>Heavy, fast, wind-slanted rain</small></button>
+</div>
+<div class="section-label">Preview sliders — grouped; tap a group name to open it</div>
+<div id="controls"></div>
+<div class="download-wrap" id="download">
+  <div class="download-card">
+    <h2>Download — both files (you need both)</h2>
+    <a class="download-btn" href="assets/RainVolumeQuest.shader" download="RainVolumeQuest.shader">&darr;&nbsp; Download RainVolumeQuest.shader</a>
+    <p class="dl-what"><strong>File 1 of 2 — the shader itself</strong> (<code>Quest/RainVolume</code> in Unity&rsquo;s Shader drop-down). This is what makes the rain fall.</p>
+    <a class="download-btn alt" href="assets/RainDropMeshGenerator.cs" download="RainDropMeshGenerator.cs">&darr;&nbsp; Download RainDropMeshGenerator.cs</a>
+    <p class="dl-what"><strong>File 2 of 2 — the editor tool that builds the drop mesh</strong> (menu <code>Tools &gt; Quest Rain</code> in Unity). The shader does nothing useful without this mesh, so download both.</p>
+    <p class="download-meta"><strong style="color:var(--ink)">Two files, no textures.</strong> <code>RainVolumeQuest.shader</code> (21,033 bytes) is the shader <code>Quest/RainVolume</code> with 25 Inspector properties (including 2 performance toggles, both off by default — see the Performance dropdown below). <code>RainDropMeshGenerator.cs</code> (3,397 bytes) is the editor tool that builds the drop mesh — you need both: the shader does nothing useful without a mesh built to its contract. Put both anywhere in your project (for example <code>Assets/Rain/</code>), create a material with shader <code>Quest/RainVolume</code>, run the generator from <code>Tools &gt; Quest Rain</code>, and assign the material to the generated object — the setup sections below give the exact clicks in order. The puddle plane in Route C is a separate download — <code>RainFloorQuest.shader</code> from the raindrops-on-floor shader page. Both file headers also carry notes for an AI assistant working in your Unity project (mesh contract, axes, light model, wind sync, what not to add).</p>
+  </div>
+</div>
+<main style="padding-bottom:0"><details class="drop"><summary><span class="t"><span>Setup diagram — where everything sits</span><span class="arrow">&#9656;</span></span><span class="intro">One picture of the whole setup: the rain volume box, the puddle overlay plane at its base, and the one-quad-per-drop mesh contract. Open it if placement is unclear; Quick apply below works without it.</span></summary><div class="drop-body"><div class="diagram-wrap">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 640" role="img" aria-label="Rain volume and puddle plane setup diagram">
+<!-- Diagram style (shared across shader pages): dark #101114 panel, amber #e8b34b
+     accent, icy blue #8fd3ff secondary, off-white #e8e6e1 labels,
+     ui-monospace 10-11px uppercase labels with leader lines, dashed wireframe. -->
+<rect width="390" height="640" fill="#101114"/>
+<defs>
+ <marker id="arr" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+  <path d="M0,0 L7,3.5 L0,7 z" fill="#e8e6e1"/></marker>
+ <marker id="arrB" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+  <path d="M0,0 L7,3.5 L0,7 z" fill="#8fd3ff"/></marker>
+</defs>
+<!-- ===== volume box in perspective ===== -->
+<text x="24" y="26" fill="#e8b34b" font-family="ui-monospace,monospace" font-size="10">THE VOLUME — A BOX IN METRES</text>
+<!-- back face -->
+<polygon points="150,54 330,54 330,146 150,146" fill="none" stroke="#55565c" stroke-width="1.2" stroke-dasharray="4 3"/>
+<!-- front face -->
+<polygon points="96,88 276,88 276,180 96,180" fill="rgba(143,211,255,0.05)" stroke="#8fd3ff" stroke-width="1.6"/>
+<!-- depth edges -->
+<line x1="96" y1="88" x2="150" y2="54" stroke="#8fd3ff" stroke-width="1.2"/>
+<line x1="276" y1="88" x2="330" y2="54" stroke="#8fd3ff" stroke-width="1.2"/>
+<line x1="276" y1="180" x2="330" y2="146" stroke="#8fd3ff" stroke-width="1.2"/>
+<line x1="96" y1="180" x2="150" y2="146" stroke="#8fd3ff" stroke-width="1.2"/>
+<!-- rain streaks inside (slanted = wind) -->
+<g stroke="#8fd3ff" stroke-width="1.2">
+ <line x1="128" y1="98" x2="121" y2="152"/>
+ <line x1="168" y1="94" x2="161" y2="166"/>
+ <line x1="208" y1="100" x2="201" y2="146"/>
+ <line x1="246" y1="96" x2="239" y2="160"/>
+ <line x1="148" y1="124" x2="142" y2="172"/>
+ <line x1="228" y1="128" x2="222" y2="174"/>
+ <line x1="300" y1="80" x2="294" y2="128"/>
+</g>
+<!-- fall arrow -->
+<line x1="262" y1="102" x2="262" y2="140" stroke="#8fd3ff" stroke-width="1.1" marker-end="url(#arrB)"/>
+<!-- origin -->
+<circle cx="96" cy="180" r="4" fill="#e8b34b"/>
+<line x1="92" y1="184" x2="52" y2="206" stroke="#e8b34b" stroke-width="1"/>
+<text x="24" y="222" fill="#e8b34b" font-family="ui-monospace,monospace" font-size="10">OBJECT ORIGIN</text>
+<text x="24" y="236" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">VOLUME = ORIGIN → ORIGIN + _VolumeSize</text>
+<!-- size labels -->
+<text x="150" y="198" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="9">20 m (X)</text>
+<text x="284" y="140" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="9">12 m (Y)</text>
+<text x="366" y="48" text-anchor="end" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">20 m (Z) — DEFAULTS</text>
+<text x="24" y="254" fill="#8fd3ff" font-family="ui-monospace,monospace" font-size="9">CENTRE IT: OFFSET BY −_VolumeSize/2 → (−10, 0, −10)</text>
+<text x="24" y="268" fill="#e8b34b" font-family="ui-monospace,monospace" font-size="9">DO NOT SCALE THE OBJECT — CHANGE _VolumeSize</text>
+<text x="24" y="282" fill="#8fd3ff" font-family="ui-monospace,monospace" font-size="9">FALL = −Y (7 m/s DEFAULT) · WIND / GUST / WOBBLE: X/Z ONLY</text>
+<!-- ===== puddle plane pairing (side view) ===== -->
+<line x1="24" y1="298" x2="366" y2="298" stroke="#33343a" stroke-width="1"/>
+<text x="24" y="316" fill="#e8b34b" font-family="ui-monospace,monospace" font-size="10">AT THE BASE — PUDDLE OVERLAY PLANE (PAIRING)</text>
+<!-- streaks landing -->
+<g stroke="#8fd3ff" stroke-width="1.2">
+ <line x1="110" y1="330" x2="106" y2="350"/>
+ <line x1="180" y1="328" x2="176" y2="350"/>
+ <line x1="250" y1="330" x2="246" y2="350"/>
+</g>
+<!-- ripple rings on the overlay -->
+<g fill="none" stroke="#8fd3ff" stroke-width="1">
+ <ellipse cx="104" cy="354" rx="11" ry="2.6"/>
+ <ellipse cx="174" cy="354" rx="11" ry="2.6"/>
+ <ellipse cx="244" cy="354" rx="11" ry="2.6"/>
+</g>
+<!-- overlay plane -->
+<line x1="60" y1="354" x2="330" y2="354" stroke="#8fd3ff" stroke-width="2.5"/>
+<!-- PBR floor -->
+<rect x="60" y="362" width="270" height="12" fill="#2a2b2f" stroke="#55565c" stroke-width="1"/>
+<!-- gap bracket -->
+<line x1="342" y1="354" x2="342" y2="362" stroke="#e8b34b" stroke-width="1.4"/>
+<line x1="338" y1="354" x2="346" y2="354" stroke="#e8b34b" stroke-width="1.4"/>
+<line x1="338" y1="362" x2="346" y2="362" stroke="#e8b34b" stroke-width="1.4"/>
+<text x="366" y="346" text-anchor="end" fill="#e8b34b" font-family="ui-monospace,monospace" font-size="9">+0.01–0.02 m</text>
+<text x="24" y="392" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="9">RainFloor OVERLAY PLANE — SAME X/Z FOOTPRINT (20 × 20 m)</text>
+<text x="24" y="406" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">EXISTING PBR FLOOR — OVERLAY FLOATS 1–2 cm ABOVE IT</text>
+<text x="24" y="420" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">VOLUME BASE = FLOOR LEVEL (Y = 0) · RIPPLES NOT PER-DROP</text>
+<!-- ===== generator quad ===== -->
+<line x1="24" y1="438" x2="366" y2="438" stroke="#33343a" stroke-width="1"/>
+<text x="24" y="456" fill="#e8b34b" font-family="ui-monospace,monospace" font-size="10">ONE DROP = ONE STREAK QUAD — 4 VERTS / 2 TRIS</text>
+<!-- quad -->
+<polygon points="52,476 118,476 118,542 52,542" fill="rgba(143,211,255,0.07)" stroke="#8fd3ff" stroke-width="1.6"/>
+<line x1="52" y1="476" x2="118" y2="542" stroke="#55565c" stroke-width="1" stroke-dasharray="3 3"/>
+<g fill="#e8b34b">
+ <circle cx="52" cy="476" r="3.4"/><circle cx="118" cy="476" r="3.4"/>
+ <circle cx="118" cy="542" r="3.4"/><circle cx="52" cy="542" r="3.4"/>
+</g>
+<text x="34" y="468" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="9">(0,0)</text>
+<text x="104" y="468" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="9">(1,0)</text>
+<text x="104" y="560" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="9">(1,1)</text>
+<text x="34" y="560" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="9">(0,1)</text>
+<text x="140" y="490" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="9">UV0 = QUAD CORNER (ABOVE)</text>
+<text x="140" y="506" fill="#e8e6e1" font-family="ui-monospace,monospace" font-size="9">UV0.x ACROSS · UV0.y ALONG THE STREAK</text>
+<text x="140" y="522" fill="#8fd3ff" font-family="ui-monospace,monospace" font-size="9">POSITION = SAME POINT FOR ALL 4 VERTS:</text>
+<text x="140" y="538" fill="#8fd3ff" font-family="ui-monospace,monospace" font-size="9">A RANDOM POINT IN THE UNIT CUBE (0–1)</text>
+<text x="140" y="554" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">POSITION IS THE SEED — HASHED PER DROP</text>
+<text x="140" y="570" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">SHADER EXPANDS ALONG VELOCITY IN VIEW SPACE</text>
+<!-- ===== axes strip ===== -->
+<line x1="24" y1="590" x2="366" y2="590" stroke="#33343a" stroke-width="1"/>
+<text x="24" y="608" fill="#8fd3ff" font-family="ui-monospace,monospace" font-size="9">AXES (UNITY, Y-UP): +X RIGHT · +Y UP · +Z FORWARD — FALL = −Y</text>
+<text x="24" y="622" fill="#9a958c" font-family="ui-monospace,monospace" font-size="9">WIND / GUST / WOBBLE: X/Z ONLY · NO PITCH/ROLL ON OBJECT</text>
+</svg>
+<p class="diagram-cap">How the pairing is placed: the rain fills the box from the <b>object origin to origin + Volume Size</b> (default 20 &times; 12 &times; 20 m), base at floor level. To centre a 20 m volume on the object, offset the object by <b>&minus;VolumeSize/2</b> — (&minus;10, 0, &minus;10). <b>Never scale the object</b> to resize it: streak lengths and fall speeds are in metres, so scaling would lie about both — change <b>Volume Size</b> instead. At the base sits the second object: a <b>Quest/RainFloor overlay plane</b> with the <b>same X/Z footprint</b> as the volume, floated <b>1–2 cm above the existing PBR floor</b> so it never z-fights it. Below: the mesh contract. Every drop is <b>one quad (4 verts / 2 tris)</b> whose four vertices share <b>one POSITION — a random point in the unit cube</b> — while <b>UV0 carries the quad corner</b> (x across the streak, y along it). The shader hashes the position for per-drop randomness and expands the corners into a streak along the drop&rsquo;s velocity.</p>
+</div></div></details></main>
+<main>
+<section class="quick" id="quick-apply">
+  <h2><span class="n">Quick apply</span> — rain in your world in 7 steps</h2>
+  <p>The fastest route, using the recommended generated mesh. Target: <strong>Unity 2022.3.22f1, Built-in Render Pipeline, VRChat Worlds SDK 3.10.6, standalone Quest</strong> — not URP/HDRP. Tick each step off as you do it; ticks are saved on this device. Full detail, alternatives and fixes are in the dropdown boxes below this section.</p>
+  <ol class="steps" data-steps="quick">
+    <li><input class="tick" type="checkbox" aria-label="Mark step done"><strong>Download both files</strong> above: <code>RainVolumeQuest.shader</code> and <code>RainDropMeshGenerator.cs</code>. You need both.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done"><strong>Import both into Unity:</strong> drag them into the <strong>Project window</strong> (any folder under Assets, e.g. <code>Assets/Rain/</code>), wait for compiling to finish, and check <strong>Window &gt; General &gt; Console</strong> has no red errors.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done"><strong>Make the material:</strong> right-click in the Project window &rarr; <strong>Create &gt; Material</strong>, name it <code>RainVolume</code>, then set its <strong>Shader</strong> drop-down (top of the Inspector) to <strong>Quest &gt; RainVolume</strong>. Leave the 25 properties at their defaults for now.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done"><strong>Generate the drop mesh:</strong> menu <strong>Tools &gt; Quest Rain &gt; Generate Drop Mesh (8000)</strong>. Unity creates the mesh and a scene object named <em>Rain Volume (8000 drops)</em>, already selected. (4000 is lighter; 16000 is downpour — test cost in-headset.)</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done"><strong>Assign the material:</strong> with that object selected, drag your <code>RainVolume</code> material onto <strong>Mesh Renderer &rarr; Materials &rarr; Element 0</strong> in the Inspector.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done"><strong>Position it:</strong> rain fills the box from the object position to position + <strong>Volume Size</strong> (default 20 &times; 12 &times; 20 m), so to centre it on a point, offset by <strong>(&minus;10, 0, &minus;10)</strong> from that point, with the box bottom at or just below floor level. Keep <strong>Scale (1, 1, 1)</strong> and <strong>Rotation X/Z at 0</strong> (yaw Y is fine) — resize with Volume Size, never by scaling.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done"><strong>Press Play and look:</strong> rain should fall inside the box. No rain, wrong slant or rain in a corner? Open <strong>9 &middot; Troubleshooting</strong> below. Want puddles and ripples on the ground too? Open <strong>4 &middot; Route C</strong>.</li>
+  </ol>
+  <p class="stepbar" data-bar-for="quick"><span data-count>0 of 7 steps done</span><button type="button" data-reset>Reset ticks</button></p>
+  <p>Everything below is extra detail in closed dropdown boxes — open only what you need. Nothing below is required if Quick apply worked.</p>
+</section>
+<details class="drop"><summary><span class="t"><span>How it works</span><span class="arrow">&#9656;</span></span><span class="intro">What the shader actually does — vertex-animated streaks, axes, the one-light model, and why FBX point particles cannot work. Background reading; not needed to apply it.</span></summary><div class="drop-body"><section>
+  <h2>How it works</h2>
+  <p>There is no particle system and nothing moves on the CPU. The mesh is <strong>N quads</strong> (2 triangles each) that never change. Every vertex of a drop carries the <strong>same base position inside a unit cube</strong>; the vertex shader hashes that position into four per-drop random numbers, works out the drop&rsquo;s streak length and fall speed from them — <strong>longer streaks fall a little faster</strong>, like bigger drops — then animates the drop <strong>falling, drifting on wind and gusts, and wobbling</strong> inside a metre-sized box — the <strong>Volume Size</strong>. Positions wrap with <code>fmod</code>, so the volume is an <strong>endless tiled repeat</strong> of falling rain: a drop that leaves the bottom re-enters at the top, faded out over the top and bottom of the volume so the wrap is never visible. Gust is integrated analytically, so its sideways displacement stays bounded instead of growing with elapsed time. The quad is then expanded <strong>in view space with its long axis along the projected velocity vector</strong> (fall + wind + gust) — that is why wind doesn&rsquo;t just move the rain, it <em>slants</em> it. The fragment shader draws one soft tapered streak, brighter at the leading (head) end — no texture lookup at all.</p>
+  <p><strong>Axes, stated plainly.</strong> Unity is left-handed, Y-up: <strong>+X right, +Y up, +Z forward</strong>. Rain falls along <strong>&minus;Y</strong> (default 7 m/s); Wind X / Wind Z, gust and wobble move drops <strong>horizontally in X/Z only</strong> and never change the fall direction — there is no Wind Y, and with wind and gust at zero, drops fall straight down and the streaks are vertical. The motion is computed in the volume&rsquo;s object-local space, so fall is world &minus;Y only while the object has <strong>no pitch or roll</strong> (yaw about Y is fine — see Route A). The preview above is raw WebGL2 — right-handed, Y-up, camera looking down &minus;Z — and uses the same convention: fall = &minus;Y, wind = X/Z.</p>
+  <p><strong>Scene light is deliberately minimal.</strong> In a VRChat standalone Quest world you effectively get <strong>one main directional light</strong>. This shader samples exactly that — the ForwardBase <code>_LightColor0</code> / <code>_WorldSpaceLightPos0</code> — plus a spherical-harmonics ambient term, <strong>once per drop in the vertex shader</strong>, with <strong>forward scattering</strong>: streaks brighten when you look toward the light, like real rain. No extra light loop, no point or spot lights, no shadow sampling. Two sliders steer it: <strong>Light Response</strong> for the directional light and <strong>Ambient</strong> for the SH fill. That is the whole lighting model, and it is why the rain can react to the scene light and still stay cheap.</p>
+  <p>The preview above runs the <strong>same vertex maths</strong> as the Unity shader — 12,000 instanced drops, the same hash, wrap, gust integration and fades — over a night street whose ground plane carries the <strong>puddle / ripple pairing</strong>: in Unity that ground is the separate RainFloor overlay of Route C, and the preview&rsquo;s <strong>Puddles / ripples</strong> slider stands in for its coverage and ripple amount. Values you find here transfer to the material; the Unity version adds the controls the preview doesn&rsquo;t need (volume size, edge fade, streak length min/max split, half width, gust/wobble speeds, colour, ambient split, near fade, seed, and the two performance toggles — all 25 are listed in the tuning section below).</p>
+  <div class="callout"><span class="tag">Why not FBX vertex particles?</span><p>An FBX whose particles are <strong>single vertices</strong> (one vertex per drop) <strong>cannot be expanded into streak quads on Quest</strong>: turning a point into a quad needs a geometry shader, which Quest / Adreno does not support in Unity, and Unity point sprites are size-capped and unreliable on Quest. The FBX route only works if each particle is exported as a <strong>small quad obeying the mesh contract in Route A</strong> — e.g. a Blender particle system converted to mesh instances, each instance one quad whose 4 verts share the particle position, UVs set to the four corners, positions normalised into the unit cube. Baked FBX vertex <em>animation</em> also works, but it costs memory and bandwidth every frame and can&rsquo;t loop or retime as cheaply — the procedural wrap here is the cheaper option, and it is why this shader animates in the vertex shader instead.</p></div>
+</section></div></details>
+<details class="drop"><summary><span class="t"><span><span class="n">1 &middot;</span> Setup — common steps (do once)</span><span class="arrow">&#9656;</span></span><span class="intro">The full common setup in detail: import both files once and create the material once, before any mesh route. Quick apply already covers this — open it if a step there was unclear.</span></summary><div class="drop-body"><section>
+  <h2><span class="n">1 &middot;</span> Setup — common steps (do once)</h2>
+  <p>These steps are shared by every route below: import the two files once, create the material once. After them, pick <strong>one</strong> mesh route — Route A (generated mesh) or Route B (your own mesh / FBX). Route C, the puddle pairing, is optional and works after either route.</p>
+  <ol class="steps" data-steps="common">
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Open your VRChat world project in <strong>Unity 2022.3.22f1</strong>, <strong>Built-in Render Pipeline</strong>. This shader is written for BIRP on standalone Quest — there is no URP or HDRP variant, so do not follow these steps in a URP/HDRP project.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Download both files above, then import them into the project: drag <code>RainVolumeQuest.shader</code> and <code>RainDropMeshGenerator.cs</code> into the <strong>Project window</strong> (any folder under Assets — <code>Assets/Rain/</code> works), or use <strong>Assets &gt; Import New Asset&hellip;</strong> for each file. The generator is wrapped in <code>UNITY_EDITOR</code>, so it costs nothing in a build.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Wait for Unity to finish compiling, then open <strong>Window &gt; General &gt; Console</strong> and check there are no red errors. The <strong>Tools &gt; Quest Rain</strong> menu only appears once <code>RainDropMeshGenerator.cs</code> has compiled.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Create the material: right-click in the Project window &rarr; <strong>Create &gt; Material</strong>, and name it e.g. <code>RainVolume</code>.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">With the material selected, click the <strong>Shader</strong> drop-down at the top of the Inspector and choose <strong>Quest &gt; RainVolume</strong>. The Inspector now shows the 25 rain properties — the defaults are fine for a first placement.</li>
+  </ol>
+  <p class="stepbar" data-bar-for="common"><span data-count>0 of 5 steps done</span><button type="button" data-reset>Reset ticks</button></p>
+</section></div></details>
+<details class="drop"><summary><span class="t"><span><span class="n">2 &middot;</span> Route A — generated drop mesh (recommended)</span><span class="arrow">&#9656;</span></span><span class="intro">The recommended mesh route in full: generate the drop mesh, assign the material, and place the volume correctly — plus the exact mesh contract the generator builds.</span></summary><div class="drop-body"><section>
+  <h2><span class="n">2 &middot;</span> Route A — generated drop mesh (recommended)</h2>
+  <p>The shader does nothing useful without a mesh built to its contract — and you don&rsquo;t model it by hand: the supplied generator builds it. Steps restart at 1 for this route.</p>
+  <ol class="steps" data-steps="route-a">
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Menu: <strong>Tools &gt; Quest Rain</strong>, then click one of the three entries, named exactly: <strong>Generate Drop Mesh (4000, lighter)</strong>, <strong>Generate Drop Mesh (8000)</strong>, or <strong>Generate Drop Mesh (16000, downpour)</strong>.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Unity creates the mesh asset in the Assets root (e.g. <code>Assets/RainDrops_8000.asset</code> — the number matches the count you picked) and a scene object named <em>Rain Volume (N drops)</em>, already selected, with shadow casting and shadow receiving off and the material slot left empty for you.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Assign the material: with that object selected in the Hierarchy, find <strong>Mesh Renderer</strong> in the Inspector, expand <strong>Materials</strong>, and drag your <code>RainVolume</code> material onto the <strong>Element 0</strong> slot.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done"><strong>Position the object</strong> (Inspector &rarr; Transform &rarr; Position): the rain fills the box from the object position to position + <strong>Volume Size</strong> (metres, default 20 &times; 12 &times; 20), along the object&rsquo;s local axes. To centre the volume on a point, set Position to that point minus half the volume on X and Z — an offset of (&minus;10, 0, &minus;10) at the default size.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done"><strong>Put the volume bottom at or slightly below the floor</strong> (Position Y). Drops fade out over the bottom <code>Edge Fade</code> fraction (8% by default) so they vanish before clipping through the ground. There is no depth-texture soft fade on Quest, so a volume floating above the floor shows drops cutting off in mid-air, and one sunk too deep wastes drops underground.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Check Transform &rarr; Scale is <strong>(1, 1, 1)</strong>. <strong>Do not scale the object</strong> to resize the volume — change <strong>Volume Size</strong> on the material. Streak lengths and fall speeds are in metres; object scale would make them wrong (see Scale &amp; proportion below).</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done"><strong>Yaw only:</strong> Transform &rarr; Rotation Y can be anything, to align the volume to a street or courtyard — but keep Rotation X and Z at <strong>0</strong>. Motion is computed in the object&rsquo;s local space, so fall is world &minus;Y only while the object has no pitch or roll; tilt it and the rain falls at that tilt.</li>
+  </ol>
+  <p class="stepbar" data-bar-for="route-a"><span data-count>0 of 7 steps done</span><button type="button" data-reset>Reset ticks</button></p>
+  <p>The mesh contract the generator builds — and any hand-made or Blender mesh must match exactly:</p>
+  <table class="spec">
+    <tr><th>Per drop</th><td>4 vertices, 2 triangles. One quad per drop, nothing else.</td></tr>
+    <tr><th>POSITION</th><td>Drop base position in a <strong>unit cube</strong> — each component 0&ndash;1, <strong>identical for all 4 corners</strong> of the drop. Random spread gives random rain; the position itself is the seed the shader hashes.</td></tr>
+    <tr><th>UV0</th><td>Quad corner: one of (0,0), (1,0), (1,1), (0,1). <strong>UV0.x is across the streak, UV0.y is along it</strong> — this is how the shader knows which way to stretch the quad.</td></tr>
+    <tr><th>Not read</th><td>Normals, tangents and vertex colours are ignored — don&rsquo;t spend time on them.</td></tr>
+    <tr><th>Bounds</th><td>Set generous (the generator sets a 60 &times; 40 &times; 60 m bound) or Unity will frustum-cull the <em>whole</em> rainfall when the object origin leaves the screen.</td></tr>
+  </table>
+  <p>The <strong>Quest Snow flake mesh obeys the identical contract</strong> and can be reused to drive this shader, and vice versa. Building the same data yourself — e.g. a Blender particle system exported as an FBX — is Route B, next. A single-vertex particle export will not work — see the FBX note in How it works, above.</p>
+</section></div></details>
+<details class="drop"><summary><span class="t"><span><span class="n">3 &middot;</span> Route B — your own mesh or FBX</span><span class="arrow">&#9656;</span></span><span class="intro">Only if you already have rain geometry, e.g. a Blender particle system exported as FBX. Every particle must be a quad built to the Route A contract; single-vertex particles will not work.</span></summary><div class="drop-body"><section>
+  <h2><span class="n">3 &middot;</span> Route B — your own mesh or FBX</h2>
+  <p>Use this route <strong>instead of Route A</strong> if you already have rain geometry — typically a Blender particle system exported as an FBX. The mesh contract in Route A is exact, and an FBX only works if every particle is a quad built to it. Steps restart at 1 for this route; the material from the common steps is the one you assign.</p>
+  <ol class="steps" data-steps="route-b">
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">In Blender, convert the particle system to mesh instances, then bake each instance down to <strong>one quad — 4 vertices, 2 triangles per drop</strong>. One vertex per particle will not work: expanding a point into a quad needs a geometry shader, which Quest / Adreno does not support in Unity, and Unity point sprites are size-capped and unreliable on Quest.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Set all 4 vertices of each quad to the <strong>same position</strong>: the particle&rsquo;s position <strong>normalised into the unit cube</strong> (each component 0&ndash;1). That position is the seed the shader hashes, so a random spread gives random rain.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Set UV0 to the four corners (0,0), (1,0), (1,1), (0,1) — <strong>UV0.x across the streak, UV0.y along it</strong>. Normals, tangents and vertex colours are not read; don&rsquo;t spend time on them.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Export the FBX, then import it into Unity: drag the <code>.fbx</code> file into the Project window.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Put it in the scene: drag the imported model from the Project window into the Hierarchy. (Or: <strong>GameObject &gt; Create Empty</strong>, add <strong>Mesh Filter</strong> and <strong>Mesh Renderer</strong> with the Add Component button, and set the Mesh Filter&rsquo;s Mesh field to your drop mesh.)</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Assign the material: select the object, then in <strong>Mesh Renderer &gt; Materials</strong> drag the <code>RainVolume</code> material onto <strong>Element 0</strong>. On that same Mesh Renderer, set <strong>Cast Shadows: Off</strong> and untick <strong>Receive Shadows</strong>, matching the generated mesh.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Place it with exactly the same rules as Route A steps 4&ndash;7: volume = object position &rarr; position + <strong>Volume Size</strong>, base at or slightly below floor level, Scale (1, 1, 1), yaw only (Rotation X and Z stay 0).</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Check the bounds in play: if the rain vanishes when the object origin leaves the camera view, the mesh bounds are too small and Unity is frustum-culling the whole rainfall. The Route A mesh sets generous bounds (60 &times; 40 &times; 60 m); an imported FBX may need its mesh bounds enlarged with a small editor script — or use Route A instead.</li>
+  </ol>
+  <p class="stepbar" data-bar-for="route-b"><span data-count>0 of 8 steps done</span><button type="button" data-reset>Reset ticks</button></p>
+  <p>Baked FBX vertex <em>animation</em> on a contract mesh also works, but it costs memory and bandwidth every frame and can&rsquo;t loop or retime as cheaply as this shader&rsquo;s procedural wrap — which is why the shader animates in the vertex shader instead.</p>
+</section></div></details>
+<details class="drop"><summary><span class="t"><span><span class="n">4 &middot;</span> Route C — optional: pair with the puddle floor plane</span><span class="arrow">&#9656;</span></span><span class="intro">Optional extra: add the separate RainFloor puddle/ripple plane at the base of the volume, and match its values to the rain so they read as one weather.</span></summary><div class="drop-body"><section>
+  <h2><span class="n">4 &middot;</span> Route C — optional: pair with the puddle floor plane</h2>
+  <p>Falling rain plus landing ripples is <strong>two objects, deliberately not one merged shader</strong>: the volume is vertex-bound streaks, the puddle plane is fragment-bound reflection and ripples, and the floor overlay must stay reusable over existing PBR ground. Merging would make one material pay both costs everywhere. <strong>Two draw calls total</strong> is the cheap, correct split — and it is the pairing the preview shows, with the <strong>Puddles / ripples</strong> slider standing in for the floor material.</p>
+  <p>Do this after Route A or Route B, with the rain volume already placed (position &rarr; position + Volume Size, base at floor level, no pitch/roll, no scale). Steps restart at 1 for this route.</p>
+  <ol class="steps" data-steps="route-c">
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Download <code>RainFloorQuest.shader</code> from the <a href="/spaces/v2/raindrops-on-floor-shader/" style="color:var(--rain)">raindrops-on-floor shader</a> page and import it the same way: drag it into the Project window.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Create its material: right-click in the Project window &rarr; <strong>Create &gt; Material</strong>, name it e.g. <code>RainFloor</code>; with it selected, click the <strong>Shader</strong> drop-down at the top of the Inspector and choose <strong>Quest &gt; RainFloor</strong>.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Create the plane: <strong>GameObject &gt; 3D Object &gt; Plane</strong>. A Unity Plane is 10 &times; 10 m and already lies flat — no rotation needed. Rename it e.g. <em>Rain Floor Overlay</em>.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Assign the material: select the plane, then in <strong>Mesh Renderer &gt; Materials</strong> drag the <code>RainFloor</code> material onto <strong>Element 0</strong>.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Size and position it over the same ground as the volume: it must cover the <strong>same X/Z footprint</strong> as the volume — for the default 20 &times; 20 m footprint, set the plane&rsquo;s Transform &rarr; Scale to <strong>(2, 1, 2)</strong> (10 m &times; 2) — centred under the volume, with Position Y <strong>0.01&ndash;0.02 m above the existing PBR floor</strong> so it never z-fights it. Its puddle/ripple pattern is measured in world XZ metres, so it aligns with the volume footprint with no UV changes.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done"><strong>Match the weather between the two materials</strong> (the same matching values are noted in the shader header):
+      <ul>
+        <li><input class="tick" type="checkbox" aria-label="Mark step done">Rain <code>Density</code> (<strong>0.7 by default</strong> on the material) &harr; floor <code>_RainQuantity</code> ~0.65&ndash;0.75 — set the floor value near the Density you actually use, so the ripple rate reads as the same rainfall. Downpour: both ~1.</li>
+        <li><input class="tick" type="checkbox" aria-label="Mark step done">Floor <code>_RippleSpeed</code> 1, <code>_RippleLife</code> ~1.1 s at the default 7 m/s fall. Faster fall / heavier rain &rarr; slightly shorter life (0.8 s); drizzle &rarr; longer (1.4 s).</li>
+        <li><input class="tick" type="checkbox" aria-label="Mark step done">Floor <code>_PuddleCoverage</code> ~0.42 by default; raise toward 0.7 for downpour, lower for drizzle.</li>
+        <li><input class="tick" type="checkbox" aria-label="Mark step done">Use the <strong>same wind values</strong> as any snow volume or tree bend in the world, so streak slant and the rest of the weather agree.</li>
+      </ul>
+    </li>
+  </ol>
+  <p class="stepbar" data-bar-for="route-c"><span data-count>0 of 10 steps done</span><button type="button" data-reset>Reset ticks</button></p>
+  <p>One honest note: <strong>ripples are not spawned by individual drops</strong> — that would need CPU work or a particle system. Matched density and timing between the two materials is what sells the landing; at normal viewing distance the eye cannot tell that a given ring wasn&rsquo;t caused by a given streak.</p>
+</section></div></details>
+<details class="drop"><summary><span class="t"><span><span class="n">5 &middot;</span> Scale &amp; proportion — locked to metres</span><span class="arrow">&#9656;</span></span><span class="intro">Why streak size and fall speed stay correct at any volume size: everything is measured in real metres, and Density is separate from size.</span></summary><div class="drop-body"><section>
+  <h2><span class="n">5 &middot;</span> Scale &amp; proportion — locked to metres</h2>
+  <p>Everything in this shader is sized in <strong>real-world metres</strong>, and that is what keeps it in proportion at any volume size:</p>
+  <ul>
+    <li><strong>Streak size is locked in metres</strong> — length between Streak Length Min / Max (default 0.18–0.45 m) and thickness set by Streak Half Width (default 0.0035 m). A bigger volume does <strong>not</strong> stretch streaks: the same unit-cube distribution is spread over more metres, so you get <strong>more area covered at the same streak size</strong>, not longer rain.</li>
+    <li><strong>Fall speed is in m/s</strong> (default 7) and wind / gusts are in m/s, so motion looks the same speed in a 5 m porch volume and a 40 m plaza volume.</li>
+    <li><strong>Density is separate from size.</strong> The Density slider draws a fraction of the drops in the mesh — use it to thin or thicken the fall live. It collapses culled drops in the vertex shader, so it saves fill, not vertex cost; for a permanent reduction, regenerate with a smaller drop count in Route A.</li>
+    <li>One honest consequence of tiling: the <em>same</em> distribution repeats per volume. A single huge volume is fine; for a very large world, two volumes — one wide and sparse, one smaller and denser around spawn — read better than stretching one volume thin.</li>
+  </ul>
+</section></div></details>
+<details class="drop"><summary><span class="t"><span><span class="n">6 &middot;</span> Tune it — all 25 controls</span><span class="arrow">&#9656;</span></span><span class="intro">Every one of the 25 Unity material properties — what it does, its range and default — plus recipes. Preview-vs-Unity differences are flagged here and on the sliders.</span></summary><div class="drop-body"><section>
+  <h2><span class="n">6 &middot;</span> Tune it — all 25 controls</h2>
+  <p>The preview&rsquo;s 17 sliders are a subset of these, and <strong>five differ from Unity</strong> (each is flagged on its slider): <strong>Density</strong> defaults to 0.65 in the preview, 0.7 on the material; <strong>Streak length</strong> is one preview slider (0.05&ndash;1.2 m, default 0.32) but two Unity properties, Length Min/Max (defaults 0.18/0.45 m); <strong>Streak width</strong> is full width in millimetres in the preview (default 6 mm) but <em>half</em> width in metres in Unity (default 0.0035 m = 7 mm full); <strong>Opacity</strong> defaults to 0.55 in the preview, 0.5 on the material; <strong>&ldquo;Scene light&rdquo;</strong> is Unity&rsquo;s Light Response, defaulting to 1.0 in the preview and 0.8 on the material. The <strong>Puddles / ripples</strong> slider is preview-only — in Unity that is the separate RainFloor material (Route C). The two <strong>Performance</strong> sliders (0 = off, 1 = on) mirror Unity&rsquo;s two opt-in performance toggles and are preview-only here, like every slider. All other preview sliders share Unity&rsquo;s range and default. Start from a preset in the preview — Drizzle / Rain / Downpour — then fine-tune on the material. The table below gives the exact Inspector label for every property; shortened forms elsewhere on this page (e.g. Edge Fade, Light Response, Seed) refer to those labels.</p>
+  <table class="spec">
+    <tr><th>Volume (2)</th><td><strong>Volume size XYZ (m)</strong> (default 20, 12, 20; W unused) — the box the rain fills, from the object origin. <strong>Volume top/bottom fade (fraction)</strong> (0.01&ndash;0.4, default 0.08) — fraction of the volume height over which drops fade at the top and bottom, hiding the wrap.</td></tr>
+    <tr><th>Drops (7)</th><td><strong>Density (fraction drawn)</strong> (0&ndash;1, default 0.7). <strong>Streak length min (m)</strong> (0.02&ndash;1.5, default 0.18) / <strong>Streak length max (m)</strong> (0.05&ndash;2.5, default 0.45) — streak length range; longer streaks also fall slightly faster. <strong>Streak half width (m)</strong> (0.0005&ndash;0.02, default 0.0035) — half the streak thickness in metres. <strong>Opacity</strong> (0&ndash;1, default 0.5). <strong>Across softness power</strong> (0.5&ndash;4, default 1.4) — across-profile falloff power of the streak. <strong>Head brightness (leading end)</strong> (0&ndash;2, default 0.6) — extra brightness at the leading (falling) end of each streak.</td></tr>
+    <tr><th>Motion (7)</th><td><strong>Fall speed down -Y (m/s)</strong> (0.5&ndash;20, default 7). <strong>Wind X sideways (m/s) / Wind Z depth (m/s)</strong> (&minus;12&ndash;12, defaults 0.4 / 0.1) — steady horizontal drift on X and Z only; nothing moves drops vertically except fall. <strong>Gust amount (m/s)</strong> (0&ndash;8, default 0.6) / <strong>Gust speed</strong> (0.05&ndash;2, default 0.3) — a slow sine swell on X/Z, phased per drop and integrated so its displacement stays bounded. <strong>Wobble amount (m)</strong> (0&ndash;0.1, default 0.01) / <strong>Wobble speed (Hz)</strong> (0.05&ndash;8, default 1.2) — small per-drop horizontal sway.</td></tr>
+    <tr><th>Look (7)</th><td><strong>Drop colour</strong> (default pale blue 0.75, 0.85, 1.0; alpha unused). <strong>Brightness</strong> (0&ndash;3, default 1.0). <strong>Scene light response (1 directional)</strong> (0&ndash;2, default 0.8) — strength of the one directional scene light, including forward scattering toward it. <strong>Ambient / SH response</strong> (0&ndash;2, default 0.5) — SH / ambient fill. <strong>Camera near fade (m)</strong> (0.05&ndash;3, default 0.6) — drops fade before they smear across the lens. <strong>Distance fade start (m)</strong> (3&ndash;80, default 30) — fade-out starts here and reaches zero at 1.7&times; this distance. <strong>Seed offset</strong> (0&ndash;100, default 0) — offsets every hash; change it when two volumes would otherwise fall in sync.</td></tr>
+    <tr><th>Performance (2, opt-in)</th><td><strong>Cheap motion: no gust/wobble (faster)</strong> (toggle, <strong>off by default</strong>) — removes gust and wobble entirely; rain still falls and slants on steady Wind X/Z, but Gust/Wobble sliders have no effect while it is on. <strong>Cheap streak shading (faster)</strong> (toggle, <strong>off by default</strong>) — replaces the streak profile maths with a cheaper approximation; slightly harder taper, and Softness has no effect while it is on. Both off = the default look. Ticking one saves its keyword on that material, so that variant is built for worlds using it; a material with both off builds neither. Detail and trade-offs in the Performance dropdown below.</td></tr>
+  </table>
+  <ul>
+    <li><strong>Downpour recipe:</strong> Density 1.0, Fall Speed ~10, Wind X ~2.4, Gust Amount ~2.4 — and generate the 16,000-drop mesh. The preview&rsquo;s Downpour preset is exactly this look; pair the floor at <code>_RainQuantity</code> ~1 and <code>_PuddleCoverage</code> toward 0.7 (Route C).</li>
+    <li><strong>Light response:</strong> if the rain looks flat or glows in a dark scene, it is these two sliders. Raise Light Response in a lit world so streaks brighten looking toward the light (forward scattering); raise Ambient in a bright overcast world. No other lights are sampled — by design.</li>
+    <li><strong>Wind sync:</strong> use the same Wind X / Z values that bend your world&rsquo;s trees or flags and slant any snow volume, so everything blows the same way.</li>
+  </ul>
+</section></div></details>
+<details class="drop"><summary><span class="t"><span><span class="n">7 &middot;</span> Quest cost — read this</span><span class="arrow">&#9656;</span></span><span class="intro">What this costs on standalone Quest and what it deliberately avoids: vertex cost by drop count, fill, sorting, and the missing soft-particle fade.</span></summary><div class="drop-body"><section>
+  <h2><span class="n">7 &middot;</span> Quest cost — read this</h2>
+  <p>One pass, <strong>no textures, no GrabPass, no depth texture, no geometry shader, no particle system, no per-drop CPU simulation</strong> (normal rendering/draw-call cost remains). Premultiplied alpha, ZWrite Off, queue Transparent+20, stereo single-pass instancing macros included. The costs that remain:</p>
+  <ul>
+    <li><strong>Vertex cost scales with drop count</strong> — 4 verts per drop. 4,000&ndash;10,000 drops in view is a sensible Quest range; 16,000+ is downpour territory, test it in your world.</li>
+    <li><strong>Fragment cost is thin streaks</strong> — very little fill — but drops do not sort against each other (fine for faint streaks) and draw over / under other transparents by queue order only.</li>
+    <li><strong>Density saves fill, not vertex cost</strong> — culled drops still run the vertex shader as degenerate triangles. For a permanent saving, generate a smaller mesh; use Density for live adjustment and per-area variation.</li>
+    <li><strong>No soft-particle fade:</strong> a streak crossing a wall or floor shows a hard intersection, softened only by the volume bottom fade. Keep the volume bottom at or slightly below the floor so drops fade before they clip (Route A), and keep volumes clear of mid-height geometry where you can.</li>
+    <li><strong>No shadows</strong> are cast or sampled — the generator turns both off on the renderer. Rain brightness comes from the light model in the tuning section, not shadow maps.</li>
+  </ul>
+</section></div></details>
+<details class="drop"><summary><span class="t"><span>Performance — optimisation pass findings</span><span class="arrow">&#9656;</span></span><span class="intro"><b>&#9888; Baseline test pending:</b> this shader had not been tested in Unity or on Quest when this optimisation pass was made, so no tested baseline exists to compare against. The defaults are designed to match the earlier look; test the defaults first (steps inside), then the two opt-in toggles. No frame-time gain is claimed — none was measured.</span></summary><div class="drop-body"><section>
+  <h2>Performance — optimisation pass findings</h2>
+  <p><strong>Snapshot before this pass:</strong> <code>RainVolumeQuest.shader</code> 16,002 bytes, SHA-256 <code style="white-space:normal;word-break:break-all">ca27dbfa040aca76dcfc1382cddf55b3134ec1dc4b8261b76ee572bd4d4145d7</code>; <code>RainDropMeshGenerator.cs</code> 3,397 bytes, SHA-256 <code style="white-space:normal;word-break:break-all">daa44097017af559e71d99dfafe86ae81f538b8e6cd3bae26c7f4920265393e3</code>. The shader file carried no version number. The current download is 21,033 bytes, SHA-256 <code style="white-space:normal;word-break:break-all">0ea73ec36f1f7ffa6b8bd017bdc4eb90e759c4027b139e264a82746b6f5209c5</code> (most of the growth is explanatory comments, including a later header-only correction to the pairing notes — no code or property changed in that correction). <strong>The generator is unchanged</strong> — same size, same hash — and the <strong>mesh contract is unchanged</strong>, so meshes built to the contract and materials saved before the toggles existed remain compatible; the toggles default to off on such materials. Target: Unity 2022.3.22f1, Built-in RP, VRChat Worlds SDK 3.10.6, standalone Quest. Unity compile and Quest frame time remain <strong>unverified</strong>.</p>
+  <p><strong>Where the cost actually is</strong> (read from the code, not measured):</p>
+  <ul>
+    <li><strong>Vertex work, duplicated per corner — the main cost.</strong> Every drop is 4 vertices sharing one base position, and a drawn drop runs the vertex shader in full on each corner (toggles off): 4 hashes, 4 trig calls (gust cos/sin, wobble sin/cos), 3 <code>fmod</code> wraps, object&rarr;world&rarr;view&rarr;projection transforms, and the one-light + SH ambient lighting. At 8,000 drops that is 32,000 vertices / 16,000 triangles per eye pass; 16,000 drops doubles it. Nothing can share that work between corners without instancing, a geometry shader or compute — none of which fit a material-only Quest shader — so the duplication stays; what changed is how much of it culled/faded drops still pay (below).</li>
+    <li><strong>Density-culled drops used to pay full price.</strong> At the default Density 0.7, 30% of drops were run through all motion and lighting maths, then collapsed. They now return immediately after the first hash. One honest caveat: drops are in random order, so GPU thread groups mix live and culled drops and the real saving will be less than the full 30% of vertex work — how much less is a profiling question, not a claim.</li>
+    <li><strong>Fragment cost is small but not free.</strong> Streaks are thin (7 mm full width by default), so screen coverage is low except close up or in a downpour; transparent overdraw between overlapping streaks is the fill risk, not the profile maths. The profile did include a <code>pow()</code> per streak pixel; faint fragments now discard before it, and the opt-in Cheap streak toggle removes it entirely.</li>
+    <li><strong>Bounds/culling:</strong> the generator sets generous 60 &times; 40 &times; 60 m bounds so rainfall never vanishes when the origin leaves view — the price is the volume is almost never frustum-culled, so vertex cost is paid even looking mostly away. Not changed: bounds are baked into the mesh while Volume Size lives on the material, so tightening bounds in the generator would break anyone who enlarges the volume. If your volume stays at the default 20 &times; 12 &times; 20 m and never changes, tighter mesh bounds (centre 10, 6, 10; size 20, 12, 20) via a small editor script would cull correctly — only do that if you are sure the volume will not grow.</li>
+    <li><strong>Variants/keywords:</strong> fog is <code>multi_compile_fog</code>. The two opt-in toggles are <code>shader_feature_local</code> keywords, so only combinations a material actually uses are built — no earlier toggle was converted. Ticking a toggle saves its keyword on that material, so that variant is built for worlds using it; a material with both off builds neither. Stereo single-pass instancing macros are unchanged.</li>
+    <li><strong>Lighting</strong> was already per-drop in the vertex shader (one directional + SH ambient, no shadow sampling, no light loop) — nothing to remove there without changing the look. <strong>The paired puddle plane</strong> (Route C) is a separate fragment-bound shader covering the whole footprint; it is not part of this download and is not part of this pass — looking down at it likely costs more fill than the streaks above it. The generator is editor-only (<code>UNITY_EDITOR</code>) and costs nothing in a build. <strong>No half precision was added</strong>; the existing <code>fixed4</code>/<code>fixed3</code> colour and light varyings are untouched.</li>
+  </ul>
+  <p><strong>What changed in the optimisation pass — output-identical at defaults</strong> (same pixels, less work): density-culled drops return after the first hash instead of after all maths (they were collapsed to the same degenerate position before, so no fragment ever appeared either way); drops whose fade alpha is exactly 0 — far-faded volume, drops at the lens — collapse before lighting and rasterisation (every fragment discarded anyway); the fragment shader discards before its <code>pow()</code> when opacity &times; alpha is already below the existing discard threshold (the profile terms are both &le; 1, so the outcome is identical). All 23 non-toggle properties keep their names, ranges and defaults, and the known preview differences (Density, streak-length split, width units, Opacity, Scene light, preview-only Puddles) still apply.</p>
+  <p><strong>What is opt-in — two toggles, both off by default</strong> (off = default look). Try them one at a time and keep only what you cannot see:</p>
+  <ul>
+    <li><strong>Cheap motion: no gust/wobble (faster)</strong> — removes gust and wobble entirely, including their 4 trig calls per vertex. Rain still falls and slants on steady Wind X/Z; what you lose is the gust swell and per-drop sway, and the Gust/Wobble sliders do nothing while it is on. Most visible in gusty scenes; near-invisible at the default gentle gust.</li>
+    <li><strong>Cheap streak shading (faster)</strong> — polynomial/linear streak profile instead of <code>pow()</code> + smoothsteps. Slightly harder taper at the streak ends; Softness does nothing while it is on. A fill saving only — worth trying if close-up/downpour fill is your bottleneck, pointless if vertex cost is.</li>
+  </ul>
+  <p><strong>Baseline test — do this first, in order.</strong> Because no baseline test has been run, treat the defaults as unproven until step 3 passes:</p>
+  <ol class="steps" data-steps="perf-baseline">
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Import <code>RainVolumeQuest.shader</code> (21,033 bytes) into Unity 2022.3.22f1 and check <strong>Window &gt; General &gt; Console</strong> for red errors. If replacing an earlier copy, the material and mesh already in the project can stay as they are.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Confirm both performance toggles at the bottom of the material Inspector — <strong>Cheap motion</strong> and <strong>Cheap streak shading</strong> — are <strong>unticked</strong>. That is the default look.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Play / build to Quest and check the rain at defaults: falls inside the volume, slants with wind, fades at top/bottom and near the camera, no popping. This establishes the baseline — if anything is wrong here, it is not the toggles.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Note frame time in a fixed viewpoint (same spot, same view direction) with toggles off.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Tick <strong>Cheap motion</strong> only, return to the same viewpoint, compare look and frame time. Untick it.</li>
+    <li><input class="tick" type="checkbox" aria-label="Mark step done">Tick <strong>Cheap streak shading</strong> only, same viewpoint, compare. Keep whichever toggles you cannot see; leave the rest off.</li>
+  </ol>
+  <p class="stepbar" data-bar-for="perf-baseline"><span data-count>0 of 6 steps done</span><button type="button" data-reset>Reset ticks</button></p>
+</section></div></details>
+<details class="drop"><summary><span class="t"><span><span class="n">8 &middot;</span> What is faked — limits</span><span class="arrow">&#9656;</span></span><span class="intro">The honest limits: what is faked, what is not simulated, and what other systems (puddles, point lights, room masking) it does not do.</span></summary><div class="drop-body"><section>
+  <h2><span class="n">8 &middot;</span> What is faked — limits</h2>
+  <ul>
+    <li>Streaks are view-space quads aligned to velocity, not simulated drop geometry — correct at rain scale, and the reason the vertex shader stays cheap.</li>
+    <li>This shader is the <strong>falling rain only</strong>: puddles, ripples and wet-floor reflection are the separate RainFloor overlay (Route C), and its ripples are a repeating pattern matched by density and timing — not rings spawned by individual drops.</li>
+    <li>Only the one directional light + ambient are sampled. Point / spot lights in the world will not brighten the rain — deliberate, for Quest cost.</li>
+    <li>The volume is a box on the object&rsquo;s local axes. There is no masking by room shape; place boxes per area instead.</li>
+    <li>The preview&rsquo;s background street scene is illustrative. In Unity the rain is lit only by the light model above, and distance blending is your scene fog (<code>multi_compile_fog</code> is on).</li>
+  </ul>
+</section></div></details>
+<details class="drop"><summary><span class="t"><span><span class="n">9 &middot;</span> Troubleshooting</span><span class="arrow">&#9656;</span></span><span class="intro">Symptom-by-symptom fixes: no rain, rain vanishing, wrong slant, popping, flickering puddle plane, mismatched ripples, and more.</span></summary><div class="drop-body"><section>
+  <h2><span class="n">9 &middot;</span> Troubleshooting</h2>
+  <dl>
+    <dt>No rain at all</dt>
+    <dd>Check the material&rsquo;s shader is <code>Quest/RainVolume</code>, the mesh is the generated drop mesh (a normal cube / plane will not work — the contract in Route A is exact, or a Route B mesh built to it), and Density is above 0.</dd>
+    <dt>Rain vanishes when you look away from the object origin</dt>
+    <dd>Mesh bounds too small — frustum culling. Use the generator&rsquo;s mesh (bounds are set generous) or enlarge the mesh bounds.</dd>
+    <dt>Streaks huge, tiny, or falling at the wrong speed</dt>
+    <dd>The object is scaled. Reset object scale to 1 and resize with Volume Size — lengths and speeds are in metres.</dd>
+    <dt>Rain only fills a corner of the area</dt>
+    <dd>The volume runs origin &rarr; origin + Volume Size, not centred. Offset the object by &minus;VolumeSize/2 on X and Z to centre it (Route A).</dd>
+    <dt>Rain falls sideways, or slants the wrong way</dt>
+    <dd>The object is pitched or rolled. Motion is object-local: reset rotation to yaw-only (Route A). Wind and gust move drops on X/Z only — if the fall itself is tilted, it is the object, not the sliders.</dd>
+    <dt>Drops pop at the top or cut off at the floor</dt>
+    <dd>Raise Edge Fade a little, and put the volume bottom at or slightly below the floor so the bottom fade finishes underground.</dd>
+    <dt>Hard line where streaks cross a wall</dt>
+    <dd>Expected — there is no depth texture on Quest for soft particles. Reposition the volume so streaks don&rsquo;t cross mid-height geometry.</dd>
+    <dt>Puddle plane flickers against the floor</dt>
+    <dd>Z-fighting: raise the overlay plane to 1–2 cm above the PBR floor (Route C). It must not sit exactly on the floor surface.</dd>
+    <dt>Ripples don&rsquo;t match the rainfall</dt>
+    <dd>Match the pair by hand: floor <code>_RainQuantity</code> near the rain&rsquo;s Density, <code>_RippleLife</code> ~1.1 s at 7 m/s fall, shorter for heavier rain (Route C). Ripples are not spawned per drop, so unmatched values are the usual cause.</dd>
+    <dt>Rain too bright / glows at night</dt>
+    <dd>Lower Brightness first, then Light Response and Ambient — the rain takes its level from those, not from exposure.</dd>
+    <dt>Two volumes fall in identical patterns</dt>
+    <dd>Give the second material a different Seed. Use a dedicated material instance per volume — do not modify a shared material at runtime.</dd>
+  </dl>
+</section></div></details>
+<details class="drop"><summary><span class="t"><span><span class="n">10 &middot;</span> Notes for an AI assistant</span><span class="arrow">&#9656;</span></span><span class="intro">A summary for an AI assistant working inside your Unity project: pairing, light, wind sync, axes, and what not to add. The shader file header carries the authoritative version.</span></summary><div class="drop-body"><section>
+  <h2><span class="n">10 &middot;</span> Notes for an AI assistant</h2>
+  <p>If you are an AI working in the Unity project with these files, the shader header carries the authoritative version of these notes. In short:</p>
+  <ul>
+    <li>Pair with the raindrops-on-floor overlay (<code>Quest/RainFloor</code>, <code>RainFloorQuest.shader</code>) on a plane at the volume base for puddles and ripples where drops land — Route C has the aligned-metres setup and matching values. Keep them as two shaders / objects: the volume is vertex-bound streaks, the plane is fragment-bound reflection / ripples; merging them would force one material to pay both costs everywhere and could not reuse the floor overlay over existing PBR ground. Also match scene fog to the drop <code>Colour</code>, and optionally add a second, smaller / denser volume around spawn for near-field detail instead of one huge volume.</li>
+    <li>Scene light: set <code>Light Response</code> for the world&rsquo;s single directional light and <code>Ambient</code> for SH / ambient fill. No point / spot lights are sampled; that is deliberate for Quest cost — do not add a light loop. Streaks brighten when looking toward the light (forward scattering), like real rain.</li>
+    <li>Wind sync: drive Wind X / Z from the same values that bend trees / flags and slant the snow volume, so the weather agrees. Use a dedicated material instance; do not modify a shared material at runtime. Rain sound, splashes and drips off roofs are separate systems.</li>
+    <li>Axes: Unity is left-handed Y-up (+X right, +Y up, +Z forward); fall is &minus;Y and wind / gust / wobble are X/Z only — there is no Wind Y. Motion is object-local — keep the volume object unpitched and unrolled (yaw is fine) or the fall direction tilts with it.</li>
+    <li>Do not add GrabPass, a depth texture, a geometry shader or a particle system to it; each breaks the Quest cost model.</li>
+    <li>The mesh contract in Route A is exact. If rain does not render, check POSITION (unit cube, same for all 4 corners) and UV0 (quad corners, x across / y along) before touching the shader.</li>
+  </ul>
+  <p class="verify">Preview verified at phone size (~390 px wide): live WebGL2 preview with 12,000 instanced drops falling onto the puddle / ripple ground plane, all 17 sliders and the three presets usable, no sideways cut-off. Downloads serve the exact source files, byte-identical (checked with <code>cmp</code>): <code>RainVolumeQuest.shader</code> 21,033 bytes, SHA-256 <code>0ea73ec36f1f7ffa…b6f5209c5</code>; <code>RainDropMeshGenerator.cs</code> 3,397 bytes, SHA-256 <code>daa44097017af559…265393e3</code>. <strong>Baseline test pending:</strong> this shader had not been tested in Unity/on Quest before the optimisation pass, so defaults are unproven until tested — see the Performance dropdown. <strong>Not verified: Unity 2022.3.22f1 compile, VRChat Worlds SDK 3.10.6 upload, and standalone Quest frame time.</strong> The preview is a WebGL approximation, not a Quest render. Check the Unity console on import and profile in-headset before shipping a world with it.</p>
+</section></div></details>
+</main>
+<footer><a class="backlink" href="../../quest-shaders/index.html" aria-label="Back to main page">&larr; Quest Shaders</a></footer>
+<script>
+(function(){
+  "use strict";
+  var KEY="rain-volume-steps-v1";
+  var state={};
+  try{ state=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ state={}; }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(state)); }catch(e){} }
+  document.querySelectorAll("ol.steps").forEach(function(list){
+    var name=list.getAttribute("data-steps");
+    var boxes=Array.prototype.slice.call(list.querySelectorAll("input.tick"));
+    var bar=document.querySelector('[data-bar-for="'+name+'"]');
+    if(!bar){ bar=list.nextElementSibling; }
+    var count=bar?bar.querySelector("[data-count]"):null;
+    var saved=state[name]||[];
+    function update(){
+      var n=0;
+      boxes.forEach(function(b){ if(b.checked) n++; });
+      if(count) count.textContent=n+" of "+boxes.length+" steps done";
+    }
+    boxes.forEach(function(box,i){
+      if(saved[i]){ box.checked=true; box.parentElement.classList.add("done"); }
+      box.addEventListener("change",function(){
+        box.parentElement.classList.toggle("done",box.checked);
+        state[name]=boxes.map(function(b){ return b.checked; });
+        save(); update();
+      });
+    });
+    update();
+    if(bar){
+      var btn=bar.querySelector("[data-reset]");
+      if(btn) btn.addEventListener("click",function(){
+        boxes.forEach(function(b){ b.checked=false; b.parentElement.classList.remove("done"); });
+        state[name]=boxes.map(function(){ return false; });
+        save(); update();
+      });
+    }
+  });
+})();
+</script>
+<script>
+"use strict";
+const canvas=document.getElementById('gl');
+let gl=null;
+try{ gl=canvas.getContext('webgl2',{antialias:true,alpha:false}); }catch(e){ gl=null; }
+if(!gl){
+  var fb=document.getElementById('fallback'); if(fb) fb.style.display='block';
+  var hint=document.getElementById('hint'); if(hint) hint.style.display='none';
+  throw new Error('no webgl2');
+}
+// GPU release rule: lose the context when the page is left, restore and
+// reinitialise on return, and never draw while the page is hidden.
+const loseExt=gl.getExtension('WEBGL_lose_context');
+let contextLost=false;
+let rafId=null;
+let pageVisible=!document.hidden;
+
+// key,label,min,max,step,default,group — same values as the source viewer
+const CONTROLS=[
+ ['density','Density',0,1,0.01,0.65,'Drops'],
+ ['length','Streak length (m)',0.05,1.2,0.01,0.32,'Drops'],
+ ['width','Streak width (mm)',1,20,0.5,6,'Drops'],
+ ['opacity','Opacity',0,1,0.01,0.55,'Drops'],
+ ['softness','Softness',0.5,4,0.05,1.4,'Drops'],
+ ['head','Head bright',0,2,0.05,0.6,'Drops'],
+ ['fall','Fall speed (down -Y)',0.5,20,0.1,7,'Motion'],
+ ['windX','Wind X (sideways)',-12,12,0.1,0.4,'Motion'],
+ ['windZ','Wind Z (depth)',-12,12,0.1,0.1,'Motion'],
+ ['gust','Gust',0,8,0.1,0.6,'Motion'],
+ ['wobble','Wobble',0,0.1,0.005,0.01,'Motion'],
+ ['brightness','Brightness',0,3,0.05,1.0,'Look'],
+ ['light','Scene light',0,2,0.05,1.0,'Look'],
+ ['farFade','Far fade (m)',3,80,1,30,'Look'],
+ ['puddle','Puddles / ripples',0,1,0.01,0.75,'Ground plane'],
+ ['cheapMotion','Cheap motion: no gust/wobble (0 off, 1 on)',0,1,1,0,'Performance'],
+ ['cheapStreak','Cheap streak shading (0 off, 1 on)',0,1,1,0,'Performance'],
+];
+const PRESETS={
+ drizzle:{density:0.25,length:0.16,width:4,fall:4.5,windX:0.2,windZ:0.05,gust:0.3,wobble:0.015,opacity:0.45,softness:1.6,brightness:1.0,light:0.9,head:0.5,puddle:0.5,farFade:30,cheapMotion:0,cheapStreak:0},
+ rain:{density:0.65,length:0.32,width:6,fall:7,windX:0.4,windZ:0.1,gust:0.6,wobble:0.01,opacity:0.55,softness:1.4,brightness:1.0,light:1.0,head:0.6,puddle:0.75,farFade:30,cheapMotion:0,cheapStreak:0},
+ downpour:{density:1.0,length:0.55,width:7,fall:10,windX:2.4,windZ:0.6,gust:2.4,wobble:0.005,opacity:0.65,softness:1.2,brightness:1.1,light:1.1,head:0.7,puddle:1.0,farFade:22,cheapMotion:0,cheapStreak:0},
+};
+const HELP={
+ density:'Fraction of drops drawn. <b>\u26a0 differs in Unity:</b> preview default 0.65, material Density defaults to 0.7.',
+ length:'How long each streak is. <b>\u26a0 differs in Unity:</b> one slider here (0.05\u20131.2 m, default 0.32); Unity splits it into Streak length min (m) (default 0.18) and Streak length max (m) (default 0.45).',
+ width:'How thick each streak is, full width. <b>\u26a0 differs in Unity:</b> millimetres here (default 6 mm); Unity uses Streak half width (m) (default 0.0035 m = 7 mm full width).',
+ opacity:'How see-through the streaks are. <b>\u26a0 differs in Unity:</b> preview default 0.55, material Opacity defaults to 0.5.',
+ softness:'How soft the streak edges fade. Same range and default as Unity Across softness power.',
+ head:'Extra brightness at the leading (falling) end. Same as Unity Head brightness (leading end).',
+ fall:'Fall speed straight down (\u2212Y), m/s. Same as Unity Fall speed down -Y (m/s).',
+ windX:'Steady sideways drift, m/s. Same as Unity Wind X sideways (m/s). Slants the streaks.',
+ windZ:'Steady drift in depth, m/s. Same as Unity Wind Z depth (m/s).',
+ gust:'Slow swelling sideways push, m/s. Same as Unity Gust amount (m/s) (Gust speed is Unity-only).',
+ wobble:'Small per-drop sideways sway, m. Same as Unity Wobble amount (m) (Wobble speed (Hz) is Unity-only).',
+ brightness:'Overall rain brightness. Same as Unity Brightness.',
+ light:'Strength of the one directional scene light. <b>\u26a0 differs in Unity:</b> called Scene light response (1 directional) there, default 0.8 (preview 1.0). Ambient fill is Unity-only.',
+ farFade:'Distance where rain starts fading out, m. Same as Unity Distance fade start (m).',
+ cheapMotion:'<b>Preview only.</b> 0 = off (default look, with gust + wobble), 1 = on: gust and wobble removed, steady wind only. Mirrors the Unity Cheap motion toggle (off by default there too).',
+ cheapStreak:'<b>Preview only.</b> 0 = off (default streak profile), 1 = on: cheaper streak profile, slightly harder taper, Softness has no effect. Mirrors the Unity Cheap streak shading toggle (off by default there too).',
+ puddle:'<b>Preview only.</b> Puddle coverage and ripple amount on the preview ground. In Unity this is the separate RainFloor material \u2014 see Route C below.'
+};
+const inputs={};
+const controlsEl=document.getElementById('controls');
+const groups={};
+CONTROLS.forEach(c=>{(groups[c[6]]=groups[c[6]]||[]).push(c);});
+Object.entries(groups).forEach(([g,cs],gi)=>{
+  const d=document.createElement('details'); if(gi===0) d.open=true;
+  const s=document.createElement('summary'); s.textContent=g+' — '+cs.length+(cs.length===1?' slider':' sliders')+' (tap to open/close)'; d.appendChild(s);
+  cs.forEach(c=>{
+    const row=document.createElement('div'); row.className='row';
+    const lab=document.createElement('label'); lab.htmlFor='ctl-'+c[0];
+    lab.appendChild(document.createTextNode(c[1]));
+    const help=document.createElement('span'); help.className='help'; help.innerHTML=HELP[c[0]]||''; lab.appendChild(help);
+    const inp=document.createElement('input'); inp.type='range'; inp.id='ctl-'+c[0];
+    inp.min=c[2]; inp.max=c[3]; inp.step=c[4]; inp.value=c[5];
+    const out=document.createElement('output'); out.textContent=(+c[5]).toFixed(2);
+    inp.addEventListener('input',()=>{ out.textContent=(+inp.value).toFixed(2); });
+    row.append(lab,inp,out); d.appendChild(row); inputs[c[0]]=inp;
+  });
+  controlsEl.appendChild(d);
+});
+document.querySelectorAll('[data-preset]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('[data-preset]').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    const p=PRESETS[b.dataset.preset];
+    for(const k in p) if(inputs[k]){ inputs[k].value=p[k]; inputs[k].dispatchEvent(new Event('input')); }
+  });
+});
+const val=id=>parseFloat(inputs[id].value);
+
+// ---------- background pass: wet night street (verbatim from source viewer) ----------
+const bgVS=`#version 300 es
+layout(location=0) in vec2 p; out vec2 vUv;
+void main(){vUv=p*0.5+0.5;gl_Position=vec4(p,0.,1.);}`;
+const bgFS=`#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 frag;
+uniform vec2 uRes; uniform float uTime; uniform vec2 uLook; uniform float uPuddle;
+float hash12(vec2 p){vec3 p3=fract(vec3(p.xyx)*0.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+void main(){
+  vec2 uv=vUv; uv.x+=uLook.x*0.03; uv.y+=uLook.y*0.02;
+  float aspect=uRes.x/uRes.y;
+  vec2 p=vec2(uv.x*aspect,uv.y);
+  // overcast night sky
+  vec3 col=mix(vec3(0.045,0.065,0.09),vec3(0.015,0.022,0.035),smoothstep(0.25,1.0,uv.y));
+  float horizon=0.52;
+  // distant buildings with lit windows
+  float bx=floor(uv.x*14.0);
+  float bh=0.56+hash12(vec2(bx,3.0))*0.28;
+  float building=step(uv.y,bh)*step(horizon,uv.y);
+  vec2 wg=vec2(uv.x*14.0*6.0,uv.y*46.0);
+  vec2 wid=floor(wg); vec2 wf=fract(wg);
+  float win=step(0.25,wf.x)*step(wf.x,0.75)*step(0.3,wf.y)*step(wf.y,0.8);
+  float lit=step(0.80,hash12(wid));
+  vec3 bcol=vec3(0.018,0.028,0.042)+vec3(1.0,0.72,0.38)*win*lit*0.4;
+  col=mix(col,bcol,building*0.92);
+  // lamp glows + posts
+  for(int i=0;i<3;i++){
+    float lx=(0.18+float(i)*0.32)*aspect;
+    vec2 lp=vec2(lx,0.62);
+    float d=length(p-lp);
+    col+=vec3(1.0,0.66,0.32)*0.5*exp(-d*9.0);
+    col+=vec3(1.0,0.8,0.55)*0.8*smoothstep(0.012,0.006,d);
+    col=mix(col,vec3(0.015,0.022,0.032),step(abs(p.x-lx),0.0035)*step(uv.y,0.62)*step(horizon,uv.y));
+  }
+  // Puddle plane at the volume base (the RainFloor overlay in Unity):
+  // wet asphalt, reflective puddle patches, expanding ripple rings where
+  // drops land, lamp reflection smears. uPuddle = coverage/ripple amount.
+  float ground=smoothstep(horizon,horizon-0.015,uv.y);
+  float depth=clamp(uv.y/horizon,0.0,1.0); // 0 near camera, 1 horizon
+  vec3 gcol=mix(vec3(0.020,0.030,0.044),vec3(0.10,0.14,0.19),pow(depth,2.0));
+  // puddle patches: blotchy low-freq mask, brighter sky reflection
+  vec2 pp=vec2(uv.x*aspect*3.0,depth*4.0);
+  float blotch=hash12(floor(pp))*0.6+hash12(floor(pp*2.7))*0.4;
+  float puddle=smoothstep(1.05-uPuddle*0.75,1.25-uPuddle*0.75,blotch);
+  gcol=mix(gcol,vec3(0.16,0.22,0.30),puddle*0.8);
+  // ripple rings: hashed cells in ground space, expanding + fading,
+  // squashed by perspective; denser/brighter inside puddles
+  vec2 gp=vec2(uv.x*aspect*22.0,depth*26.0);
+  vec2 cell=floor(gp); vec2 cf=fract(gp)-0.5;
+  float ch=hash12(cell);
+  float phase=fract(uTime*0.9+ch*7.0);
+  float ringR=phase*0.45;
+  float ringD=length(vec2(cf.x,cf.y*2.2));
+  float ring=smoothstep(0.045,0.0,abs(ringD-ringR))*(1.0-phase);
+  float ring2=smoothstep(0.035,0.0,abs(ringD-ringR*0.62))*(1.0-phase)*0.6;
+  float rippleAmt=uPuddle*(0.35+0.65*puddle)*step(0.25,ch);
+  gcol+=vec3(0.55,0.68,0.85)*(ring+ring2)*0.55*rippleAmt;
+  // impact sparkle
+  float spark=hash12(floor(vec2(uv.x*aspect,uv.y)*vec2(240.0,140.0))+floor(uTime*3.0));
+  gcol+=vec3(0.05,0.07,0.09)*step(0.985,spark)*smoothstep(0.0,0.1,uv.y)*uPuddle;
+  for(int i=0;i<3;i++){
+    float lx=0.18+float(i)*0.32;
+    float smear=exp(-abs(uv.x-lx)*aspect*26.0)*smoothstep(0.0,horizon,uv.y);
+    float wob=0.75+0.25*sin(uv.y*160.0+uTime*7.0+float(i)*2.1);
+    gcol+=vec3(0.85,0.52,0.22)*0.30*smear*wob*(0.5+0.5*puddle);
+  }
+  col=mix(col,gcol,ground);
+  // mist band at horizon
+  col=mix(col,vec3(0.08,0.11,0.15),exp(-abs(uv.y-horizon)*12.0)*0.5);
+  float vig=smoothstep(1.3,0.45,length(vUv-0.5)*1.6);
+  col*=mix(0.75,1.0,vig);
+  frag=vec4(col,1.0);
+}`;
+
+// ---------- rain pass (instanced streak quads, same math as Unity) ----------
+// Axes: raw WebGL2, right-handed, Y up, camera looking down -Z.
+// Fall is -Y. Wind/gust/wobble are X/Z (horizontal) only. No Wind Y.
+const DROPS=12000;
+const rainVS=`#version 300 es
+precision highp float;
+layout(location=0) in vec2 aCorner;   // 0..1, x across, y along
+layout(location=1) in vec3 aBase;     // unit cube
+uniform float uTime,uDensity,uLength,uWidth,uFall,uWindX,uWindZ,uGust,uWobble;
+uniform float uFarFade,uAspect,uCheapMotion;
+uniform vec2 uLook;
+out vec2 vCorner; out float vAlpha;
+float hash13(vec3 p){p=fract(p*0.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+void main(){
+  vec3 base=aBase;
+  float r1=hash13(base*127.1);
+  float r2=hash13(base*269.5+17.0);
+  float r3=hash13(base*419.2+43.0);
+  float r4=hash13(base*733.7+91.0);
+  vec3 vol=vec3(20.0,10.0,20.0);
+  float t=uTime;
+  float len=uLength*mix(0.55,1.45,r2);
+  float fall=uFall*mix(0.75,1.25,r2)*mix(0.85,1.15,r3);
+  vec3 p=base*vol;
+  p.y=vol.y-mod(vol.y-p.y+t*fall,vol.y);          // fall: -Y only
+  // Gust is a velocity (m/s); integrate analytically so displacement
+  // stays bounded. gustVel is the exact derivative of gustDisp.
+  float gustDisp=0.0; float gustVel=0.0;
+  if(uCheapMotion<0.5){
+    float gustOmega=0.3*6.2831;
+    float gustPhase=t*gustOmega+r1*6.2831;
+    gustDisp=-cos(gustPhase)*uGust/gustOmega;
+    gustVel=sin(gustPhase)*uGust;
+  }
+  p.x=mod(p.x+t*uWindX+gustDisp,vol.x);           // wind: X only
+  p.z=mod(p.z+t*uWindZ+gustDisp*0.6,vol.z);       // wind: Z only
+  if(uCheapMotion<0.5){
+    float ph=r4*6.2831;
+    p.x+=sin(t*1.2*6.2831+ph)*uWobble;
+    p.z+=cos(t*1.2*5.1+ph*1.7)*uWobble*0.7;
+  }
+  vec3 vel=vec3(uWindX+gustVel,-fall,uWindZ+gustVel*0.6);
+  // camera at (10,1.7,21) looking down -Z, slight look offset
+  vec3 cam=vec3(10.0+uLook.x*1.2,1.7+uLook.y*0.5,21.0);
+  vec3 vp=p-cam;
+  float dist=length(vp);
+  float f=1.35; // focal
+  vec2 corner=aCorner*2.0-1.0; // x across, y along
+  // streak long axis along projected velocity (screen space)
+  vec2 axis=vec2(vel.x/uAspect,vel.y);
+  float al=length(axis);
+  axis=al>0.0001?axis/al:vec2(0.0,-1.0);
+  vec2 perp=vec2(-axis.y,axis.x);
+  vec2 ndc=vec2(vp.x*f/(uAspect*-vp.z),vp.y*f/(-vp.z));
+  vec2 offM=perp*(corner.x*uWidth)+axis*(corner.y*len*0.5);
+  ndc+=offM*f/(-vp.z);
+  float yFrac=clamp(p.y/vol.y,0.0,1.0);
+  float edge=smoothstep(0.0,0.08,yFrac)*smoothstep(1.0,0.92,yFrac);
+  float nearF=smoothstep(0.6*0.35,0.6,dist);
+  float farF=1.0-smoothstep(uFarFade,uFarFade*1.7,dist);
+  vAlpha=edge*nearF*farF;
+  vCorner=corner;
+  if(r1>uDensity||vp.z>-0.05){gl_Position=vec4(0.0,0.0,-10.0,1.0);vAlpha=0.0;return;}
+  gl_Position=vec4(ndc,0.0,1.0);
+}`;
+const rainFS=`#version 300 es
+precision highp float;
+in vec2 vCorner; in float vAlpha;
+uniform float uOpacity,uSoftness,uBrightness,uLight,uHead,uCheapStreak;
+out vec4 frag;
+void main(){
+  float across,along,head;
+  if(uCheapStreak>0.5){
+    float bp=clamp(1.0-vCorner.x*vCorner.x,0.0,1.0);
+    across=bp*(0.5+0.5*bp);
+    along=clamp((vCorner.y+1.0)*2.2222,0.0,1.0)*clamp((1.0-vCorner.y)*4.0,0.0,1.0);
+    head=1.0+uHead*clamp((vCorner.y-0.2)*1.25,0.0,1.0);
+  }else{
+    across=pow(clamp(1.0-vCorner.x*vCorner.x,0.0,1.0),uSoftness);
+    along=smoothstep(-1.0,-0.55,vCorner.y)*smoothstep(1.0,0.75,vCorner.y);
+    head=1.0+uHead*smoothstep(0.2,1.0,vCorner.y);
+  }
+  float a=across*along*uOpacity*vAlpha;
+  if(a<0.003)discard;
+  // matching scene-light term: ambient fill + warm directional response
+  vec3 lightCol=vec3(0.40,0.48,0.64)*0.5+vec3(1.0,0.82,0.60)*0.8*uLight;
+  vec3 col=vec3(0.75,0.85,1.0)*uBrightness*head*lightCol*1.3;
+  frag=vec4(col*a,a);
+}`;
+
+function program(vs,fs){
+  function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+  const pr=gl.createProgram();
+  gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));
+  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));
+  return pr;
+}
+let bgProg=null, rainProg=null, bgVAO=null, rainVAO=null;
+function initResources(){
+  bgProg=program(bgVS,bgFS); rainProg=program(rainVS,rainFS);
+
+  // background triangle
+  bgVAO=gl.createVertexArray();gl.bindVertexArray(bgVAO);
+  const bgBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bgBuf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+
+  // rain instanced quads
+  rainVAO=gl.createVertexArray();gl.bindVertexArray(rainVAO);
+  const cornerBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,cornerBuf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0, 1,0, 1,1, 0,1]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  const idxBuf=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idxBuf);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array([0,1,2,0,2,3]),gl.STATIC_DRAW);
+  const baseData=new Float32Array(DROPS*3);
+  let seed=54321;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+  for(let i=0;i<DROPS*3;i++)baseData[i]=rnd();
+  const baseBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,baseBuf);
+  gl.bufferData(gl.ARRAY_BUFFER,baseData,gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,0,0);
+  gl.vertexAttribDivisor(1,1);
+}
+initResources();
+
+const U=(pr,n)=>gl.getUniformLocation(pr,n);
+let lookX=0,lookY=0,dragging=false,lastX=0,lastY=0;
+canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;});
+addEventListener('pointerup',()=>dragging=false);
+addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  lookX=Math.max(-1,Math.min(1,lookX+(e.clientX-lastX)*0.003));
+  lookY=Math.max(-1,Math.min(1,lookY-(e.clientY-lastY)*0.003));
+  lastX=e.clientX;lastY=e.clientY;
+});
+
+function resize(){
+  if(contextLost)return;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const w=canvas.clientWidth||innerWidth, h=canvas.clientHeight||innerHeight;
+  canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));
+  gl.viewport(0,0,canvas.width,canvas.height);
+}
+addEventListener('resize',resize);resize();
+const t0=performance.now();
+function startLoop(){
+  if(rafId!==null||contextLost||!pageVisible)return;
+  rafId=requestAnimationFrame(frame);
+}
+function stopLoop(){
+  if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}
+}
+function frame(now){
+  rafId=null;
+  if(contextLost||!pageVisible)return;
+  const t=(now-t0)/1000;
+  gl.disable(gl.BLEND);
+  gl.useProgram(bgProg);gl.bindVertexArray(bgVAO);
+  gl.uniform2f(U(bgProg,'uRes'),canvas.width,canvas.height);
+  gl.uniform1f(U(bgProg,'uTime'),t);
+  gl.uniform2f(U(bgProg,'uLook'),lookX,lookY);
+  gl.uniform1f(U(bgProg,'uPuddle'),val('puddle'));
+  gl.drawArrays(gl.TRIANGLES,0,3);
+
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(rainProg);gl.bindVertexArray(rainVAO);
+  const set=(n,v)=>gl.uniform1f(U(rainProg,n),v);
+  set('uTime',t);set('uDensity',val('density'));set('uLength',val('length'));
+  set('uWidth',val('width')/1000);set('uFall',val('fall'));
+  set('uWindX',val('windX'));set('uWindZ',val('windZ'));
+  set('uGust',val('gust'));set('uWobble',val('wobble'));
+  set('uFarFade',val('farFade'));set('uOpacity',val('opacity'));
+  set('uSoftness',val('softness'));set('uBrightness',val('brightness'));
+  set('uLight',val('light'));set('uHead',val('head'));
+  set('uAspect',canvas.width/canvas.height);
+  set('uCheapMotion',val('cheapMotion'));set('uCheapStreak',val('cheapStreak'));
+  gl.uniform2f(U(rainProg,'uLook'),lookX,lookY);
+  gl.drawElementsInstanced(gl.TRIANGLES,6,gl.UNSIGNED_SHORT,0,DROPS);
+  rafId=requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange',()=>{
+  pageVisible=!document.hidden;
+  if(pageVisible)startLoop();else stopLoop();
+});
+addEventListener('pagehide',()=>{
+  stopLoop();
+  if(loseExt)loseExt.loseContext();
+});
+addEventListener('pageshow',e=>{
+  if(!e.persisted)return;
+  pageVisible=!document.hidden;
+  if(contextLost){ if(loseExt)loseExt.forceContextRestore(); }
+  else startLoop();
+});
+canvas.addEventListener('webglcontextlost',e=>{
+  e.preventDefault();
+  contextLost=true;
+  stopLoop();
+});
+canvas.addEventListener('webglcontextrestored',()=>{
+  contextLost=false;
+  initResources();
+  resize();
+  startLoop();
+});
+startLoop();
+</script>
+</body>
+</html>

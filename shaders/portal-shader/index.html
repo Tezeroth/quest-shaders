@@ -1,0 +1,888 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Portal Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#07090d;--panel:#0e1219;--panel2:#151b26;--line:#1f2735;--line-strong:#37445c;
+--ink:#eef3fa;--ink-dim:#b9c4d4;--ink-faint:#7e8ba0;--accent:#2e7fff;--accent-bright:#6db3ff;--amber:#ffb03a;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--accent-bright);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em}
+.back-nav a:active{border-color:var(--accent);color:var(--accent-bright)}
+header{max-width:880px;margin:0 auto;padding:12px 16px 8px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:8px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#05070a;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:44vh;min-height:300px;touch-action:none;background:#05070a}
+@media(min-width:760px){canvas{height:58vh}}
+#hint{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;letter-spacing:.1em;color:#e6eefb;padding:7px 10px;background:#0d1119;border-top:1px solid var(--line)}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#dbe6f5}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent-bright)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #18202e;padding:2px 0}
+#controls summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--accent-bright);min-height:40px;display:flex;align-items:center;list-style:none}
+#controls summary::-webkit-details-marker{display:none}
+#controls summary::after{content:"\25B8";margin-left:auto;flex:0 0 auto;color:var(--ink-dim);transition:transform .15s}
+#controls details[open]>summary::after{transform:rotate(90deg)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+input[type=range]{width:110px;accent-color:var(--accent);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+input[type=checkbox].ctl{width:22px;height:22px;accent-color:var(--accent);cursor:pointer;justify-self:start}
+input[type=text]{width:110px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);padding:6px 8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+select.ctl-sel{width:110px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);padding:6px;font-size:13px}
+button.mini-btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;cursor:pointer;min-height:36px;width:110px}
+@media(min-width:760px){.row{grid-template-columns:300px 220px 50px}input[type=range]{width:220px}input[type=color]{width:220px}input[type=text]{width:220px}select.ctl-sel{width:220px}button.mini-btn{width:220px}}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#02122e;font-weight:700;font-size:15px;padding:14px 16px;min-height:52px;border-radius:2px;border:0;cursor:pointer;font:inherit;font-weight:700;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.dl-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dl-row button{flex:1 1 160px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;border-radius:2px;text-align:center;cursor:pointer}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#dde6f2;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#dde6f2;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+a{color:var(--accent-bright)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:44%}
+table.spec td{color:var(--ink-dim)}
+dl{margin:0 0 12px}dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#dde6f2;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(46,127,255,.10)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.jump-nav{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:12px 16px 0}
+.jump-nav a{display:inline-flex;align-items:center;min-height:40px;padding:8px 12px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--accent-bright);text-decoration:none;font-size:13px}
+.preview-label{max-width:880px;margin:0 auto;padding:6px 16px 8px;font-size:13px;color:var(--ink-dim);line-height:1.55}
+.preview-label b{color:var(--ink)}
+.controls-head{max-width:880px;margin:0 auto;padding:16px 16px 0}
+.controls-head h2{border-top:1px solid var(--line-strong);padding-top:16px}
+.controls-note{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:0 0 6px}
+.controls-note b{color:var(--ink)}
+.preset-note{max-width:880px;margin:0 auto;padding:2px 16px 0;font-size:13px;color:var(--ink-dim)}
+.reset-btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.row label .prop{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;color:var(--ink-faint);margin-top:1px}
+.dropdown{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 12px}
+.dropdown>summary{list-style:none;cursor:pointer;padding:14px 16px;min-height:44px;display:flex;gap:12px;align-items:flex-start}
+.dropdown>summary::-webkit-details-marker{display:none}
+.dropdown>summary .arrow{flex:0 0 auto;color:var(--accent);font-size:15px;line-height:1.5;transition:transform .15s}
+.dropdown[open]>summary .arrow{transform:rotate(90deg)}
+.dropdown>summary .d-title{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.dropdown>summary .d-intro{display:block;font-size:13.5px;color:var(--ink-dim);line-height:1.55;margin-top:4px}
+.dropdown .d-body{padding:2px 16px 10px;border-top:1px solid var(--line)}
+.dropdown .d-body h3:first-child{margin-top:12px}
+.quick-intro{font-size:14.5px;color:#dde6f2;line-height:1.65;margin:0 0 12px}
+.dl-label{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);margin:16px 0 2px}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.verify-btn{background:none;border:1px solid var(--line);color:var(--ink-dim);border-radius:2px;padding:7px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;cursor:pointer;min-height:36px;margin-top:14px}
+.verify-box{display:none;margin-top:10px;font-size:12.5px;color:var(--ink-dim);line-height:1.65;border-top:1px solid var(--line);padding-top:10px}
+.verify-box.open{display:block}
+.verify-box code{font-size:11px;overflow-wrap:anywhere}
+#dl-modal{display:none;position:fixed;inset:0;background:rgba(3,5,9,.72);z-index:50;align-items:center;justify-content:center;padding:20px}
+#dl-modal.open{display:flex}
+#dl-modal .box{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:20px;max-width:420px;width:100%}
+#dl-modal h3{margin:0 0 8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+#dl-modal p{font-size:14px}
+#dl-modal .row-btns{display:flex;gap:8px;margin-top:14px}
+#dl-modal .row-btns button{flex:1;min-height:48px;border-radius:2px;cursor:pointer;font:inherit;font-size:14px}
+#dl-confirm{background:var(--accent);color:#02122e;font-weight:700;border:0}
+#dl-cancel{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong)}
+.stage{max-width:880px;margin:0 auto}
+@media(min-width:1100px){
+.stage{max-width:1380px;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(360px,1fr);gap:22px;padding:0 16px;align-items:start}
+.stage-view{position:sticky;top:12px}
+.stage-view .preview-label,.stage-view .jump-nav{max-width:none;padding-left:0;padding-right:0}
+.stage-side .controls-head,.stage-side .section-label,.stage-side .presets,.stage-side .preset-note,.stage-side #controls,.stage-side .viewer-note{max-width:none;margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+.stage-side .controls-head{padding-top:0}
+.stage-side .controls-head h2{border-top:0;padding-top:2px}
+.stage canvas{height:56vh}
+.stage-side .row{grid-template-columns:minmax(0,1fr) 150px 44px}
+.stage-side input[type=range],.stage-side input[type=color],.stage-side input[type=text],.stage-side select.ctl-sel,.stage-side button.mini-btn{width:150px}
+}
+@media(prefers-reduced-motion:reduce){#controls summary::after,.dropdown>summary .arrow{transition:none}}
+</style>
+</head>
+<body>
+<nav class="back-nav"><a href="../../quest-shaders/index.html" aria-label="Back to main page">&#8592; Quest Shaders &mdash; Back to main page</a></nav>
+<header>
+  <h1>37 &middot; Portal Shader</h1>
+  <div class="sub">VRCHAT &middot; UNITY 2022.3.22f1 &middot; BUILT-IN RP &middot; WORLDS SDK 3.10.6 &middot; STANDALONE QUEST</div>
+  <p class="lede">A swirling portal <strong>surface</strong>: one unlit quad, polar-coordinate flow sucked inward and twisted into a spiral, a strong radial rim, a dark core, and a clip-based open/close &mdash; <strong>2 triangles, 1 draw call, 0 render textures, 1 noise sample per pixel</strong>. It ships with the two companions that make it useful: an <strong>Udon teleporter</strong> for moving inside the same world, and the exact setup for dressing VRChat&rsquo;s own <strong>VRC Portal Marker</strong> with a frame for travel to other worlds.</p>
+</header>
+<div class="stage">
+<div class="stage-view">
+<p class="preview-label"><b>Preview</b> &mdash; the portal surface running live: watch the flow pull <b>inward</b> (not just rotate), the rim stay a strong closed ring, and the core stay dark. Drag to look around; the stone ring is a preview-scene frame you can toggle off in the viewer controls. This is a <b>WebGL approximation, not a Quest render</b> &mdash; it runs the same polar maths, properties, defaults and presets as the downloadable shader, sampling the same noise texture file. <b>Unity compilation, VRChat upload, Quest frame time and both-eyes behaviour have NOT been verified.</b></p>
+<div id="wrap"><canvas id="gl"></canvas><div id="hint">DRAG TO LOOK AROUND &mdash; PRESETS &amp; CONTROLS SIT WITH THE PREVIEW &mdash; TRY PORTAL B (ORANGE), THEN DRAG OPEN DOWN TO 0</div></div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live portal preview can&rsquo;t run here. You can still download the shader below and use it in Unity 2022.3.22f1 &mdash; see the setup steps.</p>
+<nav class="jump-nav" aria-label="On this page">
+  <a href="#quick">Quick setup &amp; download</a>
+  <a href="#preview-controls">Preview controls</a>
+  <a href="#steps">Advanced guide</a>
+  <a href="#presets-info">Presets</a>
+  <a href="#troubleshooting">Troubleshooting</a>
+</nav>
+</div>
+<div class="stage-side">
+<div class="controls-head" id="preview-controls">
+  <h2>Preview presets &amp; controls</h2>
+  <p class="controls-note"><b>These change the preview at the top of this page only</b> &mdash; they do not change anything in Unity. When you like a look, copy the values onto your material by hand; the small grey name under each control (for example <code>_Open</code>) is the exact Unity property. <b>Every Unity range and default below matches the shader file.</b> The last group is viewer-only.</p>
+</div>
+<div class="section-label">Presets &mdash; one tap sets the preview sliders</div>
+<div class="presets" id="presets"></div>
+<p class="preset-note">What each preset sets is listed with exact values in <a href="#presets-info">section 04</a>. <b>Portal A and Portal B are a matched pair</b> &mdash; use A at one end of a trip and B at the other so players can tell the ends apart at a glance. Moving any slider by hand clears the preset highlight.</p>
+<div class="section-label">Controls &mdash; grouped; tap a group heading to open or close it</div>
+<div id="controls"></div>
+<div class="presets"><button type="button" class="reset-btn" id="reset-controls">Reset all preview controls to their defaults</button></div>
+<p class="viewer-note"><b>Reminder:</b> the preview runs the <b>same polar swirl, warp gate, rim, core and open/close clip maths</b> as the Unity shader and samples the <b>same <code>PortalNoise.png</code></b> that ships in the download. One honest difference: the preview&rsquo;s frame ring is a flat preview-scene prop drawn around the disc &mdash; in Unity the frame is whatever mesh you build (Part 3 of the guide). It is still a <b>WebGL approximation, not a Quest render</b> &mdash; judge the final result in headset.</p>
+</div>
+</div>
+
+<div class="download-wrap" id="quick">
+  <div class="download-card">
+    <h2><span class="n">01</span> Start here &mdash; quick setup &amp; download</h2>
+    <div class="callout"><span class="tag">Read this first &mdash; what a &ldquo;portal&rdquo; can be in a VRChat world</span>
+    <p><strong>This is a portal <em>surface</em>, not a see-through portal.</strong> It does not show the destination, and you cannot see or walk &ldquo;through&rdquo; it in the Portal-game sense. True see-through portals need a second camera rendering the scene into a render texture, or a stencil-buffer re-render of the scene. In VRChat worlds those are <strong>not available as a supported feature</strong>: worlds run Udon/UdonSharp only (custom Unity scripts and render-pipeline features don&rsquo;t upload), a stencil portal would need <em>every</em> material in the world &mdash; including avatar shaders &mdash; rewritten for it, and a render-texture camera in VR loses stereo depth and looks like a flat TV screen unless it is rendered twice, once per eye, at mirror-like cost. VRChat&rsquo;s own mirrors are the closest supported thing, and VRChat warns they can drastically reduce framerate.</p>
+    <p><strong>To actually go somewhere:</strong> inside this world, pair this surface with the included Udon teleporter (Part 4). To go to <em>another</em> world, use VRChat&rsquo;s built-in <strong>VRC Portal Marker</strong> and build a frame around it (Part 3) &mdash; VRChat draws that portal itself and its appearance can&rsquo;t be changed by a shader. <strong>Portal Marker = leave this world. Teleporter + swirl surface = move inside this world, looks like a portal. See-through portal = not available as a supported VRChat world feature.</strong></p></div>
+    <p class="quick-intro">For a doorway or a gate this is the whole job: <strong>download, import, put the shader on a quad, done</strong>. No camera, no render texture, no script required for the surface itself. Tick each step off as you do it; ticks are saved on this device and stay after reloading the page. The full version &mdash; the frame route, the Portal Marker route, the teleporter, Tier 2 warp and tuning &mdash; is in the <a href="#steps">Advanced Guide, section 03</a>. <strong>Every download on this page asks for confirmation first</strong> &mdash; nothing downloads on one tap.</p>
+    <button type="button" class="download-btn" data-dl="assets/Portal.zip" data-name="Portal.zip">Download Portal.zip (shader + noise texture + teleporter + README)</button>
+    <ol class="step-checklist" data-group="quick">
+      <li>Download <code>Portal.zip</code> (button above) and unzip it. Inside are four files: <code>Portal.shader</code>, <code>PortalNoise.png</code> (the tileable noise texture), <code>PortalTeleporter.cs</code> (the optional Udon teleporter) and <code>README.md</code>.</li>
+      <li>In Unity 2022.3.22f1 (Built-in RP, VRChat Worlds SDK 3.10.6), make a folder <code>Assets/Shaders</code> and drag <code>Portal.shader</code> into it. Check the Console (Window &rarr; General &rarr; Console) for red errors &mdash; none expected.</li>
+      <li>Select <code>PortalNoise.png</code> in the Project window and set its import settings: Texture Type = <strong>Default</strong>; <strong>Wrap Mode = Repeat</strong> (this is what makes the swirl tile seamlessly); <strong>Generate Mipmaps = OFF</strong> (mip maps cause seam flicker in polar sampling); Max Size = <strong>512</strong>; on the Android tab, Format = <strong>ASTC</strong>; sRGB = <strong>On</strong>. Click Apply.</li>
+      <li>Create a quad: GameObject &rarr; 3D Object &rarr; <strong>Quad</strong>. Name it <code>Portal</code>. Scale it to your opening &mdash; 1 &times; 2 m reads well for a doorway; stretch it wider or taller for an oval gate. The shader draws a circle inscribed in the quad, so a square quad gives a round portal.</li>
+      <li>Create a material (right-click in Project &rarr; Create &rarr; Material), name it <code>PortalA</code>, and set its Shader dropdown to <strong>Quest &rarr; Portal</strong>. Set <strong>Noise texture</strong> (<code>_NoiseTex</code>) to <code>PortalNoise.png</code>. Drag the material onto the quad.</li>
+      <li>Press Play or build for Android and check: the swirl should pull <strong>inward</strong> toward a dark core, spiral as it goes, and end in a bright, unbroken rim ring. <strong>Unity compile, VRChat upload, Quest frame time and both-eyes behaviour are not yet verified</strong> &mdash; the headset check in Part 6 of the Advanced Guide is that verification.</li>
+    </ol>
+    <p class="dl-label">Individual files &mdash; the same files as inside the zip</p>
+    <div class="dl-row">
+      <button type="button" data-dl="assets/Portal.shader" data-name="Portal.shader">Shader<br>Portal.shader</button>
+      <button type="button" data-dl="assets/PortalNoise.png" data-name="PortalNoise.png">Noise texture 512&times;512<br>PortalNoise.png</button>
+      <button type="button" data-dl="assets/PortalTeleporter.cs" data-name="PortalTeleporter.cs">Udon teleporter<br>PortalTeleporter.cs</button>
+      <button type="button" data-dl="assets/README.md" data-name="README.md">Instructions<br>README.md</button>
+    </div>
+    <p class="download-meta">The material has 17 Inspector properties (16 controls plus the noise texture), listed in section 05. The surface needs no script at all; the only code is the optional UdonSharp teleporter. The shader&rsquo;s name inside Unity is <code>Quest/Portal</code>.</p>
+    <button type="button" class="verify-btn" id="verify-btn" aria-expanded="false">Verify / file details</button>
+    <div class="verify-box" id="verify-box">
+      <p style="margin:0 0 8px">These long codes (SHA-256) are a fingerprint of each file: if a file changes, its code changes, so you can check a download is exactly the file this page published.</p>
+      <p style="margin:0">Zip: <code>Portal.zip</code> &mdash; 108,134 bytes &middot; SHA-256 <code>397ece0bab0bd4525b8b1d548fc056e56641942dc623469761db5a59c1bba65e</code><br>
+      Shader: <code>Portal.shader</code> &mdash; 8,417 bytes &middot; SHA-256 <code>7a1fb12a3c8a4992e455c3800ee29850767000e7084c08a47f160b7e682990e6</code><br>
+      Noise texture: <code>PortalNoise.png</code> &mdash; 100,840 bytes &middot; SHA-256 <code>d1aee24e8052fc18565a16d4dff651488165a56e9ad8787609669dc5779de3a0</code><br>
+      Teleporter: <code>PortalTeleporter.cs</code> &mdash; 2,059 bytes &middot; SHA-256 <code>58e424fdcf839cffeaa4ae6dc9659a44cdd1a3961d2b7fe465faa179bb23cee5</code><br>
+      README: <code>README.md</code> &mdash; 5,479 bytes &middot; SHA-256 <code>2f43c8a634fbc9aba831d0becccd358d7e3fbb37ddbcfe05442330224f104ecb</code></p>
+    </div>
+  </div>
+</div>
+
+<main>
+<section id="how">
+  <h2><span class="n">02</span> How it works</h2>
+  <p>The look is the canonical cheap portal recipe (Cyanilux&rsquo;s portal breakdown), hand-written as ShaderLab/HLSL for the Built-in pipeline &mdash; Shader Graph&rsquo;s Built-in support is compatibility-only, so a hand-written shader gives full control of the stereo macros and no graph variant bloat. Six decisions shape it:</p>
+  <ul>
+    <li><strong>Polar coordinates, one texture sample.</strong> The fragment shader converts the quad UV to a radius <code>r</code> and an angle, then samples the noise texture at <code>(r &minus; time &times; _InwardSpeed, angle + r &times; _SwirlAmount)</code>. Offsetting the <em>radius</em> by time is what makes the flow read as sucked inward; offsetting the <em>angle by the radius</em> (not by a constant) is what makes a spiral instead of a plain rotation &mdash; pure rotation reads as a fan, inward flow plus spiral reads as a drain you could fall into. That is the whole effect: a handful of maths ops and <strong>one <code>tex2D</code></strong>.</li>
+    <li><strong>The rim is radial, never fresnel &mdash; on this mesh.</strong> Fresnel needs the normal and view direction to vary across the surface. On a flat quad they barely change, so fresnel returns a near-uniform value, not a rim. The rim here is <code>smoothstep(_RimStart, 1.0, r + noise wobble)</code> &mdash; built from the radial coordinate, so the ring is strong and closed by construction. Fresnel belongs on a separate torus or ring <em>rim mesh</em> whose normals actually vary (the frame route, Part 3).</li>
+    <li><strong>Colour that does not depend on bloom, because Quest has none.</strong> Post-processing is disabled completely in VRChat on Android, so HDR colour values above 1 clip to white instead of glowing. The reference recipe drives colour at HDR intensity 3 <em>for bloom</em>; this shader authors at intensity &asymp; 1 and gets the glow from the <strong>radial falloff</strong> (brighter toward the rim) plus the rim itself. Paired <strong>Colour A / Colour B</strong> values are remapped through the contrasted noise: deep lanes in B, bright filaments in A.</li>
+    <li><strong>A distinct core and a clip-based open/close.</strong> The centre is lerped toward <code>_CoreColor</code> (near-black by default) so the disc never reads as flat noise. <code>_Open</code> drives a <code>clip()</code>: everything outside the current open radius is discarded, so <code>_Open</code> = 0 is fully shut (nothing drawn at all) and animating it 0 &rarr; 1 grows the portal from the centre. The softness control darkens the growing edge so the open front reads soft inside an otherwise opaque surface.</li>
+    <li><strong>Opaque cutout, not transparency.</strong> VRChat&rsquo;s Android guidance: <em>&ldquo;You should avoid needing transparency completely. Alpha fill rate is a significant performance sink for mobile GPUs.&rdquo;</em> So the disc renders in the <strong>Opaque queue with depth write on</strong> and discards outside its circle &mdash; it occludes correctly, needs no sorting, and costs only its own pixels. There is deliberately <strong>no depth-texture fade</strong>: whether VRChat&rsquo;s main camera populates <code>_CameraDepthTexture</code> in Quest worlds is unverified, so the design hides intersections with the radial edge and a physical frame instead.</li>
+    <li><strong>Tier 2 domain warp is an opt-in extra, honestly costed.</strong> True procedural domain-warped fBm (Quilez) costs about <strong>15 noise evaluations per pixel for one warp level and ~35 for two</strong> &mdash; the wrong default on a tile-based Quest GPU. This shader&rsquo;s warp instead spends <strong>one extra texture sample</strong> to offset the main sample&rsquo;s position, behind the uniform <code>_WarpStrength</code>: at 0 the sample is skipped entirely by a uniform branch. No shader keywords anywhere, so no variant explosion.</li>
+  </ul>
+</section>
+
+<section id="steps">
+  <h2><span class="n">03</span> Advanced guide &mdash; Unity 2022.3.22f1 / VRChat setup</h2>
+  <p><strong>Prerequisites (stated once):</strong> Unity <strong>2022.3.22f1</strong>, <strong>Built-in Render Pipeline</strong> (Edit &rarr; Project Settings &rarr; Graphics: Scriptable Render Pipeline Settings = <strong>None</strong>), <strong>VRChat Worlds SDK 3.10.6</strong>, build target <strong>Android</strong> for standalone Quest. This shader does <strong>not</strong> work in URP or HDRP.</p>
+  <p>The <a href="#quick">quick setup in section 01</a> covers a plain portal surface. This section is the full job in dropdown boxes that start closed &mdash; <strong>open only the box you need</strong>. <strong>Part 1</strong> (import) is done once. Then pick your route: <strong>Part 2</strong> (Route A, surface only), <strong>Part 3</strong> (Route B, frame around a real VRC Portal Marker &mdash; travel to another world) or <strong>Part 4</strong> (Route C, Udon teleporter &mdash; travel inside this world). Each route numbers its own steps from 1. <strong>Part 5</strong> is the Tier 2 warp, open/close animation and per-portal variation, and <strong>Part 6</strong> is the final headset checks. Every step has a tick box; ticks are saved on this device.</p>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 1 — Import the files and set up the noise texture (once)</span><span class="d-intro">One shader, one texture, one optional UdonSharp script. The texture&rsquo;s Wrap Mode is the setting the whole swirl depends on.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part1">
+    <li>Download <code>Portal.zip</code> from section 01 and unzip it. You get four files: <code>Portal.shader</code>, <code>PortalNoise.png</code>, <code>PortalTeleporter.cs</code>, <code>README.md</code>.</li>
+    <li>In Unity&rsquo;s Project window, make a folder <code>Assets/Shaders</code> (right-click Assets &rarr; Create &rarr; Folder). Drag <code>Portal.shader</code> into it and wait for the import spinner to stop.</li>
+    <li>If you plan to use the teleporter (Part 4), make a folder <code>Assets/Udon</code> and drag <code>PortalTeleporter.cs</code> into it. It is an UdonSharp script &mdash; it does <strong>not</strong> go in an <code>Editor</code> folder.</li>
+    <li>Check the Console (Window &rarr; General &rarr; Console) for red shader errors. None expected; if any appear, see Troubleshooting, section 08.</li>
+    <li>Drag <code>PortalNoise.png</code> into <code>Assets/Shaders</code>. Select it and set: Texture Type = <strong>Default</strong>; <strong>Wrap Mode = Repeat</strong>; <strong>Generate Mipmaps = OFF</strong> (in Advanced, if shown); Filter Mode = <strong>Bilinear</strong>; Max Size = <strong>512</strong>; sRGB = <strong>On</strong>; on the <strong>Android</strong> platform tab, Format = <strong>ASTC</strong>. Click <strong>Apply</strong>.</li>
+    <li>Why these settings: Wrap = Repeat makes the noise tile seamlessly where the polar sample wraps around; mip maps off is the reference recipe&rsquo;s fix for seam flicker when sampling in polar coordinates; 512&times;512 is plenty for a soft noise field and keeps the texture at roughly 0.2&ndash;0.3 MB compressed.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 2 — Route A: the portal surface on a quad</span><span class="d-intro">The surface by itself: a doorway dressing, a gate, a magic circle stood upright. No script, no movement — Parts 3 and 4 add the travel.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part2">
+    <li>Create the quad: GameObject &rarr; 3D Object &rarr; <strong>Quad</strong>. Name it <code>Portal</code> and position it in your opening, facing the approach side. The shader is <code>Cull Back</code>, so from behind the quad is invisible &mdash; for a two-sided doorway, place two quads back to back (one rotated 180&deg;) rather than editing the shader.</li>
+    <li>Scale the quad to the opening: 1 &times; 2 m for a doorway, or a square 2 &times; 2 m for a gate. The portal circle is inscribed in the quad &mdash; a square quad gives a round portal, a stretched quad gives an oval one. The corners of the quad are discarded by the shader, so the quad itself never shows square edges.</li>
+    <li>Create a material (right-click in Project &rarr; Create &rarr; Material), name it <code>PortalA</code>, set its Shader dropdown to <strong>Quest &rarr; Portal</strong>, and set <strong>Noise texture</strong> (<code>_NoiseTex</code>) to <code>PortalNoise.png</code>.</li>
+    <li>Drag the material onto the quad&rsquo;s Mesh Renderer. Leave <strong>Cast Shadows = Off</strong> and <strong>Receive Shadows = Off</strong> (the shader is unlit; shadow flags only cost).</li>
+    <li>Choose the look: copy a preset from section 04 onto the material, or tune by hand using the control list in section 05. For a pair of linked portals, make a second material named <code>PortalB</code> with the paired B colours &mdash; consistent colour = consistent destination is how players learn your world&rsquo;s routes.</li>
+    <li>Check in Play mode: flow pulls inward, the rim is a complete bright ring, the core is dark. If the flow runs outward, <code>_InwardSpeed</code> has been set negative &mdash; positive values pull in.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 3 — Route B: a frame around a real VRC Portal Marker (travel to another world)</span><span class="d-intro">VRChat&rsquo;s own portal component does the travelling; this shader dresses the frame around it. Exact component and property names from the VRChat Creator Docs.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part3">
+    <li>Understand what you are placing: the component is <strong>VRC Portal Marker</strong> (class <code>VRC.SDK3.Components.VRCPortalMarker</code>). &ldquo;Creates a portal to another VRChat world. Users can walk into the portal to travel to other worlds.&rdquo; VRChat renders and manages that portal itself &mdash; <strong>its appearance cannot be changed by any shader</strong>. What you control is the frame, signage and setting around it.</li>
+    <li>Add the prefab: in the Project window, find <code>Packages/com.vrchat.worlds/Samples/UdonExampleScene/Prefabs/VRCPortalMarker.prefab</code> and drag it into your scene at the doorway. (Alternatively: create an empty GameObject and add the <strong>VRC Portal Marker</strong> component to it.)</li>
+    <li>Select the marker and set <strong>World ID</strong> &mdash; the Udon property is <code>roomId</code> &mdash; to the destination world&rsquo;s ID, in the form <code>wrld_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx</code>. The portal leads to an existing public instance of that world, or a new instance if none exists.</li>
+    <li>Or set <strong>World</strong> instead: <code>None</code> = use the World ID above; <code>Home</code> = the user&rsquo;s home world; <code>Hub</code> = the VRChat Hub world.</li>
+    <li>Set <strong>Custom Portal Name</strong> if you want a name above the portal other than the destination world&rsquo;s own name.</li>
+    <li>Build the frame: model or assemble a ring, arch or doorway mesh around the marker, sized so VRChat&rsquo;s own portal disc sits inside it. If your frame includes a torus or ring mesh, that mesh &mdash; with its genuinely varying normals &mdash; is the correct place for a fresnel rim treatment; the flat surface shader&rsquo;s rim stays radial.</li>
+    <li>Optionally dress the frame with this page&rsquo;s surface: put a <code>Quest/Portal</code> quad <em>beside or above</em> the marker (a sign, a side panel, an arch inlay) using the paired colour for that destination. Do <strong>not</strong> cover the marker&rsquo;s own portal with the swirl quad &mdash; players must see and reach VRChat&rsquo;s portal to use it.</li>
+    <li>If an Udon program changes <code>roomId</code> at runtime, call <code>RefreshPortal()</code> on the marker afterwards &mdash; it rebuilds the portal. Without that call the visible portal keeps pointing at the old world.</li>
+    <li>Know the behaviour you are shipping: an author-placed (static) portal leads to a new, default-Public instance of the destination. A marker pointing at your <em>own</em> world ID puts the player in a <em>different instance</em> of it &mdash; it is not an intra-world teleport. For same-world movement use Part 4.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 4 — Route C: the Udon teleporter (travel inside this world)</span><span class="d-intro">The included PortalTeleporter.cs: walk into the swirl, arrive at a target Transform in the same world. A hard cut — there is no see-through traversal in VRChat.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part4">
+    <li>Do Part 1 first (the teleporter file must already be in your project, in a normal folder such as <code>Assets/Udon</code> &mdash; not an Editor folder).</li>
+    <li>Build the exit first: create an empty GameObject (GameObject &rarr; Create Empty) at the destination and name it <code>PortalB_Target</code>. Rotate it to face the way the player should face when they arrive &mdash; its position is where they land, its rotation is the way they face.</li>
+    <li>Put a second portal surface at the destination (Route A, steps 1&ndash;4) using the paired B material, close in front of <code>PortalB_Target</code>, so arrivals see the other end of the doorway. Leave a step of clear floor between the target point and any wall.</li>
+    <li>Select your entry portal quad. Add a <strong>Box Collider</strong> (Component &rarr; Physics &rarr; Box Collider), tick <strong>Is Trigger</strong>, and size it to cover the quad&rsquo;s face, a little thicker than the quad itself (for example Size Z = 0.5 on a doorway quad) so a walking player reliably enters it.</li>
+    <li>On the same quad, add an <strong>Udon Behaviour</strong> component (Component &rarr; VRChat &rarr; Udon Behaviour) and set its program to <code>PortalTeleporter</code>. Drag <code>PortalB_Target</code> into the script&rsquo;s <strong>Target</strong> field.</li>
+    <li>What the script does, exactly: when <code>OnPlayerTriggerEnter</code> fires for the <strong>local</strong> player, it calls <code>Networking.LocalPlayer.TeleportTo(target.position, target.rotation, VRC_SceneDescriptor.SpawnOrientation.Default, false)</code>, then <code>Networking.LocalPlayer.SetVelocity(Vector3.zero)</code> so entry momentum (a fall, a run) does not carry through the arrival.</li>
+    <li>Test with the SDK&rsquo;s Build &amp; Test: walk into the swirl &mdash; you should arrive at the target, facing its rotation, standing still. If nothing happens, check the collider is a trigger, the Udon Behaviour&rsquo;s program is set, and Target is not empty. If every player in the instance teleports when one walks in, you have edited the script &mdash; the shipped version checks <code>player.isLocal</code>.</li>
+    <li>Repeat in reverse (a teleporter on the destination quad pointing back) for a two-way doorway, and keep the A/B colours consistent in both directions.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 5 — Tier 2 warp, opening and closing, and per-portal variation</span><span class="d-intro">The opt-in extras: what each one costs, stated before you switch it on. All are uniform values — no shader keywords, no new variants.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part5">
+    <li><strong>Tier 2 domain warp:</strong> raise <code>_WarpStrength</code> above 0 (try 0.5&ndash;0.7). The shader takes <strong>one extra noise texture sample</strong> per pixel and uses it to offset the main sample&rsquo;s position, so the swirl marbles and churns instead of flowing in clean lanes. Cost: exactly +1 texture sample per pixel, only while the value is above 0 &mdash; at 0 a uniform branch skips the sample entirely. For scale: true procedural domain-warped fBm would cost ~15 noise evaluations per pixel for one warp level; this texture warp is the cheap substitute the research recommends for Quest.</li>
+    <li><strong>Opening and closing:</strong> <code>_Open</code> is a plain float (0&ndash;1) read by a <code>clip()</code>, so anything that can write a material float can animate it: an <strong>Animator</strong> on the quad animating the material&rsquo;s <code>_Open</code> property, or Udon lerping it. 0 = fully shut, nothing drawn; 1 = fully open. A 0.3&ndash;0.6 s grow from the centre reads as an event; an instant full-size appearance reads as a texture swap.</li>
+    <li>Pair the open animation with the teleporter for a gated doorway: keep <code>_Open</code> at 0 and the teleporter&rsquo;s collider disabled; when your Udon logic opens the portal, animate <code>_Open</code> to 1 and enable the collider. A shut portal that still teleports feels broken; a shut portal that does nothing feels locked.</li>
+    <li><strong>Per-portal variation:</strong> give each portal a different <code>_Seed</code> (any float, e.g. 0, 1.7, 3.9) so portals sharing a look do not swirl in lockstep. Different <code>_Seed</code> values on one shared material are not possible &mdash; a seed per portal means a material per portal (still 1 draw call each) or a <code>MaterialPropertyBlock</code>.</li>
+    <li>In Udon, prefer <code>SetMaterialPropertyBlock</code> / per-material values over <code>material.SetFloat</code> and friends: reading <code>renderer.material</code> in Udon creates a material instance per portal, which quietly multiplies memory. If you only have two or three portals, plain separate materials are simpler and fine.</li>
+    <li><strong>Reading from behind:</strong> the shader ships <code>Cull Back</code>. If a portal must read from both sides, either place two quads back to back (recommended &mdash; each costs fill only when faced) or edit the shader&rsquo;s <code>Cull Back</code> line to <code>Cull Off</code> and accept double fill whenever the portal is on screen from behind.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 6 — Final checks (including the headset check)</span><span class="d-intro">The checks that decide whether the portal is done. Unity compile, upload and Quest frame time are verified here, by you, in the headset — they were not verified when this page was published.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part6">
+    <li>Build for Android and open the world on the Quest. Confirm the portal renders in <strong>both eyes</strong> with no doubling or swimming &mdash; the shader uses no view-dependent maths, so any stereo problem is a project/stereo-settings problem, not this shader.</li>
+    <li>Walk up close, lean in, and view the disc at a grazing angle: it is a flat surface and will read flat at grazing angles &mdash; that is expected for a surface, and it is why the frame (Part 3) matters. Confirm there is no square quad edge visible anywhere: outside the circle must be fully discarded.</li>
+    <li>Watch the flow for a full minute: it must keep pulling inward at a steady rate with no pulsing, direction flips or seam line rotating around the disc. A visible rotating seam usually means the noise texture&rsquo;s Wrap Mode is not Repeat.</li>
+    <li>Test the open/close if you wired one: fully shut must draw <strong>nothing</strong> (no rim, no disc), and the grow should take roughly the time you animated.</li>
+    <li>Test each teleporter both ways, including walking in while moving fast and while falling: arrival must be at the target, facing its rotation, with no carried momentum.</li>
+    <li>Profile with your worst case visible: all portals on screen at once, at your world&rsquo;s target refresh (90 Hz = 11.11 ms per frame for everything). The surface&rsquo;s cost is its screen coverage &mdash; as a rule of thumb from the research, keep all portals combined under roughly a quarter of the screen, and treat that as a guideline to profile, not a measured limit.</li>
+    <li>If frame time is tight, cut in this order: portal screen size, number of simultaneous portals, then <code>_WarpStrength</code> back to 0. Do not reach for transparency or a second &ldquo;distortion&rdquo; layer &mdash; stacked transparency is the most expensive thing you can add on this GPU class.</li>
+  </ol>
+  </div></details>
+</section>
+
+<section id="presets-info">
+  <h2><span class="n">04</span> Presets</h2>
+  <p>Every preset sets only the values listed; anything not listed stays at the shader default (section 05). Colours are the material&rsquo;s <code>_Color</code> / <code>_ColorB</code> / <code>_CoreColor</code> / <code>_RimColor</code> values.</p>
+  <dl>
+    <dt>Portal A &mdash; Blue (pair, end A)</dt>
+    <dd>The default look. Colour A <code>#338CFF</code>, Colour B <code>#03124D</code>, Core <code>#00030A</code>, Rim <code>#80CCFF</code>. Place at one end of a trip; Portal B goes at the other.</dd>
+    <dt>Portal B &mdash; Orange (pair, end B)</dt>
+    <dd>The matched pair to A &mdash; the blue/orange pairing is a wayfinding system, not decoration: consistent colour = consistent destination, instantly distinguishable at a glance. Colour A <code>#FF8A1E</code>, Colour B <code>#2E0A00</code>, Core <code>#0A0200</code>, Rim <code>#FFC46B</code>.</dd>
+    <dt>Arcane Violet</dt>
+    <dd>Colour A <code>#9A4DFF</code>, Colour B <code>#170038</code>, Core <code>#030008</code>, Rim <code>#C99AFF</code>, Swirl amount 1.6 &mdash; a tighter spiral for magic and ritual spaces.</dd>
+    <dt>Mystic Gold</dt>
+    <dd>Colour A <code>#FFB52E</code>, Colour B <code>#3D1E00</code>, Core <code>#050200</code>, Rim <code>#FFE08A</code>, Inward speed 0.45 &mdash; a slower, heavier pull in gold, the spark-ring palette.</dd>
+    <dt>Emerald Rift</dt>
+    <dd>Colour A <code>#2EFF8A</code>, Colour B <code>#00331A</code>, Core <code>#000A04</code>, Rim <code>#8AFFC4</code> &mdash; the opaque green swirl family.</dd>
+    <dt>Turbulent &mdash; Tier 2 warp</dt>
+    <dd>Default blue colours with <code>_WarpStrength</code> 0.7, Swirl amount 2.0, Inward speed 0.9. The marbled, churning version &mdash; costs one extra texture sample per pixel while warp is above 0 (Part 5, step 1).</dd>
+    <dt>Sealed Shut</dt>
+    <dd><code>_Open</code> = 0 and nothing else changed: the clip discards every pixel, rim included. Proof that the close is real, and the state a gated doorway starts in.</dd>
+  </dl>
+</section>
+
+<section id="controls-list">
+  <h2><span class="n">05</span> All 17 Inspector properties</h2>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Open the full list of 17 properties</span><span class="d-intro">Reference only — names, ranges and defaults exactly as in the shader file, with what each gate switches off.</span></span></summary><div class="d-body">
+  <table class="spec" id="spec-table"></table>
+  </div></details>
+</section>
+
+<section id="cost">
+  <h2><span class="n">06</span> Quest cost &mdash; read this</h2>
+  <p><strong>What the surface costs:</strong> 2 triangles, 1 material, <strong>1 draw call</strong>, 0 render textures, 0 extra cameras, 0 extra passes. Fragment cost is <strong>1 noise texture sample per pixel</strong> plus the polar maths, and <strong>+1 sample</strong> only while Tier 2 warp (<code>_WarpStrength</code>) is above 0. The texture is one shared 512&times;512 tileable noise (&asymp;0.2&ndash;0.3 MB compressed, 1 MB uncompressed). The real cost driver is <strong>screen coverage</strong>: the shader pays per pixel the portal covers, so a wall-sized portal costs more than a doorway-sized one, and two portals cost twice one.</p>
+  <p><strong>The frame it lives in:</strong> Quest 3 renders 2064&times;2208 px per eye at 72/90/120 Hz &mdash; at 90 Hz the whole frame budget is <strong>11.11 ms</strong> for everything. VRChat&rsquo;s own Android world guidance is roughly <strong>250,000 triangles per world</strong>, a 100 MB compressed Android world cap, avoid textures over 1K, bake lighting, and minimise materials and draw calls. This surface is far inside all of those; spend the savings on the world, not on more portal layers.</p>
+  <p><strong>Why there is no render texture:</strong> a see-through portal pair is two extra scene renders per frame. Render-target memory alone (arithmetic: width &times; height &times; 4 bytes colour + 4 bytes depth/stencil, no mip chain) is:</p>
+  <table class="spec">
+    <tr><th>512&times;512 per eye</th><td>2 MB per render target &middot; 4 MB stereo pair</td></tr>
+    <tr><th>1024&times;1024 per eye</th><td>8 MB per render target &middot; 16 MB stereo pair</td></tr>
+    <tr><th>2048&times;2048 per eye (VRChat mirror Auto cap)</th><td>32 MB per render target &middot; 64 MB stereo pair</td></tr>
+    <tr><th>2064&times;2208 per eye (Quest 3 native)</th><td>&asymp;35 MB per render target &middot; &asymp;70 MB stereo pair</td></tr>
+  </table>
+  <p>Memory is the small part &mdash; the large part is re-rendering the scene (culling, shadows, draw calls) into the target every frame, per eye. VRChat&rsquo;s mirror rule of thumb: a mirror reflecting the whole world roughly <strong>doubles the cost of rendering the world</strong>, and occlusion culling does not work in mirror reflections. This shader pays none of that.</p>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">What is free when switched off — the gated features</span><span class="d-intro">Features sit behind uniform values, not shader keywords, so there are no variant explosions and a feature at its off value costs ~nothing. Closed by default.</span></span></summary><div class="d-body">
+  <ul>
+    <li><strong>Domain warp (<code>_WarpStrength</code> = 0):</strong> the warp sample sits behind a uniform branch on a value that is constant across the whole quad, so at 0 the GPU skips the sample coherently. Cost when on: exactly 1 extra texture sample per pixel. There is no cheaper &ldquo;half warp&rdquo; — strength scales the offset, not the sample count.</li>
+    <li><strong>Open/close (<code>_Open</code>):</strong> a <code>clip()</code> against a uniform. A shut portal (_Open = 0) discards every pixel in the vertex-to-fragment rasteriser&rsquo;s early discard and draws nothing. No second material, no SetActive needed for the visual (you may still want to disable a teleporter collider separately — Part 5, step 3).</li>
+    <li><strong>Rim, core, falloff:</strong> pure arithmetic on values already computed (the radius and the one noise sample). The rim wobble reuses the main noise sample — it is not a second sample.</li>
+    <li><strong>What is NOT gated because it is not in the shader at all:</strong> no GrabPass, no depth texture, no transparency, no second pass. Unity&rsquo;s own docs say GrabPass &ldquo;can significantly increase both CPU and GPU frame times&rdquo; and should generally be avoided outside prototyping — distortion/refraction portals that need the scene behind them are out on Quest Built-in for that reason.</li>
+  </ul>
+  </div></details>
+</section>
+
+<section id="limits">
+  <h2><span class="n">07</span> Limits</h2>
+  <ul>
+    <li><strong>Not see-through, by platform, not by effort.</strong> The three blockers from the research: (1) VRChat worlds run Udon/UdonSharp only &mdash; the published portal systems are ordinary <code>MonoBehaviour</code> / render-feature code that does not upload; (2) a stencil portal needs every material visible through it &mdash; avatar shaders included &mdash; to carry the stencil test, which a world author cannot do; (3) stereo traversal needs per-eye camera control (separate eye stencil IDs, IPD-linked head-through handling, oblique projection per eye) that Udon does not expose as a supported path. A crude single-camera render-texture &ldquo;window&rdquo; is not categorically impossible in a world, but it reads as a flat TV screen, not a portal, and costs mirror-class frame time. It is a different product and is not shipped here.</li>
+    <li><strong>No bloom on Quest.</strong> Post-processing is disabled in VRChat on Android. Colours are authored at intensity &asymp; 1; pushing <code>_RimIntensity</code> or colours above 1 clips toward white rather than glowing. If you also ship a PC version, the same material will simply look a little hotter under PC bloom &mdash; check both.</li>
+    <li><strong>Flat at grazing angles.</strong> It is a painted surface on a flat quad. The rim, falloff and inward flow sell the doorway at facing angles; edge-on it is a line. The frame mesh is what sells it in a room.</li>
+    <li><strong>No soft intersection fade.</strong> Depth-texture soft particles were left out deliberately: no source confirms VRChat&rsquo;s main camera reliably populates <code>_CameraDepthTexture</code> for world shaders on Quest. Hide intersections with the frame and the radial edge instead.</li>
+    <li><strong>One direction by default.</strong> <code>Cull Back</code> means the portal is invisible from behind. Two quads back to back, or the <code>Cull Off</code> edit in Part 5, step 6.</li>
+    <li><strong>Portal Marker behaviour is VRChat&rsquo;s, not this shader&rsquo;s.</strong> Author-placed markers open a new default-Public instance; user-dropped portals count down from 30 seconds. Portal <em>skins</em> are a user-side cosmetic sold by VRChat &mdash; authors cannot reskin the marker&rsquo;s portal, only dress around it.</li>
+    <li><strong>Unverified on device.</strong> Nothing on this page was run in Unity 2022.3.22f1, the Worlds SDK 3.10.6, or on a Quest 3 during research or page production. Costs above are VRChat&rsquo;s published guidance or labelled arithmetic, not measurements of this shader. Part 6 is the verification.</li>
+  </ul>
+</section>
+
+<section id="troubleshooting">
+  <h2><span class="n">08</span> Troubleshooting</h2>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Open troubleshooting</span><span class="d-intro">Magenta quad, invisible portal, rotating seam, square edges, teleporter doing nothing, and more.</span></span></summary><div class="d-body">
+  <dl>
+    <dt>The quad is solid magenta</dt>
+    <dd>The shader failed to compile, or the material&rsquo;s shader reference broke. Check the Console for red shader errors, confirm the file is <code>Portal.shader</code> from this page (not an URP conversion), and confirm the project&rsquo;s Scriptable Render Pipeline Settings are <strong>None</strong> (Built-in). Re-set the material&rsquo;s shader to <strong>Quest &rarr; Portal</strong>.</dd>
+    <dt>The portal is invisible</dt>
+    <dd>Work through in order: is <code>_Open</code> above 0? Is a noise texture assigned to <code>_NoiseTex</code> (unassigned, the swirl can collapse to the core colour)? Are you looking at the quad&rsquo;s front (it is <code>Cull Back</code>)? Is the material actually on the Mesh Renderer, and the renderer enabled?</dd>
+    <dt>The swirl rotates but does not pull inward</dt>
+    <dd>That is what a constant angle offset looks like &mdash; it should not happen with this file. Check <code>_InwardSpeed</code> is not 0 (0 stops the inward flow; the spiral still turns). Negative values flow outward on purpose.</dd>
+    <dt>A seam line sweeps around the disc</dt>
+    <dd>The noise texture is not tiling: set <strong>Wrap Mode = Repeat</strong> on <code>PortalNoise.png</code> and click Apply. If the seam flickers rather than sweeps, check <strong>Generate Mipmaps = OFF</strong> &mdash; mip transitions in polar sampling are the reference recipe&rsquo;s known flicker source.</dd>
+    <dt>Square corners show around the circle</dt>
+    <dd>The disc is clipped by radius in the shader, so corners showing means a different material is on the quad, or the quad you see is a second object (a backing plane you placed earlier). Check the Mesh Renderer&rsquo;s material slot.</dd>
+    <dt>The rim looks broken or dashed</dt>
+    <dd><code>_RimWobble</code> is too high for your <code>_RimStart</code>: the wobble pushes parts of the rim band past the disc edge. Lower <code>_RimWobble</code> toward 0.1 or raise the rim&rsquo;s width by lowering <code>_RimStart</code>.</dd>
+    <dt>The centre looks like the rest of the disc</dt>
+    <dd><code>_CoreSize</code> is 0 or <code>_CoreColor</code> is close to your A/B colours. Raise <code>_CoreSize</code> toward 0.35 and keep the core near-black (or deliberately hot) &mdash; the centre must differ in value from both mid-field and rim.</dd>
+    <dt>The teleporter does nothing</dt>
+    <dd>Check: the entry quad has a <strong>Box Collider</strong> with <strong>Is Trigger</strong> ticked; an <strong>Udon Behaviour</strong> whose program is <code>PortalTeleporter</code>; and the <strong>Target</strong> field is filled. Test in the SDK&rsquo;s Build &amp; Test (not only the editor Play button) &mdash; <code>Networking.LocalPlayer</code> only exists in a real client context.</dd>
+    <dt>Players arrive still moving, or facing the wrong way</dt>
+    <dd>Facing comes from the <strong>Target</strong> object&rsquo;s rotation &mdash; rotate the target, not the portal. Carried momentum means the shipped script was edited: the arrival must call <code>SetVelocity(Vector3.zero)</code> after <code>TeleportTo</code>.</dd>
+    <dt>The Portal Marker still points at the old world after Udon changes it</dt>
+    <dd>Call <code>RefreshPortal()</code> on the marker after changing <code>roomId</code> at runtime. In the editor, changing the World ID field rebuilds it for you.</dd>
+  </dl>
+  </div></details>
+</section>
+
+<section id="research">
+  <h2><span class="n">09</span> Research &amp; sources</h2>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Why the portal is built this way</span><span class="d-intro">The recipe&rsquo;s provenance, the see-through verdict&rsquo;s evidence, the warp cost accounting, and what else is on the Asset Store — with the traps labelled. Background reading — not needed to use the shader.</span></span></summary><div class="d-body">
+  <h3>The recipe</h3>
+  <p>The polar-coordinate construction is Cyanilux&rsquo;s <em>Portal Shader Breakdown</em> (2019, Shader Graph): Polar Coordinates &rarr; split radius/angle &rarr; offset radius by time (inward pull, his multiplier 1) &rarr; offset angle by radius (spiral, his multiplier 1) &rarr; one sample of a tileable noise texture (Wrap = Repeat) &rarr; Step/clip round mask at <code>AlphaClipThreshold</code> 0.5 &rarr; rim wobble from noise &times; 0.1 &rarr; colour as noise<sup>3</sup> &times; an HDR colour at intensity 3 <em>for bloom</em>. This page&rsquo;s shader is an original hand-written ShaderLab implementation of the same maths for the Built-in pipeline, with the Quest correction the research adds: intensity &asymp; 1 and a radial falloff instead of bloom, because VRChat Android disables post-processing. Source: <a href="https://www.cyanilux.com/tutorials/portal-shader-breakdown/">cyanilux.com/tutorials/portal-shader-breakdown</a>. The property naming (<code>open</code>, <code>flow_speed</code> &ldquo;+ = pulled in&rdquo;, <code>core_color</code>, paired inner/outer colours, sparks pulled into the centre) follows two MIT-licensed Godot portal shaders whose parameter sets are proven in the wild: <a href="https://godotshaders.com/shader/portal-shader-swirling-vortex/">godotshaders.com — Portal Shader (Swirling Vortex)</a> and <a href="https://godotshaders.com/shader/swirling-portal-2d-procedural-open-close/">Swirling Portal (2D)</a>. Technique and parameterisation only — no code was copied from any of these; the shader here is written from the maths.</p>
+  <h3>Why the rim is radial, and what fresnel is for</h3>
+  <p>Fresnel is <code>pow(1 &minus; saturate(dot(N, V)), Power)</code> (Unity&rsquo;s Fresnel Effect node docs). On a flat quad N is constant and V is near-constant, so the result is a near-uniform value &mdash; it cannot draw a ring. The research is explicit: fresnel only on a rim mesh (torus/ring/dome) where normals vary; on the disc, the rim must be a function of radius. Sources: <a href="https://docs.unity3d.com/Packages/com.unity.shadergraph@10.5/manual/Fresnel-Effect-Node.html">Unity Shader Graph manual — Fresnel Effect node</a>.</p>
+  <h3>The warp cost accounting</h3>
+  <p>Domain warping is Inigo Quilez&rsquo;s <code>f(p) = fbm(p + 4.0&middot;q)</code> construction (<a href="http://iquilezles.org/articles/warp/">iquilezles.org/articles/warp</a>). The per-pixel cost figures used on this page — one warp level = 3 fBm = <strong>15 noise evaluations per pixel</strong>, two levels = 7 fBm = <strong>35</strong> — are from MasterAllArts, <em>Noise — Shaders From Zero</em> (<a href="https://www.masterallarts.com/learn/shaders-from-zero/05-noise/">masterallarts.com</a>). That is why the shipped warp is one texture sample, not procedural fBm.</p>
+  <h3>The see-through verdict</h3>
+  <p>The RT/stencil analysis rests on Triangular Pixels, <em>Portals Part 2 — Rendering Portals in UD2</em> (<a href="https://blog.triangularpixels.com/uncategorized/portals-part-2-rendering-portals-in-ud2/">blog.triangularpixels.com</a>): the stencil method needs the destination sector&rsquo;s materials to test the stencil buffer; a single RT camera in VR &ldquo;kills any stereo vision and the portal starts looking like a flat tv screen&rdquo;; head-through-portal needs separate per-eye stencil IDs linked to IPD. The RT reference implementation is Sebastian Lague&rsquo;s (<a href="https://deepwiki.com/SebLague/Portals/2.1-portal-rendering">DeepWiki — SebLague/Portals</a>: portal camera matrix chain, screen-space sampling, oblique near-plane, recursion limit 5; a URP port notes every recursion level is a full scene render). The modern stencil reference, VRPortalToolkit, is a URP Renderer Feature &mdash; architecturally unavailable in a Built-in VRChat world. VRChat-side evidence: the <a href="https://creators.vrchat.com/worlds/whitelisted-world-components">Allowlisted World Components</a> list (&ldquo;components that are not in this list will not work&rdquo;), the <a href="https://creators.vrchat.com/platforms/android/quest-content-optimization">Android Content Optimization</a> page (world shaders unrestricted, cameras permitted in worlds but not on Android avatars, post-processing disabled on Android, avoid transparency, &asymp;250k world triangles), the <a href="https://creators.vrchat.com/worlds/components/vrc_portalmarker/">VRC Portal Marker</a> docs (<code>roomId</code>, <code>RefreshPortal()</code>, World None/Home/Hub, Custom Portal Name), the <a href="https://wiki.vrchat.com/index.php?title=Portals&amp;oldid=61245">VRChat Wiki — Portals</a> (prefab path, 30-second dropped-portal timer), the <a href="https://creators.vrchat.com/worlds/components/vrc_mirrorreflection/">VRC Mirror Reflection</a> docs (per-eye resolution, Auto capped at 2048&times;2048, &ldquo;mirrors can drastically reduce framerate&rdquo;), and the 2022.1.2 release notes (Single-Pass Stereo Instanced variant compilation at build time). The <code>TeleportTo</code> pattern is from VRChat&rsquo;s Udon examples; zeroing velocity afterwards follows the UhiyamaLab teleporter guide (a secondary source).</p>
+  <h3>What makes it read as a portal</h3>
+  <p>Rim first, interior second: Valve&rsquo;s Portal pairs orange and blue ovals because &ldquo;the two colors needed to be instantly distinguishable from each other and from the muted environment&rdquo; (DesignByCurio, <a href="https://designbycurio.com/learn/portal-aperture-science-2007">What is Aperture Science?</a>); Doctor Strange&rsquo;s portal is a see-through interior bounded by a rotating ring of gold sparks from a circular particle emitter, with matching flicker light on nearby surfaces (BrainPlanet Studios breakdown). Hence: matched A/B preset pairs, a strong closed rim, a distinct core, inward motion, and the frame doing the environmental work. The &ldquo;keep total portal coverage modest (&asymp;25% of screen)&rdquo; figure in Part 6 is labelled in the research as a rule of thumb to profile, not a measured limit.</p>
+  <h3>Comparable products (prices as listed 2026-12-19)</h3>
+  <ul>
+    <li><strong>Procedural Portal Effect</strong> &mdash; Pedro Verpha, Unity Asset Store, <strong>$0.00</strong>, listed Built-in + URP + HDRP compatible (store compatibility table, page-read during research). Fully procedural (no textures) inner energy with swirl and a glowing frame &mdash; the closest free comparable; procedural means ALU cost, so check its octave count before using it on Quest. <a href="https://assetstore.unity.com/packages/package/351612">assetstore.unity.com/packages/package/351612</a></li>
+    <li><strong>Portals (Shaders and VFX)</strong> &mdash; Mirza Beig, <strong>$20.00</strong>, <strong>URP only</strong> &mdash; the store table says Built-in &ldquo;Not compatible&rdquo;, so this well-known pack cannot be used in a VRChat Built-in project at all. The trap this page exists to avoid: always read the pipeline table, not the title. <a href="https://assetstore.unity.com/packages/vfx/shaders/portals-shaders-and-vfx-302986?aid=1101l9zFC">assetstore.unity.com — Portals (Shaders and VFX)</a></li>
+    <li><strong>Game VFX — Magic Portal Collection</strong> &mdash; <strong>$12.99</strong>, 30 particle-system prefabs (from the store search listing; the product page was not opened in this research, and particle overdraw is the Quest cost to watch). <a href="https://assetstore.unity.com/packages/package/380510">assetstore.unity.com/packages/package/380510</a></li>
+    <li><strong>Energy Vortex VFX</strong> &mdash; FlexUnit, <strong>$14.99</strong>, spiral vortex for &ldquo;sci-fi portals, magic spells&rdquo; (store search listing; page not opened in depth). <a href="https://assetstore.unity.com/packages/vfx/energy-vortex-vfx-372840">assetstore.unity.com/packages/vfx/energy-vortex-vfx-372840</a></li>
+  </ul>
+  <p><strong>Evidence gaps, stated plainly:</strong> no specific VRChat world with a documented portal technique was found in the research (worlds visibly combine swirl surfaces with Portal Markers/teleports, but that is observation, not a citable source); <code>_CameraDepthTexture</code> availability in VRChat Quest worlds is unconfirmed either way, which is why depth fade is classed risky and excluded rather than promised; and no Shadertoy portal was verified, so none is cited.</p>
+  </div></details>
+</section>
+
+<p class="verify"><strong>Verification status:</strong> page, preview and download files checked on this page&rsquo;s build (preview controls exercised against the shader properties &mdash; 17 of 17 matched; presets applied and screenshotted; the open control driven to 0, where the disc and rim disappear completely; warp raised from 0, with the swirl visibly marbling; inward flow frame-compared a few seconds apart, with the filaments in new positions closer to the core; the download confirmation opened and cancelled; a setup step ticked and the progress counter moved; zip contents and SHA-256 hashes listed behind the Verify button in section 01 and checked against the files). <strong>Not verified:</strong> Unity 2022.3.22f1 compile, VRChat upload, Quest frame time and both-eyes behaviour &mdash; those need the Part 6 headset check.</p>
+</main>
+
+<div id="dl-modal" role="dialog" aria-modal="true" aria-labelledby="dl-title">
+  <div class="box">
+    <h3 id="dl-title">Download</h3>
+    <p>Are you sure you wish to download <strong id="dl-name">this file</strong>?</p>
+    <div class="row-btns">
+      <button type="button" id="dl-confirm">Download</button>
+      <button type="button" id="dl-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- Step checklists: tick boxes + progress, saved on this device ---------- */
+(function(){
+  var KEY="portal-steps-v1", saved={};
+  try{ var raw=window.localStorage.getItem(KEY); if(raw){ var parsed=JSON.parse(raw); if(parsed&&typeof parsed==="object") saved=parsed; } }catch(e){ saved={}; }
+  function persist(){ try{ window.localStorage.setItem(KEY,JSON.stringify(saved)); }catch(e){ /* storage unavailable: ticks still work for this visit */ } }
+  document.querySelectorAll("ol.step-checklist").forEach(function(ol){
+    var group=ol.getAttribute("data-group")||"steps";
+    if(!Array.isArray(saved[group])) saved[group]=[];
+    var items=[];
+    Array.prototype.slice.call(ol.children).forEach(function(li,i){
+      var body=document.createElement("span"); body.className="step-body"; body.innerHTML=li.innerHTML;
+      li.innerHTML=""; li.className="step-item";
+      var num=document.createElement("span"); num.className="step-num"; num.textContent=(i+1)+".";
+      var tick=document.createElement("label"); tick.className="step-tick"; tick.setAttribute("aria-label","Mark step "+(i+1)+" done");
+      var cb=document.createElement("input"); cb.type="checkbox"; cb.checked=!!saved[group][i];
+      tick.appendChild(cb); li.appendChild(num); li.appendChild(tick); li.appendChild(body);
+      items.push({li:li,cb:cb});
+    });
+    var bar=document.createElement("div"); bar.className="step-progress";
+    bar.innerHTML='<span class="count"></span><span class="track"><span class="fill" style="display:block"></span></span><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are saved on this device and stay after reloading the page.</span>';
+    ol.parentNode.insertBefore(bar,ol);
+    var count=bar.querySelector(".count"), fill=bar.querySelector(".fill");
+    function upd(){ var d=0; items.forEach(function(x,ix){ if(x.cb.checked) d++; saved[group][ix]=x.cb.checked; x.li.classList.toggle("done",x.cb.checked); });
+      count.textContent=d+" / "+items.length+" done"; fill.style.width=(items.length?100*d/items.length:0)+"%"; persist(); }
+    items.forEach(function(x){ x.cb.addEventListener("change",upd); });
+    bar.querySelector(".step-reset").addEventListener("click",function(){ items.forEach(function(x){x.cb.checked=false;}); upd(); });
+    upd();
+  });
+})();
+
+/* ---------- Verify / file details toggle ---------- */
+(function(){
+  var btn=document.getElementById("verify-btn"), box=document.getElementById("verify-box");
+  btn.addEventListener("click",function(){
+    var open=box.classList.toggle("open");
+    btn.setAttribute("aria-expanded",open?"true":"false");
+  });
+})();
+
+/* ---------- Download confirmation: nothing downloads on one tap ---------- */
+(function(){
+  var modal=document.getElementById("dl-modal"), nameEl=document.getElementById("dl-name");
+  var pending=null;
+  document.querySelectorAll("[data-dl]").forEach(function(el){
+    el.addEventListener("click",function(){
+      pending={href:el.getAttribute("data-dl"), name:el.getAttribute("data-name")};
+      nameEl.textContent=pending.name;
+      modal.classList.add("open");
+    });
+  });
+  document.getElementById("dl-cancel").addEventListener("click",function(){ modal.classList.remove("open"); pending=null; });
+  modal.addEventListener("click",function(e){ if(e.target===modal){ modal.classList.remove("open"); pending=null; } });
+  document.getElementById("dl-confirm").addEventListener("click",function(){
+    if(!pending) return;
+    var a=document.createElement("a"); a.href=pending.href; a.download=pending.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    modal.classList.remove("open"); pending=null;
+  });
+})();
+
+/* ---------- Control definitions: names / ranges / defaults match the .shader file ---------- */
+var GROUPS=[
+ ["Colours",true],["Flow & shape",true],["Tier 2 — domain warp (opt-in)",false],["Open / close",true],["Viewer only (not in Unity)",false]
+];
+var PROPS=[
+ {n:"_Color",label:"Colour A — bright swirl",g:0,t:"color",def:"#338cff",desc:"The bright filaments of the swirl: the noise, after the contrast power, lerps from Colour B up to this. One half of the A/B pair — portal pairs are told apart by these colours."},
+ {n:"_ColorB",label:"Colour B — deep swirl",g:0,t:"color",def:"#03124d",desc:"The deep lanes between the filaments. Keep it much darker than Colour A or the swirl loses its structure."},
+ {n:"_CoreColor",label:"Core colour",g:0,t:"color",def:"#00030a",desc:"The centre of the disc, blended in over _CoreSize. Near-black by default — the centre must differ in value from both the mid-field and the rim, or the disc reads as flat noise."},
+ {n:"_RimColor",label:"Rim colour",g:0,t:"color",def:"#80ccff",desc:"The threshold ring at the disc's edge. Built from the radial coordinate, not fresnel — fresnel on a flat quad is a near-uniform value, not a rim."},
+ {n:"_InwardSpeed",label:"Inward flow speed (+ = sucked in)",g:1,t:"range",min:-1,max:2,step:0.05,def:0.6,desc:"How fast the noise radius runs inward — this offset, not rotation, is what makes the portal feel like a drain. 0 = no inward flow (spiral still turns); negative flows outward."},
+ {n:"_SwirlAmount",label:"Swirl amount (spiral twist)",g:1,t:"range",min:0,max:4,step:0.05,def:1.2,desc:"How much the angle is twisted by the radius. 0 = straight radial streaks flowing in; higher = a tighter vortex. A constant angle offset would only rotate the whole disc — twisting by radius is what makes it a spiral."},
+ {n:"_NoiseScale",label:"Noise scale",g:1,t:"range",min:0.25,max:4,step:0.05,def:1,desc:"Scales the polar sample UV. Higher = finer, busier filaments; lower = broad, slow lanes. The texture itself stays 512×512 — this is a sampling scale, not a resolution."},
+ {n:"_Contrast",label:"Contrast (noise power)",g:1,t:"range",min:0.5,max:6,step:0.1,def:3,desc:"The noise value is raised to this power before the A/B colour lerp (the reference recipe uses 3). Higher = thinner bright filaments on a darker field; lower = a washier, more uniform glow."},
+ {n:"_WarpStrength",label:"Domain warp strength (0 = off)",g:2,t:"range",min:0,max:1,step:0.05,def:0,desc:"Tier 2 extra. Above 0 the shader takes ONE extra noise sample and offsets the main sample's position with it, so the flow marbles instead of running in clean lanes. At 0 a uniform branch skips the sample — the gate is real, not a multiply-by-zero. (True procedural domain-warped fBm would cost ~15 noise evaluations per pixel for one warp level; this is the texture-sample substitute.)"},
+ {n:"_RimStart",label:"Rim start (radius 0–1)",g:1,t:"range",min:0.5,max:0.99,step:0.01,def:0.82,desc:"The radius where the rim band begins; the band runs from here to the disc edge at 1. Lower = a thicker, softer ring; higher = a thin hard ring."},
+ {n:"_RimIntensity",label:"Rim intensity",g:1,t:"range",min:0,max:3,step:0.05,def:1.5,desc:"Brightness multiplier on the rim. Authored looks sit near 1–1.5: on Quest there is no bloom, so values above ~2 mostly clip toward white rather than glowing more."},
+ {n:"_RimWobble",label:"Rim wobble",g:1,t:"range",min:0,max:0.5,step:0.01,def:0.1,desc:"How much the already-sampled noise pushes the rim radius in and out (the reference recipe uses 0.1) — a living, uneven ring instead of a perfect circle. Free: it reuses the main noise sample. Too high for your _RimStart breaks the ring into dashes."},
+ {n:"_CoreSize",label:"Core size (radius 0–1)",g:1,t:"range",min:0,max:0.8,step:0.01,def:0.35,desc:"Radius of the dark core blend. 0 = no core (the swirl runs to the centre); ~0.35 gives the classic dark pupil. The blend is a smoothstep, so the edge is soft."},
+ {n:"_Open",label:"Open (0 = shut, 1 = fully open)",g:3,t:"range",min:0,max:1,step:0.01,def:1,desc:"Drives a clip(): everything outside the current open radius is discarded, so 0 draws nothing at all — rim included — and animating 0→1 grows the portal from the centre. Animate it from an Animator or Udon; pair it with the teleporter collider for a gated doorway (Part 5)."},
+ {n:"_Softness",label:"Open edge softness",g:3,t:"range",min:0,max:0.3,step:0.01,def:0.08,desc:"Darkens the swirl just inside the current open edge so the growing front reads soft inside an opaque surface. Only visible while _Open is below 1 or near the rim at full open."},
+ {n:"_Seed",label:"Seed (per-portal variation)",g:3,t:"range",min:0,max:10,step:0.1,def:0,spec:"Float (no fixed range in the shader), default 0. The preview slider spans 0–10; in Unity any float works.",desc:"Offsets the swirl's angle per portal so several portals do not swirl in lockstep. One seed per material (or use a MaterialPropertyBlock) — see Part 5, steps 4–5."},
+ {n:"animopen",label:"Play open / close (preview)",g:3,t:"button",btn:"Animate",desc:"Preview convenience: animates _Open shut and back open so you can judge the grow. In Unity the same animation is an Animator or Udon writing the _Open float."},
+ {n:"frame",label:"Show the preview frame ring",g:4,t:"toggle",def:1,desc:"Viewer only — the stone ring drawn around the disc in this preview's scene. In Unity the frame is your own mesh around the portal (Part 3); it is not part of the shader."},
+ {n:"slowmo",label:"Slow motion (viewer only)",g:4,t:"toggle",def:0,desc:"Viewer only — runs the preview at quarter speed so the inward pull and the spiral are easy to separate and watch."}
+];
+var SPEC_EXTRA=[
+ {n:"_NoiseTex",label:"Noise texture",txt:"Texture 2D — the tileable noise the swirl samples (PortalNoise.png, 512×512). Import: Wrap Mode = Repeat, Generate Mipmaps = OFF, Max Size 512, Android ASTC (Part 1). One sample per pixel; the Tier 2 warp adds one more."}
+];
+var state={};
+PROPS.forEach(function(p){ state[p.n]= (p.t==="color"||p.t==="select"||p.t==="text") ? p.def : +p.def; });
+
+var PRESETS=[
+ {name:"Portal A — Blue",set:{}},
+ {name:"Portal B — Orange",set:{_Color:"#ff8a1e",_ColorB:"#2e0a00",_CoreColor:"#0a0200",_RimColor:"#ffc46b"}},
+ {name:"Arcane Violet",set:{_Color:"#9a4dff",_ColorB:"#170038",_CoreColor:"#030008",_RimColor:"#c99aff",_SwirlAmount:1.6}},
+ {name:"Mystic Gold",set:{_Color:"#ffb52e",_ColorB:"#3d1e00",_CoreColor:"#050200",_RimColor:"#ffe08a",_InwardSpeed:0.45}},
+ {name:"Emerald Rift",set:{_Color:"#2eff8a",_ColorB:"#00331a",_CoreColor:"#000a04",_RimColor:"#8affc4"}},
+ {name:"Turbulent — Tier 2 warp",set:{_WarpStrength:0.7,_SwirlAmount:2,_InwardSpeed:0.9}},
+ {name:"Sealed Shut",set:{_Open:0}}
+];
+
+/* ---------- Build controls + spec table ---------- */
+var controlsEl=document.getElementById("controls");
+var inputs={};
+GROUPS.forEach(function(gd,gi){
+  var det=document.createElement("details"); if(gd[1]) det.open=true;
+  var sum=document.createElement("summary"); sum.textContent=gd[0]; det.appendChild(sum);
+  PROPS.filter(function(p){return p.g===gi;}).forEach(function(p){
+    var row=document.createElement("div"); row.className="row";
+    var lab=document.createElement("label"); lab.htmlFor="ctl-"+p.n;
+    lab.appendChild(document.createTextNode(p.label));
+    var prop=document.createElement("span"); prop.className="prop"; prop.textContent=(p.g===4)?"viewer only":(p.t==="button"?"preview only":p.n); lab.appendChild(prop);
+    row.appendChild(lab);
+    var inp;
+    if(p.t==="color"){ inp=document.createElement("input"); inp.type="color"; inp.value=p.def; }
+    else if(p.t==="toggle"){ inp=document.createElement("input"); inp.type="checkbox"; inp.className="ctl"; inp.checked=!!p.def; }
+    else if(p.t==="select"){ inp=document.createElement("select"); inp.className="ctl-sel"; p.opts.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; inp.appendChild(op); }); inp.value=p.def; }
+    else if(p.t==="text"){ inp=document.createElement("input"); inp.type="text"; inp.value=p.def; }
+    else if(p.t==="button"){ inp=document.createElement("button"); inp.type="button"; inp.className="mini-btn"; inp.textContent=p.btn; }
+    else { inp=document.createElement("input"); inp.type="range"; inp.min=p.min; inp.max=p.max; inp.step=p.step; inp.value=p.def; }
+    inp.id="ctl-"+p.n; row.appendChild(inp);
+    var val=document.createElement("span"); val.className="val"; row.appendChild(val);
+    inputs[p.n]={inp:inp,val:val,p:p};
+    function show(){ val.textContent = p.t==="color" ? inp.value : p.t==="select" ? inp.options[inp.selectedIndex].text.split(" — ")[0] : (p.t==="toggle" ? (inp.checked?"on":"off") : (p.t==="range" ? (+inp.value).toString() : "")); }
+    if(p.t==="button"){ inp.addEventListener("click",function(){}); }
+    else inp.addEventListener("input",function(){
+      state[p.n]= p.t==="color"||p.t==="select"||p.t==="text" ? inp.value : (p.t==="toggle" ? (inp.checked?1:0) : +inp.value);
+      show(); clearPresets();
+    });
+    show(); det.appendChild(row);
+  });
+  controlsEl.appendChild(det);
+});
+function syncControls(){ PROPS.forEach(function(p){ var c=inputs[p.n]; if(!c||p.t==="button") return;
+  if(p.t==="color"||p.t==="select"||p.t==="text") c.inp.value=state[p.n]; else if(p.t==="toggle") c.inp.checked=!!state[p.n]; else c.inp.value=state[p.n];
+  c.val.textContent = p.t==="color" ? c.inp.value : p.t==="select" ? c.inp.options[c.inp.selectedIndex].text.split(" — ")[0] : (p.t==="toggle" ? (state[p.n]?"on":"off") : (p.t==="range" ? (+state[p.n]).toString() : "")); }); }
+var spec=document.getElementById("spec-table");
+PROPS.filter(function(p){return p.g<4 && p.t!=="button";}).forEach(function(p){
+  var tr=document.createElement("tr");
+  var th=document.createElement("th"); var code=document.createElement("code"); code.textContent=p.n; th.appendChild(code);
+  var td=document.createElement("td");
+  var rangeTxt = p.spec ? p.spec : (p.t==="color" ? "Colour" : p.t==="toggle" ? "Range 0–1" : ("Range "+p.min+"–"+p.max));
+  var defTxt = p.t==="color" ? p.def.toUpperCase() : p.def;
+  td.textContent=p.label+" — "+rangeTxt+", default "+defTxt+". "+p.desc;
+  tr.appendChild(th); tr.appendChild(td); spec.appendChild(tr);
+});
+SPEC_EXTRA.forEach(function(p){
+  var tr=document.createElement("tr");
+  var th=document.createElement("th"); var code=document.createElement("code"); code.textContent=p.n; th.appendChild(code);
+  var td=document.createElement("td"); td.textContent=p.label+" — "+p.txt;
+  tr.appendChild(th); tr.appendChild(td); spec.appendChild(tr);
+});
+var presetsEl=document.getElementById("presets"), presetBtns=[];
+function clearPresets(){ presetBtns.forEach(function(b){b.classList.remove("on");}); }
+PRESETS.forEach(function(pr,ix){
+  var b=document.createElement("button"); b.type="button"; b.textContent=pr.name;
+  if(ix===0) b.classList.add("on");
+  b.addEventListener("click",function(){
+    PROPS.forEach(function(p){ if(p.t!=="button") state[p.n]= (p.t==="color"||p.t==="select"||p.t==="text") ? p.def : +p.def; });
+    Object.keys(pr.set).forEach(function(k){ state[k]=pr.set[k]; });
+    syncControls(); clearPresets(); b.classList.add("on");
+  });
+  presetBtns.push(b); presetsEl.appendChild(b);
+});
+document.getElementById("reset-controls").addEventListener("click",function(){
+  PROPS.forEach(function(p){ if(p.t!=="button") state[p.n]= (p.t==="color"||p.t==="select"||p.t==="text") ? p.def : +p.def; });
+  syncControls(); clearPresets(); if(presetBtns[0]) presetBtns[0].classList.add("on");
+});
+</script>
+
+<script>
+"use strict";
+/* ---------- WebGL preview: the portal surface, same maths as the Unity shader ---------- */
+(function(){
+  var canvas=document.getElementById("gl");
+  /* GPU release rule: every GL object the render loop, handlers or controls
+     touch is declared here in the shared outer scope and only ASSIGNED inside
+     initGL(), so initGL() can be re-run after a context restore without
+     shadowing anything the loop uses. */
+  var gl=null, loseExt=null;
+  var noiseTex=null, bgProg=null, bgU=null, bgVao=null, bgBuf=null;
+  var discProg=null, discU=null, discVao=null, discBuf=null;
+  var contextLost=false, running=false, rafId=null;
+  var noiseImg=null, noiseReady=false;
+
+  function makeProg(vsSrc,fsSrc){
+    function sh(type,src){ var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+      if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){ console.warn(gl.getShaderInfoLog(s)); }
+      return s; }
+    var p=gl.createProgram();
+    gl.attachShader(p,sh(gl.VERTEX_SHADER,vsSrc)); gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fsSrc));
+    gl.linkProgram(p);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS)) console.warn(gl.getProgramInfoLog(p));
+    return p;
+  }
+  function uni(p){ var out={}, n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS), i;
+    for(i=0;i<n;i++){ var info=gl.getActiveUniform(p,i); out[info.name]=gl.getUniformLocation(p,info.name); } return out; }
+  function hexRgb(h){ var v=parseInt(h.slice(1),16); return [((v>>16)&255)/255,((v>>8)&255)/255,(v&255)/255]; }
+
+  function uploadNoise(){
+    if(!gl||contextLost||!noiseTex||!noiseReady) return;
+    gl.bindTexture(gl.TEXTURE_2D,noiseTex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,noiseImg);
+  }
+
+  /* ----- GL setup: re-runnable. Runs once on load, and again on
+         webglcontextrestored so the preview rebuilds every program, texture
+         and buffer on the restored context. ----- */
+  function initGL(){
+  if(!gl){
+    gl=canvas.getContext("webgl2",{antialias:true});
+    if(!gl){ document.getElementById("fallback").style.display="block"; canvas.style.display="none"; document.getElementById("hint").style.display="none"; return false; }
+  }
+  loseExt=gl.getExtension("WEBGL_lose_context");
+  contextLost=false;
+
+  /* ----- Noise texture: the same PortalNoise.png the download ships.
+         Wrap = Repeat, no mipmaps — the Unity import settings in Part 1. ----- */
+  noiseTex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,noiseTex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([128,128,128,255]));
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  if(noiseReady){ uploadNoise(); }
+  else if(!noiseImg){
+    noiseImg=new Image();
+    noiseImg.onload=function(){ noiseReady=true; uploadNoise(); };
+    noiseImg.src="assets/PortalNoise.png";
+  }
+
+  /* ----- Background: dark chamber wall + floor, and the preview-scene frame ring ----- */
+  bgProg=makeProg(
+    "#version 300 es\nlayout(location=0) in vec2 p; out vec2 vUv;\nvoid main(){ vUv=p*0.5+0.5; gl_Position=vec4(p,0.9999,1.0); }",
+    "#version 300 es\nprecision highp float;\nin vec2 vUv;\n"+
+    "uniform float uAspect, uFrame, uPR;\nuniform vec2 uCentre;\nuniform vec3 uRim;\nout vec4 outC;\n"+
+    "float hash21(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123); }\n"+
+    "float vnoise(vec2 p){ vec2 i=floor(p); vec2 f=fract(p); f=f*f*(3.0-2.0*f);\n"+
+    " float a=hash21(i); float b=hash21(i+vec2(1.0,0.0)); float c=hash21(i+vec2(0.0,1.0)); float d=hash21(i+vec2(1.0,1.0));\n"+
+    " return mix(mix(a,b,f.x), mix(c,d,f.x), f.y); }\n"+
+    "void main(){\n"+
+    " vec2 p=(vUv-0.5)*vec2(uAspect,1.0)*2.0;\n"+
+    " float horizon=-0.62;\n"+
+    " vec3 col;\n"+
+    " if(p.y>horizon){\n"+
+    "   float f=clamp((p.y-horizon)/(1.0-horizon),0.0,1.0);\n"+
+    "   col=mix(vec3(0.10,0.11,0.13), vec3(0.03,0.035,0.05), f);\n"+
+    "   float stone=vnoise(p*vec2(3.0,5.0))*0.5+vnoise(p*vec2(9.0,15.0))*0.5;\n"+
+    "   col*=0.82+stone*0.36;\n"+
+    "   vec2 cell=vec2(mod(p.x,0.5),mod(p.y+0.38,0.38));\n"+
+    "   float mortar=smoothstep(0.0,0.03,cell.x)*smoothstep(0.0,0.03,cell.y);\n"+
+    "   col*=0.75+0.25*mortar;\n"+
+    " } else {\n"+
+    "   float f=clamp((horizon-p.y)/1.4,0.0,1.0);\n"+
+    "   col=mix(vec3(0.075,0.075,0.085), vec3(0.015,0.015,0.02), f);\n"+
+    "   col*=0.85+vnoise(vec2(p.x*4.0,p.y*10.0))*0.3;\n"+
+    " }\n"+
+    " float d=length(p-uCentre);\n"+
+    " float glow=exp(-max(d-uPR,0.0)*3.5);\n"+
+    " col+=uRim*glow*0.16;\n"+
+    " if(uFrame>0.5){\n"+
+    "   float ring=smoothstep(uPR*1.005,uPR*1.03,d)*(1.0-smoothstep(uPR*1.13,uPR*1.17,d));\n"+
+    "   float stone=vnoise(p*14.0);\n"+
+    "   vec3 ringCol=mix(vec3(0.05,0.05,0.06),vec3(0.16,0.16,0.18),stone);\n"+
+    "   ringCol+=vec3(0.10,0.11,0.12)*smoothstep(uPR*1.10,uPR*1.16,d);\n"+
+    "   float innerLine=(1.0-smoothstep(uPR*1.005,uPR*1.045,d))*step(uPR*1.0,d);\n"+
+    "   ringCol+=uRim*innerLine*0.55;\n"+
+    "   col=mix(col,ringCol,ring);\n"+
+    " }\n"+
+    " col*=1.0-0.35*pow(length((vUv-0.5)*vec2(1.15,1.0)),2.2);\n"+
+    " col+=(hash21(floor(vUv*vec2(300.0,300.0)))-0.5)*0.015;\n"+
+    " outC=vec4(col,1.0);\n"+
+    "}");
+  bgU=uni(bgProg);
+  bgVao=gl.createVertexArray(); gl.bindVertexArray(bgVao);
+  bgBuf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,bgBuf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1, 3,-1, -1,3]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+
+  /* ----- Portal disc: fragment maths mirrors Portal.shader line for line ----- */
+  discProg=makeProg(
+    "#version 300 es\nlayout(location=0) in vec2 aUv; out vec2 vUv;\n"+
+    "uniform vec2 uCentreNdc, uHalfNdc;\n"+
+    "void main(){ vUv=aUv; gl_Position=vec4(uCentreNdc+(aUv-0.5)*2.0*uHalfNdc,0.0,1.0); }",
+    "#version 300 es\nprecision highp float;\nin vec2 vUv;\n"+
+    "uniform sampler2D uNoise;\nuniform float uTime, uInward, uSwirl, uScale, uContrast, uWarp;\n"+
+    "uniform float uRimStart, uRimI, uWobble, uCoreSize, uOpen, uSoft, uSeed;\n"+
+    "uniform vec3 uColor, uColorB, uCore, uRim;\nout vec4 outC;\n"+
+    "void main(){\n"+
+    " vec2 c=vUv-0.5;\n"+
+    " float r=length(c)*2.0;\n"+
+    " float a=atan(c.y,c.x)/6.2831853+0.5;\n"+
+    " if(r>uOpen) discard;\n"+
+    " vec2 suv=vec2(r-uTime*uInward, a+r*uSwirl+uSeed);\n"+
+    " if(uWarp>0.001){\n"+
+    "   vec2 wuv=vec2(r*1.7+uTime*uInward*0.6+uSeed, a-r*uSwirl*0.7);\n"+
+    "   float w=texture(uNoise,wuv*uScale).r;\n"+
+    "   suv+=(w-0.5)*uWarp*0.35;\n"+
+    " }\n"+
+    " float n=texture(uNoise,suv*uScale).r;\n"+
+    " float m=pow(clamp(n,0.0,1.0),uContrast);\n"+
+    " vec3 col=mix(uColorB,uColor,m);\n"+
+    " col*=mix(0.55,1.10,smoothstep(0.0,1.0,r));\n"+
+    " float core=1.0-smoothstep(0.0,uCoreSize,r);\n"+
+    " col=mix(col,uCore,core*0.9);\n"+
+    " float openEdge=1.0-smoothstep(uOpen-uSoft,uOpen,r);\n"+
+    " col*=mix(1.0,0.25,openEdge);\n"+
+    " float rimR=r+(n-0.5)*uWobble;\n"+
+    " float rim=smoothstep(uRimStart,1.0,rimR);\n"+
+    " col+=uRim*rim*uRimI;\n"+
+    " outC=vec4(col,1.0);\n"+
+    "}");
+  discU=uni(discProg);
+  discVao=gl.createVertexArray(); gl.bindVertexArray(discVao);
+  discBuf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,discBuf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0, 1,0, 0,1, 1,1]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  return true;
+  }
+
+  /* ----- Look-around drag + open/close animation ----- */
+  var look={x:0,y:0,tx:0,ty:0}, dragging=false, lastX=0, lastY=0;
+  canvas.addEventListener("pointerdown",function(e){ dragging=true; lastX=e.clientX; lastY=e.clientY; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove",function(e){ if(!dragging) return;
+    look.tx=Math.max(-1,Math.min(1,look.tx+(e.clientX-lastX)*0.004));
+    look.ty=Math.max(-1,Math.min(1,look.ty-(e.clientY-lastY)*0.004));
+    lastX=e.clientX; lastY=e.clientY; });
+  canvas.addEventListener("pointerup",function(){ dragging=false; });
+  canvas.addEventListener("pointercancel",function(){ dragging=false; });
+
+  var animStart=-1, animFrom=1;
+  var animBtn=document.getElementById("ctl-animopen");
+  if(animBtn) animBtn.addEventListener("click",function(){
+    animFrom=+state._Open; animStart=performance.now(); clearPresets();
+  });
+  function easeIO(t){ return t<0.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2; }
+  function animStep(now){
+    if(animStart<0) return;
+    var t=(now-animStart)/1700;
+    if(t>=1){ state._Open=1; animStart=-1; }
+    else if(t<0.38){ state._Open=animFrom*(1-easeIO(t/0.38)); }
+    else if(t<0.55){ state._Open=0; }
+    else { state._Open=easeIO((t-0.55)/0.45); }
+    syncControls();
+  }
+
+  if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches){ state.slowmo=1; syncControls(); }
+
+  /* ----- Resize: full display resolution, DPR capped at 2 (phone budget) ----- */
+  function resize(){
+    if(!gl||contextLost) return;
+    var dpr=Math.min(window.devicePixelRatio||1,2);
+    var w=Math.round(canvas.clientWidth*dpr), h=Math.round(canvas.clientHeight*dpr);
+    if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
+    gl.viewport(0,0,canvas.width,canvas.height);
+  }
+
+  var PR=0.66; /* portal radius in p-space (screen height = 2) */
+  var t0=performance.now(), simT=0, lastNow=t0;
+  function frame(now){
+    if(!running||contextLost||document.hidden){ running=false; rafId=null; return; }
+    rafId=requestAnimationFrame(frame);
+    var dt=Math.min(0.05,(now-lastNow)/1000); lastNow=now;
+    simT+=dt*(state.slowmo?0.25:1);
+    animStep(now);
+    look.x+=(look.tx-look.x)*Math.min(1,dt*6);
+    look.y+=(look.ty-look.y)*Math.min(1,dt*6);
+    resize();
+    var aspect=canvas.width/Math.max(1,canvas.height);
+    var sway=dragging?0:Math.sin(now*0.00016)*0.05;
+    var pcx=look.x*0.22+sway, pcy=0.05+look.y*0.16;
+
+    gl.bindVertexArray(bgVao);
+    gl.useProgram(bgProg);
+    gl.uniform1f(bgU.uAspect,aspect);
+    gl.uniform2f(bgU.uCentre,pcx,pcy);
+    gl.uniform1f(bgU.uPR,PR);
+    gl.uniform1f(bgU.uFrame,state.frame?1:0);
+    var rim=hexRgb(state._RimColor);
+    gl.uniform3f(bgU.uRim,rim[0],rim[1],rim[2]);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+
+    gl.bindVertexArray(discVao);
+    gl.useProgram(discProg);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D,noiseTex);
+    gl.uniform1i(discU.uNoise,0);
+    gl.uniform2f(discU.uCentreNdc,pcx/aspect,pcy);
+    gl.uniform2f(discU.uHalfNdc,PR/aspect,PR);
+    gl.uniform1f(discU.uTime,simT);
+    gl.uniform1f(discU.uInward,+state._InwardSpeed);
+    gl.uniform1f(discU.uSwirl,+state._SwirlAmount);
+    gl.uniform1f(discU.uScale,+state._NoiseScale);
+    gl.uniform1f(discU.uContrast,+state._Contrast);
+    gl.uniform1f(discU.uWarp,+state._WarpStrength);
+    gl.uniform1f(discU.uRimStart,+state._RimStart);
+    gl.uniform1f(discU.uRimI,+state._RimIntensity);
+    gl.uniform1f(discU.uWobble,+state._RimWobble);
+    gl.uniform1f(discU.uCoreSize,Math.max(0.001,+state._CoreSize));
+    gl.uniform1f(discU.uOpen,+state._Open);
+    gl.uniform1f(discU.uSoft,Math.max(0.001,+state._Softness));
+    gl.uniform1f(discU.uSeed,+state._Seed);
+    var cA=hexRgb(state._Color), cB=hexRgb(state._ColorB), cC=hexRgb(state._CoreColor);
+    gl.uniform3f(discU.uColor,cA[0],cA[1],cA[2]);
+    gl.uniform3f(discU.uColorB,cB[0],cB[1],cB[2]);
+    gl.uniform3f(discU.uCore,cC[0],cC[1],cC[2]);
+    gl.uniform3f(discU.uRim,rim[0],rim[1],rim[2]);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  }
+
+  /* ----- GPU release rule: stop drawing while hidden, release the context
+         on pagehide, restore and reinitialise on return ----- */
+  function startLoop(){
+    if(running||contextLost||!gl||document.hidden) return;
+    running=true; lastNow=performance.now();
+    rafId=requestAnimationFrame(frame);
+  }
+  function stopLoop(){
+    running=false;
+    if(rafId!==null){ cancelAnimationFrame(rafId); rafId=null; }
+  }
+  canvas.addEventListener("webglcontextlost",function(e){
+    e.preventDefault(); contextLost=true; stopLoop();
+  });
+  canvas.addEventListener("webglcontextrestored",function(){
+    if(initGL()) startLoop();
+  });
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden) stopLoop();
+    else if(!contextLost) startLoop();
+  });
+  window.addEventListener("pagehide",function(){
+    stopLoop();
+    if(loseExt){ try{ loseExt.loseContext(); }catch(err){} }
+  });
+  window.addEventListener("pageshow",function(e){
+    if(!e.persisted) return;
+    if(gl&&gl.isContextLost()){
+      if(loseExt&&typeof loseExt.restoreContext==="function"){ try{ loseExt.restoreContext(); }catch(err){} }
+      else if(loseExt&&typeof loseExt.forceContextRestore==="function"){ try{ loseExt.forceContextRestore(); }catch(err){} }
+    }
+    else if(!contextLost){ startLoop(); }
+  });
+
+  if(initGL()) startLoop();
+})();
+</script>
+</body>
+</html>
