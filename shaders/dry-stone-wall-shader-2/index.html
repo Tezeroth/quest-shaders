@@ -1,0 +1,1380 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Dry Stone Wall Shader — Mochie-Packed PBR Set</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #eef0ea;
+        --panel: #f7f8f4;
+        --panel-2: #e4e8dc;
+        --ink: #23281f;
+        --ink-soft: #4c5546;
+        --line: #c3cab6;
+        --accent: #4d6b2f;
+        --accent-ink: #ffffff;
+        --buff: #a98f5f;
+        --chip: #dde3d2;
+        --warn-bg: #f3ecd9;
+        --warn-line: #cbbd8d;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #171a15;
+          --panel: #20241d;
+          --panel-2: #272c23;
+          --ink: #e6e9df;
+          --ink-soft: #a9b39e;
+          --line: #3a4133;
+          --accent: #8fb45e;
+          --accent-ink: #141810;
+          --buff: #c2a878;
+          --chip: #2c3327;
+          --warn-bg: #2c2718;
+          --warn-line: #5c5130;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        line-height: 1.5;
+      }
+      main { max-width: 1120px; margin: 0 auto; padding: 1rem 1rem 3rem; }
+      h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; line-height: 1.2; }
+      h1 { font-size: 1.7rem; margin: 0.4rem 0 0.3rem; }
+      h2 { font-size: 1.25rem; margin: 0 0 0.6rem; }
+      .lede { color: var(--ink-soft); max-width: 62ch; margin: 0 0 1.1rem; }
+      .layout { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+      @media (min-width: 900px) {
+        .layout { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+        .controls-card { position: sticky; top: 1rem; }
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 0.9rem;
+        margin-bottom: 1rem;
+      }
+      .toolbar {
+        display: flex; flex-wrap: wrap; gap: 0.5rem 1rem;
+        justify-content: space-between; align-items: center; margin-bottom: 0.6rem;
+      }
+      .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+      .seg button {
+        border: 0; background: var(--panel-2); color: var(--ink);
+        padding: 0.35rem 0.7rem; font-size: 0.9rem; cursor: pointer; min-height: 2.25rem;
+      }
+      .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+      .seg-label { font-size: 0.8rem; color: var(--ink-soft); display: block; margin-bottom: 0.2rem; }
+      #glwrap { position: relative; border-radius: 8px; overflow: hidden; background: #9db3c0; }
+      #gl { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; touch-action: none; }
+      @media (max-width: 600px) { #gl { aspect-ratio: 4 / 3.4; } }
+      #glmsg {
+        position: absolute; inset: auto 0 0 0; padding: 0.4rem 0.7rem;
+        background: rgba(20, 24, 18, 0.72); color: #eef1e6; font-size: 0.85rem; display: none;
+      }
+      .hint { font-size: 0.85rem; color: var(--ink-soft); margin: 0.5rem 0 0; }
+      .ctl { margin-bottom: 1rem; }
+      .ctl label, .ctl .lab { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; font-size: 0.95rem; margin-bottom: 0.25rem; }
+      .ctl .val { display: inline-flex; gap: 0.3rem; align-items: center; font-weight: 400; }
+      .ctl input[type="number"] { width: 4.2rem; padding: 0.15rem 0.3rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+      .ctl input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 2rem; }
+      .ctl input[type="color"] { width: 3.2rem; height: 2.25rem; padding: 0.15rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); cursor: pointer; }
+      .ctl select { width: 100%; padding: 0.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+      .ctl p { margin: 0.2rem 0 0; font-size: 0.85rem; color: var(--ink-soft); }
+      .colorrow { display: flex; gap: 0.6rem; align-items: center; }
+      .colorrow .hex { font-size: 0.9rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+      .stats { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0 0 1rem; }
+      .stats span { background: var(--chip); border-radius: 999px; padding: 0.28rem 0.7rem; font-size: 0.85rem; }
+      table.files { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+      table.files td, table.files th { padding: 0.35rem 0.4rem; border-bottom: 1px solid var(--line); text-align: left; }
+      @media (max-width: 600px) {
+        table.files { font-size: 0.84rem; }
+        table.files td, table.files th { padding: 0.3rem 0.25rem; }
+        table.files td:first-child code { word-break: break-all; }
+      }
+      table.files td:last-child, table.files th:last-child { text-align: right; white-space: nowrap; }
+      .dl-btn {
+        display: inline-block; background: var(--accent); color: var(--accent-ink);
+        padding: 0.65rem 1.1rem; border-radius: 8px; text-decoration: none; font-weight: 600; margin: 0.4rem 0 0.6rem;
+      }
+      .verify-btn { background: none; border: 1px solid var(--line); color: var(--ink-soft); border-radius: 6px; padding: 0.3rem 0.7rem; cursor: pointer; font-size: 0.85rem; }
+      #hashes { display: none; font-size: 0.75rem; word-break: break-all; background: var(--panel-2); border-radius: 8px; padding: 0.6rem 0.8rem; margin-top: 0.6rem; }
+      #hashes p { margin: 0.3rem 0; }
+      ol.steps { list-style: none; padding: 0; margin: 0; counter-reset: step; }
+      ol.steps li { margin: 0 0 0.55rem; }
+      ol.steps label { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; padding: 0.35rem 0.2rem; }
+      ol.steps input[type="checkbox"] { width: 1.3rem; height: 1.3rem; margin-top: 0.15rem; flex: none; accent-color: var(--accent); }
+      ol.steps .n { font-weight: 700; color: var(--accent); flex: none; }
+      details { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0.7rem 0.9rem; margin-bottom: 1rem; }
+      details summary { cursor: pointer; font-weight: 600; font-family: Georgia, "Times New Roman", serif; font-size: 1.1rem; padding: 0.2rem 0; }
+      .warn { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 10px; padding: 0.8rem 0.95rem; margin-bottom: 1rem; }
+      .warn p { margin: 0.3rem 0; }
+      code { background: var(--panel-2); padding: 0.05rem 0.3rem; border-radius: 4px; font-size: 0.88em; }
+      ul.tight { margin: 0.3rem 0 0.6rem; padding-left: 1.2rem; }
+      ul.tight li { margin-bottom: 0.3rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Dry Stone Wall — PBR Set, Mochie-Packed for Quest</h1>
+      <p class="lede">
+        A coursed rubble dry stone wall as a PBR set. The albedo carries the stone's natural
+        variation: warm browns and greys, stone to stone, exactly as supplied. The relief is
+        carried by the tangent-space normal map, joint occlusion by the AO map, surface
+        finish by the roughness map, and the height map drives the relief — real
+        displacement of the wall's surface plus bump detail, in this preview and in
+        Unity alike (no parallax anywhere). An <b>Albedo Colour</b> tint multiplies
+        the albedo if you want a different stone — it defaults to white, which is no tint at
+        all: the maps show as they were supplied. The <b>download</b> now packs the three
+        data maps (AO, roughness, height) into one texture using Mochie's channel layout —
+        the optimal Quest export below; this preview still renders the five original maps,
+        unchanged. The download also ships a <b>ready-made Unity material</b>: pre-wired,
+        opening on the approved look, with the Quest import settings baked into the
+        textures' <code>.meta</code> files — unzip it into Assets and drag it onto a mesh.
+      </p>
+
+      <div class="stats" aria-label="Set facts">
+        <span>Download: 3 textures + ready-made material — Mochie packed layout</span>
+        <span>Tile: 2.0 m × 2.0 m of wall face</span>
+        <span>Maps: 1024 × 1024</span>
+        <span>Download: 7.0 MB (material, set + shader)</span>
+        <span>On Quest: ≈ 2.5 MB packed (ASTC, with mips) vs ≈ 3.7 MB unpacked</span>
+        <span>3 texture fetches in Unity (World Planar)</span>
+      </div>
+
+      <div class="layout">
+        <section class="card" aria-label="Preview">
+          <div class="toolbar">
+            <div>
+              <span class="seg-label">Scene</span>
+              <div class="seg" role="group" aria-label="Preview scene">
+                <button type="button" data-scene="wall" aria-pressed="true">Long wall</button>
+                <button type="button" data-scene="tile" aria-pressed="false">3×3 tiling</button>
+                <button type="button" data-scene="graze" aria-pressed="false">Grazing close-up</button>
+              </div>
+            </div>
+            <div>
+              <span class="seg-label">View</span>
+              <div class="seg" role="group" aria-label="View mode">
+                <button type="button" data-view="lit" aria-pressed="true">Lit</button>
+                <button type="button" data-view="normal" aria-pressed="false">Normal</button>
+                <button type="button" data-view="rough" aria-pressed="false">Roughness</button>
+              </div>
+            </div>
+            <div>
+              <span class="seg-label" id="presetlab">Stone tint</span>
+              <select id="presetSel" aria-labelledby="presetlab" style="padding:0.35rem 0.5rem;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);color:var(--ink);min-height:2.25rem;">
+                <option value="supplied" selected>As supplied — no tint</option>
+                <option value="cotswold">Cotswold — honey tint</option>
+                <option value="dales">Dales — pale cool tint</option>
+                <option value="slate">Slate — blue-grey tint</option>
+                <option value="granite">Granite — neutral grey tint</option>
+                <option value="custom">Custom colour…</option>
+              </select>
+            </div>
+          </div>
+          <div id="glwrap">
+            <canvas id="gl" aria-label="3D preview of the dry stone wall, five-map PBR set"></canvas>
+            <div id="glmsg" role="status"></div>
+          </div>
+          <p class="hint">Drag to orbit, scroll or pinch to zoom. The wall is wearing the
+          five supplied maps right now, untinted — albedo, normal, AO, roughness and height
+          (as displacement + bump relief) each in its own channel. The 3×3 tiling view is the seamless
+          proof: nine repeats of the one tile, edge to edge. The grazing close-up drops the
+          sun low across the face so the joint depth reads. Every control in the panel beside
+          the preview changes this render live.</p>
+        </section>
+
+        <section class="card controls-card" aria-label="Controls">
+          <h2>Controls</h2>
+          <div class="ctl">
+            <span class="lab" id="maplab">Mapping</span>
+            <select id="mapping" aria-labelledby="maplab">
+              <option value="planar" selected>World Planar — drag on, no UVs</option>
+              <option value="uv">UV — uses the mesh's UVs</option>
+              <option value="triplanar">Triplanar — rugged shapes, ~3× samples</option>
+            </select>
+            <p>World Planar is the default route for low-poly sculpts and long wall runs.
+            Triplanar blends all three projections and suits wall ends, curves and
+            rockwork.</p>
+          </div>
+          <div class="ctl" id="triSpaceCtl" hidden>
+            <span class="lab" id="trispacelab">Triplanar space</span>
+            <select id="triSpace" aria-labelledby="trispacelab">
+              <option value="world" selected>World — pattern stays fixed to the world</option>
+              <option value="object">Object — pattern fixed to the wall, turns with it</option>
+            </select>
+            <p>Only affects the Triplanar route. <b>World</b>: the stone is projected
+            from world space, so it stays put while the wall turns under it — for
+            static world geometry. <b>Object</b>: projected from the mesh's own
+            coordinates, so the pattern is fixed to the wall and rotates with it —
+            for walls that move or rotate as one piece. Use the Rotate Wall control
+            below to see the difference. In Unity this is
+            <code>_TriplanarSpace</code>, default World.</p>
+          </div>
+          <div class="ctl">
+            <label for="wallRotate">Rotate wall
+              <span class="val"><input type="number" id="wallRotateNum" min="-180" max="180" step="1" value="0" aria-label="Rotate wall value"> °</span>
+            </label>
+            <input type="range" id="wallRotate" min="-180" max="180" step="1" value="0">
+            <p>Turns the preview wall on its Y axis (preview only — not a shader
+            property). At a rotated angle the Triplanar spaces visibly differ:
+            in World space the stone pattern stays where it was in the world;
+            in Object space it keeps its place relative to the wall's edges.</p>
+          </div>
+          <div class="ctl">
+            <label for="tiling">Tiling scale
+              <span class="val"><input type="number" id="tilingNum" min="0.3" max="3" step="0.05" value="1" aria-label="Tiling scale value"> ×</span>
+            </label>
+            <input type="range" id="tiling" min="0.3" max="3" step="0.05" value="1">
+            <p>Range 0.3×–3×. 1× = one tile every 2.0 m × 2.0 m; 0.5× spreads one
+            tile over 4.0 m × 4.0 m, and 0.3× spreads one tile over about
+            6.7 m × 6.7 m — bigger stones. Higher packs the courses smaller. The texture
+            resolution does not change — only how much wall one tile covers.</p>
+          </div>
+          <div class="ctl">
+            <span class="lab" id="tintlab">Albedo colour — stone tint</span>
+            <div class="colorrow">
+              <input type="color" id="tintColor" value="#ffffff" aria-labelledby="tintlab">
+              <span class="hex" id="tintHex">#FFFFFF — no tint, maps as supplied</span>
+            </div>
+            <p>The presets in the toolbar set this colour; picking your own makes a custom
+            tint. The tint multiplies the albedo — white changes nothing. In Unity this is
+            <code>_AlbedoColour</code>, default (1, 1, 1).</p>
+          </div>
+          <div class="ctl">
+            <label for="normalStrength">Normal strength
+              <span class="val"><input type="number" id="normalStrengthNum" min="0" max="3" step="0.05" value="1.8" aria-label="Normal strength value"></span>
+            </label>
+            <input type="range" id="normalStrength" min="0" max="3" step="0.05" value="1.8">
+            <p>Scales the normal map's relief. Range 0–3; the default is 1.8 for
+            stronger depth, 1 = as authored, 0 = flat. Unity:
+            <code>_NormalStrength</code>.</p>
+          </div>
+          <div class="ctl">
+            <label for="heightRelief">Height relief
+              <span class="val"><input type="number" id="heightReliefNum" min="0" max="1" step="0.05" value="0.35" aria-label="Height relief value"></span>
+            </label>
+            <input type="range" id="heightRelief" min="0" max="1" step="0.05" value="0.35">
+            <p>Real relief from the height map, the same on every mapping route: the
+            wall's surface is displaced (watch the silhouette at the wall's ends) and
+            bump adds the fine detail. One shared scale — slider 1 = 0.12 m of total
+            relief, the 0.35 default = 0.042 m, 0.1 = a subtle 0.012 m, 0 = flat.
+            In Unity this is <code>_HeightStrength</code>, in metres, with the same
+            displacement + bump mechanism.</p>
+          </div>
+          <div class="ctl">
+            <label for="sunAngle">Sun direction
+              <span class="val"><input type="number" id="sunAngleNum" min="-80" max="80" step="1" value="-35" aria-label="Sun direction value"> °</span>
+            </label>
+            <input type="range" id="sunAngle" min="-80" max="80" step="1" value="-35">
+            <p>Swings the sun around the wall. The grazing close-up parks it low and across
+            the face; this slider takes it back.</p>
+          </div>
+          <div class="ctl">
+            <label for="sunStrength">Sun strength
+              <span class="val"><input type="number" id="sunStrengthNum" min="0" max="2" step="0.05" value="1" aria-label="Sun strength value"></span>
+            </label>
+            <input type="range" id="sunStrength" min="0" max="2" step="0.05" value="1">
+            <p>Directional light intensity in the preview. At 1 the lit wall face reads at
+            the albedo's own brightness.</p>
+          </div>
+        </section>
+      </div>
+
+      <section class="card" aria-label="Download">
+        <h2>Download — three textures, the shader and a ready-made material</h2>
+        <table class="files">
+          <tr><th>File</th><th>What it is</th><th>Size</th></tr>
+          <tr><td><code>DryStone_Albedo.png</code></td><td>1024 × 1024 — colour map (sRGB), natural brown/grey stone variation — the supplied map, byte-identical</td><td>2.24 MB</td></tr>
+          <tr><td><code>DryStone_Normal.png</code></td><td>1024 × 1024 — tangent-space normal, OpenGL +Y — the supplied map, byte-identical</td><td>2.14 MB</td></tr>
+          <tr><td><code>DryStone_PackedMap.png</code></td><td>1024 × 1024 — AO, roughness and height packed in Mochie's layout (table below)</td><td>2.66 MB</td></tr>
+          <tr><td><code>DryStoneWall.mat</code></td><td><b>Ready-made material</b> — shader and all three textures pre-assigned; opens on the approved look: Triplanar, tiling 0.5, normal strength 0.5, height relief 0.012 m, Triplanar space World</td><td>2 KB</td></tr>
+          <tr><td><code>DryStoneWall.shader</code></td><td>Unity 2022.3.22f1, Built-in RP — reads the packed map on every route</td><td>13 KB</td></tr>
+          <tr><td><code>.meta files (×5)</code></td><td>One beside the material, the shader and each texture — they carry the stable GUID links between them and the Quest import settings below (ASTC overrides, sRGB, mipmaps), so importing the folder applies the settings for you</td><td>8 KB</td></tr>
+          <tr><td><code>README.txt</code></td><td>Fast route, manual route, packed layout, Quest import settings and property names</td><td>14 KB</td></tr>
+        </table>
+        <p class="hint" style="margin-top:0.7rem;"><b>Packed map channels</b> —
+        <code>DryStone_PackedMap.png</code>, the layout written by Mochie's Pack Textures
+        button and read by Mochie Standard's Packed workflow
+        (<a href="https://docs.mochie.ca/#pack-textures-button">docs.mochie.ca</a>):</p>
+        <table class="files">
+          <tr><th>Channel</th><th>Contents</th><th></th></tr>
+          <tr><td><b>R</b></td><td>Ambient Occlusion</td><td></td></tr>
+          <tr><td><b>G</b></td><td>Roughness — not inverted; roughness stays roughness</td><td></td></tr>
+          <tr><td><b>B</b></td><td>Metallic — reserved, solid black (metalness is a pinned 0 in the shader; the channel is not read)</td><td></td></tr>
+          <tr><td><b>A</b></td><td>Height — displacement + bump relief</td><td></td></tr>
+        </table>
+        <p class="hint">One tile is 2.0 m × 2.0 m of wall face and tiles seamlessly on both
+        axes. Opened in an image viewer the packed map looks psychedelic — that is correct:
+        it is data, not a picture. The packing was verified channel by channel against the
+        source maps: R, G and A carry the AO, roughness and height values exactly, and B is
+        black throughout. Packing changes no value the shader reads — it cuts the Unity
+        package from five textures to three: <b>3 texture fetches instead of 5</b>
+        (9 instead of 15 under Triplanar) and <b>≈ 2.5 MB of Quest texture memory instead
+        of ≈ 3.7 MB</b> unpacked at the same ASTC settings. The zip itself drops from
+        9.5 MB to 7.0 MB — the smaller win; the in-headset saving is the point.</p>
+        <p class="hint"><b>Ready-made material.</b> <code>DryStoneWall.mat</code> arrives
+        pre-wired — shader assigned, all three textures slotted in — and opens on the
+        approved look: <b>Triplanar</b> mapping, <b>tiling 0.5</b> (one tile over
+        4.0 m × 4.0 m), <b>normal strength 0.5</b>, <b>height relief 0.012 m</b>
+        (the preview's 0.1), Triplanar space <b>World</b>, roughness scale 1, no tint,
+        displacement off (the bump half of the relief is live; tick
+        <code>_DisplacementOn</code> for true displacement on a subdivided mesh). The five
+        <code>.meta</code> files beside the material, shader and textures carry the GUID
+        links and the Quest import settings, so the folder imports ready to use — keep
+        all eleven files together, or the references break (see Quick Setup).</p>
+        <a class="dl-btn" href="assets/DryStoneWall_PBR.zip" download>Download the set (.zip, 7.0 MB)</a>
+        <p class="hint">What a VRChat build actually carries is set by the Android/ASTC
+        import settings in the Quick Setup below, not by these PNG sizes — Unity converts
+        every texture on import and only the converted textures enter a build. Built-in
+        Render Pipeline only: this is not a URP shader.</p>
+        <button type="button" class="verify-btn" id="verifyBtn" aria-expanded="false">Verify file integrity (SHA-256)</button>
+        <div id="hashes" aria-hidden="true">
+          <p>Check a downloaded file against these SHA-256 hashes if you want proof the bytes are
+          the ones published here.</p>
+          <p>DryStoneWall_PBR.zip<br>f2416ed5502c67339b76eb359fb66620a8b001088db10f7788f57cbff2052d5b</p>
+          <p>DryStoneWall.mat (inside the zip)<br>d3fdb97c7ea1787d0270030112cd2d108101d9e55302ba998874160918409334</p>
+          <p>DryStone_Albedo.png<br>038975b3ddef30343e474e496e9ffbe2d24077ec1c5a0dec6fed0e1da01fbcbb</p>
+          <p>DryStone_Normal.png<br>c61ab854066db2d2667dbd5e9dce13f8b06393c94201c890753ce9ddc171a4d0</p>
+          <p>DryStone_PackedMap.png<br>eab2efd395c26e9221c7a43b3e1088cbd7ff7d01600654afb310c7b60f5f5a07</p>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Quick setup">
+        <h2>Quick setup — Unity 2022.3.22f1, Built-in RP, VRChat Worlds SDK 3.10.6</h2>
+        <p style="margin:0 0 0.7rem;">The package ships a <b>ready-made material</b>, so the
+        fast route is two steps: unzip into Assets, drag the material onto a mesh. The
+        material, shader and textures find each other through the <code>.meta</code> files
+        beside them, and the Quest import settings are baked into those files — nothing to
+        set by hand. The files are authored to the Unity 2022.3.22f1 format; this package
+        has <b>not been imported into Unity by the publisher — your first import is the
+        check</b>. If Unity reports a missing shader or texture reference, the files were
+        separated from each other: put all eleven back in one folder, with each
+        <code>.meta</code> beside the file it describes, and the references resolve.</p>
+        <ol class="steps">
+          <li><label><input type="checkbox"><span><span class="n">1.</span> Download and unzip <code>DryStoneWall_PBR.zip</code> <b>into your project's Assets folder</b> (or drag the whole unzipped folder into Assets). It holds eleven files: the ready-made material <code>DryStoneWall.mat</code>, <code>DryStoneWall.shader</code>, the three textures — <code>DryStone_Albedo.png</code>, <code>DryStone_Normal.png</code>, <code>DryStone_PackedMap.png</code> — a <code>.meta</code> file beside each of those five, and a README. <b>Keep them together in one folder.</b></span></label></li>
+          <li><label><input type="checkbox"><span><span class="n">2.</span> Drag the <b>DryStoneWall</b> material onto any <b>welded, subdivided</b> mesh. Done — the shader and all three textures are already assigned, and the Android/ASTC import settings from the manual route below are already applied by the <code>.meta</code> files.</span></label></li>
+          <li><label><input type="checkbox"><span><span class="n">3.</span> What you get — the approved look the material opens on: Mapping <b>Triplanar</b> (<code>_Mapping</code>), Triplanar space <b>World</b>, <code>_TilingScale</code> <b>0.5</b> (one tile covers 4.0 m × 4.0 m), <code>_NormalStrength</code> <b>0.5</b>, <code>_HeightStrength</code> <b>0.012 m</b> (the preview's Height Relief 0.1), <code>_RoughnessScale</code> 1, <code>_AlbedoColour</code> white (the stone exactly as supplied), <code>_DisplacementOn</code> <b>off</b> — the bump half of the relief is active on any mesh; tick it for true vertex displacement on a subdivided mesh.</span></label></li>
+          <li><label><input type="checkbox"><span><span class="n">4.</span> First import is the check: the material should show the stone immediately, with no pink shader error and no missing-texture warnings. If a reference does show as missing, the files were separated — see the note above; reuniting the folder fixes it, no re-download needed.</span></label></li>
+        </ol>
+        <h3 style="margin:1rem 0 0.5rem;">Manual route — the alternative</h3>
+        <p style="margin:0 0 0.7rem;">Only needed if you want to wire it up yourself, or you
+        imported the files without their <code>.meta</code> files and Unity generated fresh
+        IDs. Create the material by hand, then set the import settings by hand:</p>
+        <ol class="steps">
+          <li><label><input type="checkbox"><span><span class="n">M1.</span> Create a Material (right-click in Assets → Create → Material) and set its shader to <b>Tara → Dry Stone Wall</b>.</span></label></li>
+          <li><label><input type="checkbox"><span><span class="n">M2.</span> Assign the three textures: <code>_Albedo</code> ← DryStone_Albedo, <code>_Normal</code> ← DryStone_Normal, <code>_PackedMap</code> ← DryStone_PackedMap. That single packed slot carries AO (R), roughness (G) and height (A) — there are no separate AO, roughness or height slots any more.</span></label></li>
+          <li><label><input type="checkbox"><span><span class="n">M3.</span> Select <code>DryStone_Albedo</code>: Texture Type <b>Default</b>, <b>sRGB (Color Texture)</b> ticked, Wrap Mode <b>Repeat</b>. Then open the <b>Android</b> tab, tick the override: Max Size <b>1024</b>, Format <b>ASTC 6×6</b>, Compressor Quality <b>Best</b>, mipmaps <b>on</b>, Filter Mode <b>Trilinear</b>, Aniso Level <b>4</b>, Crunch <b>off</b>. Apply.</span></label></li>
+          <li><label><input type="checkbox"><span><span class="n">M4.</span> Select <code>DryStone_Normal</code>: Texture Type <b>Normal Map</b> (Create from Grayscale <b>off</b>), Wrap Mode <b>Repeat</b>. Android override: Max Size <b>1024</b>, Format <b>ASTC 4×4</b>, Compressor Quality <b>Best</b>, mipmaps <b>on</b>, <b>Trilinear</b>, Aniso Level <b>4</b>, Crunch <b>off</b>. Apply. (ASTC 6×6 is the accepted fallback if memory is tight — the normal map is the most angle-sensitive map in the set, so 4×4 is preferred.)</span></label></li>
+          <li><label><input type="checkbox"><span><span class="n">M5.</span> Select <code>DryStone_PackedMap</code>: Texture Type <b>Default</b> — never Normal Map — sRGB <b>unticked</b> (it is linear data; ticking sRGB corrupts the values), <b>Alpha Is Transparency off</b> (the alpha channel is height data, not opacity), Wrap Mode <b>Repeat</b>. Android override: Max Size <b>1024</b>, Format <b>ASTC 6×6</b>, Compressor Quality <b>Best</b>, mipmaps <b>on — required</b>, because vertex displacement samples this texture, <b>Trilinear</b>, Aniso Level <b>2</b>, Crunch <b>off</b>. Apply. Crunch stays off on every texture in the set: VRChat bundles are already compressed, ASTC does not support Crunch, and Crunch never reduces in-headset memory.</span></label></li>
+          <li><label><input type="checkbox"><span><span class="n">M6.</span> Drag the material onto your wall mesh. On a hand-made material, Mapping (<code>_Mapping</code>) starts at the shader default <b>World Planar</b> — no UV unwrapping needed, and the cheapest route on Quest; the ready-made material starts on Triplanar instead. At <code>_TilingScale</code> 1, one tile covers 2.0 m × 2.0 m of wall; the range is 0.3–3, at 0.5 one tile covers 4.0 m × 4.0 m, and at 0.3 one tile covers about 6.7 m × 6.7 m.</span></label></li>
+        </ol>
+        <h3 style="margin:1rem 0 0.5rem;">Either way — the properties</h3>
+        <ol class="steps">
+          <li><label><input type="checkbox"><span><span class="n">1.</span> Stone tint (optional): <code>_AlbedoColour</code> multiplies the albedo and defaults to white (1, 1, 1) — the stone exactly as supplied. One material per tinted look; they all share the same three textures.</span></label></li>
+          <li><label><input type="checkbox"><span><span class="n">2.</span> Height relief (optional): <code>_HeightStrength</code> is the relief depth in metres (range 0–0.12; shader default 0.042, the ready-made material ships at 0.012) and drives bump detail on any mesh. For the full effect, tick <code>_DisplacementOn</code> as well — the height (the packed map's alpha channel, sampled in the vertex stage at mip 0) then displaces the surface itself. Displacement moves existing vertices, so it needs a subdivided mesh (a plane or wall with segments every few centimetres); on an unsubdivided mesh only the bump shows. Works on all three mapping routes. There is no parallax in this shader — relief is displacement + bump, exactly as in the preview above.</span></label></li>
+          <li><label><input type="checkbox"><span><span class="n">3.</span> Roughness scale (optional): <code>_RoughnessScale</code> multiplies the packed roughness channel (range 0–2, default 1 = the map as supplied). Below 1 the whole wall gets smoother and catches more sheen; above 1 it gets matter.</span></label></li>
+          <li><label><input type="checkbox"><span><span class="n">4.</span> Triplanar space (only when <code>_Mapping</code> is Triplanar): <code>_TriplanarSpace</code> defaults to <b>World</b> — the set is projected from world space, so the pattern stays fixed to the world while the mesh turns under it; use it for static world geometry. Set it to <b>Object</b> to project from the mesh's own coordinates instead — the pattern is fixed to the wall and rotates with it; use it for walls that move or rotate as one piece. The preview's Triplanar space toggle and Rotate Wall control show the difference.</span></label></li>
+          <li><label><input type="checkbox"><span><span class="n">5.</span> Corners and joins: build each wall as one continuous <b>welded</b> mesh — shared corner vertices with smooth, averaged normals — so displacement moves both faces together and corners stay shut (this preview's demo wall is welded the same way). Where two separate wall sections have to meet, overlapping them slightly is the sanctioned trick: overlap by about 1 cm and offset the overlap so the faces are never exactly coplanar — coplanar faces flicker (z-fighting).</span></label></li>
+        </ol>
+      </section>
+
+      <details>
+        <summary>Advanced guide — packed channels, mapping routes, height</summary>
+        <ul class="tight">
+          <li><b>Ready-made material and .meta files.</b> A Unity material is a text file that points at its shader and textures by GUID — the ID stored in each file's <code>.meta</code>. Shipping the material with all five <code>.meta</code> files (material, shader, three textures) keeps those IDs stable, so the material resolves pre-wired in a fresh project, and the texture <code>.meta</code> files carry the Android/ASTC import settings with them. The material's saved values are the approved look (Triplanar, tiling 0.5, normal 0.5, relief 0.012 m); every other property is written explicitly at its shader default, so nothing is left to a Unity fallback. Its route keywords are exactly the shader's Triplanar pair (<code>_MAPPING_TRIPLANAR</code>, <code>_TRIPLANARSPACE_WORLD</code>) — the routes are selected by the <code>_Mapping</code> keyword-enum property, mirrored here the way Unity itself saves it. The files are authored to the Unity 2022.3.22f1 format but have not been imported into Unity by the publisher — the first import is the verification, and a missing-reference warning means the folder was split up, not that the package is broken.</li>
+          <li><b>Three textures, Mochie packing.</b> The albedo (sRGB colour) and the normal map keep their own files and their own import settings, because those two genuinely need different treatment. The three single-channel data maps — AO, roughness, height — share resolution, UVs, tiling and mip behaviour, so they pack into one RGBA texture with no loss of values: <b>R = AO, G = Roughness, B = Metallic (reserved, solid black — metalness is a pinned 0 in the shader and the channel is never read), A = Height</b>. That is Mochie's Pack Textures layout, so the packed file is also the one Mochie Standard's Packed workflow expects. On Quest the alpha channel costs nothing extra: an ASTC block is 128 bits whatever it carries, so RGBA at 6×6 is the same 0.59 MB as RGB — height rides free in the headset, and the set drops from five texture fetches to three (fifteen to nine under Triplanar, before the bump gradient's extra taps of the same packed texture). The honest trade-offs: the packed channels share one ASTC block size and one mip chain (the normal map keeps its own, tighter 4×4 for exactly that reason), height is 8-bit in the pack — the same precision Mochie's own packer produces — and if a headset test ever shows the displaced silhouette terracing, the escape hatch is a separate height texture, documented in the README. The five unpacked maps remain the masters this preview renders; the packed file is a delivery artefact made from them, verified channel-for-channel.</li>
+          <li><b>The colour is in the albedo.</b> The stone's brown/grey variation is the albedo's own — it is not a tint, a layer or a shader effect, and the default <code>_AlbedoColour</code> of (1, 1, 1) leaves it untouched. A tint multiplies every pixel equally, so it can warm or cool the whole wall but cannot change the variation between stones.</li>
+          <li><b>UV route.</b> Uses the mesh's own UVs, scaled by <code>_TilingScale</code>. In this preview the demo box's raw UVs (0–1 across each face, whatever its size) are first corrected by each face's true metre extents, so the UV route shows the same stone size and proportions as World Planar; in Unity the UV route follows your mesh's own UV layout, so a mesh UV'd at real-world scale (one tile per 2.0 m) matches this preview. Best for flat, well-UV'd planes. If you heavily edit or re-sculpt the mesh afterwards, re-check the UVs — stretching shows as stretched stones.</li>
+          <li><b>World Planar route (default).</b> Projects the set from world space on each face's dominant axis: 3 texture fetches in the Unity shader (albedo, normal, packed — plus two extra taps of the same packed texture for the bump gradient). Editing, raising or reshaping the geometry never breaks it, because nothing is stored on the mesh. Long straight walls are its home ground, and on Quest this 1× route is the cheap one — prefer it there. This preview's World Planar mode generates the same projection into the mesh UVs.</li>
+          <li><b>Triplanar route.</b> Projects from all three axes and blends: 9 texture fetches in the Unity shader (the same three textures, three projections). Worth it on wall ends, curves, ruins and sculpted rockwork where a single projection would smear. Courses stay horizontal on upright faces; expect some softening in the blend bands on corners. In this preview the Triplanar route is a dedicated shader rather than the standard material; its height relief is the same mechanism at the same scale as the other routes — displacement in its vertex stage (the height sampled in the same three projections, blended the same way) plus a height-gradient bump in the fragment. Its space is set by <code>_TriplanarSpace</code>: <b>World</b> (default) projects from world space — the pattern stays fixed to the world as the mesh turns under it, for static world geometry; <b>Object</b> projects from the mesh's local coordinates — the pattern is fixed to the wall and turns with it, for walls that move or rotate as one piece. The preview's Triplanar space toggle switches the same choice, and its Rotate Wall control proves it: at a rotated angle the two spaces show different stone at the same point of the wall.</li>
+          <li><b>Height: displacement + bump, no parallax.</b> The Height Relief slider drives two built-in mechanisms at one shared world scale on every route: real vertex displacement from the height map (slider 1 = 0.12 m total, centred so height 0.5 sits on the original surface — the silhouette at the wall's ends genuinely moves) and bump for the fine joint detail. The preview's wall mesh is segmented every ~5 cm so the displacement has vertices to move; the Unity shader does the same and likewise needs a subdivided mesh for the displacement half (the bump half works on any mesh). Parallax is deliberately not offered anywhere — it is the wrong cost on Quest, and displacement is real geometry instead of an optical trick.</li>
+          <li><b>Repetition over very long walls.</b> The set tiles seamlessly — no seams, no cross — but the stone arrangement itself repeats every 2 m, and a distinctive stone will give that away if you hunt for it. Vary very long runs with geometry (a slight batter, a step, a pier) or a second wall mesh at a different <code>_TilingScale</code>.</li>
+        </ul>
+      </details>
+
+      <div class="warn" role="note">
+        <p><b>Not yet verified on device.</b> This set has not been compiled in Unity, uploaded to
+        VRChat, or frame-timed on a Quest 3. The preview above renders the same five maps with the
+        same channel layout as the download, but it is a browser window, not a headset capture.
+        Standalone Quest 3 is the target; PCVR will also work but is not the budget this set was
+        costed against.</p>
+        <p><b>Provenance.</b> The five maps on this page were supplied by the project owner and
+        are published here as provided, in place of the earlier generated set. The packed
+        texture in the download was generated from those maps and verified channel by
+        channel against them; the albedo and normal in the zip are the supplied files,
+        byte-identical.</p>
+        <p><b>Preview build v19.</b> If the wall ever looks different on two machines, this
+        stamp says whether they are running the same build. Build v15 was passed by the
+        owner on his own PC — Triplanar colour matched, matte, corner welded — v16
+        added Step 5 (the Triplanar space toggle and the Rotate Wall control), v17
+        extended the Tiling scale range to 0.3–3, v18 packed the download's data maps
+        into one Mochie-layout texture, and v19 changes the <b>download package only</b>
+        again: it adds a ready-made <code>DryStoneWall.mat</code> material — pre-wired to
+        the shader and all three textures, opening on the approved look (Triplanar,
+        tiling 0.5, normal strength 0.5, height relief 0.012 m) — plus <code>.meta</code>
+        files for the material, shader and textures carrying the GUID links and the
+        Quest import settings. The material is authored to the Unity 2022.3.22f1 format
+        but has <b>not been imported into Unity by the publisher</b> — the first import
+        is the check. The preview above — its look, controls and every default — is
+        unchanged from v18.</p>
+      </div>
+    </main>
+
+    <script src="assets/three.min.js?v=19"></script>
+    <script>
+      // Preview state guard — build v19.
+      // This page went out several times today with a broken colour pipeline
+      // and uncompensated light intensities, and the owner's desktop browser
+      // has visited every one of those builds. The page itself saves no
+      // control values, but a returning browser can hand old state back to
+      // it — storage written by another build, restored form values, a
+      // bfcache snapshot — and a snapshot taken under a broken build can
+      // leave the preview dark on that one machine while a fresh browser
+      // (a phone, a test profile) renders fine. So the page carries a state
+      // version stamp: any stored key belonging to this page that predates
+      // the stamp is deleted, and every control is forced back to its
+      // shipped default, before the 3D code runs.
+      (function () {
+        var STAMP_KEY = "tara.dswall.stateVersion";
+        var STAMP = "v19";
+        var stale = true;
+        try {
+          stale = window.localStorage.getItem(STAMP_KEY) !== STAMP;
+          if (stale) {
+            var drop = [];
+            for (var i = 0; i < window.localStorage.length; i++) {
+              var k = window.localStorage.key(i);
+              if (k && /dsw|dry/i.test(k)) drop.push(k);
+            }
+            for (var j = 0; j < drop.length; j++) window.localStorage.removeItem(drop[j]);
+            window.localStorage.setItem(STAMP_KEY, STAMP);
+          }
+        } catch (e) { stale = true; }
+        try {
+          if (stale) {
+            var sdrop = [];
+            for (var s = 0; s < window.sessionStorage.length; s++) {
+              var sk = window.sessionStorage.key(s);
+              if (sk && /dsw|dry/i.test(sk)) sdrop.push(sk);
+            }
+            for (var t = 0; t < sdrop.length; t++) window.sessionStorage.removeItem(sdrop[t]);
+          }
+        } catch (e) {}
+        if (!stale) return;
+        window.__dswStateReset = true;
+        var vals = {
+          mapping: "planar", triSpace: "world", wallRotate: "0", wallRotateNum: "0",
+          tiling: "1", tilingNum: "1",
+          tintColor: "#ffffff", normalStrength: "1.8", normalStrengthNum: "1.8",
+          heightRelief: "0.35", heightReliefNum: "0.35",
+          sunAngle: "-35", sunAngleNum: "-35",
+          sunStrength: "1", sunStrengthNum: "1", presetSel: "supplied"
+        };
+        Object.keys(vals).forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.value = vals[id];
+        });
+        var th = document.getElementById("tintHex");
+        if (th) th.textContent = "#FFFFFF — no tint, maps as supplied";
+        document.querySelectorAll("[data-scene]").forEach(function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-scene") === "wall" ? "true" : "false");
+        });
+        document.querySelectorAll("[data-view]").forEach(function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-view") === "lit" ? "true" : "false");
+        });
+      })();
+    </script>
+    <script>
+      // Verify-button wiring lives outside the 3D code so it works even if WebGL fails.
+      document.getElementById("verifyBtn").addEventListener("click", function () {
+        var h = document.getElementById("hashes");
+        var open = h.style.display === "block";
+        h.style.display = open ? "none" : "block";
+        h.setAttribute("aria-hidden", open ? "true" : "false");
+        this.setAttribute("aria-expanded", open ? "false" : "true");
+      });
+    </script>
+    <script>
+    (function () {
+      "use strict";
+      var msg = document.getElementById("glmsg");
+      function showMsg(t) { msg.textContent = t; msg.style.display = "block"; }
+      if (!window.THREE) { showMsg("Preview library failed to load — the download below still works."); return; }
+
+      var canvas = document.getElementById("gl");
+      var renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+      } catch (e) { showMsg("WebGL is not available in this browser — the download below still works."); return; }
+
+      var phoneProfile = window.matchMedia("(max-width: 700px), (pointer: coarse)").matches;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, phoneProfile ? 1.5 : 2));
+      // Standard three.js colour pipeline, nothing hand-rolled: the renderer
+      // outputs sRGB, the albedo texture is tagged sRGB, the four data maps
+      // stay linear, and MeshStandardMaterial does the lighting. (The previous
+      // preview used a custom shader with manual gamma maths and rendered the
+      // wall near-black on the owner's phone; this path has no manual gamma
+      // anywhere in it.)
+      if (THREE.SRGBColorSpace !== undefined) renderer.outputColorSpace = THREE.SRGBColorSpace;
+      else if (THREE.sRGBEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.NoToneMapping;
+
+      var scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x9db3c0);
+      scene.fog = new THREE.Fog(0x9db3c0, 18, 46);
+      var camera = new THREE.PerspectiveCamera(42, 16 / 10, 0.1, 120);
+
+      // Light intensities carry a factor of PI: this three build lights
+      // physically (useLegacyLights off), so the Lambert BRDF divides by PI
+      // and a "1.0" sun would land at a third of its expected brightness -
+      // measured on the rendered wall and the flat-colour ground alike
+      // before this was corrected.
+      // Step 1 (v11): hemisphere reduced from 1.6 to 1.1 to make room for
+      // the PMREM room environment below, which carries the ambient and
+      // gives the roughness map something to catch. Sun unchanged.
+      // The Triplanar shader has no environment map, so its hemisphere
+      // uniforms keep the v8 level (TRI_HEMI) — measured on the rendered
+      // wall, the cut left that route ~17% darker than the other routes.
+      var BASE_SUN = 3.6, BASE_HEMI = 1.1, TRI_HEMI = 1.6;
+      var ENV_INTENSITY = 0.5;
+      var sun = new THREE.DirectionalLight(0xfff2dd, BASE_SUN);
+      scene.add(sun);
+      scene.add(new THREE.HemisphereLight(0xbdd0e0, 0x54503e, BASE_HEMI));
+
+      var ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(70, 70),
+        new THREE.MeshLambertMaterial({ color: 0x67784f })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      scene.add(ground);
+
+      // ---- Room environment (PMREM) ----
+      // This three build (r160 UMD) has PMREMGenerator but not the
+      // examples' RoomEnvironment, so the room is built from core
+      // primitives: a dim box interior with bright panels (an overhead
+      // softbox, one warm and one cool side panel, a dim back panel).
+      // PMREM turns it into the scene environment; MeshStandardMaterial
+      // then reflects it through the roughness map, so rough stone stays
+      // matte and smoother patches catch a soft sheen. Metalness stays 0
+      // everywhere — stone does not reflect like metal. Wrapped in
+      // try/catch: if PMREM fails on a given GPU the hemisphere and sun
+      // still light the wall.
+      try {
+        var pmrem = new THREE.PMREMGenerator(renderer);
+        var envScene = new THREE.Scene();
+        var envRoom = new THREE.Mesh(
+          new THREE.BoxGeometry(12, 8, 12),
+          new THREE.MeshBasicMaterial({ side: THREE.BackSide })
+        );
+        envRoom.material.color.setRGB(0.4, 0.4, 0.4);
+        envScene.add(envRoom);
+        function envPanel(w, h, x, y, z, rx, ry, r, g, b) {
+          var m = new THREE.Mesh(
+            new THREE.PlaneGeometry(w, h),
+            new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })
+          );
+          m.material.color.setRGB(r, g, b);
+          m.position.set(x, y, z);
+          m.rotation.set(rx, ry, 0);
+          envScene.add(m);
+        }
+        envPanel(5, 5, 0, 3.9, 0, Math.PI / 2, 0, 7, 7, 7);
+        envPanel(6, 3, -5.9, 1, 0, 0, Math.PI / 2, 2.5, 2.2, 1.9);
+        envPanel(6, 3, 5.9, 1, 0, 0, -Math.PI / 2, 1.8, 2.0, 2.5);
+        envPanel(8, 2, 0, 1, -5.9, 0, 0, 1.3, 1.3, 1.3);
+        var envRT = pmrem.fromScene(envScene, 0.04);
+        scene.environment = envRT.texture;
+        pmrem.dispose();
+      } catch (e) { scene.environment = null; }
+
+      function setSRGB(t) {
+        if ("colorSpace" in t && THREE.SRGBColorSpace !== undefined) t.colorSpace = THREE.SRGBColorSpace;
+        else if (THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding;
+      }
+
+      // ---- fallback 1x1 textures: the wall is lit and stone-coloured from
+      // frame one, before the real maps arrive. The albedo fallback is the
+      // supplied albedo's measured mean colour (129, 111, 89). ----
+      function fallback(r, g, b, srgb) {
+        var t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        if (srgb) setSRGB(t);
+        t.needsUpdate = true;
+        return t;
+      }
+
+      // ---- geometry: keep the mesh's native UVs AND a world-planar
+      // projection of the same set; the Mapping control swaps which one the
+      // maps read. AO also gets uv1/uv2 copies for older three builds. ----
+      function finishGeometry(g) {
+        var pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv;
+        var planar = new Float32Array(uv.array.length);
+        for (var i = 0; i < uv.count; i++) {
+          var ax = Math.abs(nor.getX(i)), ay = Math.abs(nor.getY(i)), az = Math.abs(nor.getZ(i));
+          var u, v;
+          // v15: ties (the welded corner vertices, whose normals are
+          // diagonal) resolve to the front (Z) projection first, then
+          // top (Y) — the corner column takes the larger face's
+          // projection. Axis-aligned normals are unaffected.
+          if (az >= ax && az >= ay) { u = pos.getX(i) / 2; v = pos.getY(i) / 2; }
+          else if (ay >= ax && ay >= az) { u = pos.getX(i) / 2; v = pos.getZ(i) / 2; }
+          else { u = pos.getZ(i) / 2; v = pos.getY(i) / 2; }
+          planar[i * 2] = u; planar[i * 2 + 1] = v;
+        }
+        // Step 2 (v12): UV route corrected to real-world scale. The raw box
+        // UVs run 0..1 across each face whatever its size, so one tile
+        // stretched over the whole 10 m x 1.2 m front face. Group the
+        // vertices by face normal (box faces share no vertices), measure
+        // each face's true extents along its two tangent axes, and rescale
+        // the native UVs by extent / 2 (tile = 2.0 m) — so at the same
+        // tiling value the UV route shows the same stone size and
+        // proportions as World Planar, for all five maps at once (they all
+        // read this one UV set).
+        var corrected = new Float32Array(uv.array.length);
+        var groups = {};
+        for (var gi = 0; gi < uv.count; gi++) {
+          var gk = Math.round(nor.getX(gi)) + "," + Math.round(nor.getY(gi)) + "," + Math.round(nor.getZ(gi));
+          if (!groups[gk]) groups[gk] = [];
+          groups[gk].push(gi);
+        }
+        Object.keys(groups).forEach(function (gk) {
+          var idxs = groups[gk];
+          var fx = Math.abs(nor.getX(idxs[0])), fy = Math.abs(nor.getY(idxs[0])), fz = Math.abs(nor.getZ(idxs[0]));
+          var getU, getV;
+          // v15: same Z-then-Y tie preference as the planar pass, so a
+          // welded corner group takes the front face's axes.
+          if (fz >= fx && fz >= fy) { getU = function (i) { return pos.getX(i); }; getV = function (i) { return pos.getY(i); }; }
+          else if (fy >= fx && fy >= fz) { getU = function (i) { return pos.getX(i); }; getV = function (i) { return pos.getZ(i); }; }
+          else { getU = function (i) { return pos.getZ(i); }; getV = function (i) { return pos.getY(i); }; }
+          var uMin = Infinity, uMax = -Infinity, vMin = Infinity, vMax = -Infinity;
+          idxs.forEach(function (i) {
+            var a = getU(i), b = getV(i);
+            if (a < uMin) uMin = a; if (a > uMax) uMax = a;
+            if (b < vMin) vMin = b; if (b > vMax) vMax = b;
+          });
+          var eu = (uMax - uMin) / 2, ev = (vMax - vMin) / 2;
+          idxs.forEach(function (i) {
+            corrected[i * 2] = uv.getX(i) * eu;
+            corrected[i * 2 + 1] = uv.getY(i) * ev;
+          });
+        });
+        g.userData.uvNative = uv.array.slice();
+        g.userData.uvPlanar = planar;
+        g.userData.uvCorrected = corrected;
+        g.setAttribute("uv1", new THREE.BufferAttribute(uv.array.slice(), 2));
+        g.setAttribute("uv2", new THREE.BufferAttribute(uv.array.slice(), 2));
+        return g;
+      }
+      function setGeomMapping(g, mode) {
+        var src = mode === "planar" ? g.userData.uvPlanar : (g.userData.uvCorrected || g.userData.uvNative);
+        ["uv", "uv1", "uv2"].forEach(function (name) {
+          var at = g.attributes[name];
+          if (at) { at.array.set(src); at.needsUpdate = true; }
+        });
+      }
+
+      // Step 3B (v13B): the wall and tiling plane are segmented (~5 cm grid)
+      // so the standard material's built-in displacementMap has vertices to
+      // move. Displacement is a built-in material feature — no shader code
+      // is injected or rewritten anywhere on this page.
+      // v15: weld the demo wall's corners. A BoxGeometry keeps a separate
+      // vertex per face at every corner, each with its own hard normal, so
+      // displacement pushed the same physical point in two directions and
+      // the seam split open at corners. weldCorners merges vertices that
+      // share a position into one vertex whose normal is the average of
+      // the faces meeting there — both faces then displace together, on
+      // every route (the standard material reads the shared vertex's one
+      // UV and normal; the Triplanar vertex stage reads its one position
+      // and averaged normal). This is geometry only: no shader changes.
+      function weldCorners(g) {
+        var pos = g.attributes.position, nor = g.attributes.normal, uvA = g.attributes.uv;
+        var index = g.index ? g.index.array : null;
+        var map = {}, remap = new Uint32Array(pos.count);
+        var P = [], N = [], U = [];
+        for (var i = 0; i < pos.count; i++) {
+          var key = pos.getX(i).toFixed(4) + "," + pos.getY(i).toFixed(4) + "," + pos.getZ(i).toFixed(4);
+          var j = map[key];
+          if (j === undefined) {
+            j = P.length / 3;
+            map[key] = j;
+            P.push(pos.getX(i), pos.getY(i), pos.getZ(i));
+            N.push(nor.getX(i), nor.getY(i), nor.getZ(i));
+            U.push(uvA.getX(i), uvA.getY(i));
+          } else {
+            N[j * 3] += nor.getX(i); N[j * 3 + 1] += nor.getY(i); N[j * 3 + 2] += nor.getZ(i);
+          }
+          remap[i] = j;
+        }
+        for (var k = 0; k < N.length; k += 3) {
+          var l = Math.hypot(N[k], N[k + 1], N[k + 2]) || 1;
+          N[k] /= l; N[k + 1] /= l; N[k + 2] /= l;
+        }
+        var out = new THREE.BufferGeometry();
+        out.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+        out.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3));
+        out.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
+        if (index) {
+          var ni = new (P.length / 3 > 65535 ? Uint32Array : Uint16Array)(index.length);
+          for (var m = 0; m < index.length; m++) ni[m] = remap[index[m]];
+          out.setIndex(new THREE.BufferAttribute(ni, 1));
+        }
+        return out;
+      }
+      var wallGeo = finishGeometry(weldCorners(new THREE.BoxGeometry(10, 1.2, 0.35, 200, 24, 8)));
+      var tileGeo = finishGeometry(new THREE.PlaneGeometry(6, 6, 120, 120));
+
+      // ---- one material set per mesh (wall + tiling plane), three views ----
+      var currentTiling = 1, currentView = "lit", currentScene = "wall";
+      var currentNormal = 1.8, currentRelief = 0.35;
+      // Step 3B: ONE relief scale for every route. Slider 1 = 0.12 m of
+      // total relief, centred on the surface (height 0.5 = the original
+      // surface, 0 = 0.06 m deep at slider 1, 1 = 0.06 m proud). The
+      // standard routes spend it as displacementScale + bumpScale; the
+      // Triplanar shader spends the same metres in its own vertex stage
+      // plus a height-gradient bump at the matching slope.
+      function reliefMetres() { return currentRelief * 0.12; }
+      function reliefBump() { return currentRelief * 0.5; }
+      var unlitFallback = false; // set by the black-wall self-test
+      var camTouched = false;    // set by the orbit handlers; gates the self-test
+
+      function makeSet(baseRepeat) {
+        var tex = {
+          alb: fallback(129, 111, 89, true),
+          nor: fallback(128, 128, 255, false),
+          ao: fallback(255, 255, 255, false),
+          rgh: fallback(143, 143, 143, false),
+          hgt: fallback(128, 128, 128, false)
+        };
+        tex.rghView = tex.rgh.clone();
+        setSRGB(tex.rghView); // view mode shows the raw map values
+        tex.rghView.needsUpdate = true;
+        try { tex.ao.channel = 0; } catch (e) {}
+        var lit = new THREE.MeshStandardMaterial({
+          map: tex.alb, normalMap: tex.nor, aoMap: tex.ao,
+          roughnessMap: tex.rgh, bumpMap: tex.hgt, bumpScale: reliefBump(),
+          displacementMap: tex.hgt,
+          displacementScale: reliefMetres(), displacementBias: -reliefMetres() / 2,
+          roughness: 1.0, metalness: 0.0, envMapIntensity: ENV_INTENSITY
+        });
+        lit.normalScale.set(currentNormal, currentNormal);
+        var set = {
+          baseRepeat: baseRepeat, tex: tex,
+          mats: {
+            lit: lit,
+            normal: new THREE.MeshNormalMaterial({ normalMap: tex.nor }),
+            rough: new THREE.MeshBasicMaterial({ map: tex.rghView }),
+            // Last-resort material for the black-wall self-test below: the
+            // albedo with no lighting maths between it and the screen.
+            unlit: new THREE.MeshBasicMaterial({ map: tex.alb })
+          }
+        };
+        set.mats.normal.normalScale.set(currentNormal, currentNormal);
+        return set;
+      }
+      var wallSet = makeSet(1);
+      var tileSet = makeSet(3);
+      var sets = [wallSet, tileSet];
+
+      function applyRepeats() {
+        sets.forEach(function (s) {
+          var r = s.baseRepeat * (s === wallSet ? currentTiling : 1);
+          [s.tex.alb, s.tex.nor, s.tex.ao, s.tex.rgh, s.tex.hgt, s.tex.rghView].forEach(function (t) {
+            t.repeat.set(r, r);
+          });
+        });
+      }
+
+      var wall = new THREE.Mesh(wallGeo, wallSet.mats.lit);
+      wall.position.y = 0.6;
+      scene.add(wall);
+      var tilePlane = new THREE.Mesh(tileGeo, tileSet.mats.lit);
+      tilePlane.position.set(0, 3, -0.5);
+      tilePlane.visible = false;
+      scene.add(tilePlane);
+      setGeomMapping(wallGeo, "planar"); // the select's default, from frame one
+
+      // ---- Triplanar route: a dedicated shader material (the standard
+      // material has no triplanar mode). Same five-map layout and the same
+      // colour rules as the standard path: the albedo texture is sRGB-tagged
+      // so its samples arrive linear, the data maps are linear, lighting is
+      // done in linear, and there is exactly one encode at the end. The
+      // light uniforms carry the same /PI compensation as the scene lights.
+      var triTex = {
+        alb: fallback(129, 111, 89, true),
+        nor: fallback(128, 128, 255, false),
+        ao: fallback(255, 255, 255, false),
+        rgh: fallback(143, 143, 143, false),
+        hgt: fallback(128, 128, 128, false)
+      };
+      // Step 3B: this shader is hand-owned (not injected into anything), and
+      // its relief works the same way as the standard material's built-in
+      // displacement: the vertex stage samples the height map — here in the
+      // same three world projections the fragment stage uses, blended by
+      // the same weights — and moves the vertex along its normal by
+      // (h - 0.5) * uRelief metres, the identical scale formula.
+      // Step 5 (v16): uSpace switches this route's projection space only —
+      // 0 = World (v15 behaviour, byte-for-byte the same maths: projections
+      // from the world position, weights from the world normal), 1 = Object
+      // (projections from the mesh's local position, weights from the local
+      // normal, so the pattern is fixed to the wall and rotates with it).
+      // vPp/vPn carry the projection position/normal in the active space;
+      // vWp/vNw always carry the world position/normal the lighting uses,
+      // and vRot carries the model rotation so the fragment stage can turn
+      // an object-space perturbed normal back into world space for lighting.
+      var TRI_VERT = [
+        "uniform sampler2D uHgt;",
+        "uniform float uTiling;",
+        "uniform float uRelief;",
+        "uniform int uSpace;",
+        "varying vec3 vWp;",
+        "varying vec3 vNw;",
+        "varying vec3 vPp;",
+        "varying vec3 vPn;",
+        "varying mat3 vRot;",
+        "void main() {",
+        "  vec4 wp0 = modelMatrix * vec4(position, 1.0);",
+        "  vec3 nW = normalize(mat3(modelMatrix) * normal);",
+        "  vRot = mat3(modelMatrix);",
+        "  vec3 wp;",
+        "  if (uSpace == 1) {",
+        "    vec3 nO = normalize(normal);",
+        "    vec3 bwO = pow(abs(nO), vec3(4.0));",
+        "    bwO /= (bwO.x + bwO.y + bwO.z);",
+        "    float hO = texture2D(uHgt, vec2(position.z, position.y) / 2.0 * uTiling).r * bwO.x",
+        "             + texture2D(uHgt, vec2(position.x, position.z) / 2.0 * uTiling).r * bwO.y",
+        "             + texture2D(uHgt, vec2(position.x, position.y) / 2.0 * uTiling).r * bwO.z;",
+        "    vec3 lp = position + normal * ((hO - 0.5) * uRelief);",
+        "    wp = (modelMatrix * vec4(lp, 1.0)).xyz;",
+        "    vPp = lp;",
+        "    vPn = nO;",
+        "  } else {",
+        "    vec3 bw = pow(abs(nW), vec3(4.0));",
+        "    bw /= (bw.x + bw.y + bw.z);",
+        "    float h = texture2D(uHgt, vec2(wp0.z, wp0.y) / 2.0 * uTiling).r * bw.x",
+        "            + texture2D(uHgt, vec2(wp0.x, wp0.z) / 2.0 * uTiling).r * bw.y",
+        "            + texture2D(uHgt, vec2(wp0.x, wp0.y) / 2.0 * uTiling).r * bw.z;",
+        "    wp = wp0.xyz + nW * ((h - 0.5) * uRelief);",
+        "    vPp = wp;",
+        "    vPn = nW;",
+        "  }",
+        "  vWp = wp;",
+        "  vNw = nW;",
+        "  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);",
+        "}"
+      ].join("\n");
+      var TRI_FRAG = [
+        "precision highp float;",
+        "uniform sampler2D uAlb, uNor, uAO, uRgh, uHgt;",
+        "uniform vec3 uTint, uSunDir, uSunCol, uHemiSky, uHemiGround;",
+        "uniform float uNormalStrength, uTiling, uRelief;",
+        "uniform int uView; // 0 Lit, 1 Normal, 2 Roughness",
+        "uniform int uSpace; // Step 5 (v16): 0 = World, 1 = Object",
+        "varying vec3 vWp;",
+        "varying vec3 vNw;",
+        "varying vec3 vPp;",
+        "varying vec3 vPn;",
+        "varying mat3 vRot;",
+        "void one(vec2 uv, inout vec3 alb, inout vec3 tn, inout float ao, inout float rgh, inout vec3 bt) {",
+        "  alb = texture2D(uAlb, uv).rgb;",
+        "  tn = texture2D(uNor, uv).rgb * 2.0 - 1.0;",
+        "  tn.xy *= uNormalStrength;",
+        "  ao = texture2D(uAO, uv).r;",
+        "  rgh = texture2D(uRgh, uv).r;",
+        "  // Height-gradient bump, the Triplanar route's bump equivalent:",
+        "  // the height slope in this projection, at the shared relief scale",
+        "  // (uRelief metres over a 2 m tile), as a tangent-space vector.",
+        "  float e = 1.5 / 1024.0;",
+        "  float hC = texture2D(uHgt, uv).r;",
+        "  vec2 grad = vec2(texture2D(uHgt, uv + vec2(e, 0.0)).r - hC,",
+        "                   texture2D(uHgt, uv + vec2(0.0, e)).r - hC) / e;",
+        "  bt = normalize(vec3(-grad.x * uRelief * uTiling, -grad.y * uRelief * uTiling, 1.0));",
+        "}",
+        "void main() {",
+        "  vec3 N = normalize(vNw);",
+        "  // Step 5 (v16): blend weights and projection UVs read the",
+        "  // projection-space position/normal (vPp/vPn). In World space",
+        "  // those are the world position/normal — v15 behaviour exactly.",
+        "  // In Object space they are the mesh's local position/normal,",
+        "  // so the pattern is fixed to the wall.",
+        "  vec3 PN = normalize(vPn);",
+        "  vec3 bw = pow(abs(PN), vec3(4.0));",
+        "  bw /= (bw.x + bw.y + bw.z);",
+        "  vec2 uvX = vec2(vPp.z, vPp.y) / 2.0 * uTiling;",
+        "  vec2 uvY = vec2(vPp.x, vPp.z) / 2.0 * uTiling;",
+        "  vec2 uvZ = vec2(vPp.x, vPp.y) / 2.0 * uTiling;",
+        "  vec3 aX, aY, aZ, nX, nY, nZ, bX, bY, bZ; float oX, oY, oZ, rX, rY, rZ;",
+        "  one(uvX, aX, nX, oX, rX, bX);",
+        "  one(uvY, aY, nY, oY, rY, bY);",
+        "  one(uvZ, aZ, nZ, oZ, rZ, bZ);",
+        "  vec3 alb = aX * bw.x + aY * bw.y + aZ * bw.z;",
+        "  float ao = oX * bw.x + oY * bw.y + oZ * bw.z;",
+        "  float rgh = rX * bw.x + rY * bw.y + rZ * bw.z;",
+        "  vec3 tn = normalize(vec3(nX.z * bw.x + nY.x * bw.y + nZ.x * bw.z,",
+        "                           nX.y * bw.x + nY.z * bw.y + nZ.y * bw.z,",
+        "                           nX.x * bw.x + nY.y * bw.y + nZ.z * bw.z));",
+        "  if (uView == 1) { gl_FragColor = vec4(pow(tn * 0.5 + 0.5, vec3(1.0 / 2.2)), 1.0); return; }",
+        "  if (uView == 2) { gl_FragColor = vec4(vec3(rgh), 1.0); return; }",
+        "  // Blend the bump vectors with the same axis swizzle as the normal",
+        "  // map, and apply them as a perturbation: a flat height field blends",
+        "  // to exactly (bw.x, bw.y, bw.z), so relief 0 perturbs nothing. The",
+        "  // 0.55 factor calibrates this route's bump to the same rendered",
+        "  // magnitude as the standard material's bumpScale at the shared",
+        "  // relief scale (measured on rendered frames, relief 0 vs 0.1/1).",
+        "  vec3 bSum = vec3(bX.z * bw.x + bY.x * bw.y + bZ.x * bw.z,",
+        "                   bX.y * bw.x + bY.z * bw.y + bZ.y * bw.z,",
+        "                   bX.x * bw.x + bY.y * bw.y + bZ.z * bw.z);",
+        "  vec3 wN = normalize(PN + (tn - vec3(0.0, 0.0, 1.0)) * 0.9 + (bSum - vec3(bw.x, bw.y, bw.z)) * 0.55);",
+        "  // Step 5 (v16): an object-space perturbed normal is turned back",
+        "  // into world space before lighting; in World space PN is already",
+        "  // the world normal and this line does not run.",
+        "  if (uSpace == 1) wN = normalize(vRot * wN);",
+        "  alb *= uTint;",
+        "  vec3 L = normalize(uSunDir);",
+        "  float ndl = max(dot(wN, L), 0.0);",
+        "  vec3 hemi = mix(uHemiGround, uHemiSky, wN.y * 0.5 + 0.5);",
+        "  // v15 (triplanar-only): this route has no environment map — the",
+        "  // standard routes get an extra ambient term from the PMREM room",
+        "  // environment, and without it this route rendered ~16% darker",
+        "  // and cooler than the other two. The missing ambient is made up",
+        "  // here, inside this shader only, by lifting its hemisphere (AO)",
+        "  // term with a per-channel factor (blue most, because the room",
+        "  // environment it replaces is sky-lit). The sun term is untouched,",
+        "  // so highlights cannot clip from this change.",
+        "  vec3 col = alb * (hemi * ao * vec3(3.85, 3.35, 3.05) + uSunCol * ndl);",
+        "  vec3 V = normalize(cameraPosition - vWp);",
+        "  vec3 Hv = normalize(L + V);",
+        "  // v15 (triplanar-only): dielectric specular. Stone is not metal:",
+        "  // F0 is 0.04, modulated by the Schlick fresnel, replacing the old",
+        "  // flat 0.30 coefficient that read as metallic on this route.",
+        "  float fres = 0.04 + 0.96 * pow(1.0 - max(dot(wN, V), 0.0), 5.0);",
+        "  float spec = pow(max(dot(wN, Hv), 0.0), mix(80.0, 8.0, rgh)) * (1.0 - rgh) * fres * ndl;",
+        "  col += uSunCol * spec * ao;",
+        "  gl_FragColor = vec4(pow(max(col, vec3(0.0)), vec3(1.0 / 2.2)), 1.0);",
+        "}"
+      ].join("\n");
+      var triMat = new THREE.ShaderMaterial({
+        vertexShader: TRI_VERT,
+        fragmentShader: TRI_FRAG,
+        uniforms: {
+          uAlb: { value: triTex.alb }, uNor: { value: triTex.nor },
+          uAO: { value: triTex.ao }, uRgh: { value: triTex.rgh },
+          uHgt: { value: triTex.hgt }, uRelief: { value: reliefMetres() },
+          uTint: { value: new THREE.Color(0xffffff) },
+          uNormalStrength: { value: currentNormal },
+          uTiling: { value: currentTiling },
+          uView: { value: 0 },
+          uSpace: { value: 0 },
+          uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+          uSunCol: { value: new THREE.Color(0x000000) },
+          uHemiSky: { value: new THREE.Color(0x000000) },
+          uHemiGround: { value: new THREE.Color(0x000000) }
+        }
+      });
+
+      // ---- the five supplied maps, loaded once per set ----
+      var loader = new THREE.TextureLoader();
+      function loadMaps() {
+        var jobs = [
+          ["assets/drystone_albedo.webp?v=19", "alb", true],
+          ["assets/drystone_normal.webp?v=19", "nor", false],
+          ["assets/drystone_ao.webp?v=19", "ao", false],
+          ["assets/drystone_roughness.webp?v=19", "rgh", false],
+          ["assets/drystone_height.webp?v=19", "hgt", false]
+        ];
+        jobs.forEach(function (job) {
+          loader.load(job[0], function (t) {
+            t.wrapS = t.wrapT = THREE.RepeatWrapping;
+            t.anisotropy = 4;
+            if (job[2]) setSRGB(t);
+            sets.forEach(function (s) {
+              var nt = (s === wallSet) ? t : t.clone();
+              nt.needsUpdate = true;
+              if (job[1] === "ao") { try { nt.channel = 0; } catch (e) {} }
+              s.tex[job[1]] = nt;
+              if (job[1] === "hgt") {
+                // Height feeds BOTH built-in relief channels of the standard
+                // material: displacement (geometry) and bump (fine detail).
+                s.mats.lit.bumpMap = nt;
+                s.mats.lit.displacementMap = nt;
+              } else {
+                s.mats.lit[job[1] === "alb" ? "map" : job[1] === "nor" ? "normalMap" : job[1] === "ao" ? "aoMap" : "roughnessMap"] = nt;
+              }
+              if (job[1] === "alb") { s.mats.unlit.map = nt; s.mats.unlit.needsUpdate = true; }
+              if (job[1] === "nor") s.mats.normal.normalMap = nt;
+              if (job[1] === "rgh") {
+                var vt = nt.clone();
+                setSRGB(vt);
+                vt.needsUpdate = true;
+                s.tex.rghView = vt;
+                s.mats.rough.map = vt;
+                s.mats.rough.needsUpdate = true;
+              }
+              s.mats.lit.needsUpdate = true;
+              s.mats.normal.needsUpdate = true;
+            });
+            applyRepeats();
+            // All five maps go to the Triplanar shader too — Step 3B gives
+            // it the height map for its vertex displacement and bump.
+            var tt = t.clone();
+            tt.needsUpdate = true;
+            tt.repeat.set(1, 1); // the triplanar shader does its own tiling
+            triTex[job[1]] = tt;
+            triMat.uniforms[job[1] === "alb" ? "uAlb" : job[1] === "nor" ? "uNor" : job[1] === "ao" ? "uAO" : job[1] === "rgh" ? "uRgh" : "uHgt"].value = tt;
+          }, undefined, function () { showMsg("A texture failed to load — showing the flat fallback."); });
+        });
+      }
+      loadMaps();
+      applyRepeats();
+
+      // ---- sun ----
+      var sunAz = -35, sunEl = 50, sunStrength = 1;
+      function placeSun() {
+        var az = sunAz * Math.PI / 180, el = sunEl * Math.PI / 180;
+        sun.position.set(
+          Math.sin(az) * Math.cos(el) * 12,
+          Math.sin(el) * 12 + 0.6,
+          Math.cos(az) * Math.cos(el) * 12
+        );
+        sun.intensity = BASE_SUN * sunStrength;
+        // Mirror the sun into the triplanar material, with the same /PI
+        // compensation the physical lighting path applies.
+        triMat.uniforms.uSunDir.value.copy(sun.position).normalize();
+        triMat.uniforms.uSunCol.value.set(0xfff2dd).multiplyScalar(BASE_SUN * sunStrength / Math.PI);
+        triMat.uniforms.uHemiSky.value.set(0xbdd0e0).multiplyScalar(TRI_HEMI / Math.PI);
+        triMat.uniforms.uHemiGround.value.set(0x54503e).multiplyScalar(TRI_HEMI / Math.PI);
+      }
+      placeSun();
+
+      // ---- orbit (drag + wheel + pinch) ----
+      var target = new THREE.Vector3(0, 0.6, 0);
+      var az = 0.5, pol = 1.12, dist = 7.6;
+      function applyCam() {
+        var sp = Math.sin(pol), y = Math.cos(pol);
+        camera.position.set(
+          target.x + dist * sp * Math.sin(az),
+          target.y + dist * y,
+          target.z + dist * sp * Math.cos(az)
+        );
+        camera.lookAt(target);
+      }
+      var pointers = new Map();
+      var lastPinch = 0;
+      canvas.addEventListener("pointerdown", function (e) {
+        canvas.setPointerCapture(e.pointerId);
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      });
+      canvas.addEventListener("pointermove", function (e) {
+        if (!pointers.has(e.pointerId)) return;
+        var prev = pointers.get(e.pointerId);
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pointers.size === 1) {
+          camTouched = true;
+          az -= (e.clientX - prev.x) * 0.006;
+          pol = Math.min(1.52, Math.max(0.15, pol - (e.clientY - prev.y) * 0.006));
+        } else if (pointers.size === 2) {
+          var pts = Array.from(pointers.values());
+          var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (lastPinch > 0) dist = Math.min(20, Math.max(1.1, dist * (lastPinch / d)));
+          lastPinch = d;
+        }
+        applyCam();
+      });
+      function endPointer(e) { pointers.delete(e.pointerId); if (pointers.size < 2) lastPinch = 0; }
+      canvas.addEventListener("pointerup", endPointer);
+      canvas.addEventListener("pointercancel", endPointer);
+      canvas.addEventListener("wheel", function (e) {
+        e.preventDefault();
+        camTouched = true;
+        dist = Math.min(20, Math.max(1.1, dist * Math.exp(e.deltaY * 0.0012)));
+        applyCam();
+      }, { passive: false });
+
+      // ---- UI wiring ----
+      var sceneBtns = document.querySelectorAll("[data-scene]");
+      var viewBtns = document.querySelectorAll("[data-view]");
+      var sunAngleR = document.getElementById("sunAngle"), sunAngleN = document.getElementById("sunAngleNum");
+      function setScene(name) {
+        currentScene = name;
+        sceneBtns.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.scene === name ? "true" : "false"); });
+        var isTile = name === "tile";
+        tilePlane.visible = isTile;
+        wall.visible = !isTile;
+        ground.visible = !isTile;
+        if (isTile) {
+          target.set(0, 3, -0.5); az = 0.0; pol = 1.52; dist = 8.2;
+          sunEl = 50;
+        } else if (name === "graze") {
+          target.set(0.3, 0.5, 0); az = 1.05; pol = 1.42; dist = 2.3;
+          sunEl = 12; sunAz = 65;
+          sunAngleR.value = 65; sunAngleN.value = 65;
+        } else {
+          target.set(0, 0.6, 0); az = 0.5; pol = 1.12; dist = 7.6;
+          sunEl = 50;
+        }
+        placeSun();
+        applyCam();
+      }
+      sceneBtns.forEach(function (b) { b.addEventListener("click", function () { setScene(b.dataset.scene); }); });
+      var currentMapping = "planar";
+      function applyMaterial() {
+        if (currentMapping === "triplanar") {
+          triMat.uniforms.uView.value = currentView === "normal" ? 1 : currentView === "rough" ? 2 : 0;
+          wall.material = triMat;
+        } else if (unlitFallback && currentView === "lit") {
+          wall.material = wallSet.mats.unlit;
+        } else {
+          wall.material = wallSet.mats[currentView];
+        }
+        tilePlane.material = tileSet.mats[currentView];
+      }
+      viewBtns.forEach(function (b) {
+        b.addEventListener("click", function () {
+          viewBtns.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+          currentView = b.dataset.view;
+          applyMaterial();
+        });
+      });
+      document.getElementById("mapping").addEventListener("change", function (e) {
+        currentMapping = e.target.value;
+        if (currentMapping !== "triplanar") setGeomMapping(wallGeo, currentMapping);
+        // Step 5 (v16): the Triplanar space toggle is shown only while the
+        // Triplanar route is active — it has no effect on the other routes.
+        document.getElementById("triSpaceCtl").hidden = currentMapping !== "triplanar";
+        applyMaterial();
+      });
+      document.getElementById("triSpace").addEventListener("change", function (e) {
+        triMat.uniforms.uSpace.value = e.target.value === "object" ? 1 : 0;
+      });
+
+      // ---- tint system: a plain multiplier over the albedo. White (the
+      // default) is identity - the maps exactly as supplied. ----
+      var PRESETS = {
+        supplied: { hex: "#ffffff", label: "#FFFFFF — no tint, maps as supplied" },
+        cotswold: { hex: "#f2d492", label: "#F2D492 — Cotswold honey tint" },
+        dales: { hex: "#dfe3e6", label: "#DFE3E6 — Dales pale cool tint" },
+        slate: { hex: "#93a3b8", label: "#93A3B8 — Slate blue-grey tint" },
+        granite: { hex: "#d3d3d3", label: "#D3D3D3 — Granite neutral grey tint" }
+      };
+      var tintColor = document.getElementById("tintColor");
+      var tintHex = document.getElementById("tintHex");
+      var presetSel = document.getElementById("presetSel");
+      function applyTint(hex, label) {
+        sets.forEach(function (s) { s.mats.lit.color.set(hex); });
+        triMat.uniforms.uTint.value.set(hex);
+        tintColor.value = hex;
+        tintHex.textContent = label;
+      }
+      presetSel.addEventListener("change", function (e) {
+        var p = PRESETS[e.target.value];
+        if (p) applyTint(p.hex, p.label);
+      });
+      tintColor.addEventListener("input", function (e) {
+        presetSel.value = "custom";
+        applyTint(e.target.value, e.target.value.toUpperCase() + " — custom tint");
+      });
+
+      function bindPair(rangeId, numId, apply) {
+        var r = document.getElementById(rangeId), n = document.getElementById(numId);
+        r.addEventListener("input", function () { n.value = r.value; apply(parseFloat(r.value)); });
+        n.addEventListener("change", function () {
+          // Step 5 (v16): a typed 0 is a real value, not a missing one —
+          // the old "|| slider value" fallback silently discarded it,
+          // which broke resetting Rotate Wall to 0° from its number box.
+          var pv = parseFloat(n.value);
+          var v = Math.min(parseFloat(r.max), Math.max(parseFloat(r.min), isNaN(pv) ? parseFloat(r.value) : pv));
+          r.value = v; n.value = v; apply(v);
+        });
+      }
+      bindPair("tiling", "tilingNum", function (v) { currentTiling = v; applyRepeats(); triMat.uniforms.uTiling.value = v; });
+      bindPair("normalStrength", "normalStrengthNum", function (v) {
+        currentNormal = v;
+        triMat.uniforms.uNormalStrength.value = v;
+        sets.forEach(function (s) {
+          s.mats.lit.normalScale.set(v, v);
+          s.mats.normal.normalScale.set(v, v);
+        });
+      });
+      bindPair("heightRelief", "heightReliefNum", function (v) {
+        currentRelief = v;
+        var m = reliefMetres();
+        sets.forEach(function (s) {
+          s.mats.lit.bumpScale = reliefBump();
+          s.mats.lit.displacementScale = m;
+          s.mats.lit.displacementBias = -m / 2;
+        });
+        triMat.uniforms.uRelief.value = m;
+      });
+      bindPair("wallRotate", "wallRotateNum", function (v) { wall.rotation.y = v * Math.PI / 180; });
+      bindPair("sunAngle", "sunAngleNum", function (v) { sunAz = v; placeSun(); });
+      bindPair("sunStrength", "sunStrengthNum", function (v) { sunStrength = v; placeSun(); });
+
+      // ---- GPU lifecycle (library rule) ----
+      // Rendering never depends on an IntersectionObserver or a load event:
+      // the loop draws from the first frame whenever the page is visible,
+      // using the lit 1x1 fallback textures until the real maps arrive.
+      var pageVisible = !document.hidden;
+      var contextLost = false;
+      var loseExt = null;
+      try { loseExt = renderer.getContext().getExtension("WEBGL_lose_context"); } catch (e) { loseExt = null; }
+      document.addEventListener("visibilitychange", function () {
+        pageVisible = !document.hidden;
+      });
+      window.addEventListener("pagehide", function () {
+        // Release the GPU context when the page goes away / into bfcache.
+        if (loseExt) { try { loseExt.loseContext(); } catch (e) {} }
+      });
+      // Context recovery watchdog. The pagehide handler above deliberately
+      // loses the WebGL context (the library's GPU-release rule), so a
+      // bfcache restore — a desktop back/forward, a restored session — lives
+      // or dies on restoreContext() succeeding. The old code asked once and
+      // then waited forever for an event that might never come, leaving a
+      // dead, black canvas on exactly that machine while fresh browsers
+      // rendered fine. Now: retry the restore once a second, and if the
+      // context is still dead after four tries, take one clean reload —
+      // guarded in session storage so it can never loop.
+      var restoreTimer = null, restoreTries = 0;
+      function armRestoreWatchdog() {
+        if (restoreTimer) return;
+        restoreTimer = setInterval(function () {
+          if (!contextLost) {
+            clearInterval(restoreTimer); restoreTimer = null; restoreTries = 0;
+            return;
+          }
+          restoreTries++;
+          if (loseExt) { try { loseExt.restoreContext(); } catch (e) {} }
+          if (restoreTries >= 4) {
+            clearInterval(restoreTimer); restoreTimer = null;
+            var already = true;
+            try {
+              already = window.sessionStorage.getItem("tara.ctxReloadV17") === "1";
+              if (!already) window.sessionStorage.setItem("tara.ctxReloadV17", "1");
+            } catch (e) { already = true; }
+            if (!already) window.location.reload();
+            else showMsg("Preview graphics could not be restored on this machine — the download below still works.");
+          }
+        }, 1000);
+      }
+      window.addEventListener("pageshow", function (e) {
+        if (e.persisted && loseExt) { try { loseExt.restoreContext(); } catch (err) {} }
+        if (contextLost) armRestoreWatchdog();
+      });
+      canvas.addEventListener("webglcontextlost", function (e) {
+        e.preventDefault(); // allow restore
+        contextLost = true;
+        showMsg("Preview graphics were reset by the GPU — restoring…");
+        armRestoreWatchdog();
+      });
+      canvas.addEventListener("webglcontextrestored", function () {
+        contextLost = false;
+        restoreTries = 0;
+        if (restoreTimer) { clearInterval(restoreTimer); restoreTimer = null; }
+        try { window.sessionStorage.removeItem("tara.ctxReloadV17"); } catch (e) {}
+        msg.style.display = "none";
+        // Re-load the maps and force a full resize so the preview recovers
+        // even if the driver dropped the old GL objects with the context.
+        loadMaps();
+        applyMaterial();
+        var w = canvas.clientWidth, h = canvas.clientHeight;
+        if (w > 0 && h > 0) {
+          renderer.setSize(w, h, false);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+        }
+      });
+
+      // ---- render loop: runs while the page is visible ----
+      function resize() {
+        var w = canvas.clientWidth, h = canvas.clientHeight;
+        var pr = renderer.getPixelRatio();
+        if (w > 0 && h > 0 && (canvas.width !== Math.round(w * pr) || canvas.height !== Math.round(h * pr))) {
+          renderer.setSize(w, h, false);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+        }
+      }
+      function loop() {
+        requestAnimationFrame(loop);
+        if (!pageVisible || contextLost) return;
+        resize();
+        renderer.render(scene, camera);
+      }
+      applyCam();
+      loop();
+
+      // Pixel sampler: renders one frame synchronously and returns the mean
+      // colour of the canvas centre region (where the wall face sits in the
+      // default view), so the rendered wall can be measured against the
+      // albedo's own mean colour (129, 111, 89). A healthy lit render of the
+      // default view measures ≈ (124, 103, 78) here; the crushed build this
+      // page shipped earlier today measured (67, 56, 42), and a dead canvas
+      // measures (0, 0, 0).
+      function sampleWall() {
+        renderer.render(scene, camera);
+        var gl = renderer.getContext();
+        var w = canvas.width, h = canvas.height;
+        var buf = new Uint8Array(w * h * 4);
+        gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+        var x0 = Math.floor(w * 0.30), x1 = Math.floor(w * 0.70);
+        var y0 = Math.floor(h * 0.35), y1 = Math.floor(h * 0.65);
+        var r = 0, g = 0, b = 0, n = 0;
+        for (var y = y0; y < y1; y += 2) {
+          for (var x = x0; x < x1; x += 2) {
+            var i = (y * w + x) * 4;
+            r += buf[i]; g += buf[i + 1]; b += buf[i + 2]; n++;
+          }
+        }
+        return { w: w, h: h, centreMean: [r / n, g / n, b / n], scene: currentScene, view: currentView };
+      }
+      window.__wallSample = sampleWall;
+
+      // ---- black-wall self-test ----
+      // Runs once, shortly after load, only while the preview is untouched
+      // in its default lit view. If the centre of the frame measures dark
+      // (mean under 60 — a healthy render is ≈ 100), the page recovers
+      // in place instead of leaving a black wall on this machine: first a
+      // full material refresh and texture reload, then, if it is still
+      // dark, the albedo shown unlit — no lighting maths between the map
+      // and the screen, so the stone is visible on any GPU.
+      var selfTestDone = false;
+      function centreLum() {
+        var m = sampleWall().centreMean;
+        return (m[0] + m[1] + m[2]) / 3;
+      }
+      function selfTest() {
+        if (selfTestDone || contextLost || !pageVisible || camTouched) return;
+        if (currentView !== "lit" || currentScene !== "wall" || currentMapping === "triplanar") { selfTestDone = true; return; }
+        var lum;
+        try { lum = centreLum(); } catch (e) { selfTestDone = true; return; }
+        if (lum >= 60) { selfTestDone = true; return; }
+        sets.forEach(function (s) { s.mats.lit.needsUpdate = true; });
+        loadMaps();
+        setTimeout(function () {
+          selfTestDone = true;
+          if (contextLost || currentView !== "lit") return;
+          var lum2;
+          try { lum2 = centreLum(); } catch (e) { return; }
+          if (lum2 < 60) {
+            unlitFallback = true;
+            applyMaterial();
+            showMsg("This machine's graphics would not light the wall — showing the stone's colour map directly so you can still judge the stone.");
+          }
+        }, 900);
+      }
+      setTimeout(selfTest, 1600);
+      setTimeout(selfTest, 4200);
+    })();
+    </script>
+  </body>
+</html>

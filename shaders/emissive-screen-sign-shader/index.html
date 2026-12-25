@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Emissive Screen &amp; Sign Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0708;--panel:#140e10;--panel2:#1c1518;--line:#332227;--line-strong:#57383f;
+--ink:#f8efec;--ink-dim:#cdb4ae;--ink-faint:#8f7470;--accent:#ff6a4d;--accent-bright:#ffab8f;--amber:#ffb03a;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--accent-bright);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em}
+.back-nav a:active{border-color:var(--accent);color:var(--accent-bright)}
+header{max-width:880px;margin:0 auto;padding:12px 16px 8px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:8px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#05070a;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:44vh;min-height:300px;touch-action:none;background:#0a0808}
+@media(min-width:760px){canvas{height:58vh}}
+#hint{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;letter-spacing:.1em;color:#f4ddd4;padding:7px 10px;background:#171013;border-top:1px solid var(--line)}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#eed9d2}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent-bright)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #2a1d21;padding:2px 0}
+#controls summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--accent-bright);min-height:40px;display:flex;align-items:center;list-style:none}
+#controls summary::-webkit-details-marker{display:none}
+#controls summary::after{content:"\25B8";margin-left:auto;flex:0 0 auto;color:var(--ink-dim);transition:transform .15s}
+#controls details[open]>summary::after{transform:rotate(90deg)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+input[type=range]{width:110px;accent-color:var(--accent);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+input[type=checkbox].ctl{width:22px;height:22px;accent-color:var(--accent);cursor:pointer;justify-self:start}
+input[type=text]{width:110px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);padding:6px 8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+select.ctl-sel{width:110px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);padding:6px;font-size:13px}
+button.mini-btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;cursor:pointer;min-height:36px;width:110px}
+@media(min-width:760px){.row{grid-template-columns:300px 220px 50px}input[type=range]{width:220px}input[type=color]{width:220px}input[type=text]{width:220px}select.ctl-sel{width:220px}button.mini-btn{width:220px}}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#2b0d06;font-weight:700;font-size:15px;padding:14px 16px;min-height:52px;border-radius:2px;border:0;cursor:pointer;font:inherit;font-weight:700;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.dl-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dl-row button{flex:1 1 160px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;border-radius:2px;text-align:center;cursor:pointer}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#ecdcd6;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#ecdcd6;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+a{color:var(--accent-bright)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:44%}
+table.spec td{color:var(--ink-dim)}
+dl{margin:0 0 12px}dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#ecdcd6;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(255,106,77,.08)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.jump-nav{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:12px 16px 0}
+.jump-nav a{display:inline-flex;align-items:center;min-height:40px;padding:8px 12px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--accent-bright);text-decoration:none;font-size:13px}
+.preview-label{max-width:880px;margin:0 auto;padding:6px 16px 8px;font-size:13px;color:var(--ink-dim);line-height:1.55}
+.preview-label b{color:var(--ink)}
+.controls-head{max-width:880px;margin:0 auto;padding:16px 16px 0}
+.controls-head h2{border-top:1px solid var(--line-strong);padding-top:16px}
+.controls-note{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:0 0 6px}
+.controls-note b{color:var(--ink)}
+.preset-note{max-width:880px;margin:0 auto;padding:2px 16px 0;font-size:13px;color:var(--ink-dim)}
+.reset-btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.row label .prop{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;color:var(--ink-faint);margin-top:1px}
+.dropdown{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 12px}
+.dropdown>summary{list-style:none;cursor:pointer;padding:14px 16px;min-height:44px;display:flex;gap:12px;align-items:flex-start}
+.dropdown>summary::-webkit-details-marker{display:none}
+.dropdown>summary .arrow{flex:0 0 auto;color:var(--accent);font-size:15px;line-height:1.5;transition:transform .15s}
+.dropdown[open]>summary .arrow{transform:rotate(90deg)}
+.dropdown>summary .d-title{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.dropdown>summary .d-intro{display:block;font-size:13.5px;color:var(--ink-dim);line-height:1.55;margin-top:4px}
+.dropdown .d-body{padding:2px 16px 10px;border-top:1px solid var(--line)}
+.dropdown .d-body h3:first-child{margin-top:12px}
+.quick-intro{font-size:14.5px;color:#ecdcd6;line-height:1.65;margin:0 0 12px}
+.dl-label{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);margin:16px 0 2px}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.verify-btn{background:none;border:1px solid var(--line);color:var(--ink-dim);border-radius:2px;padding:7px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;cursor:pointer;min-height:36px;margin-top:14px}
+.verify-box{display:none;margin-top:10px;font-size:12.5px;color:var(--ink-dim);line-height:1.65;border-top:1px solid var(--line);padding-top:10px}
+.verify-box.open{display:block}
+.verify-box code{font-size:11px;overflow-wrap:anywhere}
+#dl-modal{display:none;position:fixed;inset:0;background:rgba(5,3,4,.72);z-index:50;align-items:center;justify-content:center;padding:20px}
+#dl-modal.open{display:flex}
+#dl-modal .box{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:20px;max-width:420px;width:100%}
+#dl-modal h3{margin:0 0 8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+#dl-modal p{font-size:14px}
+#dl-modal .row-btns{display:flex;gap:8px;margin-top:14px}
+#dl-modal .row-btns button{flex:1;min-height:48px;border-radius:2px;cursor:pointer;font:inherit;font-size:14px}
+#dl-confirm{background:var(--accent);color:#2b0d06;font-weight:700;border:0}
+#dl-cancel{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong)}
+.stage{max-width:880px;margin:0 auto}
+@media(min-width:1100px){
+.stage{max-width:1380px;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(360px,1fr);gap:22px;padding:0 16px;align-items:start}
+.stage-view{position:sticky;top:12px}
+.stage-view .preview-label,.stage-view .jump-nav{max-width:none;padding-left:0;padding-right:0}
+.stage-side .controls-head,.stage-side .section-label,.stage-side .presets,.stage-side .preset-note,.stage-side #controls,.stage-side .viewer-note{max-width:none;margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+.stage-side .controls-head{padding-top:0}
+.stage-side .controls-head h2{border-top:0;padding-top:2px}
+.stage canvas{height:56vh}
+.stage-side .row{grid-template-columns:minmax(0,1fr) 150px 44px}
+.stage-side input[type=range],.stage-side input[type=color],.stage-side input[type=text],.stage-side select.ctl-sel,.stage-side button.mini-btn{width:150px}
+}
+@media(prefers-reduced-motion:reduce){#controls summary::after,.dropdown>summary .arrow{transition:none}}
+</style>
+</head>
+<body>
+<nav class="back-nav"><a href="../../quest-shaders/index.html" aria-label="Back to main page">&#8592; Quest Shaders &mdash; Back to main page</a></nav>
+<header>
+  <h1>43 &middot; Emissive Screen &amp; Sign Shader</h1>
+  <div class="sub">VRCHAT &middot; UNITY 2022.3.22f1 &middot; BUILT-IN RP &middot; WORLDS SDK 3.10.6 &middot; STANDALONE QUEST</div>
+  <p class="lede">One <strong>custom unlit</strong> shader for every screen and sign in a Quest world: <strong>one texture sample</strong>, three looks gated by one uniform &mdash; <strong>Clean, CRT, LED</strong> &mdash; and a brightness slider capped at 4, because Quest VRChat has <strong>no post-processing at all</strong>, so there is no bloom to rescue a dim screen. It is fed <strong>three ways, in this order of preference on Quest</strong>: a static texture direct; a VideoTXL / ProTV shared-material or Material Property Block update; or a Custom Render Texture capped at <strong>1280&times;720</strong>. The room light is faked the cheap way &mdash; baked emissive, light probes, one fake-glow gradient &mdash; and LTCGI is documented as hero-screen only, <strong>off by default in the Quest build</strong>.</p>
+</header>
+<div class="stage">
+<div class="stage-view">
+<p class="preview-label"><b>Preview</b> &mdash; a small cinema corner. The big screen runs this page&rsquo;s port of the shader; the panel on the right wall is locked to the <b>LED</b> look and the strip above the screen is a scrolling <b>ticker</b>, so all three looks are on screen at once. The picture itself is generated live by this page (a small canvas standing in for a video texture). Try the <b>Retro CRT TV</b> preset, then drag <b>Brightness</b> to 0 and back &mdash; and use <b>Flip Y</b> and <b>Apply gamma</b> to see exactly the two faults those flags exist to fix. This is a <b>WebGL approximation, not a Quest render</b> &mdash; same maths, properties, defaults and presets as the downloadable shader. <b>Unity compilation, VRChat upload, Quest frame time and both-eyes behaviour have NOT been verified.</b></p>
+<div id="wrap"><canvas id="gl"></canvas><div id="hint">DRAG TO LOOK AROUND &mdash; PRESETS &amp; CONTROLS SIT WITH THE PREVIEW</div></div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live screen preview can&rsquo;t run here. You can still download the shader below and use it in Unity 2022.3.22f1 &mdash; see the setup steps.</p>
+<nav class="jump-nav" aria-label="On this page">
+  <a href="#quick">Quick setup &amp; download</a>
+  <a href="#preview-controls">Preview controls</a>
+  <a href="#steps">Advanced guide</a>
+  <a href="#presets-info">Presets</a>
+  <a href="#troubleshooting">Troubleshooting</a>
+</nav>
+</div>
+<div class="stage-side">
+<div class="controls-head" id="preview-controls">
+  <h2>Preview presets &amp; controls</h2>
+  <p class="controls-note"><b>These change the preview at the top of this page only</b> &mdash; they do not change anything in Unity. When you like a look, copy the values onto your material by hand; the small grey name under each control (for example <code>_Brightness</code>) is the exact Unity property. <b>Every Unity range and default below matches the shader file.</b> The controls set the big screen; the LED panel and the ticker strip keep their own fixed looks so you can compare. Viewer-only controls are marked as such.</p>
+</div>
+<div class="section-label">Presets &mdash; one tap sets the preview sliders</div>
+<div class="presets" id="presets"></div>
+<p class="preset-note">What each preset sets is listed with exact values in <a href="#presets-info">section 04</a>. Moving any slider by hand clears the preset highlight. Try <b>Retro CRT TV</b> (the 4:3 archive clip letterboxes into the 16:9 screen), then <b>LED Scoreboard</b>, then take <b>Brightness</b> to 0 to prove the gate.</p>
+<div class="section-label">Controls &mdash; grouped; tap a group heading to open or close it</div>
+<div id="controls"></div>
+<div class="presets"><button type="button" class="reset-btn" id="reset-controls">Reset all preview controls to their defaults</button></div>
+<p class="viewer-note"><b>Reminder:</b> the preview runs the <b>same fragment maths</b> as the Unity shader &mdash; barrel warp before sampling, texture-space scanlines, per-cell LED sampling, gamma applied once, saturation, then tint &times; brightness &mdash; with the page&rsquo;s generated canvas in place of your texture or video feed. The fake-glow gradient in front of the screen is a separate quad, exactly as the guide tells you to build it in Unity. It is still a <b>WebGL approximation, not a Quest render</b> &mdash; judge the final result in headset.</p>
+</div>
+</div>
+
+<div class="download-wrap" id="quick">
+  <div class="download-card">
+    <h2><span class="n">01</span> Start here &mdash; quick setup &amp; download</h2>
+    <p class="quick-intro">For most screens this is the whole job: <strong>download, import, make one material, put it on a quad, assign a texture</strong>. Video players, render textures and room lighting are the <a href="#steps">Advanced Guide, section 03</a>. Tick each step off as you do it; ticks are saved on this device and stay after reloading the page. <strong>Every download on this page asks for confirmation first</strong> &mdash; nothing downloads on one tap.</p>
+    <button type="button" class="download-btn" data-dl="assets/QuestScreen.zip" data-name="QuestScreen.zip">Download QuestScreen.zip (shader + README)</button>
+    <ol class="step-checklist" data-group="quick">
+      <li>Download <code>QuestScreen.zip</code> (button above) and unzip it. Inside are two files: <code>QuestScreen.shader</code> and <code>README.md</code> with the same instructions as this page.</li>
+      <li>In Unity 2022.3.22f1 (Built-in RP, VRChat Worlds SDK 3.10.6), make a folder <code>Assets/Shaders</code> and drag the shader file into it. Check the Console (Window &rarr; General &rarr; Console) for red errors &mdash; none expected.</li>
+      <li>Create a material (right-click in Project &rarr; Create &rarr; Material), name it <code>Screen</code>, and set its Shader dropdown to <strong>QuestScreen &rarr; UnlitScreen</strong>. One material can serve every screen that shares a look and brightness; screens that need their own brightness get a duplicate, or a per-renderer Material Property Block (Part 3 of the guide).</li>
+      <li>Make a quad (GameObject &rarr; 3D Object &rarr; Quad) or use the screen face of a TV mesh, with <strong>UVs spanning exactly 0&ndash;1 on the display face only</strong>, and drag the <code>Screen</code> material onto it. Author the quad at the content&rsquo;s aspect &mdash; 16:9 (1.778), 4:3 (1.333), 2.39:1, 1:1, or 9:16 (0.5625) for a vertical sign &mdash; so no letterbox bars are needed.</li>
+      <li>Assign your picture to <strong>Content texture</strong> (<code>_MainTex</code>): a static image for a sign or poster. Set <strong>Target aspect</strong> (<code>_TargetAspect</code>) to the quad&rsquo;s width &divide; height (16:9 quad = <strong>1.7778</strong>). Leave <strong>Brightness</strong> (<code>_Brightness</code>) at <strong>1</strong> and <strong>Flip Y</strong> / <strong>Apply gamma</strong> off &mdash; those two flags belong to the video routes, not to static textures.</li>
+      <li>For a sign texture, select it in the Project window and confirm: <strong>sRGB (Color Texture) = on</strong> (colour maps only &mdash; data/mask textures stay off), <strong>Generate Mip Maps = on</strong> (distant signs shimmer without them), Max Size <strong>1024</strong> or less.</li>
+      <li>Keep the defaults for a clean modern screen, or copy a preset from <a href="#presets-info">section 04</a>. Then check the Console again and test in headset &mdash; Unity compile, VRChat upload, Quest frame time and both-eyes behaviour are <strong>not yet verified</strong>.</li>
+    </ol>
+    <p class="dl-label">Individual files &mdash; the same files as inside the zip</p>
+    <div class="dl-row">
+      <button type="button" data-dl="assets/QuestScreen.shader" data-name="QuestScreen.shader">Shader only<br>QuestScreen.shader</button>
+      <button type="button" data-dl="assets/README.md" data-name="README.md">Instructions<br>README.md</button>
+    </div>
+    <p class="download-meta">The material has 21 Inspector properties, listed in section 05. There is no custom editor script &mdash; the standard material Inspector is used. Its name inside Unity is <code>QuestScreen/UnlitScreen</code>. Render state is fixed in the shader (Opaque, Queue Geometry, Cull Back, ZWrite On) &mdash; screens are never transparent, so they never pay the mobile alpha-fill cost and never need sorting.</p>
+    <button type="button" class="verify-btn" id="verify-btn" aria-expanded="false">Verify / file details</button>
+    <div class="verify-box" id="verify-box">
+      <p style="margin:0 0 8px">These long codes (SHA-256) are a fingerprint of each file: if a file changes, its code changes, so you can check a download is exactly the file this page published.</p>
+      <p style="margin:0">Zip: <code>QuestScreen.zip</code> &mdash; 7,052 bytes &middot; SHA-256 <code>d967e12959fbf21ad0b869b8210027cfbcc0cf0f80563805c2b4550b62b54d4b</code><br>
+      Shader: <code>QuestScreen.shader</code> &mdash; 12,366 bytes &middot; SHA-256 <code>a652dae9e7ddfee8b9e43ce5067b46c71ba10c790a66e17bdcb6b761f24b8554</code><br>
+      README: <code>README.md</code> &mdash; 5,546 bytes &middot; SHA-256 <code>5cf7ac3f79608424de533f4ea6fe6fba8d2e43505cc49d96b515f1d4716cdc0f</code></p>
+    </div>
+  </div>
+</div>
+
+<main>
+<section id="how">
+  <h2><span class="n">02</span> How it works</h2>
+  <p>A screen&rsquo;s job is to <em>emit</em> a picture, not to be lit by the room &mdash; so this shader does no lighting at all. It samples one texture, corrects it, applies one look, and multiplies by tint and brightness. Everything else in this section is about what the platform forces on that simple idea.</p>
+  <ul>
+    <li><strong>One shader, one sample, three looks.</strong> The fragment shader samples <code>_MainTex</code> exactly once in the Clean and CRT looks, and once per LED cell in the LED look. The look is chosen by the <code>_Look</code> uniform (0 Clean, 1 CRT, 2 LED) &mdash; a uniform branch, <strong>not</strong> shader keywords, so there are no extra compiled variants to manage and an unused look costs one comparison per pixel. Every feature slider at 0 multiplies its own term out: scanlines, grille, flicker, vignette, barrel and scroll all switch themselves off at 0.</li>
+    <li><strong>Three ways in, in Quest preference order.</strong> (1) A <strong>static texture</strong> straight into <code>_MainTex</code> &mdash; zero per-frame cost beyond the draw; the right route for every sign, poster and ticker. (2) <strong>VideoTXL or ProTV writing the material directly</strong> (shared material or Material Property Block) &mdash; video with <strong>no extra texture copy</strong>. (3) A <strong>Custom Render Texture</strong> assigned to <code>_MainTex</code> &mdash; costs one full-screen copy per frame, so it is reserved for when the same video must appear in many places, feed LTCGI or AudioLink, or be read by avatars; capped at <strong>1280&times;720 on Quest</strong>. Part 2&ndash;4 of the guide wire each route.</li>
+    <li><strong>The input contract: orientation, gamma and aspect are never guaranteed.</strong> AVPro frames may arrive upside-down where Unity Video frames do not, and it differs by platform; some capture paths deliver data that still needs gamma applied; the video&rsquo;s aspect is whatever the source is. So the shader carries three player-set corrections &mdash; <code>_FlipY</code>, <code>_ApplyGamma</code> and <code>_TargetAspect</code> with a Fit / Fill / Stretch mode &mdash; and <strong>never hard-codes one backend&rsquo;s behaviour</strong>. VideoTXL exposes exactly these as <code>CaptureNeedsInvert</code> and <code>CaptureNeedsApplyGamma</code>; on the render-texture route the player has already applied all three, so the flags stay off there or you correct twice.</li>
+    <li><strong>Gamma happens exactly once, in exactly one place.</strong> The washed-out screen checklist is short: gamma applied twice (player <em>and</em> material) lifts blacks and greys the picture; a static sign texture imported with <strong>sRGB (Color Texture)</strong> unchecked looks dark or washed against its source PNG. Rule: colour and emission maps sRGB <strong>on</strong>; masks and data textures sRGB <strong>off</strong>; and prefer the player&rsquo;s render texture, which pre-applies gamma, over correcting in every screen material.</li>
+    <li><strong>There is no bloom on Quest.</strong> VRChat&rsquo;s own Android guidance: &ldquo;Post Processing (v1 and v2) &mdash; Post processing systems are disabled completely in VRChat on Android.&rdquo; What reads as &ldquo;bright&rdquo; instead: <strong>contrast against a darker room</strong> (a screen at 1.0 in a room lit to 0.1 reads blazing), <strong>whites kept at 0.9&ndash;1.0</strong> of the output, a little extra <strong>saturation</strong> (<code>_Saturation</code>, default 1.15 &mdash; saturated colour reads as emissive far more than raw value does), <strong>true black</strong> in the content and in the scanline / LED gaps, a dark bezel, and <strong>one fake-glow gradient</strong> doing bloom&rsquo;s job. <code>_Brightness</code> is capped at <strong>4</strong> in the material UI for a reason: past roughly 4 the Quest&rsquo;s LDR panel only clips channels to white &mdash; detail dies, hues shift, nothing gets brighter.</li>
+    <li><strong>The room is lit by the bake, not by lights.</strong> The shader carries a <strong>META pass</strong> (<code>_MetaEmission</code>), so the screen&rsquo;s content contributes to baked lightmaps and light probes &mdash; ProTV&rsquo;s docs require a META pass (or a Standard-derived shader) for lightprobe GI from a video screen. Bake a mid-brightness representative frame, put light probes where players stand, and paint or place <strong>one</strong> fake-glow gradient for spill. The honest limit: baked spill shows the baked frame&rsquo;s average colour forever &mdash; a video that cuts from white to black does not change the room. <strong>LTCGI</strong> does react live, which is why it is reserved for the one hero cinema screen and ships <strong>off by default in the Quest build</strong> (Part 5).</li>
+    <li><strong>CRT and LED looks are folded into the one pass.</strong> The classic failure is stacking: a scanline overlay mesh, a glow plane and a glass plane over one video material = three extra full-screen transparent draws, the worst fill-rate pattern on a tile-based mobile GPU. Here the scanlines are texture-space (screen-space lines swim in stereo and with head motion), the barrel warp happens to the UV <em>before</em> the single sample, the LED look samples once per cell at the cell centre, and both masks fade out with distance so they cannot moir&eacute; or shimmer from across the room. The shader stays <strong>opaque</strong> throughout &mdash; black bars and black corners are opaque black, still one draw.</li>
+    <li><strong>Why not buy a screen shader?</strong> The flagship LED Screen Shader on the Asset Store ($18.90) states that HDRP and URP are its supported pipelines, Built-in is <em>not officially supported</em> (a simplified fallback only), and bloom post-processing is recommended &mdash; three strikes on this stack. Most CRT packs found are likewise URP / Shader Graph or post-processing based ($4.99&ndash;$50). For BiRP + Quest, buying one buys reference pictures, not a usable shader. This one is built for the stack, and its provenance is clean.</li>
+  </ul>
+</section>
+
+<section id="steps">
+  <h2><span class="n">03</span> Advanced guide &mdash; Unity 2022.3.22f1 / VRChat setup</h2>
+  <p><strong>Prerequisites (stated once):</strong> Unity <strong>2022.3.22f1</strong>, <strong>Built-in Render Pipeline</strong> (Edit &rarr; Project Settings &rarr; Graphics: Scriptable Render Pipeline Settings = <strong>None</strong>), <strong>VRChat Worlds SDK 3.10.6</strong>, build target <strong>Android</strong> for standalone Quest. This shader does <strong>not</strong> work in URP or HDRP.</p>
+  <p>The <a href="#quick">quick setup in section 01</a> covers a static screen. This section is the full job in dropdown boxes that start closed &mdash; <strong>open only the box you need</strong>. <strong>Part 1</strong> (meshes and UVs) is done per screen. <strong>Parts 2, 3 and 4</strong> are the three feed routes &mdash; each restarts at Step 1, use the one your screen needs. <strong>Part 5</strong> lights the room, <strong>Part 6</strong> is Udon day/night control and the final checks. Every step has a tick box; ticks are saved on this device.</p>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 1 — Screen meshes and UVs</span><span class="d-intro">The display face gets the full 0–1 UV island and its own material slot; the body never shares an atlas with the screen.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part1">
+    <li>Build the screen as a <strong>single quad or plane</strong> (GameObject &rarr; 3D Object &rarr; Quad), or the screen inset of a TV/monitor mesh. The display face&rsquo;s UVs must span exactly <strong>(0,0) bottom-left to (1,1) top-right</strong> &mdash; the aspect fit, barrel warp, scanlines and LED cells are all computed in that UV space.</li>
+    <li>On a TV or monitor mesh, give the screen face the <strong>full 0&ndash;1 UV island</strong> and the body a <strong>separate material slot</strong> with the dark bezel material. Never share a texture atlas between body and screen: video would smear across the whole atlas.</li>
+    <li>Author the quad at the <strong>content&rsquo;s aspect</strong> so no bars are needed: cinema <strong>16:9 (1.778)</strong> or <strong>2.39:1</strong>, legacy TV <strong>4:3 (1.333)</strong>, square sign <strong>1:1</strong>, vertical sign <strong>9:16 (0.5625)</strong>. Set the material&rsquo;s <strong>Target aspect</strong> (<code>_TargetAspect</code>) to the same number (quad width &divide; height).</li>
+    <li>For a <strong>curved cinema screen</strong>, use a cylinder segment with U along the arc and V vertical. The curve then comes from the geometry &mdash; set <strong>CRT barrel curvature</strong> (<code>_Barrel</code>) to <strong>0</strong>; a UV warp cannot change a quad&rsquo;s silhouette, it only bends the picture.</li>
+    <li>For a <strong>double-sided hanging sign</strong>, duplicate the quad back-to-back (two draws, one facing each way) rather than using a box UV &mdash; a box wraps the texture around and the back face reads <strong>mirrored</strong>, the classic box-UV bug. Keep the material&rsquo;s <code>Cull Back</code> as shipped and let each quad show its own face.</li>
+    <li>For an <strong>LED wall</strong>, use <strong>one quad for the whole wall</strong>, not one mesh per panel (draw calls), and set <strong>LED cells across / down</strong> (<code>_CellsX</code> / <code>_CellsY</code>) from the wall&rsquo;s total panel count.</li>
+    <li>For <strong>rounded corners</strong>, do them in the mesh (extra geometry), not with a transparent cutout material &mdash; screens stay opaque in this system, and transparency over a screen is the Quest fill-rate tax (section 06).</li>
+    <li>Editing the mesh later does not break the mapping as long as the display face keeps its full 0&ndash;1 UVs. If you re-author the UVs, re-check <code>_TargetAspect</code> against the new quad shape in the same edit.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 2 — Route 1: static texture (signs, posters, tickers)</span><span class="d-intro">The default route for everything that is not video. Zero per-frame cost beyond the draw.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part2">
+    <li>Import the artwork (PNG/JPG) into <code>Assets/Textures</code>. Select it and set: <strong>sRGB (Color Texture) = on</strong>, <strong>Generate Mip Maps = on</strong> (a distant sign without mips shimmers), Max Size <strong>1024</strong> or less &mdash; VRChat&rsquo;s Android guidance is to avoid textures over 1K; they are the primary culprit of high memory usage.</li>
+    <li>Assign it to the material&rsquo;s <strong>Content texture</strong> (<code>_MainTex</code>). Leave <strong>Flip Y</strong> (<code>_FlipY</code>) and <strong>Apply gamma</strong> (<code>_ApplyGamma</code>) <strong>off</strong> &mdash; a static texture imported with sRGB on is already correct; flipping or gamma-ing it here would <em>create</em> the faults those flags fix on the video routes.</li>
+    <li>Set <strong>Look</strong> (<code>_Look</code>): <strong>Clean</strong> for a modern panel or printed sign, <strong>CRT</strong> for a retro set (scanline strength 0.3&ndash;0.7 reads right; grille <em>or</em> scanlines at full strength, not both &mdash; real CRTs show one mask type), <strong>LED</strong> for a dot-matrix board.</li>
+    <li><strong>Ticker:</strong> author the message as one long texture (for example 2048&times;128) with the message <strong>repeated twice</strong> for a seamless loop, set its <strong>Wrap Mode = Repeat</strong>, and set <strong>Ticker scroll speed</strong> (<code>_ScrollSpeed</code>) to about <strong>0.1</strong> UV per second (negative scrolls the other way). The scroll runs on <code>_Time</code> in-shader &mdash; zero CPU, zero Udon &mdash; and the shader wraps time at 1000 s so long sessions do not lose float precision.</li>
+    <li>Set <strong>Brightness</strong> (<code>_Brightness</code>): <strong>1</strong> for a normally lit room; a hero sign at night can take <strong>1.5&ndash;2.5</strong>. Day/night figures are authoring recommendations, listed in section 06 &mdash; judge them against your room, not as measured values.</li>
+    <li>That is the whole route. A static screen needs no player, no render texture and no script.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 3 — Route 2: video via VideoTXL / ProTV, no render texture</span><span class="d-intro">The player writes the video texture and the correction flags straight into this material — no extra texture copy per frame. This is the recommended video route on Quest.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part3">
+    <li>Know the two SDK backends first (official VRChat docs, <code>Packages/VRChat SDK - Worlds/Samples/UdonExampleScene/Prefabs/VideoPlayers</code>): <strong>AVPro</strong> (<code>VRCAVProVideoPlayer</code>) supports live streams (YouTube Live, Twitch) but <strong>does not play in the Editor</strong> &mdash; Build &amp; Test is required &mdash; and only 6-channel (5.1) audio really plays. <strong>Unity Video</strong> (<code>VRCUnityVideoPlayer</code>) has <strong>no live streams</strong> but works in Play Mode for direct <code>.mp4</code> / <code>.webm</code> links. Worlds commonly ship both and auto-switch. <strong>Editor appearance is not proof</strong> &mdash; a screen tuned on Unity Video in the Editor must be re-checked in Build &amp; Test.</li>
+    <li>Respect the hard limit before placing a second player: <strong>one new video URL per user per 5 seconds, global across all players</strong>. With two or more simultaneous players, a late joiner&rsquo;s load fails unless the world staggers loads by at least 5 seconds. Design multi-screen worlds around it (section 06).</li>
+    <li>Self-hosted video must be <strong>fast-start</strong> or playback waits for the whole file: <code>ffmpeg -movflags +faststart</code>, or HandBrake&rsquo;s &ldquo;Web Optimized&rdquo;. Codec reality on Quest 3 (community wiki table): H.264/MP4 and H.265/MP4 play on both backends; VP9/WebM is AVPro-only on Windows but plays on <strong>both</strong> backends on Quest 3 &mdash; do not carry one platform&rsquo;s table to the other.</li>
+    <li>Install <strong>VideoTXL</strong> (Texelsaur, <code>com.texelsaur.video</code>, free / open source, via VCC) or <strong>ProTV 3</strong> (ArchiTech, <code>dev.architech.protv</code>, free / open source, via VCC) and add its player prefab to the scene. Both feed screens; the next steps cover each.</li>
+    <li><strong>VideoTXL route:</strong> in the <strong>Screen Manager</strong>, choose <strong>Shared Material</strong> (one material updated for all screens) or <strong>Material Property Block</strong> (per-renderer values, keeps batching) &mdash; both write this shader&rsquo;s properties directly with <strong>no texture copy</strong>. TXL&rsquo;s own built-in shaders (<code>VideoTXL/RealtimeEmissiveGamma</code>, <code>VideoTXL/UnlitTexture</code>) need no property map; a <strong>custom shader like this one needs a Property Map asset</strong> mapping TXL&rsquo;s data to your property names: point the video texture at <code>_MainTex</code>, <code>CaptureNeedsInvert</code> at <code>_FlipY</code>, <code>CaptureNeedsApplyGamma</code> at <code>_ApplyGamma</code>, and the target aspect at <code>_TargetAspect</code>. TXL&rsquo;s default override aspect is <strong>1.777 (16:9)</strong>.</li>
+    <li><strong>ProTV route, material feed:</strong> point TVManager at your <code>Screen</code> material the same way. ProTV also substitutes Logo / Loading / Error states for you &mdash; your shader must never assume the texture is video-sized, live, or non-black.</li>
+    <li><strong>ProTV route, global texture (alternative):</strong> tick <strong>Sample ProTV global</strong> (<code>_UseProTVTex</code>) on the material and the shader samples ProTV&rsquo;s global texture itself. The contract ProTV documents, implemented in the shader: <code>_Udon_VideoTex</code> (the texture), <code>_Udon_VideoTex_ST</code> (tiling/offset &mdash; shaders &ldquo;should be sure to implement&rdquo; it), and <code>_Udon_VideoData</code> (metadata matrix, not needed by this shader). <strong>Disabled test:</strong> if <code>_Udon_VideoTex</code> is <strong>16 px wide or less</strong>, video is unavailable and the shader falls back to <code>_MainTex</code> &mdash; that check is in the shader code. Default prefab: <code>Packages/ArchiTech.ProTV/Simple (ProTV)</code>.</li>
+    <li><strong>USharpVideo note:</strong> if your player is USharpVideo (MerlinVR, free / open source), prefer its <code>RenderTextureOutput</code> &mdash; that is Route 3 (Part 4), and its processor shader does the flip/gamma/aspect correction for you using its own properties <code>_SourceTexture</code>, <code>_IsAVPro</code> and <code>_TargetAspectRatio</code>. Its default offered output is 1080p &mdash; lower it on Quest (Part 4, step 2).</li>
+    <li>Set <strong>Fit mode</strong> (<code>_FitMode</code>) to <strong>Fit</strong> for anything with text or UI (letterbox, never stretch, never crop), and leave <strong>Target aspect</strong> at the surface&rsquo;s ratio. TXL&rsquo;s <strong>Resize to Video</strong> and <strong>Enlarge to Fit</strong> options belong to its render-texture mode (Part 4).</li>
+    <li>Do <strong>not</strong> tick <code>_FlipY</code> or <code>_ApplyGamma</code> by hand and leave them: they are <strong>player-set flags</strong>. If you set them manually for one backend, the other backend (or the other platform) will show the picture flipped or washed out. Let the player&rsquo;s capture flags drive them.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 4 — Route 3: video via Custom Render Texture (1280×720 cap on Quest)</span><span class="d-intro">One extra full-screen copy per frame buys you a texture everything else can consume: many screens, LTCGI, AudioLink, avatars. Only pay it when you need it.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part4">
+    <li>Use this route only when at least one is true: the same video appears in <strong>many places</strong>; it must feed <strong>LTCGI / AudioLink / a second effect shader</strong>; or <strong>avatars</strong> consume it via <code>_Udon_VideoTex</code>. Otherwise Route 2 is cheaper &mdash; VideoTXL states the trade directly: the CRT route &ldquo;incurs an extra texture copy for each CRT&rdquo;, the shared-material route &ldquo;does not need to copy an additional texture every frame&rdquo;.</li>
+    <li>Let the player create the render texture (VideoTXL Screen Manager, ProTV, or USharpVideo&rsquo;s <em>Setup Output Texture</em>), then set its size for Quest: <strong>1280&times;720</strong> for the hero cinema screen, <strong>854&times;480</strong> or <strong>640&times;360</strong> for secondary screens, <strong>never 1080p on Quest</strong>. VideoTXL creates its first CRT at 720p by default for a stated reason: YouTube-sourced video cannot give you 1080p even from a 1080p-sized source. The PC build may raise the same assets to 1920&times;1080.</li>
+    <li>Budget the memory before you place a second one &mdash; RGBA32, no mips, <strong>per buffer, per screen</strong>, before the decoder&rsquo;s own texture: 1920&times;1080 = <strong>8.29 MB</strong> · 1280&times;720 = <strong>3.69 MB</strong> · 854&times;480 = <strong>1.64 MB</strong> · 640&times;360 = <strong>0.92 MB</strong>. Two 1080p screens are 16.6 MB of buffers alone, for content that is usually 720p at source. Mipmaps add 33%.</li>
+    <li>Set the Custom Render Texture&rsquo;s <strong>Update Mode</strong>: <strong>Realtime</strong> only while playing (it re-runs its material every frame), <strong>On Demand</strong> or <strong>Period</strong> otherwise. Leave <strong>Double Buffered off</strong>: Unity&rsquo;s CRT docs warn it &ldquo;currently involves a copy of the texture at each swap which can lead to a drop in performance depending on the frequency&hellip; and the resolution&rdquo;.</li>
+    <li>For a hand-made video render texture, Unity&rsquo;s video-to-RT setup is: resolution = video resolution, <strong>Anti-aliasing None, Color Format R8G8B8A8_UNORM, Depth Stencil None, Mipmap Disable, Wrap Clamp</strong>, aniso 0, <strong>mips off</strong> for video. That doc&rsquo;s <strong>Filter Mode Point</strong> is for pixel-exact video handoff &mdash; for a world screen viewed at an angle, <strong>Bilinear</strong> is the right sampling choice; the contexts differ, so do not copy Point blindly. Do not hand-roll the colour format either: a hand-rolled RT in the wrong (linear UNORM) format is the classic &ldquo;video looks different on my screen vs the prefab screen&rdquo; bug &mdash; use what TXL / ProTV / USharpVideo generate.</li>
+    <li>Assign the CRT to <code>_MainTex</code> and set <strong>Flip Y = off</strong> and <strong>Apply gamma = off</strong>. The CRT has <strong>already</strong> applied flip, gamma and aspect correction &mdash; that is the point of the route. Flags on here = corrected twice = flipped, washed-out picture.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 5 — Lighting the room: bake, probes, fake glow, LTCGI</span><span class="d-intro">No realtime lights for screens. The spill is baked, the avatars are probed, the bloom is a gradient.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part5">
+    <li>Start from the platform rule (VRChat Android guidance): &ldquo;Baking lighting for your world is essential. It is not unreasonable to write off real-time lights completely&hellip; Make extensive use of baked lighting and light probes. Keep your lightmap resolution low.&rdquo; Screens get <strong>zero</strong> realtime lights in this system.</li>
+    <li><strong>Bake the spill (static screens and signs &mdash; always).</strong> This shader&rsquo;s META pass does it directly: put a <strong>representative mid-brightness frame</strong> on <code>_MainTex</code>, set <strong>Baked emission strength</strong> (<code>_MetaEmission</code>) to about <strong>1&ndash;3</strong>, mark the screen mesh <strong>Static / Contribute GI</strong>, and bake (Window &rarr; Rendering &rarr; Lighting &rarr; Generate Lighting). The lightmap keeps the spill even when the runtime content changes. VideoTXL&rsquo;s <strong>Editor Texture</strong> exists partly for this &mdash; it controls the screen contents during light and reflection probe baking.</li>
+    <li>The Standard-material alternative for the bake: a hidden duplicate quad in the same place with a <strong>Standard</strong> material, Emission map = the static image, Emission Color intensity set for the bake, <strong>Global Illumination = Baked</strong>. Use Standard <strong>only</strong> as this bake proxy &mdash; as a runtime screen material it pays a full PBR lighting evaluation per pixel for a surface whose job is to emit.</li>
+    <li><strong>Probes:</strong> place a <strong>Light Probe Group</strong> dense in the viewing area and <strong>one baked Reflection Probe per room</strong> with the screen in its capture. Probes sample the baked emissive, so avatars standing in front of the screen pick up its tint for free at runtime.</li>
+    <li><strong>Fake glow (the Quest workhorse for video):</strong> paint a soft radial gradient of the screen&rsquo;s average colour into the wall/floor texture around the screen (zero runtime cost), <em>or</em> place <strong>one</strong> additive, depth-write-off gradient quad slightly larger than the screen, or a floor &ldquo;light pool&rdquo; quad. <strong>One transparent draw maximum per hero screen</strong> &mdash; transparency fill is the Quest tax (section 06). The preview&rsquo;s glow toggle shows this quad.</li>
+    <li>Accept the baked-spill limit and design for it: bake with a <strong>mid-brightness representative frame</strong>, because the spill will show that frame&rsquo;s average colour forever. A screen that cuts from a white scene to black will not darken the room &mdash; nothing baked can.</li>
+    <li><strong>LTCGI (hero screen only, off by default on Quest).</strong> LTCGI makes walls, floors and avatars react to the video&rsquo;s colour live. Setup: controller prefab at <code>Packages/LTCGI/LTCGI Controller.prefab</code>; an <code>LTCGI_Screen</code> component on a <strong>single quad/tri mesh</strong> with <strong>Color Mode = Texture, Texture Index = 0</strong>; it works out of the box with a VideoTXL CRT. Costs and caveats from its docs: receiving surfaces must use <strong>LTCGI-compatible shaders</strong>, cost scales with screens &times; affected renderers, disable diffuse when specular suffices, do not light transparent or unnecessary renderers, and &ldquo;check PC and Quest/Android separately before assuming both targets can use the same setup&rdquo;. <strong>Ship it disabled or absent in the Quest build</strong>, enabled in the PC build, unless the world is a single-screen cinema profiled on-device.</li>
+    <li>Not a screen route: raymarched volumetric displays (for example FogLight Screen, $15 on Payhip, fed by any RT) carry the seller&rsquo;s own warning to be &ldquo;extra careful on Quest/Android&rdquo; &mdash; per-pixel raymarching is a PC spectacle effect, not a Quest screen.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 6 — Udon day/night control and final checks</span><span class="d-intro">Two runtime-writable properties, written on change only. Then the validation checklist.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part6">
+    <li>The shader exposes exactly two properties for scripts: <code>_Brightness</code> (float) and <code>_Tint</code> (colour). In UdonSharp: <code>material.SetFloat("_Brightness", v)</code> on the <strong>shared material</strong> moves all screens together with no batching break; per-screen values go through <code>renderer.SetPropertyBlock()</code> / <code>MaterialPropertyBlock.SetFloat</code>, which keeps batching (it is the mechanism VideoTXL itself uses per-renderer).</li>
+    <li>Never use <code>renderer.material</code> to reach a screen &mdash; it instantiates a material copy per screen: more memory, broken batching. And drive changes on <strong>interact / slider events only, never per-frame</strong>: Udon is slow, and a slider writing one float on change is free.</li>
+    <li><strong>Day/night (authoring recommendation, not a measured value):</strong> <code>_Brightness</code> day &asymp; <strong>0.6&ndash;0.8</strong>, night &asymp; <strong>1.5&ndash;2.5</strong>, graded with <code>_Tint</code> (warm at night, cool by day). The perceptual point is inverse to intuition: a screen needs <em>less</em> absolute brightness in a bright room and <em>more relative</em> punch at night. Many worlds instead do &ldquo;cinema mode&rdquo;: dim the room via a second baked-lightmap variant (the lightmap-swap technique &mdash; two baked copies of the static geometry, Udon enables one) and raise screen brightness. Saturation &asymp; <strong>1.1&ndash;1.25</strong> on hero screens is the same class of recommendation.</li>
+    <li><strong>Validation checklist:</strong> test in <strong>Build &amp; Test</strong> (AVPro does not play in the Editor); test <strong>on-device</strong> on Quest; check the screen with <strong>both backends</strong>; check a <strong>YouTube URL</strong> and a <strong>direct .mp4</strong>; check <strong>late join</strong>; check <strong>two players staggered by more than 5 seconds</strong>.</li>
+    <li>Open the <strong>Frame Debugger</strong> (Window &rarr; Analysis) and count screen draws: <strong>one draw per screen material</strong> is the target, plus at most one fake-glow quad per hero screen. Stacked transparent overlays over a screen mean a look was built as geometry instead of folded into this shader &mdash; remove them.</li>
+    <li>Check the world against the platform budgets: download <strong>under 100 MB</strong>, about <strong>250,000 triangles</strong>, textures <strong>&le;1024</strong> as a rule, <strong>zero</strong> realtime lights for screens, post-processing absent (VRChat disables it on Android anyway &mdash; never let the Quest look depend on it).</li>
+    <li>Profile on the headset with the hero screen filling the view before shipping LTCGI or a 720p CRT in a busy world &mdash; <strong>no Quest-3-proven benchmark for any screen shader was found in the research</strong> (section 07), so on-device profiling is not optional garnish. <strong>Unity compile, VRChat upload, Quest frame time and both-eyes behaviour are not yet verified for this shader</strong> &mdash; these steps are that verification.</li>
+  </ol>
+  </div></details>
+</section>
+
+<section id="presets-info">
+  <h2><span class="n">04</span> Presets</h2>
+  <p>Each preset starts from the defaults, then applies the values listed &mdash; anything not listed keeps its default. Presets set the <strong>preview</strong> controls only; to use one in Unity, click it here, then copy the values onto your material. The property names, ranges and defaults are the same as the shader file. The day/night entries also switch the preview&rsquo;s room lighting, which in Unity is your world&rsquo;s lighting plus the <code>_Brightness</code> value listed. Brightness day/night figures are <strong>authoring recommendations</strong> from the research, not measured values.</p>
+  <table class="spec">
+    <tr><th>Clean Cinema</th><td>Look <strong>Clean</strong> &middot; Brightness <strong>1.6</strong> &middot; Saturation <strong>1.15</strong> &middot; Target aspect <strong>1.7778 (16:9)</strong>, Fit &middot; Content: video &middot; Room: night, fake glow on. The default hero screen: one sample, brightness in the 1.5&ndash;3.0 hero range, the room crushed dark around it.</td></tr>
+    <tr><th>Day Signage</th><td>Look <strong>Clean</strong> &middot; Brightness <strong>0.7</strong> &middot; Content: static poster &middot; Room: day. The authoring-recommendation day value (0.6&ndash;0.8): in a bright room a sign reads by contrast of its artwork, not by raw brightness &mdash; brightness will not save a low-contrast sign in daylight.</td></tr>
+    <tr><th>Retro CRT TV</th><td>Look <strong>CRT</strong> &middot; Target aspect <strong>1.3333 (4:3)</strong>, Fit &middot; Content: 4:3 archive clip &middot; Barrel <strong>0.12</strong> &middot; Scanline strength <strong>0.55</strong> &middot; Scanlines <strong>420</strong> &middot; Grille <strong>0.4</strong> &middot; Flicker <strong>0.03</strong> &middot; Vignette <strong>0.5</strong> &middot; Brightness <strong>1.3</strong>. The clip letterboxes into the surface; barrel 0.12 sits inside the researched 0.05 (gentle) &ndash; 0.2 (strong) range, scanlines inside 0.3&ndash;0.7.</td></tr>
+    <tr><th>LED Scoreboard</th><td>Look <strong>LED</strong> &middot; Cells <strong>64 &times; 36</strong> &middot; Dot size <strong>0.85</strong> &middot; Brightness <strong>2.2</strong> &middot; Saturation <strong>1.25</strong> &middot; Content: scoreboard poster. One sample per cell at the cell centre; the black gaps between dots are the &ldquo;off&rdquo; look. The side panel in the preview always shows this look at 48&times;27.</td></tr>
+    <tr><th>Ticker Sign</th><td>Look <strong>Clean</strong> &middot; Scroll speed <strong>0.12</strong> &middot; Brightness <strong>1.4</strong> &middot; Content: ticker texture. The preview&rsquo;s ticker texture is 4:1, so on the 16:9 screen it letterboxes to a band &mdash; author a real ticker surface at the texture&rsquo;s own ratio and it fills the strip, like the marquee above the preview&rsquo;s screen, which always scrolls at 0.06. In Unity the ticker texture needs Wrap Mode = Repeat and the message authored twice for a seamless loop.</td></tr>
+    <tr><th>Night Cinema Punch</th><td>Look <strong>Clean</strong> &middot; Brightness <strong>2.5</strong> &middot; Saturation <strong>1.25</strong> &middot; Content: video &middot; Room: night. The top of the authoring-recommendation night range (1.5&ndash;2.5) with the saturation recommendation at its top (1.1&ndash;1.25) &mdash; past this, channels clip rather than brighten.</td></tr>
+  </table>
+</section>
+
+<section id="controls-list">
+  <h2><span class="n">05</span> All 21 Inspector properties</h2>
+  <p>Every property on the material, with its range and default &mdash; the same list as the preview controls above, generated from the same definitions so the two cannot drift apart. Render state (Opaque, Queue Geometry, Cull Back, ZWrite On) is fixed in the shader and is not a property.</p>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Open the full list of 21 properties</span><span class="d-intro">Reference only — names, ranges and defaults exactly as in the shader file, with what each gate switches off.</span></span></summary><div class="d-body">
+  <table class="spec" id="spec-table"></table>
+  </div></details>
+</section>
+
+<section id="cost">
+  <h2><span class="n">06</span> Quest cost &mdash; read this</h2>
+  <div class="callout"><span class="tag">Where the cost actually is</span>
+  <p>Not the shader &mdash; <strong>the copies and the decoders</strong>. The Clean look is 1 texture sample and roughly 5&ndash;10 ALU. What multiplies is everything around it: each render texture is a full-screen copy per frame plus megabytes of buffer, each video player is a decoder, and the platform rate-limits URL loads to <strong>one per user per 5 seconds across all players</strong>. <strong>Per-feature ALU figures in this section are estimates</strong> &mdash; engineering arithmetic from the research, not measurements; no source publishes per-feature sample/ALU counts for a Quest screen shader, and no frame-time figure is claimed for this shader. Unity compile, VRChat upload, Quest frame time and both-eyes behaviour are unverified; measure on device (Part 6).</p></div>
+  <table class="spec">
+    <tr><th>Per-feature cost (ESTIMATES)</th><td>Beyond the base sample (&asymp;5&ndash;10 ALU): Clean multiply <strong>&asymp;+3 ALU, 0 extra samples</strong> &middot; CRT scanlines <strong>&asymp;+4</strong> (one sin) &middot; aperture grille <strong>&asymp;+8</strong> &middot; barrel warp <strong>&asymp;+6</strong> &middot; flicker <strong>&asymp;+3</strong> &middot; vignette <strong>&asymp;+4</strong> (reuses the centred UV) &middot; LED dot-matrix <strong>&asymp;+12&ndash;18</strong> (length + smoothstep), still 1 sample &middot; ticker scroll <strong>&asymp;+2</strong> &middot; saturation <strong>&asymp;+4</strong>. On Quest&rsquo;s tile-based GPU, texture samples and overdraw cost more than ALU until roughly dozens of ops &mdash; keep a hero screen at &le;2 samples / &asymp;40 ALU and background signs at 1 sample / &asymp;15 ALU. Chromatic aberration (3 samples) is deliberately <strong>not</strong> in this shader: it is the single most expensive CRT extra, and the grille fakes the colour fringing for free.</td></tr>
+    <tr><th>Render texture memory (arithmetic, not estimate)</th><td>Width &times; height &times; bytes per pixel, RGBA32, no mips, <strong>per buffer per screen</strong>: 1920&times;1080 = <strong>8.29 MB</strong> &middot; 1280&times;720 = <strong>3.69 MB</strong> &middot; 854&times;480 = <strong>1.64 MB</strong> &middot; 640&times;360 = <strong>0.92 MB</strong>. Mipmaps add <strong>33%</strong>. Add the decoder&rsquo;s own texture and, if Double Buffered is on, a copy at every swap.</td></tr>
+    <tr><th>Screen budget (design targets)</th><td><strong>1 hero video player + at most 1 small</strong>, loads staggered &ge;5 s &middot; video CRT <strong>1280&times;720</strong> hero, &le;854&times;480 secondary &middot; <strong>0</strong> transparent overlays over screens by default, <strong>1</strong> fake-glow quad max per hero screen &middot; <strong>0</strong> realtime lights for screens (LTCGI the single profiled exception) &middot; <code>_Brightness</code> &le;4, typically 1&ndash;2.5.</td></tr>
+    <tr><th>VRChat Android platform limits (official)</th><td>World download <strong>&le;100 MB</strong> &middot; about <strong>250,000 triangles</strong> &middot; textures <strong>&le;1024</strong> as a rule (&ldquo;avoid large (&gt;1k) textures&rdquo;) &middot; <strong>post-processing disabled completely</strong> on Android &middot; bake lighting, use light probes, minimise materials and draw calls. Source: VRChat&rsquo;s Android content optimisation doc, linked in section 09.</td></tr>
+  </table>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">What is free when switched off — the gated features</span><span class="d-intro">Looks and features sit behind uniform branches on material values, so at 0 the GPU skips them per pixel. No keyword variants are used for gates. Closed by default.</span></span></summary><div class="d-body">
+  <ul>
+    <li><strong>Look = Clean</strong> &mdash; the CRT and LED branches are skipped entirely: one texture sample, the tint/brightness multiply, saturation. That is the whole cost of a background sign.</li>
+    <li><strong>Barrel (<code>_Barrel</code>) 0</strong> &mdash; no UV warp, no corner mask. <strong>Scanline strength / grille / flicker / vignette at 0</strong> &mdash; each term is branch-skipped inside the CRT look.</li>
+    <li><strong>Scroll speed (<code>_ScrollSpeed</code>) 0</strong> &mdash; no UV offset, no time read.</li>
+    <li><strong>Flip Y / Apply gamma off</strong> &mdash; one uniform comparison each; the pow() for gamma is never evaluated.</li>
+    <li><strong>Always paid:</strong> one texture sample (per LED cell in LED look), the aspect-fit arithmetic, saturation, and the tint &times; brightness multiply. No second pass, no depth texture, no scene texture, no GrabPass, ever.</li>
+    <li><strong>Precision:</strong> colour maths runs in <code>half</code> where the platform allows; UV and aspect maths stay in full float, because half-precision UVs band and swim on a large screen. No quality-changing precision option is exposed.</li>
+  </ul>
+  </div></details>
+</section>
+
+<section id="limits">
+  <h2><span class="n">07</span> Limits &amp; honest gaps</h2>
+  <ul>
+    <li><strong>No Quest-3-proven benchmark exists for any screen shader</strong> &mdash; custom, LTCGI or commercial. The research found none. Every GPU-cost ranking on this page is relative reasoning and every ALU figure is a labelled estimate; on-device profiling is mandatory before shipping LTCGI or a 720p+ render texture in a busy world.</li>
+    <li><strong>Brightness and saturation guidance is authoring recommendation, not measurement.</strong> Day 0.6&ndash;0.8 / night 1.5&ndash;2.5 for <code>_Brightness</code> and 1.1&ndash;1.25 for saturation are extrapolated from the LDR clipping facts (output = texture &times; brightness; the Quest framebuffer is LDR; past ~4 everything clips). No source quotes them as values.</li>
+    <li><strong>Baked spill is a still photograph of your screen.</strong> The lightmap keeps the baked frame&rsquo;s average colour forever. Video-reactive room light is LTCGI only &mdash; hero screen, profiled, off by default on Quest.</li>
+    <li><strong>Editor appearance is not proof.</strong> AVPro does not play in the Editor at all, and a backend or platform swap can change orientation and colour (&sect;4 of the research). A screen that looks right in Play Mode can be flipped or washed out in Build &amp; Test.</li>
+    <li><strong>VideoTXL&rsquo;s internal property names are not published</strong> beyond its two built-in shader names and the Screen Manager / Property Map mechanism &mdash; the Property Map in Part 3 is the documented integration route, and the exact TXL data fields are the ones its Screen Manager docs expose (<code>CaptureIsAVPro</code>, <code>CaptureNeedsApplyGamma</code>, <code>CaptureNeedsInvert</code>, <code>CurrentAspectRatioOverride</code>, <code>CurrentScreenFit</code>, <code>CurrentTexture</code>).</li>
+    <li><strong>ProTV&rsquo;s licence</strong> is described as free / open source from its VPM and GitLab presence; no explicit price page was read in the research. The VideoTXL version seen in a secondary index (2.5.0-beta.20) is a snapshot, not the live VPM listing.</li>
+    <li><strong>A viewing-angle tint was researched and left out.</strong> LCDs shift colour at grazing angles and a fresnel-ish tint can fake it for &asymp;6 ALU, but no VRChat-specific source supports the recipe &mdash; it is extrapolated from generic LCD behaviour, and Quest players move constantly, so a strong version reads as a bug. It is not in the shader; if you add it, keep it under a 20% shift.</li>
+    <li><strong>Built-in RP only.</strong> Not a drop-in URP/HDRP material &mdash; and the obvious Asset Store buys are URP/HDRP-first with bloom assumptions, which is why this shader exists (section 02).</li>
+    <li><strong>Not yet verified:</strong> Unity 2022.3.22f1 compile, VRChat upload, Quest frame time and both-eyes behaviour have not been run. The preview and downloads are checked; the headset check is Part 6 of the guide.</li>
+  </ul>
+</section>
+
+<section id="troubleshooting">
+  <h2><span class="n">08</span> Troubleshooting</h2>
+  <p>Something looks wrong? Open the box and find the symptom that matches.</p>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Open troubleshooting</span><span class="d-intro">Upside-down video, washed-out picture, stretched faces, a second player that never loads, dim LED walls, and more.</span></span></summary><div class="d-body">
+  <dl>
+    <dt>The video is upside down</dt>
+    <dd>Orientation is backend- and platform-dependent &mdash; this is what <code>_FlipY</code> exists for. On the direct route, check the player is setting it: VideoTXL&rsquo;s <code>CaptureNeedsInvert</code> must be mapped to <code>_FlipY</code> in the Property Map (Part 3, step 5). On the render-texture route the CRT pre-flips, so <code>_FlipY</code> must be <strong>off</strong> &mdash; on there means flipped twice. Never fix it by rotating the mesh: the other backend will flip it back.</dd>
+    <dt>The picture is washed out, blacks are grey</dt>
+    <dd>Gamma was applied twice, or not at all in the right place. Work the checklist in order: (1) render-texture route &rarr; <code>_ApplyGamma</code> must be off (the CRT already applied it). (2) Direct route &rarr; the player&rsquo;s <code>CaptureNeedsApplyGamma</code> must reach <code>_ApplyGamma</code>. (3) Static texture &rarr; its import sRGB flag must be <strong>on</strong>. (4) Hand-made render texture in a linear UNORM format &mdash; use the player-generated CRT instead. Gamma correction happens exactly once, in exactly one place.</dd>
+    <dt>Faces are stretched or squashed</dt>
+    <dd>Three different ratios are being conflated: the <strong>source</strong> aspect (the video), the <strong>CRT</strong> aspect (the render texture asset) and the <strong>target</strong> aspect (the physical surface). Set <code>_TargetAspect</code> to the surface&rsquo;s true width &divide; height, set <strong>Fit mode = Fit</strong>, and author the mesh/RT at the content&rsquo;s ratio where you can. Stretch is for builders who explicitly choose it &mdash; never for text or UI.</dd>
+    <dt>The second video player never loads (or a late joiner sees nothing)</dt>
+    <dd>The platform rate limit: <strong>one new video URL per user per 5 seconds, global across all players</strong>. Stagger player loads by more than 5 seconds and give late joiners a retry after the window. This is a hard platform constraint, not a shader fault.</dd>
+    <dt>Playback waits, then starts — or never starts on a self-hosted file</dt>
+    <dd>The file is not fast-start: the player waits for the whole download. Re-encode with <code>ffmpeg -movflags +faststart</code> or HandBrake&rsquo;s &ldquo;Web Optimized&rdquo;. Also check the codec against the Quest 3 table (Part 3, step 3) &mdash; a format that plays on PC may not play on Quest.</dd>
+    <dt>The screen looks right in the Editor but wrong in the headset</dt>
+    <dd>Expected trap: <strong>AVPro does not play in the Editor</strong>, so Editor checks run on Unity Video (or nothing), and the backend swap can change orientation and colour. Re-check in <strong>Build &amp; Test</strong> and on-device, with both backends, before trusting any tuning.</dd>
+    <dt>The LED wall looks dim</dt>
+    <dd>Two known causes. A dot or subpixel mask throws away most of each cell&rsquo;s light &mdash; compensate with <code>_Brightness</code> (the LED preset uses 2.2). And check <code>_DotSize</code>: small dots on a dark wall are mostly black gap by design. If the wall is <em>distant</em> and shimmers instead, that is the mask aliasing &mdash; this shader fades the dots out as cells approach pixel size; confirm you are on the shipped shader, not a variant with the fade removed.</dd>
+    <dt>Scanlines crawl or swim when the head moves</dt>
+    <dd>Something is drawing scanlines in <strong>screen space</strong>. This shader&rsquo;s scanlines are texture-space (UV &times; line count) precisely because screen-space lines swim in stereo. If you see swimming, an overlay mesh or a different material is in the stack &mdash; remove it; looks belong inside the one pass.</dd>
+    <dt>The room does not react when the video changes</dt>
+    <dd>By design, unless LTCGI is on: baked spill is the baked frame&rsquo;s average colour forever (Part 5, step 6). If avatars in front of the screen also lack its tint, the bake did not include the screen &mdash; check <code>_MetaEmission</code> is above 0, the mesh is marked Contribute GI, and the probes were baked after the screen was placed.</dd>
+    <dt>The screen is black but the player is playing</dt>
+    <dd>Work the contract: is the texture actually reaching <code>_MainTex</code> (direct route) or is <code>_UseProTVTex</code> on with no ProTV global (the shader falls back to <code>_MainTex</code> when the global is &le;16 px wide &mdash; an empty <code>_MainTex</code> then shows black)? Is <code>_Brightness</code> at 0 (an Udon slider can write it there)? Is the quad facing the room (<code>Cull Back</code> &mdash; from behind, the screen is invisible by design)?</dd>
+    <dt>The material is magenta / pink</dt>
+    <dd>The shader failed to compile or is missing. Check <code>QuestScreen.shader</code> is inside Assets, read the red errors in the Console, and confirm the project is Unity 2022.3 Built-in RP &mdash; it will not compile in URP/HDRP. Re-pick the shader on the material: Inspector &rarr; Shader dropdown &rarr; <strong>QuestScreen &rarr; UnlitScreen</strong>.</dd>
+  </dl>
+  </div></details>
+</section>
+
+<section id="research">
+  <h2><span class="n">09</span> Research &amp; sources</h2>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Why the screen is built this way</span><span class="d-intro">The platform facts, the player contracts, the look recipes and the route comparison behind this page. Background reading — not needed to use the shader.</span></span></summary><div class="d-body">
+  <h3>The platform rules</h3>
+  <p>VRChat&rsquo;s official video-player doc gives the backend split, the sample prefab path and the 5-second global rate limit (<a href="https://creators.vrchat.com/worlds/udon/video-players">VRChat — Video Players</a>). The Android optimisation doc gives the rest of the ground rules: post-processing disabled completely on Android, baked lighting essential, avoid textures over 1K, worlds under 100 MB and around 250,000 triangles, avoid transparency because alpha fill rate is a significant sink on mobile GPUs (<a href="https://creators.vrchat.com/platforms/android/quest-content-optimization">VRChat — Android Content Optimization</a>). The community wiki&rsquo;s codec table is platform-specific and must not be carried between PC and Quest (<a href="https://wiki.vrchat.com/index.php?title=Video_players&amp;oldid=51321">VRChat Wiki — Video players</a>).</p>
+  <h3>The player contracts</h3>
+  <p>VideoTXL&rsquo;s Screen Manager doc is the source for the feed routes (CRT vs Shared Material vs Material Property Block vs Global), the 720p default CRT and its YouTube reasoning, the Property Map requirement for custom shaders, and the capture flags <code>CaptureNeedsInvert</code> / <code>CaptureNeedsApplyGamma</code> / <code>CaptureIsAVPro</code> (<a href="https://vrctxl.github.io/Docs/docs/video-txl/configuration/screen-manager">VideoTXL — Screen Manager</a>); its LTCGI page covers the hero-screen integration (<a href="https://vrctxl.github.io/Docs/docs/video-txl/third-party/ltcgi">VideoTXL — LTCGI</a>). ProTV&rsquo;s docs give the <code>_Udon_VideoTex</code> / <code>_Udon_VideoTex_ST</code> / <code>_Udon_VideoData</code> contract, the width &le; 16 disabled test, and the META-pass requirement for lightprobe GI (<a href="https://protv.dev/avatars">ProTV — Video &amp; Avatars</a>, <a href="https://protv.dev/start">ProTV — Getting Started</a>). USharpVideo&rsquo;s RenderTexture Output wiki gives <code>_SourceTexture</code>, <code>_IsAVPro</code>, <code>_TargetAspectRatio</code> and the flip + gamma + aspect correction its processor applies (<a href="https://github-wiki-see.page/m/MerlinVR/USharpVideo/wiki/RenderTexture-Output">USharpVideo — RenderTexture Output</a>), and orels1&rsquo;s video-screen docs give the same pattern from the shader side: Meta Pass Emission, Target Aspect Ratio defaulting to 16:9 (<a href="https://shaders.orels.sh/docs/orl-standard/video-screen">orels1 — Video Screen Shader</a>). Bruce&rsquo;s Simple Video Player states the design lesson in its own listing: a custom shader &ldquo;which only displays video, without calculating any unnecessary, realistic lighting, reflections etc.&rdquo; (<a href="https://bruceknight.gumroad.com/l/VideoPlayer">Bruce&rsquo;s Simple Video Player</a>).</p>
+  <h3>Render textures and colour</h3>
+  <p>Unity&rsquo;s Custom Render Texture doc gives Update Mode / Period and the Double Buffered copy warning (<a href="https://docs.unity.cn/2019.3/Documentation/Manual/class-CustomRenderTexture.html">Unity — Custom Render Textures</a>); its video render-texture setup gives the AA None / R8G8B8A8_UNORM / no-mips settings, with the Filter Mode Point caveat discussed in Part 4 (<a href="https://docs.unity.com/en-us/engine/6000.3/manual/video/player/rendertexture">Unity — Render Texture for video</a>); the memory formula and the +33% mip figure are Unity&rsquo;s (<a href="https://docs.unity3d.com:443/420/Documentation/Manual/ReducingFilesize.html">Unity — Reducing file size</a>). The gamma rule &mdash; decode once, compute in linear, encode once; decoding twice over-brightens &mdash; is stated plainly at <a href="https://deepraster.com/articles/gamma-correction-srgb-linear-color-space/">DeepRaster — Gamma correction</a>, and the sRGB import flag behaviour is Unity&rsquo;s linear-rendering doc (<a href="https://docs.unity.cn/2018.1/Documentation/Manual/LinearRendering-LinearTextures.html">Unity — Linear textures</a>). Unity&rsquo;s Standard emission doc covers Emission with Global Illumination Baked vs Realtime for the bake proxy (<a href="https://docs.unity.cn/2018.4/Documentation/Manual/StandardShaderMaterialParameterEmission.html">Unity — Emission</a>), and the day/night lightmap-swap technique is the VRChat wiki&rsquo;s (<a href="https://wiki.vrchat.com/wiki/Guides:How_to_swap_out_baked_lightmaps">VRChat Wiki — Swapping baked lightmaps</a>). The scrolling-texture route is Unity&rsquo;s own <code>SetTextureOffset</code> doc example (<a href="https://docs.unity3d.com/2017.2/Documentation/ScriptReference/Material.SetTextureOffset.html">Unity — Material.SetTextureOffset</a>) &mdash; this shader does it with <code>_Time</code> instead, at zero CPU.</p>
+  <h3>The looks</h3>
+  <p>CRT barrel curvature (0.05 gentle &ndash; 0.2 strong) and texture-space scanlines (intensity 0.3&ndash;0.7) follow the worked example at <a href="https://pixelartcode.uk/posts/crt-curvature-shader-explained">PixelCraft — CRT curvature shader, explained</a>. The LCD pixel-grid recipe (snap UV by <code>_Pixels</code>, RGB stripe mask) is Alan Zucconi&rsquo;s (<a href="https://www.alanzucconi.com/2016/05/04/lcd-shader/">Alan Zucconi — LCD Monitor Shader Effect</a>), and the subpixel luminance loss &mdash; each channel lights a third of the cell, so compensate brightness &mdash; is measured in the LCD breakdown at <a href="https://cjt-jackton.github.io/posts/shader-breakdown-lcd-display/">LCD Display shader breakdown</a>. The LED recipe (snap to grid, one sample per cell, dot mask, raise emission) is the consensus of the DIY comparison at <a href="https://www.wetzold.com/tools/ledstudio/compare/build-it-yourself/">Wetzold — LED Studio vs DIY</a>, which also carries the moir&eacute; warning behind the distance fade, and the Godot dot-matrix implementation at <a href="https://gameidea.org/2024/02/15/dot-matrix-shader-led-screen-effect/">GameIdea — Dot Matrix Shader</a>. The &ldquo;effects you turn off cost nothing&rdquo; claim for gated looks is made by a commercial CRT pack in exactly these terms (<a href="https://assetstore.unity.com/packages/vfx/shaders/vintage-tv-glitch-pro-442230">Vintage TV Glitch Pro</a>) &mdash; this shader gates by uniform rather than keyword, which trades a per-pixel comparison for zero extra variants. The CRT look checklist (brightness, colour compression, pixel shift, pixel types) comes from a free avatar asset that taps <code>_Udon_VideoTex</code> (<a href="https://liindy.gumroad.com/l/CRTTV?layout=profile&amp;recommended_by=wishlist">Working CRT TV</a>) &mdash; a looks reference only, not a world route. LTCGI screen setup details are at <a href="https://vrcreators.net/docs/vrchat/ltcgi-screen-setup">VRCreators — LTCGI screen setup</a>.</p>
+  <h3>Routes compared</h3>
+  <p><strong>A. Static texture + this shader</strong> (recommended for signs): exact artwork, lowest cost, low effort. <strong>B. Video via TXL/ProTV shared material or MPB</strong> (recommended for video): full video, no extra copy, medium effort &mdash; the shader must honour the flip/gamma/aspect flags. <strong>C. Video via CRT at 720p</strong>: pre-corrected picture any material can consume, at +1 copy and +3.69 MB per screen. <strong>D. Standard material with Emission</strong>: real lightmap contribution, but full PBR per pixel at runtime &mdash; bake proxy only. <strong>E. B or C + LTCGI</strong>: the room reacts live; high cost on every compatible receiver; hero screen, PC-first. <strong>F. Raymarched volumetric</strong> (FogLight, $15, <a href="https://payhip.com/b/opPAz">Payhip</a>): spectacle, very high per-pixel cost, seller warns on Quest &mdash; not a screen route. <strong>G. Bought Asset Store pack</strong>: the flagship LED pack ($18.90) is URP/HDRP-only with BiRP as an unsupported fallback and a bloom recommendation (<a href="https://assetstore.unity.com/packages/vfx/shaders/led-screen-shader-229091?aid=1011lGbg&amp;pubref=am">LED Screen Shader</a>) &mdash; not recommended on this stack.</p>
+  <h3>Honest gaps</h3>
+  <p>No Quest-3-proven benchmark for any screen shader was found, so all GPU-cost rankings are relative reasoning and all ALU figures are estimates. Brightness day/night ranges and the saturation range are authoring recommendations extrapolated from the LDR/clipping facts, not quoted values. The viewing-angle tint recipe has no VRChat-specific source and was left out of the shader. No source publishes VideoTXL&rsquo;s internal property list beyond its built-in shader names and the Property Map mechanism. Unity docs were read across 2018&ndash;6000.x versions via the index; the Custom Render Texture property names cited are stable across those versions, but nothing was verified against SDK 3.10.6 in-editor. Prices are as listed on 2026-12-19.</p>
+  </div></details>
+</section>
+
+<p class="verify"><strong>Verification status:</strong> page, preview and download files checked on this page&rsquo;s build (preview controls exercised against the shader properties &mdash; 21 of 21 matched; all six presets applied and screenshotted, including Retro CRT TV letterboxing the 4:3 clip and LED Scoreboard at 64&times;36 cells; Brightness taken to 0, where the screen goes black, and back; Flip Y and Apply gamma each toggled and seen to flip and wash the picture; Fit / Fill / Stretch cycled against a mismatched target aspect (letterbox bars, crop, full frame each seen); the ticker strip and LED panel confirmed animating / lit alongside the main screen; zip contents and SHA-256 hashes listed behind the Verify button in section 01). <strong>Not verified:</strong> Unity 2022.3.22f1 compile, VRChat upload, Quest frame time and both-eyes behaviour &mdash; those need the Part 6 headset check.</p>
+</main>
+
+<div id="dl-modal" role="dialog" aria-modal="true" aria-labelledby="dl-title">
+  <div class="box">
+    <h3 id="dl-title">Download</h3>
+    <p>Are you sure you wish to download <strong id="dl-name">this file</strong>?</p>
+    <div class="row-btns">
+      <button type="button" id="dl-confirm">Download</button>
+      <button type="button" id="dl-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- Step checklists: tick boxes + progress, saved on this device ---------- */
+(function(){
+  var KEY="emissive-screen-steps-v1", saved={};
+  try{ var raw=window.localStorage.getItem(KEY); if(raw){ var parsed=JSON.parse(raw); if(parsed&&typeof parsed==="object") saved=parsed; } }catch(e){ saved={}; }
+  function persist(){ try{ window.localStorage.setItem(KEY,JSON.stringify(saved)); }catch(e){ /* storage unavailable: ticks still work for this visit */ } }
+  document.querySelectorAll("ol.step-checklist").forEach(function(ol){
+    var group=ol.getAttribute("data-group")||"steps";
+    if(!Array.isArray(saved[group])) saved[group]=[];
+    var items=[];
+    Array.prototype.slice.call(ol.children).forEach(function(li,i){
+      var body=document.createElement("span"); body.className="step-body"; body.innerHTML=li.innerHTML;
+      li.innerHTML=""; li.className="step-item";
+      var num=document.createElement("span"); num.className="step-num"; num.textContent=(i+1)+".";
+      var tick=document.createElement("label"); tick.className="step-tick"; tick.setAttribute("aria-label","Mark step "+(i+1)+" done");
+      var cb=document.createElement("input"); cb.type="checkbox"; cb.checked=!!saved[group][i];
+      tick.appendChild(cb); li.appendChild(num); li.appendChild(tick); li.appendChild(body);
+      items.push({li:li,cb:cb});
+    });
+    var bar=document.createElement("div"); bar.className="step-progress";
+    bar.innerHTML='<span class="count"></span><span class="track"><span class="fill" style="display:block"></span></span><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are saved on this device and stay after reloading the page.</span>';
+    ol.parentNode.insertBefore(bar,ol);
+    var count=bar.querySelector(".count"), fill=bar.querySelector(".fill");
+    function upd(){ var d=0; items.forEach(function(x,ix){ if(x.cb.checked) d++; saved[group][ix]=x.cb.checked; x.li.classList.toggle("done",x.cb.checked); });
+      count.textContent=d+" / "+items.length+" done"; fill.style.width=(items.length?100*d/items.length:0)+"%"; persist(); }
+    items.forEach(function(x){ x.cb.addEventListener("change",upd); });
+    bar.querySelector(".step-reset").addEventListener("click",function(){ items.forEach(function(x){x.cb.checked=false;}); upd(); });
+    upd();
+  });
+})();
+
+/* ---------- Verify / file details toggle ---------- */
+(function(){
+  var btn=document.getElementById("verify-btn"), box=document.getElementById("verify-box");
+  btn.addEventListener("click",function(){
+    var open=box.classList.toggle("open");
+    btn.setAttribute("aria-expanded",open?"true":"false");
+  });
+})();
+
+/* ---------- Download confirmation: nothing downloads on one tap ---------- */
+(function(){
+  var modal=document.getElementById("dl-modal"), nameEl=document.getElementById("dl-name");
+  var pending=null;
+  document.querySelectorAll("[data-dl]").forEach(function(el){
+    el.addEventListener("click",function(){
+      pending={href:el.getAttribute("data-dl"), name:el.getAttribute("data-name")};
+      nameEl.textContent=pending.name;
+      modal.classList.add("open");
+    });
+  });
+  document.getElementById("dl-cancel").addEventListener("click",function(){ modal.classList.remove("open"); pending=null; });
+  modal.addEventListener("click",function(e){ if(e.target===modal){ modal.classList.remove("open"); pending=null; } });
+  document.getElementById("dl-confirm").addEventListener("click",function(){
+    if(!pending) return;
+    var a=document.createElement("a"); a.href=pending.href; a.download=pending.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    modal.classList.remove("open"); pending=null;
+  });
+})();
+
+/* ---------- Control definitions: names / ranges / defaults match the .shader file ---------- */
+var GROUPS=[
+ ["Screen — brightness & colour",true],["Input correction — flip, gamma, aspect",true],["Look — Clean / CRT / LED",true],["CRT detail",false],["LED detail",false],["Ticker",false],["Viewer only (not in Unity)",false]
+];
+var PROPS=[
+ {n:"_Brightness",label:"Brightness",g:0,t:"range",min:0,max:4,step:0.05,def:1,desc:"HDR multiplier on the sampled texture. 1 = texture as authored (the correct default for video — players expect it). 1.5–3.0 = hero screen / night cinema. The slider is capped at 4 because past that the Quest's LDR panel only clips channels to white: detail dies, hues shift, nothing gets brighter. At exactly 0 the screen is black — the gate is real."},
+ {n:"_Tint",label:"Tint colour",g:0,t:"color",def:"#ffffff",desc:"Colour multiplier, and with _Brightness one of only two properties scripts should write (day/night grading: warm at night, cool by day). In Unity this is the colour property _Tint."},
+ {n:"_Saturation",label:"Saturation",g:0,t:"range",min:0,max:2,step:0.01,def:1.15,desc:"Saturation reads as 'emissive' far more than raw value does on a bloom-less platform. 1.1–1.25 is the authoring-recommendation range for hero screens; 1 = content as authored, 0 = monochrome."},
+ {n:"_FlipY",label:"Flip Y",g:1,t:"toggle",def:0,desc:"Player-set orientation correction. AVPro frames may need it, Unity Video frames may not, and it differs by platform — VideoTXL exposes it as CaptureNeedsInvert. On the render-texture route the CRT pre-flips, so this stays OFF there. Ticking it here shows you the fault it fixes."},
+ {n:"_ApplyGamma",label:"Apply gamma",g:1,t:"toggle",def:0,desc:"Player-set colour correction (VideoTXL's CaptureNeedsApplyGamma): some capture paths deliver data that still needs gamma applied. Gamma must happen exactly once, in exactly one place — on the CRT route the player already applied it, so this stays OFF there or the picture washes out. Ticking it here shows you that wash."},
+ {n:"_TargetAspect",label:"Target aspect",g:1,t:"select",opts:[["1.7778","16:9 — 1.7778"],["1.3333","4:3 — 1.3333"],["2.39","Cinema — 2.39"],["1","Square — 1.0"],["0.5625","Vertical 9:16 — 0.5625"]],def:"1.7778",desc:"Aspect (width ÷ height) of the physical surface the material is on — a free float in Unity; the preview offers the common surfaces. Three ratios must not be conflated: source (the video), CRT (the render texture), target (this, the surface)."},
+ {n:"_FitMode",label:"Fit mode",g:1,t:"select",opts:[["0","Fit — letterbox"],["1","Fill — crop"],["2","Stretch"]],def:"0",desc:"How content of a different aspect meets the surface. Fit = whole picture visible, opaque black bars. Fill = surface covered, edges cropped — never for text or UI. Stretch = distorted; only when a builder explicitly chooses it."},
+ {n:"_Look",label:"Look",g:2,t:"select",opts:[["0","Clean"],["1","CRT"],["2","LED"]],def:"0",desc:"Uniform-gated look — a branch on one float, not shader keywords, so there are no extra compiled variants. Clean = the Quest default for anything modern or distant. CRT and LED add only procedural UV maths over the same single sample."},
+ {n:"_ScanlineStrength",label:"Scanline strength",g:3,t:"range",min:0,max:1,step:0.01,def:0.45,prop:"_ScanlineStrength (CRT look)",desc:"Texture-space scanlines (UV × line count) — never screen-space, which swims in stereo. 0.3–0.7 is the range that reads right in the researched worked example. At 0 the term is skipped."},
+ {n:"_Scanlines",label:"Scanline count",g:3,t:"range",min:60,max:1080,step:5,def:540,prop:"_Scanlines (CRT look)",desc:"Number of scanlines down the screen. Match it loosely to the set you are faking (a standard-definition set wants ~420–480). Too many lines moirés at distance; the grille and mask work is distance-faded in the LED look, and scanlines soften naturally through the texture's mips."},
+ {n:"_GrilleStrength",label:"Aperture grille strength",g:3,t:"range",min:0,max:1,step:0.01,def:0.35,prop:"_GrilleStrength (CRT look)",desc:"Vertical RGB stripes, brightness-compensated ×2.2 because a stripe mask lights only about a third of each cell per channel. Use grille OR scanlines at full strength, not both — real CRTs show one mask type; both at once just darkens."},
+ {n:"_Barrel",label:"Barrel curvature",g:3,t:"range",min:0,max:0.25,step:0.005,def:0.06,prop:"_Barrel (CRT look)",desc:"Warps the UV before sampling: 0.05 gentle, 0.2 strong (researched range). Corners outside the warp go opaque black — still one draw, no transparency. It cannot change the quad's silhouette; pair it with a curved mesh or a bulged bezel for the outline."},
+ {n:"_Flicker",label:"Flicker amount",g:3,t:"range",min:0,max:0.05,step:0.001,def:0.02,prop:"_Flicker (CRT look)",desc:"Small brightness wobble. The range is capped at 0.05 on purpose: photosensitivity plus Quest reprojection make strong flicker miserable, and a whole large screen must never flicker at high contrast."},
+ {n:"_Vignette",label:"Vignette",g:3,t:"range",min:0,max:1,step:0.01,def:0.35,prop:"_Vignette (CRT look)",desc:"Screen-internal corner darkening, reusing the barrel warp's centred UV — near-free when the CRT look is on."},
+ {n:"_CellsX",label:"LED cells across",g:4,t:"range",min:8,max:240,step:1,def:96,prop:"_CellsX (LED look)",desc:"Dot-matrix columns. Set from the wall's total panel count, not per panel — one quad per wall. In Unity this is a free float; the preview caps the range for phone performance."},
+ {n:"_CellsY",label:"LED cells down",g:4,t:"range",min:8,max:135,step:1,def:54,prop:"_CellsY (LED look)",desc:"Dot-matrix rows. Keep the cell aspect near the surface aspect (96×54 on a 16:9 wall) or the dots stretch into ovals."},
+ {n:"_DotSize",label:"LED dot size",g:4,t:"range",min:0.3,max:1,step:0.01,def:0.8,prop:"_DotSize (LED look)",desc:"How much of each cell the lit dot fills. The black gaps between cells are where the 'off' look comes from — keep the gaps black in the mask, not in the content. Dots fade out with distance in the shader so a far wall cannot shimmer."},
+ {n:"_ScrollSpeed",label:"Ticker scroll speed",g:5,t:"range",min:-1,max:1,step:0.01,def:0,prop:"_ScrollSpeed (UV / second)",desc:"Offsets UV.x by wrapped _Time in-shader — zero CPU, zero Udon. The texture's Wrap Mode must be Repeat and the message authored twice for a seamless loop. Negative scrolls the other way. At 0 the offset is skipped."},
+ {n:"content",label:"Preview content",g:6,t:"select",opts:[["video","Video — 16:9 test film"],["archive","Archive clip — 4:3"],["poster","Static poster / scoreboard"],["ticker","Ticker texture"]],def:"video",nospec:true,desc:"Viewer only — switches the texture this page feeds the big screen. In Unity the same choice is: a static texture, a player's texture, or a render texture on _MainTex."},
+ {n:"room",label:"Room lighting",g:6,t:"select",opts:[["night","Night"],["day","Day"]],def:"night",nospec:true,desc:"Viewer only — switches the preview room's lighting so you can judge the screen against a dark and a bright room. In Unity this is your world's baked lighting; the screen-side lever that travels with it is _Brightness (day ≈ 0.6–0.8, night ≈ 1.5–2.5 — authoring recommendations)."},
+ {n:"glow",label:"Fake-glow quad",g:6,t:"toggle",def:1,nospec:true,desc:"Viewer only — shows or hides the one additive gradient quad in front of the screen. In Unity this is a separate mesh you place (Part 5 of the guide), not a shader property: it is your bloom substitute, one transparent draw per hero screen, maximum."},
+ {n:"drift",label:"Slow drift (hands-free orbit)",g:6,t:"toggle",def:0,nospec:true,desc:"Viewer only — slowly swings the viewpoint. Dragging always wins while you hold."}
+];
+var SPEC_EXTRA=[
+ {n:"_MainTex",label:"Content texture",txt:"Texture 2D. The one sample every look is built on: a static image (Route 1), a player-written texture (Route 2), or a Custom Render Texture capped at 1280×720 on Quest (Route 3). Its tiling/offset (_MainTex_ST) is applied before all correction maths."},
+ {n:"_UseProTVTex",label:"Sample ProTV global texture",txt:"Toggle, default off. When on, the shader samples ProTV's global _Udon_VideoTex with _Udon_VideoTex_ST applied — the contract ProTV documents ('shaders should be sure to implement' the _ST). If the global's width is 16 or less, video counts as unavailable and the shader falls back to _MainTex. No preview control: this page has no ProTV feed to sample."},
+ {n:"_MetaEmission",label:"Baked emission strength (META pass)",txt:"Range 0–4, default 1. Emission strength for the shader's META pass only — it sets how strongly the screen's content bakes into lightmaps and light probes (Part 5 of the guide) and has no runtime effect on the screen itself, so it has no preview control."}
+];
+var state={};
+PROPS.forEach(function(p){ state[p.n]= (p.t==="color"||p.t==="select"||p.t==="text") ? p.def : +p.def; });
+
+var PRESETS=[
+ {name:"Clean Cinema",set:{_Brightness:1.6,content:"video",room:"night",glow:1}},
+ {name:"Day Signage",set:{_Brightness:0.7,content:"poster",room:"day",glow:0}},
+ {name:"Retro CRT TV",set:{_Look:"1",_TargetAspect:"1.3333",content:"archive",_Barrel:0.12,_ScanlineStrength:0.55,_Scanlines:420,_GrilleStrength:0.4,_Flicker:0.03,_Vignette:0.5,_Brightness:1.3,room:"night",glow:1}},
+ {name:"LED Scoreboard",set:{_Look:"2",_CellsX:64,_CellsY:36,_DotSize:0.85,_Brightness:2.2,_Saturation:1.25,content:"poster",room:"night",glow:1}},
+ {name:"Ticker Sign",set:{_ScrollSpeed:0.12,_Brightness:1.4,content:"ticker",room:"night",glow:1}},
+ {name:"Night Cinema Punch",set:{_Brightness:2.5,_Saturation:1.25,content:"video",room:"night",glow:1}}
+];
+
+/* ---------- Build controls + spec table ---------- */
+var controlsEl=document.getElementById("controls");
+var inputs={};
+GROUPS.forEach(function(gd,gi){
+  var det=document.createElement("details"); if(gd[1]) det.open=true;
+  var sum=document.createElement("summary"); sum.textContent=gd[0]; det.appendChild(sum);
+  PROPS.filter(function(p){return p.g===gi;}).forEach(function(p){
+    var row=document.createElement("div"); row.className="row";
+    var lab=document.createElement("label"); lab.htmlFor="ctl-"+p.n;
+    lab.appendChild(document.createTextNode(p.label));
+    var prop=document.createElement("span"); prop.className="prop"; prop.textContent=(p.g===6)?"viewer only":(p.prop||p.n); lab.appendChild(prop);
+    row.appendChild(lab);
+    var inp;
+    if(p.t==="color"){ inp=document.createElement("input"); inp.type="color"; inp.value=p.def; }
+    else if(p.t==="toggle"){ inp=document.createElement("input"); inp.type="checkbox"; inp.className="ctl"; inp.checked=!!p.def; }
+    else if(p.t==="select"){ inp=document.createElement("select"); inp.className="ctl-sel"; p.opts.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; inp.appendChild(op); }); inp.value=p.def; }
+    else if(p.t==="text"){ inp=document.createElement("input"); inp.type="text"; inp.value=p.def; }
+    else { inp=document.createElement("input"); inp.type="range"; inp.min=p.min; inp.max=p.max; inp.step=p.step; inp.value=p.def; }
+    inp.id="ctl-"+p.n; row.appendChild(inp);
+    var val=document.createElement("span"); val.className="val"; row.appendChild(val);
+    inputs[p.n]={inp:inp,val:val,p:p};
+    function show(){ val.textContent = p.t==="color" ? inp.value : p.t==="select" ? inp.options[inp.selectedIndex].text.split(" — ")[0] : (p.t==="toggle" ? (inp.checked?"on":"off") : (p.t==="range" ? (+inp.value).toString() : "")); }
+    inp.addEventListener("input",function(){
+      state[p.n]= p.t==="color"||p.t==="select"||p.t==="text" ? inp.value : (p.t==="toggle" ? (inp.checked?1:0) : +inp.value);
+      show(); clearPresets();
+    });
+    show(); det.appendChild(row);
+  });
+  controlsEl.appendChild(det);
+});
+function syncControls(){ PROPS.forEach(function(p){ var c=inputs[p.n]; if(!c) return;
+  if(p.t==="color"||p.t==="select"||p.t==="text") c.inp.value=state[p.n]; else if(p.t==="toggle") c.inp.checked=!!state[p.n]; else c.inp.value=state[p.n];
+  c.val.textContent = p.t==="color" ? c.inp.value : p.t==="select" ? c.inp.options[c.inp.selectedIndex].text.split(" — ")[0] : (p.t==="toggle" ? (state[p.n]?"on":"off") : (p.t==="range" ? (+state[p.n]).toString() : "")); }); }
+var spec=document.getElementById("spec-table");
+PROPS.filter(function(p){return !p.nospec;}).forEach(function(p){
+  var tr=document.createElement("tr");
+  var th=document.createElement("th"); var code=document.createElement("code"); code.textContent=p.prop||p.n; th.appendChild(code);
+  var td=document.createElement("td");
+  var rangeTxt = p.t==="color" ? "Colour" : p.t==="toggle" ? "Toggle (0/1)" : p.t==="select" ? "Enum / float" : ("Range "+p.min+"–"+p.max);
+  td.textContent=p.label+" — "+rangeTxt+", default "+p.def+". "+p.desc;
+  tr.appendChild(th); tr.appendChild(td); spec.appendChild(tr);
+});
+SPEC_EXTRA.forEach(function(p){
+  var tr=document.createElement("tr");
+  var th=document.createElement("th"); var code=document.createElement("code"); code.textContent=p.n; th.appendChild(code);
+  var td=document.createElement("td"); td.textContent=p.label+" — "+p.txt;
+  tr.appendChild(th); tr.appendChild(td); spec.appendChild(tr);
+});
+var presetsEl=document.getElementById("presets"), presetBtns=[];
+function clearPresets(){ presetBtns.forEach(function(b){b.classList.remove("on");}); }
+function applyPreset(ix){
+  var pr=PRESETS[ix];
+  PROPS.forEach(function(p){ state[p.n]= (p.t==="color"||p.t==="select"||p.t==="text") ? p.def : +p.def; });
+  Object.keys(pr.set).forEach(function(k){ state[k]=pr.set[k]; });
+  syncControls(); clearPresets(); if(presetBtns[ix]) presetBtns[ix].classList.add("on");
+}
+PRESETS.forEach(function(pr,ix){
+  var b=document.createElement("button"); b.type="button"; b.textContent=pr.name;
+  b.addEventListener("click",function(){ applyPreset(ix); });
+  presetBtns.push(b); presetsEl.appendChild(b);
+});
+document.getElementById("reset-controls").addEventListener("click",function(){
+  PROPS.forEach(function(p){ state[p.n]= (p.t==="color"||p.t==="select"||p.t==="text") ? p.def : +p.def; });
+  syncControls(); clearPresets();
+});
+applyPreset(0);
+</script>
+
+<script>
+"use strict";
+/* ---------- WebGL preview: cinema corner, same maths as the Unity shader ---------- */
+(function(){
+  var canvas=document.getElementById("gl");
+  var gl=canvas.getContext("webgl2",{antialias:true});
+  if(!gl){ document.getElementById("fallback").style.display="block"; canvas.style.display="none"; document.getElementById("hint").style.display="none"; return; }
+  var loseExt=gl.getExtension("WEBGL_lose_context");
+  var contextLost=false, running=false, rafId=0;
+  var texVideo=null, texArch=null, texPoster=null, texTicker=null, texTickerSign=null, CONTENT=null;
+  var opqP=null, opqU=null, vao=null, batchCount=0, scrP=null, SU=null, planeVAO=null, glowP=null, GU=null;
+
+  /* ----- content canvases: this page's stand-ins for _MainTex feeds ----- */
+  function mkCanvas(w,h){ var c=document.createElement("canvas"); c.width=w; c.height=h; return c; }
+  var videoC=mkCanvas(640,360), archC=mkCanvas(640,480), posterC=mkCanvas(640,360);
+  var buildings=[]; (function(){ var x=0; var seed=7; function rnd(){ seed=(seed*16807)%2147483647; return seed/2147483647; }
+    while(x<640){ var w=30+rnd()*50, h=60+rnd()*130; buildings.push({x:x,w:w,h:h,seed:seed}); x+=w+2; } })();
+  function drawVideo(t){
+    var g=videoC.getContext("2d");
+    var sky=g.createLinearGradient(0,0,0,300); sky.addColorStop(0,"#1b2350"); sky.addColorStop(0.55,"#7a3d6e"); sky.addColorStop(1,"#e2703a");
+    g.fillStyle=sky; g.fillRect(0,0,640,300);
+    g.fillStyle="#ffd9a0"; g.beginPath(); g.arc(470,150,38,0,6.2832); g.fill();
+    g.fillStyle="rgba(255,217,160,0.25)"; g.beginPath(); g.arc(470,150,58,0,6.2832); g.fill();
+    buildings.forEach(function(b){
+      g.fillStyle="#120e1e"; g.fillRect(b.x,300-b.h,b.w,b.h);
+      var s=b.seed; function r(){ s=(s*16807)%2147483647; return s/2147483647; }
+      g.fillStyle="#ffca7a";
+      for(var wy=300-b.h+8; wy<292; wy+=13){ for(var wx=b.x+5; wx<b.x+b.w-6; wx+=10){ if(r()>0.55){ if(r()>0.12) g.fillRect(wx,wy,4,6); } } }
+    });
+    g.fillStyle="#0b0b12"; g.fillRect(0,300,640,60);
+    for(var i=0;i<6;i++){ var cx=((t*130+i*181)%780)-70; g.fillStyle=i%2?"#ff5a4d":"#ffe9c9";
+      g.beginPath(); g.ellipse(cx,326+(i%3)*9,16,3.2,0,0,6.2832); g.fill(); }
+    g.fillStyle="#ffffff"; g.font="700 43px system-ui,sans-serif"; g.textAlign="center";
+    g.shadowColor="rgba(0,0,0,0.55)"; g.shadowBlur=8;
+    g.fillText("QUEST PICTURES",320,64);
+    g.font="400 15px system-ui,sans-serif"; g.fillText("A  S C R E E N  T E S T  I N  M O T I O N",320,92);
+    g.shadowBlur=0; g.textAlign="right"; g.font="12px ui-monospace,monospace"; g.fillStyle="#ffe9c9";
+    var fr=Math.floor(t*24)%24, ss=Math.floor(t)%60, mm=Math.floor(t/60)%60;
+    function p2(n){ return (n<10?"0":"")+n; }
+    g.fillText("TC 00:"+p2(mm)+":"+p2(ss)+":"+p2(fr),632,352);
+    g.textAlign="left"; g.fillText("16:9 · 1280×720 CRT",8,352);
+  }
+  function drawArch(t){
+    var g=archC.getContext("2d");
+    g.fillStyle="#232830"; g.fillRect(0,0,640,480);
+    g.strokeStyle="#cfd6de"; g.lineWidth=3;
+    g.beginPath(); g.arc(320,240,150,0,6.2832); g.stroke();
+    g.lineWidth=1.5; g.beginPath(); g.arc(320,240,95,0,6.2832); g.stroke();
+    g.beginPath(); g.moveTo(170,240); g.lineTo(470,240); g.moveTo(320,90); g.lineTo(320,390); g.stroke();
+    var a=t*0.8; g.strokeStyle="#ffb03a"; g.lineWidth=3;
+    g.beginPath(); g.moveTo(320,240); g.lineTo(320+Math.cos(a)*150,240+Math.sin(a)*150); g.stroke();
+    g.fillStyle="#ffb03a"; g.beginPath(); g.arc(320,240,7,0,6.2832); g.fill();
+    for(var i=0;i<8;i++){ var x=40+i*80; g.fillStyle=i%2?"#3c434e":"#596270"; g.fillRect(x,408,64,34); }
+    g.fillStyle="#eef2f6"; g.font="700 34px system-ui,sans-serif"; g.textAlign="center";
+    g.fillText("ARCHIVE REEL",320,52);
+    g.font="400 16px system-ui,sans-serif"; g.fillText("EST. 1962 · 4:3 · HANDLE WITH CARE",320,84);
+    g.font="12px ui-monospace,monospace"; g.textAlign="right";
+    g.fillText("FR "+("000000"+Math.floor(t*24)).slice(-6),632,470);
+  }
+  (function drawPoster(){
+    var g=posterC.getContext("2d");
+    g.fillStyle="#0d1117"; g.fillRect(0,0,640,360);
+    g.strokeStyle="#ffb03a"; g.lineWidth=4; g.strokeRect(14,14,612,332);
+    g.lineWidth=1; g.strokeRect(26,26,588,308);
+    g.fillStyle="#ffb03a"; g.font="700 26px system-ui,sans-serif"; g.textAlign="center";
+    g.fillText("SCREEN & SIGN CO.",320,84);
+    g.fillStyle="#f4f6f8"; g.font="700 120px ui-monospace,monospace";
+    g.fillText("24 : 18",320,224);
+    g.fillStyle="#9fb2c1"; g.font="400 22px system-ui,sans-serif";
+    g.fillText("HOME — GUEST · FINAL",320,286);
+    g.fillStyle="#ff6a4d"; g.font="700 17px system-ui,sans-serif";
+    g.fillText("ONE SAMPLE · NO BLOOM · STILL BRIGHT",320,322);
+  })();
+  var tickerC=(function(){
+    var meas=mkCanvas(8,8).getContext("2d"); meas.font="700 38px ui-monospace,monospace";
+    var phrase="WELCOME TO THE SCREEN LOUNGE +++ NOW SHOWING: THE CLEAN LOOK +++ ";
+    var w=Math.ceil(meas.measureText(phrase).width);
+    var c=mkCanvas(w*2,64), g=c.getContext("2d");
+    g.fillStyle="#180404"; g.fillRect(0,0,c.width,64);
+    g.font="700 38px ui-monospace,monospace"; g.fillStyle="#ffb03a"; g.textBaseline="middle";
+    g.fillText(phrase,0,34); g.fillText(phrase,w,34);
+    return c;
+  })();
+
+  function makeTex(c,repeat){
+    var tx=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,tx);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,repeat?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,repeat?gl.REPEAT:gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    if(repeat) gl.generateMipmap(gl.TEXTURE_2D);
+    return tx;
+  }
+  var tickerSignC=(function(){
+    var phrase="NOW SHOWING +++ THE CLEAN LOOK +++ ";
+    var meas=mkCanvas(8,8).getContext("2d"); meas.font="700 100px ui-monospace,monospace";
+    var fs=Math.floor(100*512/Math.max(1,meas.measureText(phrase).width));
+    var c=mkCanvas(1024,256), g=c.getContext("2d");
+    var grad=g.createLinearGradient(0,0,0,256); grad.addColorStop(0,"#2a0605"); grad.addColorStop(0.5,"#180404"); grad.addColorStop(1,"#2a0605");
+    g.fillStyle=grad; g.fillRect(0,0,1024,256);
+    g.fillStyle="#ffb03a"; g.fillRect(0,18,1024,4); g.fillRect(0,234,1024,4);
+    g.font="700 "+fs+"px ui-monospace,monospace"; g.textBaseline="middle";
+    g.fillText(phrase,0,130); g.fillText(phrase,512,130);
+    return c;
+  })();
+  function uploadTex(tx,c){ gl.bindTexture(gl.TEXTURE_2D,tx); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c); }
+
+  /* ----- tiny matrix helpers (column-major) ----- */
+  function m4persp(fovy,asp,n,f){ var t=1/Math.tan(fovy/2), d=1/(n-f); return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)*d,-1, 0,0,2*f*n*d,0]); }
+  function m4mul(a,b){ var o=new Float32Array(16); for(var c=0;c<4;c++) for(var r=0;r<4;r++){ var s=0; for(var k=0;k<4;k++) s+=a[k*4+r]*b[c*4+k]; o[c*4+r]=s; } return o; }
+  function m4T(x,y,z){ return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]); }
+  function m4Ry(a){ var c=Math.cos(a),s=Math.sin(a); return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]); }
+  function m4S(x,y,z){ return new Float32Array([x,0,0,0, 0,y,0,0, 0,0,z,0, 0,0,0,1]); }
+  function lookAt(eye,ctr){
+    var zx=eye[0]-ctr[0], zy=eye[1]-ctr[1], zz=eye[2]-ctr[2]; var zl=Math.hypot(zx,zy,zz); zx/=zl; zy/=zl; zz/=zl;
+    var xx=zz, xy=0, xz=-zx; var xl=Math.hypot(xx,xy,xz)||1; xx/=xl; xy/=xl; xz/=xl;
+    var yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+    return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1]);
+  }
+
+  /* ----- opaque room batch: pos, normal, colour, emissive flag ----- */
+  var BP=[],BN=[],BC=[],BE=[],BI=[],bvc=0;
+  function box(cx,cy,cz,w,h,d,col,emis){
+    var x0=cx-w/2,x1=cx+w/2,y0=cy-h/2,y1=cy+h/2,z0=cz-d/2,z1=cz+d/2;
+    var faces=[
+      [[0,0,1],[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]]],
+      [[0,0,-1],[[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]]],
+      [[1,0,0],[[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]]],
+      [[-1,0,0],[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]]],
+      [[0,1,0],[[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0]]],
+      [[0,-1,0],[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]]]
+    ];
+    faces.forEach(function(f){ var b=bvc; f[1].forEach(function(v){ BP.push(v[0],v[1],v[2]); BN.push(f[0][0],f[0][1],f[0][2]); BC.push(col[0],col[1],col[2]); BE.push(emis); }); BI.push(b,b+1,b+2, b,b+2,b+3); bvc+=4; });
+  }
+  box(0,-0.05,1, 10,0.1,12, [0.30,0.15,0.15],0);                 // floor
+  box(0,0.012,0.6, 2.0,0.024,8.6, [0.44,0.19,0.17],0);           // aisle carpet
+  box(0,2.4,-4.15, 10,4.8,0.2, [0.15,0.12,0.14],0);              // back wall
+  box(-4.6,2.4,1, 0.2,4.8,12, [0.14,0.11,0.13],0);               // side walls
+  box(4.6,2.4,1, 0.2,4.8,12, [0.14,0.11,0.13],0);
+  box(0,4.72,1, 10,0.15,12, [0.11,0.09,0.11],0);                 // ceiling
+  box(0,2.0,-3.97, 6.7,3.9,0.14, [0.05,0.05,0.06],0);            // screen bezel
+  box(0,4.12,-3.97, 6.7,0.62,0.12, [0.05,0.05,0.06],0);          // ticker bezel
+  box(4.44,2.0,-1.2, 0.12,2.0,3.4, [0.05,0.05,0.06],0);          // LED panel bezel
+  for(var pz=-3; pz<=4.01; pz+=1.75){                            // acoustic panels
+    box(-4.47,2.1,pz, 0.06,2.6,1.15, [0.20,0.13,0.16],0);
+    box(4.47,2.1,pz+0.6, 0.06,2.6,1.15, [0.17,0.12,0.15],0);
+  }
+  box(-4.45,3.35,3.4, 0.08,0.3,0.95, [0.12,0.85,0.30],1);        // EXIT sign
+  box(-4.46,1.4,3.4, 0.06,1.7,1.3, [0.10,0.09,0.10],0);          // side door
+  box(-4.45,3.9,-2.5, 0.05,0.09,1.6, [1.0,0.62,0.30],1);         // sconce strips
+  box(4.45,3.9,0.8, 0.05,0.09,1.6, [1.0,0.62,0.30],1);
+  [-2.6,-1.5,1.5,2.6].forEach(function(sx){ [0.9,2.3].forEach(function(sz){   // seats
+    box(sx,0.26,sz, 0.95,0.52,0.85, [0.42,0.13,0.15],0);
+    box(sx,0.78,sz+0.37, 0.95,0.85,0.18, [0.38,0.11,0.13],0);
+  }); });
+
+  function sh(t,src){ var s=gl.createShader(t); gl.shaderSource(s,src); gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; }
+  function prog(vs,fs){ var p=gl.createProgram(); gl.attachShader(p,sh(gl.VERTEX_SHADER,vs)); gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(p);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS)){ console.error(gl.getProgramInfoLog(p)); document.getElementById("fallback").style.display="block"; canvas.style.display="none"; } return p; }
+
+  function initGL(){
+    texVideo=makeTex(videoC,false); texArch=makeTex(archC,false); texPoster=makeTex(posterC,true); texTicker=makeTex(tickerC,true); texTickerSign=makeTex(tickerSignC,true);
+    CONTENT={ video:{tx:texVideo,c:videoC,w:640,h:360}, archive:{tx:texArch,c:archC,w:640,h:480}, poster:{tx:texPoster,c:posterC,w:640,h:360}, ticker:{tx:texTickerSign,c:tickerSignC,w:1024,h:256} };
+  opqP=prog(
+    "#version 300 es\nlayout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec3 c; layout(location=3) in float e;\nuniform mat4 uVP; out vec3 vN; out vec3 vC; out float vE;\nvoid main(){ vN=n; vC=c; vE=e; gl_Position=uVP*vec4(p,1.0); }",
+    "#version 300 es\nprecision highp float; in vec3 vN; in vec3 vC; in float vE; uniform float uNight; out vec4 o;\nvoid main(){ float dif=max(dot(normalize(vN), normalize(vec3(0.3,0.8,0.45))),0.0);\nvec3 dayL=vec3(1.02,0.97,0.90)*(0.50+0.50*dif);\nvec3 nightL=vec3(0.52,0.48,0.62)*(0.23+0.16*dif)+vec3(0.06,0.035,0.012);\nvec3 lit=vC*mix(dayL,nightL,uNight);\nvec3 emis=vC*mix(1.0,0.92,uNight);\no=vec4(mix(lit,emis,vE),1.0); }");
+  opqU={vp:gl.getUniformLocation(opqP,"uVP"),night:gl.getUniformLocation(opqP,"uNight")};
+  vao=gl.createVertexArray(); gl.bindVertexArray(vao);
+  function vbo(data,loc,size){ var b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0); }
+  vbo(BP,0,3); vbo(BN,1,3); vbo(BC,2,3); vbo(BE,3,1);
+  var ebo=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ebo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(BI),gl.STATIC_DRAW);
+  batchCount=BI.length;
+
+  /* ----- the screen shader, ported line for line from QuestScreen.shader ----- */
+  scrP=prog(
+    "#version 300 es\nlayout(location=0) in vec3 p; layout(location=1) in vec2 uv;\nuniform mat4 uM; uniform mat4 uVP; out vec2 vUv;\nvoid main(){ vUv=uv; gl_Position=uVP*uM*vec4(p,1.0); }",
+    ["#version 300 es","precision highp float;","in vec2 vUv; out vec4 o;",
+     "uniform sampler2D uTex; uniform vec2 uTexSize; uniform float uTime;",
+     "uniform vec3 uTint; uniform float uBrightness; uniform float uSaturation;",
+     "uniform float uFlipY; uniform float uApplyGamma; uniform float uTargetAspect; uniform float uFitMode; uniform float uLook;",
+     "uniform float uScanStr; uniform float uScanlines; uniform float uGrille; uniform float uBarrel; uniform float uFlicker; uniform float uVignette;",
+     "uniform float uCellsX; uniform float uCellsY; uniform float uDotSize; uniform float uScroll;",
+     "vec2 fitUV(vec2 uv, float sa, out float inFrame){",
+     "  vec2 f=uv;",
+     "  if(uFitMode<0.5){ if(sa>uTargetAspect) f.y=(uv.y-0.5)*(sa/uTargetAspect)+0.5; else f.x=(uv.x-0.5)*(uTargetAspect/sa)+0.5; }",
+     "  else if(uFitMode<1.5){ if(sa>uTargetAspect) f.x=(uv.x-0.5)*(uTargetAspect/sa)+0.5; else f.y=(uv.y-0.5)*(sa/uTargetAspect)+0.5; }",
+     "  inFrame=step(0.0,f.x)*step(f.x,1.0)*step(0.0,f.y)*step(f.y,1.0); return f; }",
+     "void main(){",
+     "  float t=mod(uTime,1000.0);",
+     "  vec2 uv=vUv;",
+     "  if(uScroll!=0.0) uv.x=fract(uv.x+t*uScroll);",
+     "  if(uFlipY>0.5) uv.y=1.0-uv.y;",
+     "  float barrelMask=1.0; vec2 centred=uv-0.5;",
+     "  if(uLook>0.5 && uLook<1.5 && uBarrel>0.0001){ uv=centred*(1.0+dot(centred,centred)*uBarrel)+0.5; centred=uv-0.5; barrelMask=step(0.0,uv.x)*step(uv.x,1.0)*step(0.0,uv.y)*step(uv.y,1.0); }",
+     "  float srcAspect=uTexSize.x/uTexSize.y;",
+     "  float inFrame; vec2 fuv=fitUV(uv,srcAspect,inFrame);",
+     "  vec3 col;",
+     "  if(uLook>1.5){",
+     "    vec2 cells=vec2(uCellsX,uCellsY);",
+     "    vec2 cellUV=fract(fuv*cells);",
+     "    vec2 centreUV=(floor(fuv*cells)+0.5)/cells;",
+     "    col=texture(uTex,centreUV).rgb;",
+     "    float d=length((cellUV-0.5)*2.0);",
+     "    float mask=smoothstep(1.0,1.0-(1.0-uDotSize)*1.4,d);",
+     "    float cellPx=1.0/max(fwidth(fuv.x*uCellsX),0.0001);",
+     "    mask=mix(1.0,mask,smoothstep(1.0,3.0,cellPx));",
+     "    col*=mask;",
+     "  } else {",
+     "    col=texture(uTex,fuv).rgb;",
+     "    if(uLook>0.5 && uLook<1.5){",
+     "      if(uScanStr>0.001){ float s=sin(fuv.y*uScanlines*6.2831853); col*=1.0-uScanStr*0.5*(1.0-s); }",
+     "      if(uGrille>0.001){ float ph=fract(fuv.x*uScanlines*uTargetAspect)*3.0;",
+     "        vec3 gm=vec3(smoothstep(1.0,0.7,abs(ph-0.5)),smoothstep(1.0,0.7,abs(ph-1.5)),smoothstep(1.0,0.7,abs(ph-2.5)));",
+     "        col*=mix(vec3(1.0),gm*2.2,uGrille); }",
+     "      if(uFlicker>0.0001) col*=1.0+uFlicker*sin(t*39.0)+uFlicker*0.5*sin(t*13.7);",
+     "      if(uVignette>0.001) col*=1.0-uVignette*smoothstep(0.35,0.95,length(centred)*1.41421);",
+     "    }",
+     "  }",
+     "  col*=inFrame*barrelMask;",
+     "  if(uApplyGamma>0.5) col=pow(col,vec3(0.4545));",
+     "  float luma=dot(col,vec3(0.2126,0.7152,0.0722));",
+     "  col=mix(vec3(luma),col,uSaturation);",
+     "  col*=uTint*uBrightness;",
+     "  o=vec4(col,1.0); }"
+    ].join("\n"));
+  SU={};
+  ["uM","uVP","uTex","uTexSize","uTime","uTint","uBrightness","uSaturation","uFlipY","uApplyGamma","uTargetAspect","uFitMode","uLook","uScanStr","uScanlines","uGrille","uBarrel","uFlicker","uVignette","uCellsX","uCellsY","uDotSize","uScroll"].forEach(function(n){ SU[n]=gl.getUniformLocation(scrP,n); });
+
+  planeVAO=gl.createVertexArray(); gl.bindVertexArray(planeVAO);
+  var pb=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,pb);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-0.5,-0.5,0, 0,0,  0.5,-0.5,0, 1,0,  0.5,0.5,0, 1,1,  -0.5,-0.5,0, 0,0,  0.5,0.5,0, 1,1,  -0.5,0.5,0, 0,1]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);
+
+  /* ----- fake-glow gradient quad ----- */
+  glowP=prog(
+    "#version 300 es\nlayout(location=0) in vec3 p; layout(location=1) in vec2 uv;\nuniform mat4 uM; uniform mat4 uVP; out vec2 vUv;\nvoid main(){ vUv=uv; gl_Position=uVP*uM*vec4(p,1.0); }",
+    "#version 300 es\nprecision highp float; in vec2 vUv; uniform vec3 uCol; uniform float uAmt; out vec4 o;\nvoid main(){ float d=length((vUv-0.5)*2.0); float a=smoothstep(1.0,0.1,d); a*=a; o=vec4(uCol*a*uAmt,1.0); }");
+  GU={m:gl.getUniformLocation(glowP,"uM"),vp:gl.getUniformLocation(glowP,"uVP"),col:gl.getUniformLocation(glowP,"uCol"),amt:gl.getUniformLocation(glowP,"uAmt")};
+  }
+  initGL();
+
+  function hexRGB(hx){ var n=parseInt(hx.slice(1),16); return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255]; }
+  function drawScreen(model,tex,texW,texH,u){
+    gl.useProgram(scrP); gl.bindVertexArray(planeVAO);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.uniform1i(SU.uTex,0);
+    gl.uniformMatrix4fv(SU.uM,false,model);
+    gl.uniform2f(SU.uTexSize,texW,texH);
+    gl.uniform1f(SU.uTime,u.time);
+    gl.uniform3f(SU.uTint,u.tint[0],u.tint[1],u.tint[2]);
+    gl.uniform1f(SU.uBrightness,u.brightness); gl.uniform1f(SU.uSaturation,u.saturation);
+    gl.uniform1f(SU.uFlipY,u.flipY); gl.uniform1f(SU.uApplyGamma,u.applyGamma);
+    gl.uniform1f(SU.uTargetAspect,u.targetAspect); gl.uniform1f(SU.uFitMode,u.fitMode); gl.uniform1f(SU.uLook,u.look);
+    gl.uniform1f(SU.uScanStr,u.scanStr); gl.uniform1f(SU.uScanlines,u.scanlines); gl.uniform1f(SU.uGrille,u.grille);
+    gl.uniform1f(SU.uBarrel,u.barrel); gl.uniform1f(SU.uFlicker,u.flicker); gl.uniform1f(SU.uVignette,u.vignette);
+    gl.uniform1f(SU.uCellsX,u.cellsX); gl.uniform1f(SU.uCellsY,u.cellsY); gl.uniform1f(SU.uDotSize,u.dotSize);
+    gl.uniform1f(SU.uScroll,u.scroll);
+    gl.drawArrays(gl.TRIANGLES,0,6);
+  }
+  var BASE={time:0,tint:[1,1,1],brightness:1,saturation:1.15,flipY:0,applyGamma:0,targetAspect:1.7778,fitMode:0,look:0,scanStr:0.45,scanlines:540,grille:0.35,barrel:0.06,flicker:0.02,vignette:0.35,cellsX:96,cellsY:54,dotSize:0.8,scroll:0};
+  function U(over){ var o={}; for(var k in BASE) o[k]=BASE[k]; for(var k2 in over) o[k2]=over[k2]; return o; }
+
+  var M_MAIN=m4mul(m4T(0,2.0,-3.895),m4S(6.4,3.6,1));
+  var M_LED=m4mul(m4mul(m4T(4.365,2.0,-1.2),m4Ry(-Math.PI/2)),m4S(3.2,1.8,1));
+  var M_TICK=m4mul(m4T(0,4.12,-3.90),m4S(6.4,0.45,1));
+  var M_GLOW=m4mul(m4T(0,2.0,-3.83),m4S(7.9,4.5,1));
+
+  /* ----- camera ----- */
+  var yaw=0, pitch=0.07, dragging=false, px=0, py=0;
+  canvas.addEventListener("pointerdown",function(e){ dragging=true; px=e.clientX; py=e.clientY; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove",function(e){ if(!dragging) return;
+    yaw-=(e.clientX-px)*0.0042; pitch+=(e.clientY-py)*0.0032;
+    yaw=Math.max(-0.95,Math.min(0.95,yaw)); pitch=Math.max(-0.18,Math.min(0.38,pitch));
+    px=e.clientX; py=e.clientY; });
+  canvas.addEventListener("pointerup",function(){ dragging=false; });
+  canvas.addEventListener("pointercancel",function(){ dragging=false; });
+
+  function resize(){
+    var dpr=Math.min(window.devicePixelRatio||1,2);
+    var w=Math.max(2,Math.floor(canvas.clientWidth*dpr)), h=Math.max(2,Math.floor(canvas.clientHeight*dpr));
+    if(w*h>2400000){ var s=Math.sqrt(2400000/(w*h)); w=Math.floor(w*s); h=Math.floor(h*s); }
+    if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
+    gl.viewport(0,0,w,h);
+  }
+
+  var eye=[0,1.95,4.55];
+  function frame(now){
+    if(!running||contextLost) return;
+    var t=now/1000;
+    resize();
+    drawVideo(t); drawArch(t);
+    uploadTex(texVideo,videoC); uploadTex(texArch,archC);
+    var night = state.room==="night" ? 1 : 0;
+    var y=yaw, p=pitch;
+    if(state.drift && !dragging){ y+=Math.sin(t*0.16)*0.38; p+=Math.sin(t*0.23)*0.05; }
+    var dir=[Math.sin(y)*Math.cos(p), Math.sin(p), -Math.cos(y)*Math.cos(p)];
+    var view=lookAt(eye,[eye[0]+dir[0],eye[1]+dir[1],eye[2]+dir[2]]);
+    var vp=m4mul(m4persp(1.0,canvas.width/Math.max(1,canvas.height),0.1,60),view);
+    gl.clearColor(0.02,0.015,0.02,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    gl.useProgram(opqP); gl.bindVertexArray(vao);
+    gl.uniformMatrix4fv(opqU.vp,false,vp); gl.uniform1f(opqU.night,night);
+    gl.drawElements(gl.TRIANGLES,batchCount,gl.UNSIGNED_INT,0);
+    gl.useProgram(scrP); gl.uniformMatrix4fv(SU.uVP,false,vp);
+    var ct=CONTENT[state.content]||CONTENT.video;
+    drawScreen(M_MAIN,ct.tx,ct.w,ct.h,U({time:t,tint:hexRGB(state._Tint),brightness:state._Brightness,saturation:state._Saturation,
+      flipY:state._FlipY,applyGamma:state._ApplyGamma,targetAspect:parseFloat(state._TargetAspect),fitMode:parseFloat(state._FitMode),look:parseFloat(state._Look),
+      scanStr:state._ScanlineStrength,scanlines:state._Scanlines,grille:state._GrilleStrength,barrel:state._Barrel,flicker:state._Flicker,vignette:state._Vignette,
+      cellsX:state._CellsX,cellsY:state._CellsY,dotSize:state._DotSize,scroll:state._ScrollSpeed}));
+    drawScreen(M_LED,texPoster,640,360,U({time:t,brightness:1.9,saturation:1.2,look:2,cellsX:48,cellsY:27,dotSize:0.85}));
+    drawScreen(M_TICK,texTicker,tickerC.width,64,U({time:t,brightness:1.35,saturation:1.0,fitMode:2,targetAspect:tickerC.width/64,scroll:0.06}));
+    if(state.glow && state._Brightness>0.01){
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE); gl.depthMask(false);
+      gl.useProgram(glowP); gl.bindVertexArray(planeVAO);
+      gl.uniformMatrix4fv(GU.vp,false,vp); gl.uniformMatrix4fv(GU.m,false,M_GLOW);
+      var tc=hexRGB(state._Tint);
+      gl.uniform3f(GU.col, 0.9*tc[0]+0.1, 0.75*tc[1]+0.08, 0.6*tc[2]+0.05);
+      gl.uniform1f(GU.amt, Math.min(state._Brightness,2.5)*0.13);
+      gl.drawArrays(gl.TRIANGLES,0,6);
+      gl.depthMask(true); gl.disable(gl.BLEND);
+    }
+    if(running&&!contextLost&&!document.hidden){ rafId=requestAnimationFrame(frame); } else { running=false; rafId=0; }
+  }
+  function startLoop(){ if(running||contextLost) return; if(document.hidden) return; running=true; rafId=requestAnimationFrame(frame); }
+  function stopLoop(){ running=false; if(rafId){ cancelAnimationFrame(rafId); rafId=0; } }
+  document.addEventListener("visibilitychange",function(){ if(document.hidden){ stopLoop(); } else { startLoop(); } });
+  window.addEventListener("pagehide",function(){ stopLoop(); if(loseExt){ loseExt.loseContext(); } });
+  window.addEventListener("pageshow",function(e){ if(!e.persisted) return; if(contextLost&&loseExt){ if(typeof loseExt.restoreContext==="function"){ loseExt.restoreContext(); } else if(typeof loseExt.forceContextRestore==="function"){ loseExt.forceContextRestore(); } } else if(!contextLost){ startLoop(); } });
+  canvas.addEventListener("webglcontextlost",function(e){ e.preventDefault(); contextLost=true; stopLoop(); });
+  canvas.addEventListener("webglcontextrestored",function(){ contextLost=false; initGL(); startLoop(); });
+  startLoop();
+})();
+</script>
+</body>
+</html>

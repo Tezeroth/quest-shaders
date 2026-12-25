@@ -1,0 +1,1138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Heat Distortion Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0806;--panel:#14100c;--panel2:#1b1611;--line:#2c241b;--line-strong:#4a3b28;
+--ink:#faf3ea;--ink-dim:#c9bba6;--ink-faint:#8a7a63;--accent:#ff7b24;--accent-bright:#ffa25e;--amber:#ffb03a;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--accent-bright);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em}
+.back-nav a:active{border-color:var(--accent);color:var(--accent-bright)}
+header{max-width:880px;margin:0 auto;padding:12px 16px 8px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:8px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#070503;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:44vh;min-height:300px;touch-action:none;background:#0a0705}
+@media(min-width:760px){canvas{height:58vh}}
+#hint{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;letter-spacing:.1em;color:#f0e4d2;padding:7px 10px;background:#171008;border-top:1px solid var(--line)}
+.view-tools{display:flex;justify-content:flex-end;padding:8px 10px;background:#171008;border-top:1px solid var(--line)}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#e8dcc8}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent-bright)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #241b12;padding:2px 0}
+#controls summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--accent-bright);min-height:40px;display:flex;align-items:center;list-style:none}
+#controls summary::-webkit-details-marker{display:none}
+#controls summary::after{content:"\25B8";margin-left:auto;flex:0 0 auto;color:var(--ink-dim);transition:transform .15s}
+#controls details[open]>summary::after{transform:rotate(90deg)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+.row.off{opacity:.38}
+input[type=range]{width:110px;accent-color:var(--accent);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+input[type=checkbox].ctl{width:22px;height:22px;accent-color:var(--accent);cursor:pointer;justify-self:start}
+select.ctl-sel{width:110px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);padding:6px;font-size:13px}
+@media(min-width:760px){.row{grid-template-columns:300px 220px 50px}input[type=range]{width:220px}input[type=color]{width:220px}select.ctl-sel{width:220px}}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#2a1502;font-weight:700;font-size:15px;padding:14px 16px;min-height:52px;border-radius:2px;border:0;cursor:pointer;font:inherit;font-weight:700;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.dl-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dl-row button{flex:1 1 160px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;border-radius:2px;text-align:center;cursor:pointer}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#e6dccb;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#e6dccb;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+a{color:var(--accent-bright)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+.callout.danger .tag{color:#ff6a5e}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:44%}
+table.spec td{color:var(--ink-dim)}
+dl{margin:0 0 12px}dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#e6dccb;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(255,123,36,.08)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.jump-nav{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:12px 16px 0}
+.jump-nav a{display:inline-flex;align-items:center;min-height:40px;padding:8px 12px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--accent-bright);text-decoration:none;font-size:13px}
+.preview-label{max-width:880px;margin:0 auto;padding:6px 16px 8px;font-size:13px;color:var(--ink-dim);line-height:1.55}
+.preview-label b{color:var(--ink)}
+.controls-head{max-width:880px;margin:0 auto;padding:16px 16px 0}
+.controls-head h2{border-top:1px solid var(--line-strong);padding-top:16px}
+.controls-note{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:0 0 6px}
+.controls-note b{color:var(--ink)}
+.preset-note{max-width:880px;margin:0 auto;padding:2px 16px 0;font-size:13px;color:var(--ink-dim)}
+.reset-btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.row label .prop{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;color:var(--ink-faint);margin-top:1px}
+.dropdown{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 12px}
+.dropdown>summary{list-style:none;cursor:pointer;padding:14px 16px;min-height:44px;display:flex;gap:12px;align-items:flex-start}
+.dropdown>summary::-webkit-details-marker{display:none}
+.dropdown>summary .arrow{flex:0 0 auto;color:var(--accent);font-size:15px;line-height:1.5;transition:transform .15s}
+.dropdown[open]>summary .arrow{transform:rotate(90deg)}
+.dropdown>summary .d-title{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.dropdown>summary .d-intro{display:block;font-size:13.5px;color:var(--ink-dim);line-height:1.55;margin-top:4px}
+.dropdown .d-body{padding:2px 16px 10px;border-top:1px solid var(--line)}
+.dropdown .d-body h3:first-child{margin-top:12px}
+.quick-intro{font-size:14.5px;color:#e6dccb;line-height:1.65;margin:0 0 12px}
+.dl-label{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);margin:16px 0 2px}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.verify-btn{background:none;border:1px solid var(--line);color:var(--ink-dim);border-radius:2px;padding:7px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;cursor:pointer;min-height:36px;margin-top:14px}
+.verify-box{display:none;margin-top:10px;font-size:12.5px;color:var(--ink-dim);line-height:1.65;border-top:1px solid var(--line);padding-top:10px}
+.verify-box.open{display:block}
+.verify-box code{font-size:11px;overflow-wrap:anywhere}
+#dl-modal{display:none;position:fixed;inset:0;background:rgba(5,3,1,.72);z-index:50;align-items:center;justify-content:center;padding:20px}
+#dl-modal.open{display:flex}
+#dl-modal .box{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:20px;max-width:420px;width:100%}
+#dl-modal h3{margin:0 0 8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+#dl-modal p{font-size:14px}
+#dl-modal .row-btns{display:flex;gap:8px;margin-top:14px}
+#dl-modal .row-btns button{flex:1;min-height:48px;border-radius:2px;cursor:pointer;font:inherit;font-size:14px}
+#dl-confirm{background:var(--accent);color:#2a1502;font-weight:700;border:0}
+#dl-cancel{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong)}
+.stage{max-width:880px;margin:0 auto}
+@media(min-width:1100px){
+.stage{max-width:1380px;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(360px,1fr);gap:22px;padding:0 16px;align-items:start}
+.stage-view{position:sticky;top:12px}
+.stage-view .preview-label,.stage-view .jump-nav{max-width:none;padding-left:0;padding-right:0}
+.stage-side .controls-head,.stage-side .section-label,.stage-side .presets,.stage-side .preset-note,.stage-side #controls,.stage-side .viewer-note{max-width:none;margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+.stage-side .controls-head{padding-top:0}
+.stage-side .controls-head h2{border-top:0;padding-top:2px}
+.stage canvas{height:56vh}
+.stage-side .row{grid-template-columns:minmax(0,1fr) 150px 44px}
+.stage-side input[type=range],.stage-side input[type=color],.stage-side select.ctl-sel{width:150px}
+}
+@media(prefers-reduced-motion:reduce){#controls summary::after,.dropdown>summary .arrow{transition:none}}
+</style>
+</head>
+<body>
+<nav class="back-nav"><a href="../../quest-shaders/index.html" aria-label="Back to main page">&#8592; Quest Shaders &mdash; Back to main page</a></nav>
+<header>
+  <h1>50 &middot; Heat Distortion Shader</h1>
+  <div class="sub">VRCHAT &middot; UNITY 2022.3.22f1 &middot; BUILT-IN RP &middot; WORLDS SDK 3.10.6 &middot; STANDALONE QUEST</div>
+  <p class="lede">The shimmering air above a fire, in <strong>two tiers</strong>. <strong>Tier 1 (the default)</strong> is a fake: one open cylinder above the flames, <strong>one fetch</strong> of a shared tileable RG noise texture scrolling at a true <strong>1.33 UV/s</strong> (a 1.0 m/s rise over the 0.75 m volume), peak alpha <strong>0.06</strong> &mdash; no scene copy, one small transparent draw, Quest-safe. <strong>Tier 2</strong> is true refraction through <strong>one shared named GrabPass</strong> (<code>_HeatGrabTexture</code>): it bends the real background, costs a full-frame copy every frame, and ships only if it passes the on-device acceptance test in section 02. Both shaders share the same noise texture, scroll definition, falloff and property names, so a look tuned in Tier 1 carries over to Tier 2. <strong>Corrected 23 Dec 2026:</strong> the previously shipped values came from a full-screen desktop teaching demo whose units were fractions of screen height &mdash; on this sub-metre volume its effective scroll was only &asymp;0.09&ndash;0.10 UV/s, which is why the shimmer was far too slow. Every value on this page is the corrected set.</p>
+</header>
+<div class="stage">
+<div class="stage-view">
+<p class="preview-label"><b>Preview</b> &mdash; a real 3D campfire scene: a fire at the centre of a clearing, with a fence, trees and rocks placed all around it, so from any side there is something behind the heat column for it to bend. <b>The fence rails are the test:</b> in Tier 1 they stay dead straight through the column (the fake cannot bend them); switch to Tier 2 and they wobble. Try the daylight presets to see exactly where the fake gives itself away. Drag to walk a full circle around the fire, drag up or down to change your height, scroll or pinch to move closer or further, and use the Reset view button beside the preview to return to the starting position &mdash; the fire stays at the centre of the view throughout. This is a <b>WebGL approximation, not a Quest render</b> &mdash; it runs the same single-fetch RG noise field, canonical scroll definition, falloff and value ranges as the downloadable shaders, with the heat column standing on the fire as a true 3D cylinder. <b>Height:</b> the preview column is <b>0.75 m</b> tall &mdash; the Unity volume height (<code>_VolumeHeight</code>) itself, drawn to scale in the scene; the scroll value 1.33 UV/s is the same number in both places because both are defined per column height. The preview renders its scene buffer at half resolution, caps at 30 fps and pauses off-screen to stay light on a phone. <b>Unity compilation, VRChat upload, Quest frame time and both-eyes behaviour have NOT been verified.</b></p>
+<div id="wrap"><canvas id="gl"></canvas><div id="hint">DRAG TO WALK AROUND THE FIRE &mdash; DRAG UP / DOWN FOR HEIGHT &mdash; SCROLL OR PINCH TO MOVE CLOSER &mdash; TIER 1 LEAVES THE FENCE RAILS STRAIGHT &mdash; TIER 2 BENDS THEM</div><div class="view-tools" id="view-tools"><button type="button" class="reset-btn" id="reset-view">Reset view</button></div></div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live heat preview can&rsquo;t run here. You can still download both shaders below and use them in Unity 2022.3.22f1 &mdash; see the setup steps.</p>
+<nav class="jump-nav" aria-label="On this page">
+  <a href="#quick">Quick setup &amp; download</a>
+  <a href="#preview-controls">Preview controls</a>
+  <a href="#steps">Advanced guide</a>
+  <a href="#presets-info">Presets</a>
+  <a href="#troubleshooting">Troubleshooting</a>
+</nav>
+</div>
+<div class="stage-side">
+<div class="controls-head" id="preview-controls">
+  <h2>Preview presets &amp; controls</h2>
+  <p class="controls-note"><b>These change the preview at the top of this page only</b> &mdash; they do not change anything in Unity. When you like a look, copy the values onto your material by hand; the small grey name under each control (for example <code>_Strength</code>) is the exact Unity property. <b>Every Unity range and default below matches the shader files.</b> The strength control for the tier you are <em>not</em> previewing is greyed out &mdash; in Unity it belongs to the other shader file. The scene switch is a viewer-only control and is marked as such.</p>
+</div>
+<div class="section-label">Presets &mdash; one tap sets the preview sliders</div>
+<div class="presets" id="presets"></div>
+<p class="preset-note">What each preset sets is listed with exact values in <a href="#presets-info">section 04</a>. Moving any slider by hand clears the preset highlight. The two daylight presets exist to show the fake&rsquo;s failure case honestly &mdash; compare the fence rails in each.</p>
+<div class="section-label">Controls &mdash; grouped; tap a group heading to open or close it</div>
+<div id="controls"></div>
+<div class="presets"><button type="button" class="reset-btn" id="reset-controls">Reset all preview controls to their defaults</button></div>
+<p class="viewer-note"><b>Reminder:</b> the preview runs the <b>same field maths</b> as the Unity shaders &mdash; one fetch of a shared 256&times;256 tileable RG noise texture, scrolled by the canonical definition (pattern speed = <code>_ScrollSpeed.y &times; _VolumeHeight</code> = 1.33 &times; 0.75 = 1.0 m/s), masked by a strength falloff that follows the real plume&rsquo;s &minus;5/3 falloff and a centre/chord mask. Tier 2 in the preview samples a copy of the rendered frame exactly the way the GrabPass shader samples <code>_HeatGrabTexture</code>. It is still a <b>WebGL approximation, not a Quest render</b> &mdash; treat it as a look guide, and judge the final result in headset.</p>
+</div>
+</div>
+
+<div class="download-wrap" id="quick">
+  <div class="download-card">
+    <h2><span class="n">01</span> Start here &mdash; quick setup &amp; download</h2>
+    <p class="quick-intro">This is the whole job for the default Tier 1 effect: <strong>download the shaders, make one noise texture, build one open cylinder, put the Tier 1 material on it</strong>. No scripts, no GrabPass, no post-processing. Tick each step off as you do it; ticks are saved on this device and stay after reloading the page. Tier 2, mesh detail and tuning are in the <a href="#steps">Advanced Guide, section 03</a>. <strong>Every download on this page asks for confirmation first</strong> &mdash; nothing downloads on one tap.</p>
+    <button type="button" class="download-btn" data-dl="assets/HeatDistortion.zip" data-name="HeatDistortion.zip">Download HeatDistortion.zip (both shaders + README)</button>
+    <ol class="step-checklist" data-group="quick">
+      <li>Download <code>HeatDistortion.zip</code> (button above) and unzip it. Inside are three files: <code>HeatShimmer.shader</code> (Tier 1), <code>HeatDistortion.shader</code> (Tier 2) and <code>README.md</code> with the same instructions as this page.</li>
+      <li>In Unity 2022.3.22f1 (Built-in RP, VRChat Worlds SDK 3.10.6), make a folder <code>Assets/Shaders</code> and drag both shader files into it. Check the Console (Window &rarr; General &rarr; Console) for red errors &mdash; none expected.</li>
+      <li>Make the noise texture: a <strong>tileable RG noise texture, 256&times;256</strong> &mdash; two independent noise channels stored in R and G (soft blobs, no hard shapes), imported with Wrap Mode = <strong>Repeat</strong> and mipmaps <strong>on</strong>. One texture is shared by every fire in the world and fetched once per fragment by both tiers. Full detail is in the Advanced Guide, Part 1.</li>
+      <li>Build the heat column: an <strong>open cylinder with no caps</strong>, <strong>base radius &asymp;0.30 m, top radius &asymp;0.42 m</strong> (a plume widens as it rises), <strong>height 0.75 m</strong> &mdash; the canonical volume height, <code>_VolumeHeight</code> &mdash; with its base at the <strong>flame tips</strong> &mdash; not down at the logs. Its UVs must run <strong>v = 0 at the base to v = 1 at the top</strong>; the height falloff depends on it. Part 2 of the guide covers making this mesh.</li>
+      <li>Create a material (right-click in Project &rarr; Create &rarr; Material), name it <code>HeatShimmer</code>, and set its Shader dropdown to <strong>Quest &rarr; HeatShimmer</strong>. Set <strong>Noise texture</strong> (<code>_NoiseTex</code>) to your RG noise texture.</li>
+      <li>Keep the starting values: <strong>Peak alpha</strong> (<code>_PeakAlpha</code>) <strong>0.06</strong>, <strong>Shimmer contrast</strong> (<code>_ShimmerContrast</code>) <strong>0.05</strong>, <strong>Noise scale</strong> (<code>_NoiseScale</code>) <strong>14</strong>, <strong>Scroll speed</strong> (<code>_ScrollSpeed</code>) <strong>(0, 1.33)</strong> UV/s, <strong>Falloff power</strong> (<code>_FalloffPower</code>) <strong>1.7</strong>, <strong>Volume height</strong> (<code>_VolumeHeight</code>) <strong>0.75</strong> m. The scroll is a true UV/s: rise speed = 1.33 &times; 0.75 m = <strong>1.0 m/s</strong>. The shader&rsquo;s render state is already set: Blend SrcAlpha / OneMinusSrcAlpha, ZWrite Off, ZTest LEqual, Cull Off, Queue Transparent &mdash; nothing to change.</li>
+      <li>Drag the material onto the cylinder. Keep the whole fire&rsquo;s transparent stack lean: flame + smoke + heat column over any one pixel should total <strong>about 3 layers or fewer</strong> &mdash; alpha fill rate is the mobile GPU&rsquo;s weak point. Share this one material across every fire in the world; vary fires by mesh size, not by extra materials.</li>
+      <li>Check the Console again and test in headset. The air above the flames should shimmer faintly and rise, strongest just above the flame tips, gone by the top of the column. <strong>Unity compile, VRChat upload, Quest frame time and both-eyes behaviour are not yet verified</strong> &mdash; this headset check is that verification.</li>
+    </ol>
+    <p class="dl-label">Individual files &mdash; the same files as inside the zip</p>
+    <div class="dl-row">
+      <button type="button" data-dl="assets/HeatShimmer.shader" data-name="HeatShimmer.shader">Tier 1 shader<br>HeatShimmer.shader</button>
+      <button type="button" data-dl="assets/HeatDistortion.shader" data-name="HeatDistortion.shader">Tier 2 shader<br>HeatDistortion.shader</button>
+      <button type="button" data-dl="assets/README.md" data-name="README.md">Instructions<br>README.md</button>
+    </div>
+    <p class="download-meta">Two shaders, 7 Inspector properties each, listed in section 05. There is no custom editor script &mdash; the standard material Inspector is used. Their names inside Unity are <code>Quest/HeatShimmer</code> and <code>Quest/HeatDistortion</code>.</p>
+    <button type="button" class="verify-btn" id="verify-btn" aria-expanded="false">Verify / file details</button>
+    <div class="verify-box" id="verify-box">
+      <p style="margin:0 0 8px">These long codes (SHA-256) are a fingerprint of each file: if a file changes, its code changes, so you can check a download is exactly the file this page published.</p>
+      <p style="margin:0">Zip: <code>HeatDistortion.zip</code> &mdash; 10,540 bytes &middot; SHA-256 <code>0a16d7d1b165190f6d129d5f7a409549c91ad19762cb67e6ae4173a886768d7f</code><br>
+      Tier 1: <code>HeatShimmer.shader</code> &mdash; 6,968 bytes &middot; SHA-256 <code>e5036ea6a517acc150012a2a63c6984290c48b8d6d0899b4d505781dacff2fc7</code><br>
+      Tier 2: <code>HeatDistortion.shader</code> &mdash; 7,810 bytes &middot; SHA-256 <code>0e01abccc97da778f4531c244ec2f407b3937bb73a90a42eca164f3c578b934f</code><br>
+      README: <code>README.md</code> &mdash; 8,996 bytes &middot; SHA-256 <code>a492ca8a54af0afd1de97cfd68dabea8bbbf1c8032f0ab1a802ceda16a870e9e</code></p>
+    </div>
+  </div>
+</div>
+
+<main>
+<section id="how">
+  <h2><span class="n">02</span> How it works &mdash; the two tiers</h2>
+  <p>True heat refraction is one technique everywhere: <strong>copy the already-rendered frame, then re-sample it at UVs offset by a scrolling noise field</strong>, masked so the offset fades at the edges and with height. In the Built-in Render Pipeline that copy is <code>GrabPass</code>. If a shader does not read a scene copy, it is not refracting the background &mdash; it is faking it. This page ships both, honestly labelled, because on a standalone Quest the fake is usually the right answer:</p>
+  <ul>
+    <li><strong>Tier 1 &mdash; the fake shimmer (default).</strong> The cylinder never reads the scene. <strong>One fetch</strong> of the shared RG noise texture scrolls upward at a true <strong>1.33 UV/s</strong> &mdash; the canonical definition, identical in both tiers and in the preview: <code>sampleUV = uv + (scrollX, &minus;scrollY) &times; time</code>, then the texture is sampled at <code>sampleUV &times; _NoiseScale</code>, so a feature&rsquo;s world rise speed is <code>_ScrollSpeed.y &times; _VolumeHeight</code> = 1.33 &times; 0.75 m = <strong>1.0 m/s</strong>. The field modulates a faint veil: alpha = field &times; height falloff &times; centre/chord mask &times; <code>_PeakAlpha</code> (default <strong>0.06</strong>), with a brightness wobble of &plusmn;<code>_ShimmerContrast</code> (0.05) so the veil never reads as flat smoke. The mask is a <strong>centre/chord mask, not fresnel</strong>: the optical path through a cylinder is longest through the centre of its silhouette and zero at the edges, so the effect peaks face-on &mdash; an edge-strong fresnel mask is physically backwards here. Cost: <strong>one small transparent draw, one texture fetch</strong>, no scene copy, no queue interaction, no stereo grab problems.</li>
+    <li><strong>When Tier 1 works, and when it doesn&rsquo;t.</strong> Against a dark or busy background &mdash; a night campfire, a lava glow, a torch-lit room &mdash; the veil reads as heat, and viewers in social VR are not inspecting it. It fails the moment a <strong>sharp, bright, straight edge</strong> sits behind the column in daylight: a fence line, a window frame, another player&rsquo;s silhouette will visibly <em>not</em> wobble. The preview&rsquo;s daylight presets demonstrate exactly this &mdash; that is the honest trade you are making.</li>
+    <li><strong>Tier 2 &mdash; true refraction (opt-in).</strong> One <strong>shared, named</strong> grab &mdash; <code>GrabPass { "_HeatGrabTexture" }</code> &mdash; taken once per frame per name, then the same scrolling field offsets the grab position by <code>_Strength</code> (default <strong>0.016</strong>, range <strong>0&ndash;0.030</strong>) before a projective sample (<code>ComputeGrabScreenPos</code> + <code>tex2Dproj</code>, offset multiplied by <code>grabPos.w</code>). <code>_Strength</code> is in <strong>screen-UV units only</strong> &mdash; one convention, stated here and in the shader: projective-unit strengths in the 1.0&ndash;10 style used by some tutorials are a different unit system and must never be copied into this property. The pass outputs <strong>alpha = 1 with blending off</strong> &mdash; it replaces the pixel with the displaced scene sample; alpha-blending a grab sample would double-blend the background and halve the apparent strength. The named form matters: the unnamed <code>GrabPass { }</code> grabs <strong>every batch</strong>, and a private name grabs again for every shader that uses a different one. Every material using this shader shares the one name <code>_HeatGrabTexture</code>, so the whole scene pays for <strong>one</strong> copy. A <strong>mask/guide texture is mandatory</strong>: <code>_MaskTexture</code> (R channel) &times; the height falloff shapes the distortion to zero at the column&rsquo;s edges &mdash; an unmasked volume shows a hard silhouette edge.</li>
+    <li><strong>What the grab cannot bend.</strong> The shared texture is a snapshot taken when the first grab material renders. Everything drawn after that point in the queue is <strong>not in it</strong>: opaques yes; flames, smoke, other particles and other distortion columns drawn later, no. Two overlapping heat columns therefore do not refract each other &mdash; invisible for haze, wrong for layered glass.</li>
+    <li><strong>Queue discipline is load-bearing.</strong> Every grab user stays at <strong>Render Queue 3000 or above</strong>. VRChat practice (Poiyomi&rsquo;s GrabPass documentation) warns that a grab material queued below 3000 runs the grab too early and <em>breaks every subsequent use of the grab in the scene</em> &mdash; one badly-queued asset can take the snapshot before the opaques you wanted to bend.</li>
+  </ul>
+  <div class="callout danger"><span class="tag">The honest gap &mdash; read before choosing Tier 2</span>
+  <p><strong>No published GrabPass frame time in a shipped VRChat Quest world exists</strong> &mdash; not from Unity, not from any shader vendor found in the research behind this page. The best available figures, labelled for what they are: a trivial full-screen copy pass <strong>measured at &asymp;1.1 ms on Quest 3</strong> (that is a <strong>measured floor</strong> for the copy alone, from Vulkanised 2026 GPU-driven-rendering data &mdash; budget at least this, plus the distortion pass&rsquo;s own overdraw), and <strong>&asymp;3.4 GB/s at 72 Hz</strong> for one extra full-screen pass at the Quest 3 default eye-buffer size (that is a <strong>derived estimate</strong> &mdash; arithmetic from the buffer size, not a measurement). Unity&rsquo;s own GrabPass documentation says it &ldquo;can significantly increase both CPU and GPU frame times&rdquo; and should generally be avoided other than for quick prototyping. <strong>Built-in RP GrabPass has no resolution control</strong> &mdash; you cannot downsample the grab in this pipeline; the only levers are one shared named grab, a small mesh, or Tier 1. One more device check: Unity Issue Tracker <strong>1341356</strong> recorded GrabPass shaders producing broken pink textures on Quest 2 under Single Pass Stereo, with repro on Unity <strong>2019.4&ndash;2021.2</strong> &mdash; whether it affects <strong>2022.3.22f1 is unverified</strong>, so treat both-eyes testing of Tier 2 on a real headset as mandatory. So Tier 2 is gated on a test, not a number:</p>
+  <p><strong>Acceptance test.</strong> Profile on a <strong>real Quest 3</strong>, in the <strong>actual world</strong> (VRChat Android build), worst case: standing close so the column fills as much screen as it ever will, <strong>mirror on</strong>, <strong>several avatars present</strong>. If the world is not holding <strong>72 Hz (13.9 ms)</strong> with headroom, <strong>Tier 2 does not ship</strong> &mdash; swap the material back to Tier 1. There is no published millisecond figure to substitute for this test.</p></div>
+</section>
+
+<section id="steps">
+  <h2><span class="n">03</span> Advanced guide &mdash; Unity 2022.3.22f1 / VRChat setup</h2>
+  <p><strong>Prerequisites (stated once):</strong> Unity <strong>2022.3.22f1</strong>, <strong>Built-in Render Pipeline</strong> (Edit &rarr; Project Settings &rarr; Graphics: Scriptable Render Pipeline Settings = <strong>None</strong>), <strong>VRChat Worlds SDK 3.10.6</strong>, build target <strong>Android</strong> for standalone Quest. These shaders do <strong>not</strong> work in URP or HDRP &mdash; URP has no GrabPass at all.</p>
+  <p>The <a href="#quick">quick setup in section 01</a> covers a Tier 1 campfire. This section is the full job in dropdown boxes that start closed &mdash; <strong>open only the box you need</strong>. <strong>Part 1</strong> (import + guide texture) and <strong>Part 2</strong> (the column mesh) are done once and shared by both tiers. Then pick your tier: <strong>Part 3</strong> (Tier 1) or <strong>Part 4</strong> (Tier 2). <strong>Part 5</strong> is tuning against real hot air, and <strong>Part 6</strong> is the avoid list and other platforms. Every step has a tick box; ticks are saved on this device.</p>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 1 — Import the shaders and make the guide texture (once)</span><span class="d-intro">Two shader files plus one small noise texture shared by every fire in the world. The texture is the one asset both tiers depend on.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part1">
+    <li>Download <code>HeatDistortion.zip</code> from section 01 and unzip it. You get three files: <code>HeatShimmer.shader</code>, <code>HeatDistortion.shader</code> and <code>README.md</code>.</li>
+    <li>In Unity&rsquo;s Project window, make a folder <code>Assets/Shaders</code> (right-click Assets &rarr; Create &rarr; Folder). Drag both shader files into it and wait for the import spinner to stop.</li>
+    <li>Check the Console (Window &rarr; General &rarr; Console) for red shader errors. None expected; if any appear, see Troubleshooting, section 08.</li>
+    <li>Make the noise texture in any image editor: a <strong>256&times;256 tileable RG noise</strong> image &mdash; two <em>independent</em> noise patterns stored in the <strong>R</strong> and <strong>G</strong> channels (soft overlapping blobs, no hard shapes, no text; the B channel is unused). It must <strong>tile seamlessly</strong> (use the editor&rsquo;s offset/tile check; a visible seam in the texture becomes a visible seam in the air). Do not go above 256&times;256 &mdash; the field is low-frequency and extra resolution buys nothing. Both tiers fetch this one texture <strong>once</strong> per fragment: Tier 1 combines the two channels into its field; Tier 2 uses them as the independent X/Y wobble. Per-pixel procedural noise in the shader is deliberately not used &mdash; one texture fetch replaces all of it.</li>
+    <li>Import the texture into Unity, select it, and set: Texture Type = <strong>Default</strong>, Wrap Mode = <strong>Repeat</strong>, Filter Mode = <strong>Bilinear</strong>, Generate Mip Maps = <strong>on</strong>, Compression = the Android default (<strong>ASTC</strong>). The same texture, with the same import settings, serves both tiers &mdash; Tier 2 does <strong>not</strong> need a normal-map version; it reads the RG channels directly.</li>
+    <li>Create the Tier 1 material: right-click in the Project window &rarr; Create &rarr; Material, name it <code>HeatShimmer</code>, and set its Shader dropdown to <strong>Quest &rarr; HeatShimmer</strong>. Set <strong>Noise texture</strong> (<code>_NoiseTex</code>) to the RG noise texture. (The Tier 2 material is made in Part 4 &mdash; do not make it yet unless you are going straight there.)</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 2 — Build the heat column mesh (once, shared by both tiers)</span><span class="d-intro">One open cylinder per fire. A cylinder needs no billboard script or Udon, works from every angle, and survives a player leaning over the fire — a billboard quad breaks edge-on, from above, and from inside.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part2">
+    <li>Size the column to the canonical volume: <strong>height 0.75 m</strong> (this is <code>_VolumeHeight</code>, the height the scroll-speed formula is defined against), <strong>base radius &asymp;0.30 m, top radius &asymp;0.42 m</strong> for a campfire-scale source. Place its base at the <strong>flame tips</strong>, not at the logs &mdash; the strongest real distortion sits just above the flames. If you build a different height, set <code>_VolumeHeight</code> to match and recompute <code>_ScrollSpeed.y</code> = rise (m/s) &divide; <code>_VolumeHeight</code> &mdash; the formula transfers, the number does not.</li>
+    <li>Flare it: the top radius &asymp;1.4&times; the base (0.30 m &rarr; 0.42 m). A real plume entrains air as it rises, so the column widens while it weakens; a straight tube reads as a glass chimney.</li>
+    <li>In Blender: <code>Add &rarr; Mesh &rarr; Cylinder</code>, set Vertices = <strong>16</strong>, Cap Fill Type = <strong>Nothing</strong> (open — no caps), Depth = your height. Scale the top ring outward for the flare (select the top loop, <code>S</code> to scale). About 100&ndash;300 triangles total is plenty; 12&ndash;16 radial segments is the range.</li>
+    <li>Check the UVs before exporting: <strong>v = 0 at the base ring, v = 1 at the top ring</strong>, u wrapping once around. Blender&rsquo;s cylinder UVs already do this. Both shaders fade the effect by v, so a flipped v puts the strongest shimmer at the top &mdash; the classic wrong-looking column.</li>
+    <li><code>File &rarr; Export &rarr; FBX</code> and import it into Unity. (Unity&rsquo;s built-in Cylinder has caps and a different UV layout; it works in a pinch if the caps stay hidden inside the fire, but the Blender open cylinder is the intended mesh.)</li>
+    <li>Drag the mesh into the scene above the fire. The shaders set <strong>Cull Off</strong>, so the column still renders when a player&rsquo;s head is inside it &mdash; that is deliberate for social VR. If no player can ever get inside your column, Cull Back would halve its fill cost, but leave it Off unless you have profiled the difference.</li>
+    <li>Editing the mesh later is safe: the effect follows the UVs, not the world position. If you re-export with a different height, re-check that v still runs 0 at the base to 1 at the top, and re-check the flare.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 3 — Tier 1 route: the fake shimmer (default)</span><span class="d-intro">The Quest-safe route. One material, one draw per fire, no scene copy. Start here; move to Part 4 only with a profiling reason.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part3">
+    <li>Drag the <code>HeatShimmer</code> material (Part 1) onto the column mesh (Part 2). Confirm the material&rsquo;s render state, which the shader sets for you: <strong>Queue = Transparent</strong>, <strong>Blend = SrcAlpha / OneMinusSrcAlpha</strong>, <strong>ZWrite = Off</strong>, <strong>ZTest = LEqual</strong>, <strong>Cull = Off</strong>.</li>
+    <li>Set <strong>Peak alpha</strong> (<code>_PeakAlpha</code>) = <strong>0.06</strong>. The property range is 0&ndash;0.12; the working <strong>design range is 0.02&ndash;0.12</strong> &mdash; labelled plainly: that range is a <strong>derived design range, not a sourced value</strong>; no published implementation states a fake-tier peak alpha, so validate it on device. At <strong>0</strong> the effect is off: the shader&rsquo;s uniform gate skips its noise fetch and outputs nothing.</li>
+    <li>Set <strong>Shimmer contrast</strong> (<code>_ShimmerContrast</code>) = <strong>0.05</strong> (range 0&ndash;0.15). The veil&rsquo;s brightness swings &plusmn;this amount with the noise field. Do not set it to 0 and expect heat: a flat-alpha cylinder with no brightness wobble reads as smoke or fog, not shimmer.</li>
+    <li>Set <strong>Noise scale</strong> (<code>_NoiseScale</code>) = <strong>14</strong> (range 12&ndash;16 &mdash; both endpoints are sourced from shipped/tutorial implementations; 14 is the midpoint) and <strong>Scroll speed</strong> (<code>_ScrollSpeed</code>) = <strong>(0, 1.33)</strong>: X is sideways sway in UV/s (keep within &minus;0.10&ndash;0.10), Y is rise in <strong>true UV/s</strong> (range 0&ndash;3.00), so a noise feature crosses the 0.75 m column in about 0.75 s &mdash; a world rise speed of 1.33 &times; 0.75 = <strong>1.0 m/s</strong>. The old (0, 0.3) default was the fault this page was corrected for: on this volume it is only 0.19&ndash;0.26 m/s, slower than a candle plume.</li>
+    <li>Set <strong>Falloff power</strong> (<code>_FalloffPower</code>) = <strong>1.7</strong> (range 1.0&ndash;2.5) and <strong>Volume height</strong> (<code>_VolumeHeight</code>) = <strong>0.75</strong> m (range 0.3&ndash;1.5). The falloff fades distortion <em>strength</em> with height, following the plume&rsquo;s &minus;5/3 temperature falloff; the scroll speed does not fade. Part 5 explains the physics.</li>
+    <li>Use <strong>one material for every fire in the world</strong>. Per-fire variation comes from the mesh (radius, height, flare) and from vertex colour alpha if you paint it &mdash; the shader multiplies its mask by vertex colour alpha (<code>color.a</code>), so a fire can be faded per-mesh without a second material.</li>
+    <li>Count the transparent stack over the fire: flame + smoke + this column should total <strong>about 3 layers or fewer</strong> over any pixel. VRChat&rsquo;s Android guidance is blunt that alpha fill rate is a significant sink on mobile GPUs &mdash; if the stack is already deep, shrink the column before you lower the alpha.</li>
+    <li>Judge it in the worst seat: stand where a player will sit <strong>opposite the fire</strong>, with the busiest background behind the column. If the background is dark or noisy and the shimmer reads as heat, Tier 1 is done. If a bright straight edge behind the column stays visibly unbent and it bothers you, that is the one honest reason to try Tier 2 (Part 4) &mdash; or to move the fire.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 4 — Tier 2 route: true refraction with one shared GrabPass</span><span class="d-intro">Opt-in only, and only with the acceptance test at the end of this part. Every rule here exists because the grab is a full-frame copy the whole scene shares.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part4">
+    <li><strong>Read the warning first.</strong> No published GrabPass frame time in a shipped VRChat Quest world exists. The figures that do exist are a <strong>measured floor</strong> of &asymp;1.1 ms for a trivial scene-copy pass on Quest 3 and a <strong>derived estimate</strong> of &asymp;3.4 GB/s at 72 Hz for one full-screen pass (section 02) &mdash; neither is a measurement of this shader. Unity&rsquo;s documentation says GrabPass can significantly increase CPU and GPU frame times and should generally be avoided outside quick prototyping. You are choosing this tier with the acceptance test (step 9) as the gate, not with a number.</li>
+    <li>Create the Tier 2 material: right-click in the Project window &rarr; Create &rarr; Material, name it <code>HeatDistortion</code>, set its Shader dropdown to <strong>Quest &rarr; HeatDistortion</strong>. Set <strong>Noise texture</strong> (<code>_NoiseTex</code>) to the <strong>same RG noise texture</strong> as Tier 1 (Part 1) &mdash; this tier reads its RG channels directly; no normal-map version is needed.</li>
+    <li><strong>A mask/guide texture is mandatory.</strong> <strong>Mask texture</strong> (<code>_MaskTexture</code>) defaults to white, meaning mask = 1 everywhere, and the height falloff does the shaping for a plain column. If you shape the column by texture, its <strong>R channel</strong> is the mask and it must fade to <strong>black well inside the edges</strong> &mdash; an unmasked volume shows a hard silhouette edge, the classic &ldquo;distortion looks broken&rdquo; bug.</li>
+    <li>Set <strong>Strength</strong> (<code>_Strength</code>) = <strong>0.016</strong>. Range <strong>0&ndash;0.030</strong>, in <strong>screen-UV units only</strong> &mdash; a few thousandths is convincing, more reads as underwater. <strong>One convention only:</strong> projective-unit strengths in the 1.0&ndash;10 style used by some GrabPass tutorials are a different unit system; never copy a value like that into this property.</li>
+    <li>Set <strong>Noise scale</strong> (<code>_NoiseScale</code>) = <strong>14</strong>, <strong>Scroll speed</strong> (<code>_ScrollSpeed</code>) = <strong>(0, 1.33)</strong> UV/s, <strong>Falloff power</strong> (<code>_FalloffPower</code>) = <strong>1.7</strong> and <strong>Volume height</strong> (<code>_VolumeHeight</code>) = <strong>0.75</strong> m &mdash; the same names, ranges and defaults as Tier 1, so the look carries over; only the bending is new.</li>
+    <li>Drag the material onto the <strong>same column mesh</strong> from Part 2 (swap the material; never put both tier materials in the scene on the same fire). Confirm the material&rsquo;s <strong>Render Queue is 3000</strong> (select the material &rarr; Inspector &rarr; the queue field at the bottom, or Debug view). The shader declares Queue = Transparent, which is 3000 &mdash; if anything has overridden it lower, set it back. <strong>Below 3000 the grab runs too early and breaks every other grab user in the scene.</strong></li>
+    <li>Audit the rest of the world for grabs: search your materials for any other GrabPass shader (glass, water, mirrors&rsquo; helpers, avatar materials on the PC side). This shader&rsquo;s grab name is <strong><code>_HeatGrabTexture</code></strong> &mdash; every material using <em>this</em> shader shares that one grab. Any <em>other</em> grab name anywhere in the world is a second full-frame copy, and every grab material must sit at queue <strong>3000 or above</strong> &mdash; on Quest, treat finding a second name as a bug to fix, not a choice.</li>
+    <li>Know what you are <em>not</em> getting: <strong>Built-in RP GrabPass has NO resolution control</strong> &mdash; the grab is the full frame buffer, full stop. (URP&rsquo;s Opaque Texture offers 2&times;/4&times; downsampling; that lever does not exist here.) If the full-res grab does not fit your frame budget, the fix is Tier 1, not a script-driven second camera rendering to a low-res RenderTexture &mdash; that pays an extra scene render and is not recommended.</li>
+    <li><strong>Acceptance test &mdash; do not skip.</strong> Build for Android and profile on a <strong>real Quest 3</strong> in the actual world, worst case: stand close so the column fills as much screen as it ever will, turn the world&rsquo;s <strong>mirror on</strong>, and have <strong>several avatars</strong> present. The world must hold <strong>72 Hz (13.9 ms)</strong> with headroom. If it does not, Tier 2 does not ship in this world &mdash; swap the material back to Tier 1 (Part 3). The PC profiler does not represent Android; VRChat&rsquo;s own docs say so.</li>
+    <li>While you are in the headset: look at the fire <strong>in the world&rsquo;s mirror</strong>, not just in the open. Mirrors render a second, flipped view and re-trigger the grab in their own render; a grab shader that looks right in the headset can sample flipped or doubled in a mirror. Also lean in and out &mdash; the offset is scaled by the grab position&rsquo;s w component, so the wobble should stay the same size in screen space at any distance. And check <strong>both eyes</strong> for a pink or broken column: Unity Issue <strong>1341356</strong> recorded exactly that failure for GrabPass on Quest 2 under Single Pass Stereo on Unity 2019.4&ndash;2021.2; it is <strong>unverified on 2022.3.22f1</strong> &mdash; this headset check is how you find out.</li>
+    <li>Remember the off switch honestly: setting <code>_Strength</code> to 0 stops the wobble but <strong>the grab still runs every frame</strong>. To remove the cost, remove the Tier 2 material or the mesh. There is no cheap &ldquo;disabled&rdquo; state for a GrabPass.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 5 — Tuning to real hot air: what the physics says</span><span class="d-intro">Nothing to wire up — this part explains why the defaults are what they are, so you can retune for a bigger or smaller source without guessing. Both tiers share these rules.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part5">
+    <li><strong>Distortion follows the density gradient, not the temperature.</strong> Light bends where hot air meets cool air (refractive index follows density: n &minus; 1 = k&rho;, Gladstone&ndash;Dale). But the <em>visible</em> strength through a volume also follows the optical path length: through a cylinder that path is <strong>longest through the centre of the silhouette and zero at the edges</strong>. That is why Tier 1 uses a <strong>centre/chord mask</strong> (mask &prop; |N&middot;V|, peaking face-on) and <strong>not</strong> a fresnel mask &mdash; edge-strong weighting is physically backwards for this volume, whatever it does for surface effects.</li>
+    <li><strong>Strength falls steeply with height; speed barely falls at all.</strong> Fire-engineering plume correlations (Heskestad): above the flame, centreline temperature excess falls as <strong>(height)<sup>&minus;5/3</sup></strong> while velocity falls only as (height)<sup>&minus;1/3</sup> &mdash; when the height doubles, the pattern is only &asymp;21% slower (2<sup>&minus;1/3</sup> &asymp; 0.79) but the temperature excess has fallen to under a third. In shader terms: fade the <strong>strength/alpha</strong> with height &mdash; <code>_FalloffPower</code> 1.7, from the &minus;5/3 exponent, in <code>mask = (1 &minus; v)<sup>power</sup></code> &mdash; and do <strong>not</strong> slow the scroll toward the top of the column.</li>
+    <li><strong>One field, two independent channels.</strong> The plume entrains surrounding air as it rises: eddies grow and the field churns rather than sliding. The shaders get that churn from the two independent channels (R and G) of the one noise texture &mdash; Tier 2 uses them as the separate X and Y wobble &mdash; fetched <strong>once</strong> per fragment. There is no second scrolling layer and no per-pixel procedural noise; one texture fetch is the whole field cost.</li>
+    <li><strong>Rise speed: use the physical number, converted properly.</strong> Measured plume speeds: a candle plume &asymp;0.42 m/s mean rise (0.82&ndash;1.41 m/s just above the wick); a 1 kW heater 0.74 m/s at 2 m; a 100 kW fire 2.5&ndash;3.7 m/s. For a campfire-scale source, <strong>1.0 m/s</strong> at the base of the visible plume is the defensible applied value. Converted by the canonical formula &mdash; <code>_ScrollSpeed.y = rise &divide; _VolumeHeight</code> = 1.0 &divide; 0.75 &mdash; that is <strong>1.33 UV/s</strong>, and a feature crosses the column in &asymp;0.75 s. The old tutorial scroll values ((0, 0.3) and the desktop demo&rsquo;s &asymp;0.1 UV/s effective) are correct only for a ~1 m+ quad and a full-screen haze respectively; copied onto this 0.75 m volume they give 0.08&ndash;0.26 m/s &mdash; slower than a real plume over any fire. That unit error, not the technique, was the &ldquo;far too slow&rdquo; fault.</li>
+    <li><strong>Widen with height.</strong> Entrainment means the column spreads as it climbs &mdash; that is the 0.30 m &rarr; 0.42 m flare in Part 2. A straight tube with a uniform field is the main &ldquo;looks CG&rdquo; tell after a grey veil.</li>
+    <li><strong>Schlieren check.</strong> Schlieren imaging (which photographs exactly these density gradients) shows a plume as narrow, smooth, laminar wisps low down that break into turbulent billows as they rise. If your column looks like uniform static or a boiling pot at the base, the noise scale is too high &mdash; lower <code>_NoiseScale</code> toward 12 (the bottom of its 12&ndash;16 range). Do not &ldquo;fix&rdquo; it by slowing the scroll below the formula&rsquo;s value; that recreates the original fault.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 6 — The avoid list, and other platforms</span><span class="d-intro">The mistakes that turn a cheap effect into a frame-time problem, plus what changes off VRChat — AltspaceVR cannot do Tier 2 at all.</span></span></summary><div class="d-body">
+  <h3>Avoid</h3>
+  <ol class="step-checklist" data-group="part6a">
+    <li><strong>Full-screen or large-area distortion of any kind.</strong> With Tier 2 the grab is full-frame priced anyway; a large distortion <em>draw</em> adds huge stereo overdraw on top. Keep columns campfire-sized.</li>
+    <li><strong>The unnamed <code>GrabPass { }</code>, private grab names, or a second grab name</strong> for an &ldquo;overlay&rdquo; pass &mdash; each is another full-frame copy per camera.</li>
+    <li><strong>Many overlapping distortion emitters.</strong> Share the one named grab and keep the count low &mdash; the All In 1 VFX Toolkit&rsquo;s own documentation calls screen distortion its most expensive effect and advises keeping distorting particles few and short-lived.</li>
+    <li><strong><code>ZTest Always</code> heat planes</strong> (one popular desktop tutorial uses it so the plane draws over its own fire). In a world it makes the column draw through foreground players and walls. These shaders use the normal depth test with ZWrite Off, and the column sits <em>above</em> the flames instead.</li>
+    <li><strong>Grab materials with queue below 3000</strong>, multi-tap blur or chromatic-aberration stacks on the grab, and any HDR/post-processing dependency &mdash; post-processing is disabled completely on VRChat Android anyway.</li>
+    <li><strong>Judging Quest performance from the desktop.</strong> A PC profiler will not represent the Android build; the acceptance test in Part 4 is the only evidence that counts.</li>
+  </ol>
+  <h3>Other platforms</h3>
+  <ol class="step-checklist" data-group="part6b">
+    <li><strong>AltspaceVR (URP): Tier 1 only, full stop.</strong> URP has no GrabPass; its replacement is the Opaque Texture sampled via Scene Color &mdash; and in the Altspace Quest build that texture is <strong>off</strong>, so a Scene Color heat shader draws a grey or black quad instead of the scene (a failure mode demonstrated in the Seaside Studios toolkit docs). Ship the fake there: the same noise, mask and values as Tier 1, in a small hand-written URP unlit transparent shader with no Scene Color read. Only revisit if the pipeline asset can be set to Opaque Texture = On with 2&times; Bilinear downsampling <em>and</em> re-profiled on Quest &mdash; whether the Creator SDK permits that is unverified.</li>
+    <li><strong>PC VRChat:</strong> the same two shaders work unchanged. Tier 2 is far less risky on a desktop GPU, but the one-grab and queue rules still apply &mdash; other players&rsquo; content shares the frame. Do not raise <code>_Strength</code> past its 0.03 cap for PC; the cap is about the look (underwater, not air), not the hardware.</li>
+    <li><strong>Final in-headset check (both tiers):</strong> shimmer strongest just above the flame tips and fading up the column; the column&rsquo;s centre wobbles more than its edges (the chord mask); the pattern rises at full speed all the way up &mdash; only its strength fades; nothing grey; the fire&rsquo;s transparent stack still lean; and for Tier 2, the mirror test, the both-eyes check and the 72 Hz acceptance test from Part 4 all passed.</li>
+  </ol>
+  </div></details>
+</section>
+
+<section id="presets-info">
+  <h2><span class="n">04</span> Presets</h2>
+  <p>Each preset starts from the defaults, then applies the values listed &mdash; anything not listed keeps its default. Presets set the <strong>preview</strong> controls only; to use one in Unity, click it here, then copy the values onto the material of the matching tier. Property names, ranges and defaults are the same as the shader files.</p>
+  <table class="spec">
+    <tr><th>Tier 1 &middot; Campfire (default)</th><td>Shader <strong>Quest/HeatShimmer</strong> &middot; Scene <strong>Night</strong> &middot; Peak alpha <strong>0.06</strong> &middot; Shimmer contrast <strong>0.05</strong> &middot; Noise scale <strong>14</strong> &middot; Scroll speed <strong>(0, 1.33)</strong> UV/s &middot; Falloff power <strong>1.7</strong> &middot; Volume height <strong>0.75 m</strong>. The general night fire: a faint rising veil, strongest through the column&rsquo;s centre, gone by the top, rising at a full 1.0 m/s. The fence rails behind it stay straight &mdash; that is the fake, working as intended in the dark.</td></tr>
+    <tr><th>Tier 1 &middot; Barely there</th><td>Peak alpha <strong>0.02</strong> &mdash; the bottom of the derived design range. For small fires, distant fires, and worlds already near their transparency budget. If you can&rsquo;t see it at all against your background, the background is too bright for the fake; that is information, not a settings failure.</td></tr>
+    <tr><th>Tier 1 &middot; Strong shimmer</th><td>Peak alpha <strong>0.12</strong> &mdash; the top of the derived design range. For large, hot sources (a forge, a lava vent) at night. Past 0.12 the veil itself becomes visible as a shape and the fake collapses; the property range ends at 0.12.</td></tr>
+    <tr><th>Tier 2 &middot; True refraction</th><td>Shader <strong>Quest/HeatDistortion</strong> &middot; Scene <strong>Night</strong> &middot; Strength <strong>0.016</strong> screen-UV &middot; Noise scale <strong>14</strong> &middot; Scroll speed <strong>(0, 1.33)</strong> UV/s &middot; Falloff power <strong>1.7</strong>. Same field, same mask &mdash; but now the fence rails, the treeline and the moonlight behind the column actually bend. In Unity this tier is gated on the Part 4 acceptance test.</td></tr>
+    <tr><th>Tier 2 &middot; Daylight edge test</th><td>Shader <strong>Quest/HeatDistortion</strong> &middot; Scene <strong>Daylight</strong> &middot; Strength <strong>0.02</strong> screen-UV. The hardest case for any heat effect: bright, sharp, straight edges at close range. This is the &ldquo;person sitting opposite through the campfire&rdquo; test from the tutorials &mdash; the one the fake cannot pass.</td></tr>
+    <tr><th>Tier 1 &middot; Daylight &mdash; spot the fake</th><td>Shader <strong>Quest/HeatShimmer</strong> &middot; Scene <strong>Daylight</strong> &middot; Peak alpha <strong>0.12</strong>. The same daylight scene through the fake, at its strongest design setting: the veil is there, but the fence rails cross it unbent. Compare with the preset above before deciding any daylight fire needs Tier 2.</td></tr>
+  </table>
+</section>
+
+<section id="controls-list">
+  <h2><span class="n">05</span> All Inspector controls</h2>
+  <p>Every property on both materials, with ranges and defaults exactly as in the shader files &mdash; generated from the same definitions as the preview controls, so the two cannot drift apart. The five shared properties (<code>_NoiseTex</code>, <code>_NoiseScale</code>, <code>_ScrollSpeed</code>, <code>_FalloffPower</code>, <code>_VolumeHeight</code>) have identical names, ranges and defaults in both shaders.</p>
+  <h3>Tier 1 &mdash; Quest/HeatShimmer (7 properties)</h3>
+  <table class="spec" id="spec-t1"></table>
+  <h3>Tier 2 &mdash; Quest/HeatDistortion (7 properties)</h3>
+  <table class="spec" id="spec-t2"></table>
+</section>
+
+<section id="cost">
+  <h2><span class="n">06</span> Quest cost &mdash; read this</h2>
+  <div class="callout"><span class="tag">Where the cost actually is</span>
+  <p><strong>Tier 1:</strong> one small transparent draw per fire &mdash; its cost is its screen coverage and nothing else. VRChat&rsquo;s Android guidance warns that alpha fill rate is a significant performance sink on mobile GPUs, so keep the column small and the fire&rsquo;s transparent stack at about 3 layers, but there is no scene copy, no queue interaction and no per-camera multiplier. <strong>Tier 2:</strong> the cost is the grab, and the grab is <strong>full-frame regardless of how small the fire is</strong> &mdash; a 0.4 m campfire column pays the same copy as a full-screen effect. On a tile-based GPU like the Quest 3&rsquo;s Adreno, that copy forces the colour target out of on-chip tile memory to DRAM and back, which is exactly the round-trip the tiled design exists to avoid.</p></div>
+  <table class="spec">
+    <tr><th>The two honest figures (labelled)</th><td><strong>Measured floor: &asymp;1.1 ms.</strong> A trivial full-screen copy pass measured at &asymp;7.9% of frame time (&asymp;1.1 ms) on Quest 3 (Vulkanised 2026, GPU-Driven Rendering on Quest 2/3). That is the floor for the scene copy alone, before the distortion pass shades a single pixel &mdash; budget at least this plus the pass&rsquo;s own overdraw. <strong>Derived estimate: &asymp;3.4 GB/s at 72 Hz.</strong> One resolved RGBA8 store of the Quest 3 default eye buffer (1680&times;1760 per eye) is 23.65 MB per frame = 1.70 GB/s at 72 Hz; one extra full-screen pass (store + read-back) is therefore &asymp;3.4 GB/s (&asymp;4.3 GB/s at 90 Hz). That figure is <strong>derived arithmetic, not a measurement</strong>, shown so you can sanity-check a profiler capture. Frame budget: <strong>13.9 ms at 72 Hz</strong> (11.1 ms at 90 Hz). <strong>No published GrabPass frame time in a shipped VRChat Quest world exists</strong> &mdash; there is no measured figure for this shader to put here.</td></tr>
+    <tr><th>How Tier 2 scales</th><td><strong>Grab count</strong> multiplies the copy: named = once per frame <em>per camera</em> &mdash; and VRChat worlds add cameras (mirrors, photo cameras), each of which can re-trigger the grab in its own view. Budget for paying the grab more than once in a world with an active mirror. (Reasoned from Unity&rsquo;s documented per-frame grab semantics; the VRChat-mirror multiplier itself has not been measured.) <strong>The distortion draw</strong> scales with the column&rsquo;s screen coverage &times; overdraw, in stereo &mdash; that part is yours to control with mesh size.</td></tr>
+    <tr><th>No low-resolution grab exists here</th><td><strong>Built-in RP GrabPass has NO resolution control</strong> &mdash; the modern command takes only a name, <code>GrabPass { "_HeatGrabTexture" }</code>; the <code>TextureScale</code>/<code>TextureSize</code> syntax found in old pages is Unity 1.5&ndash;3.x fixed-function-era documentation and is not available in 2022.3 ShaderLab. URP&rsquo;s Opaque Texture offers 2&times;/4&times; downsampling precisely because heat haze tolerates a blurry source, but that lever belongs to URP, not to this pipeline. If the full-res grab doesn&rsquo;t fit, drop to Tier 1.</td></tr>
+    <tr><th>VRChat Android platform limits (official)</th><td>World download <strong>&le;100 MB</strong> &middot; about <strong>250,000 triangles</strong> for the whole world &middot; <strong>post-processing disabled completely</strong> on Android &middot; world shaders are <strong>not</strong> restricted on Android (only avatar shaders are), but VRChat&rsquo;s guidance is to aim for performance above all else and avoid transparency where possible. Source: VRChat&rsquo;s Android content optimisation doc, linked in section 09.</td></tr>
+  </table>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">What is free when switched off — the gated features</span><span class="d-intro">All gating is by uniform value — no shader keywords, no variant explosion. Closed by default; read it before trusting a slider at 0 to save you.</span></span></summary><div class="d-body">
+  <ul>
+    <li><strong>Tier 1, <code>_PeakAlpha</code> = 0</strong> &mdash; a uniform branch skips the noise fetch and the fragment outputs transparent black. The draw call itself remains until you remove the mesh or disable its renderer; at campfire size that is the honest size of the saving.</li>
+    <li><strong>Tier 2, <code>_Strength</code> = 0</strong> &mdash; a uniform branch skips the noise fetch and the grab is sampled undistorted. <strong>The grab itself still runs</strong> &mdash; GrabPass executes before the pass, whatever the uniforms say. Strength 0 is a look, not a saving. Removing the material is the saving.</li>
+    <li><strong>Mask = 0 (Tier 2)</strong> &mdash; where the mask texture&rsquo;s R channel or the height falloff reaches 0, the same branch skips the noise fetch for those pixels; the grab sample itself is still paid (it is the output).</li>
+    <li><strong>Always paid, Tier 1:</strong> one vertex pass, <strong>one</strong> 256&times;256 RG noise fetch per fragment, the mask maths. <strong>Always paid, Tier 2:</strong> the full-frame grab, one grab sample per fragment, the mask sample, one noise fetch. Noise and colour maths is <code>half</code> precision in both shaders; positions and <code>grabPos</code> stay <code>float</code>, because the projective divide needs it.</li>
+  </ul>
+  </div></details>
+</section>
+
+<section id="limits">
+  <h2><span class="n">07</span> Limits</h2>
+  <ul>
+    <li><strong>Tier 1 does not bend anything.</strong> It is a veil, not refraction. Against a sharp, bright, straight background edge at close range in a still scene, an attentive viewer will see the edge pass through unbent. The daylight presets in section 04 show the exact failure.</li>
+    <li><strong>Tier 2 bends only what was drawn before the grab.</strong> Opaques and earlier transparents yes; flames, smoke, particles and other distortion columns drawn later, no. Overlapping heat columns do not refract each other.</li>
+    <li><strong>The grab is full-frame and full price at any fire size</strong>, and Unity 2022.3 offers no downsampled form. Screen coverage only scales the small distortion draw on top.</li>
+    <li><strong>Mirrors are a second render.</strong> The grab is paid again in a mirror&rsquo;s view and the sampling can appear flipped or doubled there; test the fire in front of the world&rsquo;s mirror (Part 4, step 10). The size of the mirror cost has not been measured.</li>
+    <li><strong>No Quest-proven timing exists for Tier 2.</strong> No shipped VRChat world documenting a GrabPass heat effect on Quest was found in the research. Tier 2 is extrapolated from desktop/BiRP practice plus vendor warnings, and is gated on the acceptance test for exactly that reason. The &asymp;1.1 ms figure in section 06 is a measured floor for a trivial copy pass, and the &asymp;3.4 GB/s figure is a derived estimate &mdash; neither is a timing for this shader.</li>
+    <li><strong>Historical stereo bug &mdash; test on device.</strong> Unity Issue 1341356 recorded GrabPass shaders producing broken pink textures on Quest 2 under Single Pass Stereo (Unity 2019.4&ndash;2021.2). Whether it affects 2022.3.22f1 is <strong>unverified</strong>; Tier 2 must be checked in both eyes on a real headset.</li>
+    <li><strong>Tier 1&rsquo;s peak alpha is a design value, not a sourced one.</strong> The 0.02&ndash;0.12 design range for <code>_PeakAlpha</code> (default 0.06) is derived, not measured or published &mdash; no literature source for a fake-tier peak alpha exists. Judge it in the headset.</li>
+    <li><strong>Built-in RP only.</strong> Not a drop-in URP/HDRP material. In URP the equivalent true route is the Opaque Texture / Scene Color, which is unavailable in the Altspace Quest build (Opaque Texture off) &mdash; see Part 6.</li>
+    <li><strong>Not yet verified:</strong> Unity 2022.3.22f1 compile, VRChat upload, Quest frame time and both-eyes behaviour have not been run. The shaders carry the full single-pass instanced macro set and use <code>ComputeGrabScreenPos</code>, but the headset check is Part 4, steps 9&ndash;10.</li>
+  </ul>
+</section>
+
+<section id="troubleshooting">
+  <h2><span class="n">08</span> Troubleshooting</h2>
+  <p>Something looks wrong? Open the box and find the symptom that matches.</p>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Open troubleshooting</span><span class="d-intro">Magenta material, invisible shimmer, grey veil, sliding texture, Tier 2 bending the wrong things, frame rate gone, and more.</span></span></summary><div class="d-body">
+  <dl>
+    <dt>The material is magenta / pink</dt>
+    <dd>The shader failed to compile or is missing. Check both <code>.shader</code> files are inside Assets, read the red errors in the Console, and confirm the project is Unity 2022.3.22f1 Built-in RP &mdash; neither shader compiles in URP/HDRP. Re-pick the shader on the material: Inspector &rarr; Shader dropdown &rarr; <strong>Quest &rarr; HeatShimmer</strong> or <strong>Quest &rarr; HeatDistortion</strong>.</dd>
+    <dt>Tier 1: I can&rsquo;t see any shimmer at all</dt>
+    <dd>Check <strong>Peak alpha</strong> (<code>_PeakAlpha</code>) is not 0 &mdash; at 0 the effect is off by design. Then check the background: against a bright or plain background the veil has nothing to work against and 0.06 is meant to be subtle; stand a dark backdrop behind the fire, or test at 0.12. Also check <strong>Shimmer contrast</strong> (<code>_ShimmerContrast</code>) is not 0 &mdash; at 0 the veil is flat and reads as nothing but faint fog. Also check the column&rsquo;s UVs: if v runs 1 at the base, the height falloff puts the whole effect at the (invisible) bottom &mdash; see Part 2, step 4.</dd>
+    <dt>Tier 1: the column looks like a grey veil or a visible tube</dt>
+    <dd>A visible tube shape means the alpha is too high for the background (lower <code>_PeakAlpha</code> toward 0.02) or the falloff is too weak (raise <code>_FalloffPower</code> so the top of the column fully disappears). A flat, smoky look means <code>_ShimmerContrast</code> is at or near 0 &mdash; the brightness wobble is what separates heat from smoke.</dd>
+    <dt>The shimmer slides sideways instead of rising</dt>
+    <dd>Check <strong>Scroll speed X</strong> (<code>_ScrollSpeed.x</code>) is 0 unless you deliberately want sway &mdash; a real plume rises, it does not travel sideways. If X is 0 and it still slides, the shader file has been edited: the canonical scroll is <code>sampleUV = uv + (_ScrollSpeed.x, &minus;_ScrollSpeed.y) &times; time</code>, sampled at <code>sampleUV &times; _NoiseScale</code>. Restore the shipped file and re-apply your edits one at a time.</dd>
+    <dt>The shimmer rises far too slowly</dt>
+    <dd>That was the shipped fault this page was corrected for, and it comes back the moment an old tutorial value is copied in. Check <strong>Scroll speed</strong> (<code>_ScrollSpeed</code>) is <strong>(0, 1.33)</strong> &mdash; true UV/s for a 1.0 m/s rise over the 0.75 m volume. Values around (0, 0.3) belong to a ~1 m+ quad, and the full-screen desktop demo&rsquo;s effective &asymp;0.1 UV/s belongs to a screen-height haze; on this volume both are several times too slow. If your column is not 0.75 m tall, recompute: <code>_ScrollSpeed.y = rise (m/s) &divide; _VolumeHeight</code>.</dd>
+    <dt>The effect looks like boiling static, not rising air</dt>
+    <dd>Noise scale too high for the column size. Lower <strong>Noise scale</strong> (<code>_NoiseScale</code>) toward 12. Real plumes are smooth laminar wisps low down (Part 5, step 6). Do not slow the scroll to compensate &mdash; see the entry above.</dd>
+    <dt>Tier 2: the column bends the flames / fire itself, or the fire looks doubled</dt>
+    <dd>The grab is a snapshot from before later transparents drew &mdash; flames drawn <em>after</em> the grab point are not in it and cannot be bent, and a column overlapping the flame area samples the pre-flame frame. Keep the column&rsquo;s base at the flame tips (Part 2, step 1) so the overlap is minimal, and check no other material has dragged the shared grab earlier in the queue (Part 4, step 7).</dd>
+    <dt>Tier 2: distortion shows black, grey, or a frozen frame</dt>
+    <dd>The grab did not happen where the material expected it. Check the material&rsquo;s <strong>Render Queue is 3000 or above</strong>, that the shader file still contains <code>GrabPass { "_HeatGrabTexture" }</code> with exactly that name (a renamed grab samples a texture nobody wrote), and that no other asset forced an earlier grab under a different name. (In URP/Altspace this same symptom means Scene Color with the Opaque Texture off &mdash; that build is Tier 1 only, Part 6.)</dd>
+    <dt>Tier 2: the column is pink in one or both eyes on the headset</dt>
+    <dd>That matches the historical failure in Unity Issue <strong>1341356</strong>: GrabPass shaders produced broken pink textures on Quest 2 under Single Pass Stereo, repro on Unity 2019.4&ndash;2021.2. Whether 2022.3.22f1 is affected is <strong>unverified</strong> &mdash; if you see it on device, Tier 2 does not ship in that world; swap the material back to Tier 1 and report the Unity version and headset. No slider fixes it.</dd>
+    <dt>Tier 2: the bending is far too strong or far too weak compared with a tutorial</dt>
+    <dd>Almost certainly a unit mix-up. This page&rsquo;s <code>_Strength</code> is in <strong>screen-UV units</strong> (0.016 default, 0&ndash;0.030 range). Some GrabPass tutorials use <strong>projective units</strong> with defaults like 1.0 &ldquo;tuned to 10&rdquo; &mdash; those numbers belong to a different formula and must never be copied into <code>_Strength</code>, in either direction.</dd>
+    <dt>Tier 2: the whole world&rsquo;s frame rate dropped, not just near the fire</dt>
+    <dd>That is the grab&rsquo;s signature: it is full-frame and per-camera, so it costs everywhere, and a mirror doubles it. This is what the acceptance test (Part 4, step 9) exists to catch. Swap the material back to Tier 1 &mdash; lowering <code>_Strength</code> will <em>not</em> help, because the grab runs regardless of the strength.</dd>
+    <dt>The effect looks right in the headset but wrong in the mirror</dt>
+    <dd>Expected risk, not a mis-set slider: mirrors render a flipped mono view and re-trigger the grab. If the mirror view is unacceptable, the honest options are moving the fire out of the mirror&rsquo;s view or dropping that fire to Tier 1. See Part 4, step 10.</dd>
+    <dt>Only one eye looks wrong / the column double-images (Tier 2)</dt>
+    <dd>A stereo problem in a hand-edited shader: the pass must keep the full single-pass instanced macro set (<code>UNITY_VERTEX_INPUT_INSTANCE_ID</code>, <code>UNITY_VERTEX_OUTPUT_STEREO</code>, the setup calls in the vertex shader, <code>UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX</code> in the fragment) and must build its grab UVs with <code>ComputeGrabScreenPos</code>, not <code>ComputeScreenPos</code>. Restore the shipped file and re-apply your edits one at a time.</dd>
+    <dt>The column is visible as a hard-edged cylinder silhouette</dt>
+    <dd>The mask is not reaching zero at the boundary. In Tier 1, check the noise texture tiles seamlessly (a seam in the texture becomes a seam in the air) and that <code>_FalloffPower</code> is not near its 1.0 minimum. In Tier 2, a painted <code>_MaskTexture</code> must fade to black well inside its edges &mdash; the mask/guide texture is mandatory precisely because an unmasked volume shows this silhouette.</dd>
+  </dl>
+  </div></details>
+</section>
+
+<section id="research">
+  <h2><span class="n">09</span> Research &amp; sources</h2>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Why the tiers, values and warnings are what they are</span><span class="d-intro">The deep-research report behind this page: shipped implementations, GrabPass cost and sharing rules, the physics of rising hot air, and the gaps the research could not close. Background reading — not needed to use the shaders.</span></span></summary><div class="d-body">
+  <h3>The technique</h3>
+  <p>Screen-space refraction &mdash; copy the frame, re-sample it at offset UVs &mdash; is the universal recipe: &ldquo;this effect never touches the scene&rsquo;s colour: it perturbs the coordinate used to read the already-rendered frame, with a noise field scrolling upward and a mask that keeps the distortion near the ground&rdquo; (<a href="https://gamedev.net/shaderlab/38-heat-haze-distortion/">GameDev.net ShaderLab — Heat Haze Distortion</a>). That demo is also the origin of this page&rsquo;s <em>original</em> shipped values &mdash; and of the fault corrected on 23 Dec 2026: it is a full-screen desktop ground-haze post effect whose units are fractions of screen height (its &ldquo;rise speed 1.0&rdquo; is a dimensionless multiplier with an effective scroll of &asymp;0.09&ndash;0.10 UV/s, and its &ldquo;height 0.45&rdquo; is 45% of screen height, not metres). Its one value that survives intact is the strength: 0.016 in a 0&ndash;0.030 screen-UV range, corroborated in magnitude by Seaside Studios&rsquo; Unity graph (Strength 0.02, Simple Noise scale 12, scroll (0, 0.3) for a ~1 m+ quad) (<a href="https://docs.seasidegamestudios.com/vfx-toolkit/guides/shockwave-and-heat-distortion/">Seaside Studios — Shockwave and Heat Distortion</a>). The Tier 2 fragment structure follows the canonical BiRP grab-distortion pattern &mdash; named grab, <code>ComputeGrabScreenPos</code>, <code>tex2Dproj</code> with the offset multiplied by <code>grabPos.w</code>, mask red channel &times; vertex colour alpha &mdash; with the full stereo macro set added. Linden Reid&rsquo;s campfire tutorial is the same skeleton with three lessons applied in reverse here: it uses a <em>private</em> grab name (every differently-named shader pays for its own grab), <code>ZTest Always</code> (draws through players &mdash; not copied; this shader uses <code>ZTest LEqual</code>), and a <em>projective-unit</em> strength (default 1.0, &ldquo;tuned at 10&rdquo;) that must never be mixed with this page&rsquo;s screen-UV <code>_Strength</code> (<a href="https://lindenreidblog.com/2018/03/05/heat-distortion-shader-tutorial/">Reid — Heat Distortion Shader Tutorial</a>). Every working implementation found drives distortion from a <strong>texture</strong>, not per-pixel procedural noise &mdash; which is why both tiers here fetch one shared RG noise texture.</p>
+  <h3>GrabPass cost and sharing</h3>
+  <p>Unity&rsquo;s GrabPass documentation carries the warning quoted in section 02 and documents the named form&rsquo;s once-per-frame-per-name sharing &mdash; and that the modern command takes only a name: <strong>Built-in RP GrabPass has no resolution control</strong> (<a href="https://docs.unity.com/en-us/engine/6000.3/manual/materials-and-shaders/shaders/writing-shaders-birp/writing-shader-grabpass">Unity — GrabPass in the Built-in Render Pipeline</a>). This project&rsquo;s one grab name is <code>_HeatGrabTexture</code>, used by every material on this shader and by nothing else. Poiyomi&rsquo;s GrabPass documentation is the VRChat-practice source for the queue &ge; 3000 rule and the &ldquo;screenshot every frame&rdquo; framing (<a href="https://www.poiyomi.com/extended-features/grabpass">Poiyomi — Grab Pass</a>). CNLohr&rsquo;s shadertrixx notes are the source for keeping grabs on the transparent queue and for VRChat&rsquo;s single-pass instanced requirements (<a href="https://www.gitplanet.com/project/shadertrixx">CNLohr — shadertrixx</a>). Commercial practice agrees: MK Glass (Asset Store, $19.90 as listed 19 Dec 2026) sells a &ldquo;shared frame grab&rdquo; as a feature, and the All In 1 VFX Toolkit&rsquo;s docs call screen distortion its most expensive effect, more so in Built-in where it uses a GrabPass (toolkit $59.99 list / $29.99 on sale when indexed) (Seaside docs, above). Velvara Flames ($15, Asset Store) states its heat distortion is &ldquo;not currently compatible with mobile&rdquo; and its mobile prefabs omit the effect entirely. The counter-example is Luka&rsquo;s free VRChat fire pack, whose listed optimisation is &ldquo;single pass, no grabpasses, one plane or particle, no keywords&rdquo; (<a href="https://payhip.com/b/XBi1N">Luka — Fire Shaders for VRChat</a>) &mdash; in this ecosystem, avoiding GrabPass is a selling point, which is why it is Tier 2 here and not the default. The copy-cost figures in section 06 come from Vulkanised 2026 GPU-driven-rendering measurements on Quest 2/3 (trivial copy pass &asymp;1.1 ms on Quest 3 &mdash; the <strong>measured floor</strong>) and a community Quest performance dossier&rsquo;s eye-buffer store size (23.65 MB per stereo frame at 1680&times;1760 per eye), from which the &asymp;3.4 GB/s at 72 Hz figure is <strong>derived</strong>.</p>
+  <h3>The platform</h3>
+  <p>VRChat&rsquo;s official Android optimisation doc establishes that world shaders are not restricted on Android, that alpha fill rate is a significant sink, that post-processing is disabled completely, and the ~250,000-triangle / 100 MB world budgets (<a href="https://creators.vrchat.com/platforms/android/quest-content-optimization">VRChat — Android Content Optimization</a>). Quest 3 panel resolution (2064 &times; 2208 per eye) is from Meta&rsquo;s headset comparison (<a href="https://www.meta.com/quest/compare/">Meta — Compare Quest headsets</a>). That GrabPass refraction is sold <em>for</em> VRChat at all is evidenced by Jayie&rsquo;s glass/refraction shader ($10+, with Reflection Probes / GrabPass / Mixed modes) &mdash; marketed for glass, with no Quest claim in the listing (<a href="https://jayievr.gumroad.com/l/JayieRefractionShader?layout=discover&recommended_by=search">Jayie — [VRC] Glass/Refraction Shader</a>).</p>
+  <h3>What real hot air does</h3>
+  <p>Refractive index follows density (Gladstone&ndash;Dale, n &minus; 1 = k&rho;, k &asymp; 2.26&times;10<sup>&minus;4</sup> m&sup3;/kg), so bending is proportional to the density <em>gradient</em> (<a href="https://unseel.com/physics/schlieren-imaging">Unseel — Schlieren Imaging</a>). Schlieren measurements put a candle plume at 0.82&ndash;1.41 m/s just above the wick and &asymp;0.42 m/s mean rise. The height falloff, the velocity falloff and the worked plume speeds in Part 5 are the Heskestad plume correlations as presented in NovaSolver&rsquo;s thermal plume analysis (<a href="https://novasolver.jp/en/coupled/thermo-fluid/thermal-plume.html">NovaSolver — Thermal Plume Analysis</a>) and the DGA fire-plume calculator. The corrected scroll default is derived, not copied: rise 1.0 m/s (interpolated between the candle/heater and 100 kW measurements for a campfire-scale source) &divide; volume height 0.75 m = 1.33 UV/s.</p>
+  <h3>Honest gaps</h3>
+  <p><strong>No published GrabPass frame time in a shipped VRChat Quest world exists</strong> in any source the research found &mdash; Unity, Poiyomi and All In 1 all warn qualitatively only. Section 06&rsquo;s &asymp;1.1 ms is a measured floor for a trivial copy pass, and its &asymp;3.4 GB/s is a derived estimate; neither is a timing for this shader. <strong>Tier 1&rsquo;s peak alpha has no literature source in either direction</strong> &mdash; the 0.02&ndash;0.12 range is a derived design range and is labelled as such everywhere it appears. Whether Unity Issue 1341356 (GrabPass pink textures on Quest 2, Single Pass Stereo, repro 2019.4&ndash;2021.2) affects 2022.3.22f1 is <strong>unverified</strong> &mdash; it is flagged test-on-device, not assumed fixed and not assumed present. A VRChat course&rsquo;s claim that GrabPass &ldquo;does not work on Quest&rdquo; is unmeasured anecdote; the pattern of commercial products deleting the effect on mobile is the stronger evidence, and it is market evidence, not a benchmark. Exact noise-scale equivalence between noise implementations (Shader Graph Simple Noise 12, the desktop demo&rsquo;s 16, a tileable texture) is not portable &mdash; expect a &plusmn;2 re-tune if the noise source changes. The mirror/second-camera grab multiplier is reasoned from documented per-frame grab semantics, not measured. Whether Altspace&rsquo;s Creator SDK 4.0.46 permits changing the URP asset&rsquo;s Opaque Texture setting is unverified; the off premise is taken as given and matches the failure mode Seaside tested. Asset Store prices are as listed on 19 Dec 2026 and change frequently.</p>
+  </div></details>
+</section>
+
+<p class="verify"><strong>Verification status:</strong> corrected-parameter build (23 Dec 2026). A parity check was run across page, preview and both shader files: all 14 property entries (7 per shader) match in name, range and default between the preview controls, the section 05 tables and the <code>.shader</code> files; the five shared properties are identical in both shaders; the preview&rsquo;s built-in fallback defaults are the same corrected values (<code>_Strength</code> 0.016, <code>_PeakAlpha</code> 0.06, <code>_ShimmerContrast</code> 0.05, <code>_NoiseScale</code> 14, <code>_ScrollSpeed</code> (0, 1.33), <code>_FalloffPower</code> 1.7), so the corrected defaults are what load in both tiers; structural checks confirmed one named <code>GrabPass { "_HeatGrabTexture" }</code>, <code>tex2Dproj</code> with the offset multiplied by <code>grabPos.w</code>, Blend Off with output alpha 1, ZTest LEqual, the full stereo macro set, and exactly one <code>_NoiseTex</code> fetch in each shader&rsquo;s code; zip contents and SHA-256 hashes listed behind the Verify button in section 01. <strong>Not verified:</strong> Unity 2022.3.22f1 compile, VRChat upload, Quest frame time and both-eyes behaviour &mdash; those need the Part 4 headset checks.</p>
+</main>
+
+<div id="dl-modal" role="dialog" aria-modal="true" aria-labelledby="dl-title">
+  <div class="box">
+    <h3 id="dl-title">Download</h3>
+    <p>Are you sure you wish to download <strong id="dl-name">this file</strong>?</p>
+    <div class="row-btns">
+      <button type="button" id="dl-confirm">Download</button>
+      <button type="button" id="dl-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- Step checklists: tick boxes + progress, saved on this device ---------- */
+(function(){
+  var KEY="heat-distortion-steps-v1", saved={};
+  try{ var raw=window.localStorage.getItem(KEY); if(raw){ var parsed=JSON.parse(raw); if(parsed&&typeof parsed==="object") saved=parsed; } }catch(e){ saved={}; }
+  function persist(){ try{ window.localStorage.setItem(KEY,JSON.stringify(saved)); }catch(e){ /* storage unavailable: ticks still work for this visit */ } }
+  document.querySelectorAll("ol.step-checklist").forEach(function(ol){
+    var group=ol.getAttribute("data-group")||"steps";
+    if(!Array.isArray(saved[group])) saved[group]=[];
+    var items=[];
+    Array.prototype.slice.call(ol.children).forEach(function(li,i){
+      var body=document.createElement("span"); body.className="step-body"; body.innerHTML=li.innerHTML;
+      li.innerHTML=""; li.className="step-item";
+      var num=document.createElement("span"); num.className="step-num"; num.textContent=(i+1)+".";
+      var tick=document.createElement("label"); tick.className="step-tick"; tick.setAttribute("aria-label","Mark step "+(i+1)+" done");
+      var cb=document.createElement("input"); cb.type="checkbox"; cb.checked=!!saved[group][i];
+      tick.appendChild(cb); li.appendChild(num); li.appendChild(tick); li.appendChild(body);
+      items.push({li:li,cb:cb});
+    });
+    var bar=document.createElement("div"); bar.className="step-progress";
+    bar.innerHTML='<span class="count"></span><span class="track"><span class="fill" style="display:block"></span></span><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are saved on this device and stay after reloading the page.</span>';
+    ol.parentNode.insertBefore(bar,ol);
+    var count=bar.querySelector(".count"), fill=bar.querySelector(".fill");
+    function upd(){ var d=0; items.forEach(function(x,ix){ if(x.cb.checked) d++; saved[group][ix]=x.cb.checked; x.li.classList.toggle("done",x.cb.checked); });
+      count.textContent=d+" / "+items.length+" done"; fill.style.width=(items.length?100*d/items.length:0)+"%"; persist(); }
+    items.forEach(function(x){ x.cb.addEventListener("change",upd); });
+    bar.querySelector(".step-reset").addEventListener("click",function(){ items.forEach(function(x){x.cb.checked=false;}); upd(); });
+    upd();
+  });
+})();
+
+/* ---------- Verify / file details toggle ---------- */
+(function(){
+  var btn=document.getElementById("verify-btn"), box=document.getElementById("verify-box");
+  btn.addEventListener("click",function(){
+    var open=box.classList.toggle("open");
+    btn.setAttribute("aria-expanded",open?"true":"false");
+  });
+})();
+
+/* ---------- Download confirmation: nothing downloads on one tap ---------- */
+(function(){
+  var modal=document.getElementById("dl-modal"), nameEl=document.getElementById("dl-name");
+  var pending=null;
+  document.querySelectorAll("[data-dl]").forEach(function(el){
+    el.addEventListener("click",function(){
+      pending={href:el.getAttribute("data-dl"), name:el.getAttribute("data-name")};
+      nameEl.textContent=pending.name;
+      modal.classList.add("open");
+    });
+  });
+  document.getElementById("dl-cancel").addEventListener("click",function(){ modal.classList.remove("open"); pending=null; });
+  modal.addEventListener("click",function(e){ if(e.target===modal){ modal.classList.remove("open"); pending=null; } });
+  document.getElementById("dl-confirm").addEventListener("click",function(){
+    if(!pending) return;
+    var a=document.createElement("a"); a.href=pending.href; a.download=pending.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    modal.classList.remove("open"); pending=null;
+  });
+})();
+
+/* ---------- Control definitions: names / ranges / defaults match the .shader files ---------- */
+var GROUPS=[
+ ["Shader variant & strength",true],["Noise field — shared by both tiers",true],["Viewer only (not in Unity)",false]
+];
+var PROPS=[
+ {n:"tier",label:"Shader variant",g:0,t:"select",opts:[["1","Tier 1 — HeatShimmer (fake, default)"],["2","Tier 2 — HeatDistortion (GrabPass)"]],def:"1",prop:"Quest/HeatShimmer · Quest/HeatDistortion",desc:"Which shader file the material uses. Tier 1 is the default and the only Quest-safe route without on-device profiling; Tier 2 is opt-in (Advanced Guide, Part 4)."},
+ {n:"_PeakAlpha",label:"Peak alpha",g:0,t:"range",min:0,max:0.12,step:0.005,def:0.06,tier:"1",desc:"Tier 1 only. Peak alpha of the fake veil. Working design range 0.02–0.12 — a derived design range; no literature source exists for a fake-tier peak alpha. At 0 the effect is off — a uniform branch skips the noise fetch and the fragment outputs nothing."},
+ {n:"_ShimmerContrast",label:"Shimmer contrast (brightness swing)",g:0,t:"range",min:0,max:0.15,step:0.005,def:0.05,tier:"1",desc:"Tier 1 only. The veil's brightness swings ± this amount with the noise field. Without it a flat-alpha cylinder reads as smoke or fog, not heat."},
+ {n:"_Strength",label:"Strength (screen-UV offset)",g:0,t:"range",min:0,max:0.03,step:0.001,def:0.016,tier:"2",desc:"Tier 2 only. How far the grab position is offset, in screen-UV units — one convention only; projective-unit strengths (1.0–10 style) are a different unit system and must never be copied here. At 0 the wobble stops but the grab still runs every frame."},
+ {n:"_NoiseScale",label:"Noise scale (cells across UV)",g:1,t:"range",min:12,max:16,step:0.5,def:14,desc:"Cells of the noise field across UV 0–1, identical in both tiers. Range 12–16: both endpoints are sourced (12 = Seaside's Unity graph, 16 = the desktop teaching demo); 14 is the midpoint. Higher = finer, more boil-like shimmer; lower = broad slow wisps. Not portable between noise implementations — re-tune ±2 if the noise source changes."},
+ {n:"_ScrollSpeedY",label:"Scroll speed — rise (Y)",g:1,t:"range",min:0,max:3,step:0.01,def:1.33,prop:"_ScrollSpeed.y",desc:"Upward scroll of the pattern in true UV/s (canonical definition, both tiers): a feature's world rise speed = value × _VolumeHeight (0.75 m), so 1.33 UV/s = 1.0 m/s and a feature crosses the column in about 0.75 s. If the volume height changes, set this = rise (m/s) ÷ _VolumeHeight."},
+ {n:"_ScrollSpeedX",label:"Scroll speed — sway (X)",g:1,t:"range",min:-0.1,max:0.1,step:0.005,def:0,prop:"_ScrollSpeed.x",desc:"Sideways drift of the pattern in UV/s. Leave at 0 unless the source sits in a deliberate draught; a real plume rises, it does not travel sideways."},
+ {n:"_FalloffPower",label:"Falloff power (strength vs height)",g:1,t:"range",min:1,max:2.5,step:0.05,def:1.7,desc:"Exponent of the strength falloff, mask = (1 − v)^power with v = 0 at the base, 1 at the top. Derived from the plume's (height)^(−5/3) temperature-excess falloff. It fades the strength, never the scroll speed. Higher = effect dies sooner up the column."},
+ {n:"scene",label:"Preview scene",g:2,t:"select",opts:[["0","Night campfire"],["1","Daylight fence test"]],def:"0",prop:"viewer only",desc:"Viewer only — switches the preview's backdrop between the night scene the fake is designed for and the bright daylight scene that exposes it. In Unity the backdrop is your world."}
+];
+var SPEC_T1=[
+ {n:"_NoiseTex",txt:"Noise texture — Texture, default \"white\". Tileable RG noise, 256×256, Wrap = Repeat, mipmaps on; two independent noise channels in R and G, fetched ONCE per fragment and combined into the field. With the default white texture the field is constant and the veil is uniform — assign a real noise texture. The same texture serves Tier 2."},
+ {n:"_PeakAlpha",txt:"Peak alpha — Range 0–0.12, default 0.06. Working design range 0.02–0.12: a DERIVED design range — no published literature source exists for a fake-tier peak alpha; validate on device. At 0 the uniform gate skips the noise fetch; the draw remains until the mesh or renderer is removed."},
+ {n:"_ShimmerContrast",txt:"Shimmer contrast — Range 0–0.15, default 0.05. The veil's brightness swings ± this amount with the noise field (brightness = 1 ± contrast). At 0 the veil is flat and reads as smoke, not heat."},
+ {n:"_NoiseScale",txt:"Noise scale — Range 12–16, default 14. Cells of the field across UV 0–1. Endpoints sourced (12 and 16); not portable between noise implementations (±2 re-tune)."},
+ {n:"_ScrollSpeed",txt:"Scroll speed — Vector, default (0, 1.33, 0, 0). TRUE UV/s translation of the pattern (canonical definition, shared with Tier 2 and the preview): sampleUV = uv + (X, −Y) × time, sampled at sampleUV × _NoiseScale. X range −0.10–0.10, Y range 0–3.00. World rise speed = Y × _VolumeHeight = 1.33 × 0.75 = 1.0 m/s by default."},
+ {n:"_FalloffPower",txt:"Falloff power — Range 1.0–2.5, default 1.7. Mask factor (1 − v)^power, v = UV height, 0 at base. Derived from the plume −5/3 temperature falloff; fades strength with height, never the scroll speed."},
+ {n:"_VolumeHeight",txt:"Volume height — Range 0.3–1.5 m, default 0.75 m. The canonical volume height the scroll formula is defined against: _ScrollSpeed.y = rise (m/s) ÷ _VolumeHeight. Change it when you resize the column, and recompute the scroll."},
+ {n:"Render state",txt:"Set in the shader, not properties: Queue = Transparent (3000), Blend SrcAlpha / OneMinusSrcAlpha, ZWrite Off, ZTest LEqual, Cull Off. No GrabPass, no depth texture, no keywords. Mask = height falloff × centre/chord factor (|N·V| — longest optical path through the centre, NOT fresnel) × vertex colour alpha, so per-mesh fades need no extra material."}
+];
+var SPEC_T2=[
+ {n:"_NoiseTex",txt:"Noise texture — Texture, default \"white\". The same shared tileable RG noise texture as Tier 1, 256×256, Wrap = Repeat, mipmaps on, fetched ONCE per fragment; its RG channels are the independent X/Y wobble (× 2 − 1). No normal-map version is needed."},
+ {n:"_MaskTexture",txt:"Mask texture — Texture, default \"white\" (mask = 1 everywhere). MANDATORY guide: the R channel multiplies the distortion, on top of the height falloff and vertex colour alpha. Black = no distortion. A painted mask must fade to black well inside its edges — an unmasked volume shows a hard silhouette edge."},
+ {n:"_Strength",txt:"Strength — Range 0–0.030, default 0.016, in SCREEN-UV units only, applied as grabPos.xy += noise × _Strength × mask × grabPos.w before tex2Dproj. Projective-unit strengths (1.0–10 style) are a different unit system — never copy them in. At 0 the noise fetch is skipped but the GrabPass still runs — removing the material is the only off switch for the cost."},
+ {n:"_NoiseScale",txt:"Noise scale — Range 12–16, default 14. Identical definition to Tier 1."},
+ {n:"_ScrollSpeed",txt:"Scroll speed — Vector, default (0, 1.33, 0, 0). Identical canonical UV/s definition to Tier 1: world rise speed = Y × _VolumeHeight = 1.0 m/s by default."},
+ {n:"_FalloffPower",txt:"Falloff power — Range 1.0–2.5, default 1.7. Identical definition to Tier 1."},
+ {n:"_VolumeHeight",txt:"Volume height — Range 0.3–1.5 m, default 0.75 m. Identical definition to Tier 1."},
+ {n:"Render state",txt:"Set in the shader, not properties: GrabPass { \"_HeatGrabTexture\" } — ONE shared named grab, never renamed, never a second name. Queue = Transparent (3000) minimum. Blend Off, ZWrite Off, ZTest LEqual, Cull Off: the pass outputs the displaced scene sample with alpha = 1 — no blending. Full single-pass instancing macro set; grab position from ComputeGrabScreenPos, sampled with tex2Dproj. No keywords. Built-in RP GrabPass has NO resolution control."}
+];
+var state={};
+PROPS.forEach(function(p){ state[p.n]= (p.t==="color"||p.t==="select") ? p.def : +p.def; });
+
+var PRESETS=[
+ {name:"Tier 1 · Campfire",set:{}},
+ {name:"Tier 1 · Barely there",set:{_PeakAlpha:0.02}},
+ {name:"Tier 1 · Strong shimmer",set:{_PeakAlpha:0.12}},
+ {name:"Tier 2 · True refraction",set:{tier:"2"}},
+ {name:"Tier 2 · Daylight edge test",set:{tier:"2",scene:"1",_Strength:0.02}},
+ {name:"Tier 1 · Daylight — spot the fake",set:{tier:"1",scene:"1",_PeakAlpha:0.12}}
+];
+
+/* ---------- Build controls + spec tables ---------- */
+var controlsEl=document.getElementById("controls");
+var inputs={};
+GROUPS.forEach(function(gd,gi){
+  var det=document.createElement("details"); if(gd[1]) det.open=true;
+  var sum=document.createElement("summary"); sum.textContent=gd[0]; det.appendChild(sum);
+  PROPS.filter(function(p){return p.g===gi;}).forEach(function(p){
+    var row=document.createElement("div"); row.className="row";
+    var lab=document.createElement("label"); lab.htmlFor="ctl-"+p.n;
+    lab.appendChild(document.createTextNode(p.label));
+    var prop=document.createElement("span"); prop.className="prop"; prop.textContent=p.prop||p.n; lab.appendChild(prop);
+    row.appendChild(lab);
+    var inp;
+    if(p.t==="color"){ inp=document.createElement("input"); inp.type="color"; inp.value=p.def; }
+    else if(p.t==="select"){ inp=document.createElement("select"); inp.className="ctl-sel"; p.opts.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; inp.appendChild(op); }); inp.value=p.def; }
+    else { inp=document.createElement("input"); inp.type="range"; inp.min=p.min; inp.max=p.max; inp.step=p.step; inp.value=p.def; }
+    inp.id="ctl-"+p.n; row.appendChild(inp);
+    var val=document.createElement("span"); val.className="val"; row.appendChild(val);
+    inputs[p.n]={inp:inp,val:val,p:p,row:row};
+    function show(){ val.textContent = p.t==="color" ? inp.value : p.t==="select" ? inp.options[inp.selectedIndex].text.split(" — ")[0] : (+inp.value).toString(); }
+    inp.addEventListener("input",function(){
+      state[p.n]= (p.t==="color"||p.t==="select") ? inp.value : +inp.value;
+      show(); clearPresets();
+      if(p.n==="tier") applyTier();
+    });
+    show(); det.appendChild(row);
+  });
+  controlsEl.appendChild(det);
+});
+function applyTier(){
+  PROPS.forEach(function(p){
+    if(!p.tier) return;
+    var c=inputs[p.n]; if(!c) return;
+    var off = state.tier!==p.tier;
+    c.row.classList.toggle("off",off);
+    c.inp.disabled=off;
+  });
+}
+function syncControls(){ PROPS.forEach(function(p){ var c=inputs[p.n]; if(!c) return;
+  if(p.t==="color"||p.t==="select") c.inp.value=state[p.n]; else c.inp.value=state[p.n];
+  c.val.textContent = p.t==="color" ? c.inp.value : p.t==="select" ? c.inp.options[c.inp.selectedIndex].text.split(" — ")[0] : (+state[p.n]).toString(); });
+  applyTier(); }
+function fillSpec(id,rows){
+  var spec=document.getElementById(id);
+  rows.forEach(function(p){
+    var tr=document.createElement("tr");
+    var th=document.createElement("th"); var code=document.createElement("code"); code.textContent=p.n; th.appendChild(code);
+    var td=document.createElement("td"); td.textContent=p.txt;
+    tr.appendChild(th); tr.appendChild(td); spec.appendChild(tr);
+  });
+}
+fillSpec("spec-t1",SPEC_T1);
+fillSpec("spec-t2",SPEC_T2);
+var presetsEl=document.getElementById("presets"), presetBtns=[];
+function clearPresets(){ presetBtns.forEach(function(b){b.classList.remove("on");}); }
+function resetState(){
+  PROPS.forEach(function(p){ state[p.n]= (p.t==="color"||p.t==="select") ? p.def : +p.def; });
+}
+PRESETS.forEach(function(pr,ix){
+  var b=document.createElement("button"); b.type="button"; b.textContent=pr.name;
+  if(ix===0) b.classList.add("on");
+  b.addEventListener("click",function(){
+    resetState();
+    Object.keys(pr.set).forEach(function(k){ state[k]=pr.set[k]; });
+    syncControls(); clearPresets(); b.classList.add("on");
+  });
+  presetBtns.push(b); presetsEl.appendChild(b);
+});
+document.getElementById("reset-controls").addEventListener("click",function(){
+  resetState(); syncControls(); clearPresets(); if(presetBtns[0]) presetBtns[0].classList.add("on");
+});
+applyTier();
+</script>
+
+<script>
+"use strict";
+/* ---------- WebGL preview: REAL 3D campfire scene + heat column, same field maths as the Unity shaders ----------
+   The scene is true 3D geometry (ground disc, campfire logs and flame, fence runs, trees, rocks,
+   a distant treeline) rendered with a perspective camera that ORBITS the fire: drag walks a full
+   360 degrees around it, drag up/down changes camera height (never below the ground), wheel /
+   pinch moves closer or further (clamped so you cannot enter the flame or lose the fire), and
+   Reset view restores the exact starting position. The fire stays at the centre of the view.
+   Two-pass architecture, unchanged: Pass 1 renders the 3D scene into Buffer A (an RGBA8
+   framebuffer at 0.5x resolution, with a depth buffer) — the "already-rendered frame". The heat
+   column is a true 3D cylinder (base radius 0.30 m, top radius 0.42 m, height 0.75 m = the
+   canonical _VolumeHeight, base at the flame tips); it is drawn in the scene pass with colour
+   writes off, depth-tested against the scene, writing its centre/chord factor into Buffer A's
+   alpha channel — so the column is correctly occluded by anything in front of it, from any side.
+   Pass 2 (composite, full canvas resolution) ray-casts that same cylinder per pixel to recover
+   the column-local height v and wrap angle for the noise field: Tier 1 blends the faint
+   scrolling-noise veil (no scene read for the effect itself); Tier 2 re-samples Buffer A at
+   offset UVs — exactly the GrabPass pattern, refracting whatever is behind the column from the
+   current viewpoint. The heat field in BOTH tiers is ONE fetch of a shared 256x256 tileable RG
+   noise texture — no per-pixel procedural hash noise in the distortion pass.
+   Phone profile: pixel ratio capped at min(devicePixelRatio, 1.5), 30 fps cap, rendering paused
+   while the canvas is off-screen or the page is hidden. Final output alpha = 1. */
+(function(){
+  var canvas=document.getElementById("gl");
+  var gl=canvas.getContext("webgl2",{antialias:true});
+  if(!gl){ document.getElementById("fallback").style.display="block"; canvas.style.display="none"; document.getElementById("hint").style.display="none"; document.getElementById("view-tools").style.display="none"; return; }
+  var loseExt=gl.getExtension("WEBGL_lose_context");
+  /* GPU release rule: every GL object the render loop, handlers or controls touch is declared
+     here in the shared scope and only ASSIGNED inside initGL(), so the whole setup can re-run
+     cleanly after the context is released on pagehide and restored on return. */
+  var sceneProg=null, compProg=null;
+  var staticGeo=null, flameGeo=null, moonGeo=null, columnGeo=null;
+  var fsVao=null, noiseTex=null, tex=null, fbo=null, depthRB=null;
+  var sU=null, cU=null;
+  var W=0, H=0, BW=0, BH=0;
+  var glReady=false, contextLost=false;
+  var rafId=null, loopRunning=false;
+
+  /* ================= shaders ================= */
+  var VS_SCENE=[
+    "#version 300 es",
+    "layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNorm; layout(location=2) in vec3 aCol;",
+    "uniform mat4 uMVP; uniform float uTime; uniform float uFlame; uniform float uFlameBase;",
+    "out vec3 vWorld; out vec3 vNorm; out vec3 vCol;",
+    "void main(){",
+    "  vec3 p=aPos;",
+    "  if(uFlame>0.5){",
+    "    float hf=clamp((aPos.y-uFlameBase)/0.45,0.0,1.0);",
+    "    p.x+=sin(uTime*3.3+aPos.y*6.0+aPos.z*4.0)*0.030*hf;",
+    "    p.z+=cos(uTime*2.7+aPos.y*5.0)*0.020*hf;",
+    "    p.x*=1.0-0.10*hf*sin(uTime*7.0+aPos.x*20.0);",
+    "  }",
+    "  vWorld=p; vNorm=aNorm; vCol=aCol;",
+    "  gl_Position=uMVP*vec4(p,1.0);",
+    "}"
+  ].join("\n");
+  var FS_SCENE=[
+    "#version 300 es","precision highp float;",
+    "in vec3 vWorld; in vec3 vNorm; in vec3 vCol;",
+    "uniform float uDay; uniform float uFlick; uniform float uEmissive; uniform float uMask; uniform vec3 uCamPos;",
+    "out vec4 outColor;",
+    "void main(){",
+    "  vec3 N=normalize(vNorm);",
+    "  if(!gl_FrontFacing) N=-N;",
+    "  if(uMask>0.5){",
+    // centre/chord factor: longest optical path through the centre, zero at the silhouette — NOT fresnel
+    "    vec3 V=normalize(uCamPos-vWorld);",
+    "    float chord=abs(dot(N,V));",
+    "    outColor=vec4(0.0,0.0,0.0,chord);",
+    "    return;",
+    "  }",
+    "  vec3 fp=vec3(0.0,0.40,0.0);",
+    "  vec3 Lv=fp-vWorld; float d=length(Lv); vec3 L=Lv/max(d,0.001);",
+    "  float diff=max(dot(N,L),0.0);",
+    "  float att=2.6/(1.0+0.55*d*d);",
+    "  vec3 amb=mix(vec3(0.10,0.13,0.22), vec3(0.50,0.56,0.66), uDay);",
+    "  float sunD=max(dot(N,normalize(vec3(0.4,0.8,0.35))),0.0);",
+    "  vec3 col=vCol*(amb + diff*att*vec3(1.0,0.46,0.16)*uFlick*mix(1.0,0.25,uDay) + vec3(0.55,0.53,0.47)*sunD*uDay);",
+    "  col+=vCol*uEmissive*(0.75+0.25*uFlick);",
+    "  outColor=vec4(col,1.0);",
+    "}"
+  ].join("\n");
+  var VS_FULL="#version 300 es\nlayout(location=0) in vec2 aPos;\nvoid main(){ gl_Position=vec4(aPos,0.0,1.0); }";
+  var FS_COMP=[
+    "#version 300 es","precision highp float;","out vec4 outColor;",
+    "uniform sampler2D uTex; uniform sampler2D uNoiseTex; uniform vec2 uRes; uniform float uTime;",
+    "uniform vec3 uCamPos; uniform vec3 uFwd; uniform vec3 uRight; uniform vec3 uUp; uniform float uTanF; uniform float uAspect;",
+    "uniform float uTier; uniform float uStrength; uniform float uPeakAlpha; uniform float uContrast;",
+    "uniform float uNoiseScale; uniform vec2 uSpeed; uniform float uFalloff;",
+    // the canonical volume: base at the flame tips, 0.75 m tall, radius 0.30 m -> 0.42 m
+    "const float COL_Y0=0.34; const float COL_H=0.75; const float COL_RB=0.30; const float COL_RT=0.42;",
+    "void main(){",
+    "  vec2 uv=gl_FragCoord.xy/uRes;",
+    "  vec4 scenePx=texture(uTex,uv);",
+    "  vec3 col=scenePx.rgb;",
+    "  float chordMask=scenePx.a;",
+    "  if(chordMask>0.003){",
+    // ray through this pixel, from the same camera that rendered Buffer A
+    "    vec2 ndc=uv*2.0-1.0;",
+    "    vec3 dir=normalize(uFwd + uRight*(ndc.x*uAspect*uTanF) + uUp*(ndc.y*uTanF));",
+    "    vec3 o=uCamPos;",
+    "    float slope=(COL_RT-COL_RB)/COL_H;",
+    "    float c0=COL_RB+slope*(o.y-COL_Y0);",
+    "    float qa=dir.x*dir.x+dir.z*dir.z-slope*slope*dir.y*dir.y;",
+    "    float qb=2.0*(o.x*dir.x+o.z*dir.z-slope*dir.y*c0);",
+    "    float qc=o.x*o.x+o.z*o.z-c0*c0;",
+    "    float disc=qb*qb-4.0*qa*qc;",
+    "    if(disc>0.0&&abs(qa)>1e-6){",
+    "      float tHit=(-qb-sqrt(disc))/(2.0*qa);",
+    "      if(tHit>0.0){",
+    "        vec3 hp=o+dir*tHit;",
+    "        float v=(hp.y-COL_Y0)/COL_H;",
+    "        if(v>=0.0&&v<=1.0){",
+    "          float ang=atan(hp.z,hp.x)/6.2831853+0.5;",
+    "          float hf=pow(1.0-v,uFalloff)*smoothstep(0.0,0.05,v);",
+    "          float mask=chordMask*hf;",
+    // canonical scroll, identical to the Unity shaders: sampleUV = uv + (sx, -sy)*t, sampled at sampleUV * scale
+    "          vec2 cuv=vec2(ang, v);",
+    "          vec2 sampleUV=cuv+vec2(uSpeed.x,-uSpeed.y)*uTime;",
+    "          vec2 n=texture(uNoiseTex, sampleUV*uNoiseScale).rg;",
+    "          if(uTier>1.5){",
+    "            vec2 off=(n*2.0-1.0)*uStrength*mask;",
+    "            col=texture(uTex,uv+off).rgb;",
+    "          } else if(uPeakAlpha>0.0){",
+    "            float field=(n.r+n.g)*0.5;",
+    "            float brightness=1.0+(field-0.5)*2.0*uContrast;",
+    "            float a=uPeakAlpha*field*mask;",
+    "            col=mix(col, vec3(1.0,0.97,0.92)*brightness, a);",
+    "            col+=vec3(1.0,0.97,0.92)*a*0.25;",
+    "          }",
+    "        }",
+    "      }",
+    "    }",
+    "  }",
+    "  outColor=vec4(col,1.0);",
+    "}"
+  ].join("\n");
+
+  function sh(type,src){ var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){ document.getElementById("fallback").style.display="block"; canvas.style.display="none"; return null; } return s; }
+  function prog(vs,fs){ var pr=gl.createProgram(); var v=sh(gl.VERTEX_SHADER,vs), f=sh(gl.FRAGMENT_SHADER,fs); if(!v||!f) return null;
+    gl.attachShader(pr,v); gl.attachShader(pr,f); gl.linkProgram(pr); return pr; }
+  /* sceneProg / compProg are created inside initGL() below, so the setup can re-run on context restore. */
+
+  /* ================= small mat4 helpers (column-major) ================= */
+  function mMul(a,b){ var o=new Float32Array(16);
+    for(var c=0;c<4;c++) for(var r=0;r<4;r++){ var s=0; for(var k=0;k<4;k++) s+=a[k*4+r]*b[c*4+k]; o[c*4+r]=s; } return o; }
+  function mTrans(x,y,z){ var m=new Float32Array(16); m[0]=m[5]=m[10]=m[15]=1; m[12]=x; m[13]=y; m[14]=z; return m; }
+  function mScale(x,y,z){ var m=new Float32Array(16); m[0]=x; m[5]=y; m[10]=z; m[15]=1; return m; }
+  function mRotX(a){ var c=Math.cos(a),s=Math.sin(a),m=new Float32Array(16); m[0]=1; m[5]=c; m[6]=s; m[9]=-s; m[10]=c; m[15]=1; return m; }
+  function mRotY(a){ var c=Math.cos(a),s=Math.sin(a),m=new Float32Array(16); m[0]=c; m[2]=-s; m[5]=1; m[8]=s; m[10]=c; m[15]=1; return m; }
+  function mRotZ(a){ var c=Math.cos(a),s=Math.sin(a),m=new Float32Array(16); m[0]=c; m[1]=s; m[4]=-s; m[5]=c; m[10]=1; m[15]=1; return m; }
+  function mTRS(tx,ty,tz,rx,ry,rz,sx,sy,sz){
+    var m=mTrans(tx,ty,tz);
+    if(rz) m=mMul(m,mRotZ(rz)); if(ry) m=mMul(m,mRotY(ry)); if(rx) m=mMul(m,mRotX(rx));
+    return mMul(m,mScale(sx,sy,sz)); }
+  function mPersp(fovy,asp,n,f){ var t=1/Math.tan(fovy/2), m=new Float32Array(16);
+    m[0]=t/asp; m[5]=t; m[10]=(f+n)/(n-f); m[11]=-1; m[14]=2*f*n/(n-f); return m; }
+  function vSub(a,b){ return [a[0]-b[0],a[1]-b[1],a[2]-b[2]]; }
+  function vCross(a,b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+  function vNorm(a){ var l=Math.hypot(a[0],a[1],a[2])||1; return [a[0]/l,a[1]/l,a[2]/l]; }
+  function mLookAt(eye,ctr,up){ var z=vNorm(vSub(eye,ctr)), x=vNorm(vCross(up,z)), y=vCross(z,x);
+    var m=new Float32Array(16);
+    m[0]=x[0]; m[1]=y[0]; m[2]=z[0]; m[4]=x[1]; m[5]=y[1]; m[6]=z[1]; m[8]=x[2]; m[9]=y[2]; m[10]=z[2];
+    m[12]=-(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]); m[13]=-(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]); m[14]=-(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]); m[15]=1; return m; }
+
+  /* ================= geometry: triangle-soup primitives, flat normals ================= */
+  function primBox(){ var x=0.5,y=0.5,z=0.5, P=[];
+    var faces=[ [[-x,-y,-z],[x,-y,-z],[x,y,-z],[-x,y,-z]], [[x,-y,z],[-x,-y,z],[-x,y,z],[x,y,z]],
+      [[-x,-y,z],[-x,-y,-z],[-x,y,-z],[-x,y,z]], [[x,-y,-z],[x,-y,z],[x,y,z],[x,y,-z]],
+      [[-x,y,-z],[x,y,-z],[x,y,z],[-x,y,z]], [[-x,-y,z],[x,-y,z],[x,-y,-z],[-x,-y,-z]] ];
+    faces.forEach(function(f){ P.push(f[0],f[1],f[2], f[0],f[2],f[3]); }); return P; }
+  function primCyl(rT,rB,h,seg){ var P=[];
+    for(var i=0;i<seg;i++){ var a0=i/seg*Math.PI*2, a1=(i+1)/seg*Math.PI*2;
+      var b0=[Math.cos(a0)*rB,0,Math.sin(a0)*rB], b1=[Math.cos(a1)*rB,0,Math.sin(a1)*rB];
+      var t0=[Math.cos(a0)*rT,h,Math.sin(a0)*rT], t1=[Math.cos(a1)*rT,h,Math.sin(a1)*rT];
+      P.push(b0,t0,t1, b0,t1,b1); } return P; }
+  function primCone(r,h,seg){ var P=[];
+    for(var i=0;i<seg;i++){ var a0=i/seg*Math.PI*2, a1=(i+1)/seg*Math.PI*2;
+      var b0=[Math.cos(a0)*r,0,Math.sin(a0)*r], b1=[Math.cos(a1)*r,0,Math.sin(a1)*r], ap=[0,h,0];
+      P.push(b0,ap,b1); P.push(b0,b1,[0,0,0]); } return P; }
+  function primOcta(){ var T=[0,1,0],B=[0,-1,0],E=[[1,0,0],[0,0,1],[-1,0,0],[0,0,-1]], P=[];
+    for(var i=0;i<4;i++){ var a=E[i], b=E[(i+1)%4]; P.push(T,a,b); P.push(B,b,a); } return P; }
+  function primDisc(r,seg){ var P=[];
+    for(var i=0;i<seg;i++){ var a0=i/seg*Math.PI*2, a1=(i+1)/seg*Math.PI*2;
+      P.push([0,0,0],[Math.cos(a1)*r,0,Math.sin(a1)*r],[Math.cos(a0)*r,0,Math.sin(a0)*r]); } return P; }
+
+  function Builder(){ this.pos=[]; this.nor=[]; this.col=[]; this.face=0; }
+  Builder.prototype.add=function(prim,m,color){
+    // transform positions by m (with normal matrix = upper 3x3, renormalised per-face anyway)
+    var tp=prim.map(function(p){
+      var x=p[0],y=p[1],z=p[2];
+      return [ m[0]*x+m[4]*y+m[8]*z+m[12], m[1]*x+m[5]*y+m[9]*z+m[13], m[2]*x+m[6]*y+m[10]*z+m[14] ];
+    });
+    for(var i=0;i<tp.length;i+=3){
+      var a=tp[i], b=tp[i+1], c=tp[i+2];
+      var n=vNorm(vCross(vSub(b,a),vSub(c,a)));
+      var shd=0.90+0.20*Math.abs(Math.sin(this.face*12.9898)*0.5+0.5); this.face++;
+      for(var k=0;k<3;k++){ var p=tp[i+k];
+        this.pos.push(p[0],p[1],p[2]); this.nor.push(n[0],n[1],n[2]);
+        this.col.push(color[0]*shd,color[1]*shd,color[2]*shd); }
+    }
+  };
+  Builder.prototype.build=function(){
+    var vao=gl.createVertexArray(); gl.bindVertexArray(vao);
+    var sets=[[0,this.pos,3],[1,this.nor,3],[2,this.col,3]];
+    sets.forEach(function(s){ var buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(s[1]),gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(s[0]); gl.vertexAttribPointer(s[0],s[2],gl.FLOAT,false,0,0); });
+    gl.bindVertexArray(null);
+    return {vao:vao, count:this.pos.length/3};
+  };
+
+  var WOOD=[0.34,0.22,0.11], TRUNK=[0.23,0.14,0.07], PINE=[0.05,0.15,0.06], PINE_FAR=[0.03,0.07,0.05],
+      ROCK=[0.32,0.31,0.30], GROUND=[0.15,0.19,0.075];
+
+  /* Re-runnable GL setup: programs, geometry, textures, framebuffer and uniform locations.
+     The noise texture is generated from fixed seeds, so a re-run reproduces the identical scene. */
+  function initGL(){
+  W=0; H=0; BW=0; BH=0;
+  sceneProg=prog(VS_SCENE,FS_SCENE); compProg=prog(VS_FULL,FS_COMP);
+  if(!sceneProg||!compProg){ glReady=false; return; }
+  var sb=new Builder();
+  // ground disc
+  sb.add(primDisc(11,40), mTRS(0,0,0,0,0,0,1,1,1), GROUND);
+  // fence run along the north side (z = -2.4): posts + two rails — the straight-edge test, from the starting side
+  (function(){ var i,x;
+    for(i=0;i<7;i++){ x=-2.4+i*0.8; sb.add(primBox(), mTRS(x,0.40,-2.4,0,0,0,0.09,0.80,0.09), WOOD); }
+    sb.add(primBox(), mTRS(0,0.32,-2.42,0,0,0,4.95,0.09,0.045), WOOD);
+    sb.add(primBox(), mTRS(0,0.58,-2.42,0,0,0,4.95,0.09,0.045), WOOD);
+  })();
+  // second fence run along the east side (x = 2.6), so orbiting round keeps a fence behind the fire
+  (function(){ var i,z;
+    for(i=0;i<5;i++){ z=-1.2+i*0.8; sb.add(primBox(), mTRS(2.6,0.40,z,0,0,0,0.09,0.80,0.09), WOOD); }
+    sb.add(primBox(), mTRS(2.62,0.32,0.4,0,Math.PI/2,0,3.3,0.09,0.045), WOOD);
+    sb.add(primBox(), mTRS(2.62,0.58,0.4,0,Math.PI/2,0,3.3,0.09,0.045), WOOD);
+  })();
+  // trees around the clearing
+  [[-3.4,-1.8,1.15],[3.8,-2.6,1.3],[-2.8,2.6,1.0],[4.2,1.8,0.9],[-4.5,0.4,1.25],[1.8,-4.2,1.05],[-1.5,-4.6,0.85],[2.8,3.6,1.1],[-3.9,3.4,0.95],[0.6,4.6,1.2]].forEach(function(tr){
+    var x=tr[0], z=tr[1], s=tr[2];
+    sb.add(primCyl(0.07,0.10,0.9,7), mTRS(x,0,z,0,0,0,s,s,s), TRUNK);
+    sb.add(primCone(1.0,1.9,8), mTRS(x,0.75*s,z,0,0,0,s,s,s), PINE);
+    sb.add(primCone(0.72,1.4,8), mTRS(x,1.65*s,z,0,0,0,s,s,s), PINE);
+  });
+  // distant treeline ring
+  (function(){ for(var i=0;i<16;i++){ var a=i/16*Math.PI*2+0.2, r=8.6+((i*37)%10)/10*0.9, s=0.9+((i*53)%10)/14;
+    sb.add(primCone(1.7,3.4,7), mTRS(Math.cos(a)*r,0,Math.sin(a)*r,0,a,0,s,s,s), PINE_FAR); } })();
+  // rocks
+  [[1.9,1.4,0.30,0.19,0.25],[-2.0,-0.8,0.24,0.15,0.21],[0.9,2.6,0.20,0.12,0.18],[-1.3,1.9,0.16,0.10,0.15],[3.1,-0.6,0.26,0.16,0.22]].forEach(function(rk){
+    sb.add(primOcta(), mTRS(rk[0],rk[3]*0.55,rk[1],0,rk[0]*2.3,0,rk[2],rk[3],rk[4]), ROCK); });
+  // bushes
+  [[-1.7,2.2],[2.3,2.9],[-3.1,-3.0]].forEach(function(b){
+    sb.add(primOcta(), mTRS(b[0],0.16,b[1],0,b[0],0,0.42,0.30,0.42), PINE); });
+  // stone ring around the fire
+  (function(){ for(var i=0;i<9;i++){ var a=i/9*Math.PI*2+0.35;
+    sb.add(primOcta(), mTRS(Math.cos(a)*0.30,0.028,Math.sin(a)*0.30,0,a*3.0,0,0.052,0.038,0.052), ROCK); } })();
+  // logs, crossed (cylinder axis Y -> lie flat via rotX(90deg), centred on the fire)
+  function logMat(y,ry){ return mMul(mMul(mTrans(0,y,0),mRotY(ry)), mMul(mRotX(Math.PI/2), mTrans(0,-0.30,0))); }
+  sb.add(primCyl(0.045,0.045,0.60,8), logMat(0.055,0.5), [0.30,0.18,0.08]);
+  sb.add(primCyl(0.045,0.045,0.60,8), logMat(0.055,-0.55), [0.26,0.15,0.07]);
+  sb.add(primCyl(0.04,0.04,0.52,8), logMat(0.105,1.15), [0.28,0.17,0.08]);
+  staticGeo=sb.build();
+
+  // flame: three emissive cones + ember disc (separate buffer, vertex-wobbled)
+  var fb=new Builder();
+  fb.add(primDisc(0.17,14), mTRS(0,0.021,0,0,0,0,1,1,1), [1.0,0.30,0.03]);
+  fb.add(primCone(0.17,0.50,10), mTRS(0,0.05,0,0,0,0,1,1,1), [1.0,0.42,0.05]);
+  fb.add(primCone(0.105,0.35,10), mTRS(0,0.05,0,0,0,0,1,1,1), [1.0,0.74,0.24]);
+  fb.add(primCone(0.11,0.34,9), mTRS(0.095,0.045,0.03,0,0,0,1,1,1), [0.95,0.36,0.04]);
+  fb.add(primCone(0.11,0.30,9), mTRS(-0.09,0.045,-0.04,0,0,0,1,1,1), [0.95,0.38,0.04]);
+  flameGeo=fb.build();
+
+  // moon: a pale octahedron far off, drawn emissive
+  var mb=new Builder();
+  mb.add(primOcta(), mTRS(-7,5.2,-9,0,0.6,0,0.75,0.75,0.75), [0.80,0.85,1.0]);
+  moonGeo=mb.build();
+
+  // the heat column itself: open cylinder, canonical volume (r 0.30 -> 0.42, h 0.75, base y=0.34)
+  var cb=new Builder();
+  cb.add(primCyl(0.42,0.30,0.75,32), mTRS(0,0.34,0,0,0,0,1,1,1), [1,1,1]);
+  columnGeo=cb.build();
+
+  // fullscreen triangle for the composite pass
+  fsVao=gl.createVertexArray(); gl.bindVertexArray(fsVao);
+  var fsVbo=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,fsVbo);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1, 3,-1, -1,3]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  gl.bindVertexArray(null);
+
+  // Shared 256x256 tileable RG noise texture — the SAME role as _NoiseTex in the Unity shaders:
+  // two independent tileable value-noise channels (R and G), generated once, fetched once per fragment.
+  noiseTex=gl.createTexture();
+  (function makeNoiseTex(){
+    var S=256, data=new Uint8Array(S*S*4);
+    function channel(seed,periods){
+      var grids=periods.map(function(per,oi){
+        var g=new Float32Array(per*per), s=seed+oi*7919;
+        for(var i=0;i<per*per;i++){ s=(s*16807)%2147483647; g[i]=s/2147483647; }
+        return {per:per,g:g,amp:1/(oi+1)};
+      });
+      return function(x,y){
+        var sum=0,ampSum=0;
+        grids.forEach(function(L){
+          var fx=x*L.per, fy=y*L.per;
+          var ix=Math.floor(fx), iy=Math.floor(fy);
+          var tx=fx-ix, ty=fy-iy; tx=tx*tx*(3-2*tx); ty=ty*ty*(3-2*ty);
+          function gv(i,j){ return L.g[((j%L.per)*L.per)+((i%L.per))]; }
+          var v=(gv(ix,iy)*(1-tx)+gv(ix+1,iy)*tx)*(1-ty)+(gv(ix,iy+1)*(1-tx)+gv(ix+1,iy+1)*tx)*ty;
+          sum+=v*L.amp; ampSum+=L.amp;
+        });
+        return sum/ampSum;
+      };
+    }
+    var chR=channel(1234567,[4,8,16]), chG=channel(7654321,[5,10,20]);
+    for(var y=0;y<S;y++) for(var x=0;x<S;x++){
+      var idx=(y*S+x)*4;
+      data[idx]=Math.round(chR(x/S,y/S)*255);
+      data[idx+1]=Math.round(chG(x/S,y/S)*255);
+      data[idx+2]=0; data[idx+3]=255;
+    }
+    gl.bindTexture(gl.TEXTURE_2D,noiseTex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,S,S,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  })();
+
+  // Buffer A: RGBA8 colour + depth, at 0.5x — the distortion pass destroys fine detail anyway.
+  tex=gl.createTexture(); fbo=gl.createFramebuffer(); depthRB=gl.createRenderbuffer();
+  sU={mvp:U(sceneProg,"uMVP"),time:U(sceneProg,"uTime"),flame:U(sceneProg,"uFlame"),flameBase:U(sceneProg,"uFlameBase"),
+          day:U(sceneProg,"uDay"),flick:U(sceneProg,"uFlick"),emis:U(sceneProg,"uEmissive"),mask:U(sceneProg,"uMask"),camPos:U(sceneProg,"uCamPos")};
+  cU={tex:U(compProg,"uTex"),noise:U(compProg,"uNoiseTex"),res:U(compProg,"uRes"),time:U(compProg,"uTime"),
+          camPos:U(compProg,"uCamPos"),fwd:U(compProg,"uFwd"),right:U(compProg,"uRight"),up:U(compProg,"uUp"),tanF:U(compProg,"uTanF"),aspect:U(compProg,"uAspect"),
+          tier:U(compProg,"uTier"),strength:U(compProg,"uStrength"),alpha:U(compProg,"uPeakAlpha"),contrast:U(compProg,"uContrast"),
+          scale:U(compProg,"uNoiseScale"),speed:U(compProg,"uSpeed"),fade:U(compProg,"uFalloff")};
+  glReady=true;
+  }
+  function U(pr,name){ return gl.getUniformLocation(pr,name); }
+  function resize(){
+    var dpr=Math.min(window.devicePixelRatio||1,1.5);
+    var w=Math.max(2,Math.round(canvas.clientWidth*dpr)), h=Math.max(2,Math.round(canvas.clientHeight*dpr));
+    if(w===W&&h===H) return; W=w; H=h;
+    canvas.width=w; canvas.height=h;
+    BW=Math.max(2,Math.round(w*0.5)); BH=Math.max(2,Math.round(h*0.5));
+    gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,BW,BH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.bindRenderbuffer(gl.RENDERBUFFER,depthRB);
+    gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,BW,BH);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depthRB);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  }
+
+  /* ================= orbit navigation =================
+     The camera orbits the fire, which stays at the centre of the view. Drag = walk around
+     (azimuth unbounded, a full 360 degrees) and change height (elevation clamped so the camera
+     never goes below the ground or top-down). Wheel / pinch = move closer or further, clamped
+     so you cannot go inside the flame (1.7 m) or lose the fire (7 m). All input is handled on
+     the canvas only (touch-action:none is set on the canvas in CSS), so the page still scrolls
+     normally outside it. Defaults below ARE the starting framing; Reset view restores them
+     exactly. The render loop, pixel-ratio cap, 30 fps cap, half-resolution Buffer A and
+     off-screen pause are unchanged. */
+  var HOME={az:0, el:0.34, dist:3.4};
+  var az=HOME.az, el=HOME.el, dist=HOME.dist;
+  var azT=HOME.az, elT=HOME.el, distT=HOME.dist;
+  function clampV(v,a,b){ return Math.max(a,Math.min(b,v)); }
+  var pointers={}, pinchD=0, pinchMid=null;
+  canvas.addEventListener("pointerdown",function(e){
+    canvas.setPointerCapture(e.pointerId);
+    pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    pinchD=0; pinchMid=null;
+  });
+  canvas.addEventListener("pointermove",function(e){
+    var pt=pointers[e.pointerId]; if(!pt) return;
+    var dx=e.clientX-pt.x, dy=e.clientY-pt.y;
+    pt.x=e.clientX; pt.y=e.clientY;
+    var ids=Object.keys(pointers);
+    if(ids.length===2){
+      var p1=pointers[ids[0]], p2=pointers[ids[1]];
+      var d=Math.hypot(p1.x-p2.x,p1.y-p2.y);
+      var mid={x:(p1.x+p2.x)/2, y:(p1.y+p2.y)/2};
+      if(pinchD>0&&d>0) distT=clampV(distT*pinchD/d,1.7,7);
+      if(pinchMid){
+        azT-=(mid.x-pinchMid.x)*0.006;
+        elT=clampV(elT-(mid.y-pinchMid.y)*0.005,0.07,1.25);
+      }
+      pinchD=d; pinchMid=mid;
+    } else {
+      azT-=dx*0.006;
+      elT=clampV(elT-dy*0.005,0.07,1.25);
+    }
+  });
+  function endPointer(e){ delete pointers[e.pointerId]; pinchD=0; pinchMid=null; }
+  canvas.addEventListener("pointerup",endPointer);
+  canvas.addEventListener("pointercancel",endPointer);
+  canvas.addEventListener("wheel",function(e){ e.preventDefault(); distT=clampV(distT*(e.deltaY>0?1.12:0.89),1.7,7); },{passive:false});
+  canvas.addEventListener("contextmenu",function(e){ e.preventDefault(); });
+  var resetViewBtn=document.getElementById("reset-view");
+  if(resetViewBtn) resetViewBtn.addEventListener("click",function(){
+    azT=HOME.az; elT=HOME.el; distT=HOME.dist;
+    az=HOME.az; el=HOME.el; dist=HOME.dist;
+  });
+
+  var TARGET=[0,0.42,0], FOV=55*Math.PI/180, TANF=Math.tan(FOV/2);
+  var t0=performance.now(), lastDraw=0, canvasVisible=true;
+  var reducedMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if("IntersectionObserver" in window){
+    new IntersectionObserver(function(es){ canvasVisible=es[0].isIntersecting; },{threshold:0.02}).observe(canvas);
+  }
+  function startLoop(){ if(loopRunning||contextLost||!glReady) return; loopRunning=true; rafId=requestAnimationFrame(frame); }
+  function stopLoop(){ if(rafId!==null){ cancelAnimationFrame(rafId); rafId=null; } loopRunning=false; }
+  function frame(now){
+    if(contextLost){ loopRunning=false; rafId=null; return; }
+    rafId=requestAnimationFrame(frame);
+    // Pause off-screen / hidden; 30 fps cap; one still frame under prefers-reduced-motion.
+    if(!canvasVisible||document.hidden) return;
+    if(!glReady) return;
+    if(now-lastDraw<1000/30) return;
+    if(reducedMotion&&lastDraw>0) return;
+    lastDraw=now;
+    resize();
+    if(W>0){
+      var t=(now-t0)/1000;
+      az+=(azT-az)*0.08; el+=(elT-el)*0.08; dist+=(distT-dist)*0.12;
+      var st=window.state||{};
+      var day=st.scene==="1"?1:0;
+      var flick=0.87+0.13*Math.sin(t*11.3)*Math.sin(t*5.1+1.7)+0.06*Math.sin(t*23.7);
+      // camera on its orbit, always looking at the fire
+      var eye=[TARGET[0]+dist*Math.cos(el)*Math.sin(az), TARGET[1]+dist*Math.sin(el), TARGET[2]+dist*Math.cos(el)*Math.cos(az)];
+      var view=mLookAt(eye,TARGET,[0,1,0]);
+      var proj=mPersp(FOV,W/H,0.1,60);
+      var mvp=mMul(proj,view);
+      var fwd=vNorm(vSub(TARGET,eye)), right=vNorm(vCross(fwd,[0,1,0])), upv=vCross(right,fwd);
+      // pass 1: the 3D scene into Buffer A (0.5x, RGBA8 + depth)
+      gl.bindFramebuffer(gl.FRAMEBUFFER,fbo); gl.viewport(0,0,BW,BH);
+      gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.colorMask(true,true,true,true);
+      var skyR=0.012+ (0.36-0.012)*day, skyG=0.018+(0.55-0.018)*day, skyB=0.048+(0.78-0.048)*day;
+      gl.clearColor(skyR,skyG,skyB,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(sceneProg);
+      gl.uniformMatrix4fv(sU.mvp,false,mvp);
+      gl.uniform1f(sU.time,t); gl.uniform1f(sU.day,day); gl.uniform1f(sU.flick,flick);
+      gl.uniform3f(sU.camPos,eye[0],eye[1],eye[2]);
+      gl.uniform1f(sU.mask,0); gl.uniform1f(sU.flame,0); gl.uniform1f(sU.flameBase,0.05); gl.uniform1f(sU.emis,0);
+      gl.bindVertexArray(staticGeo.vao); gl.drawArrays(gl.TRIANGLES,0,staticGeo.count);
+      gl.uniform1f(sU.flame,1); gl.uniform1f(sU.emis,1.15);
+      gl.bindVertexArray(flameGeo.vao); gl.drawArrays(gl.TRIANGLES,0,flameGeo.count);
+      gl.uniform1f(sU.flame,0); gl.uniform1f(sU.emis,0.85);
+      gl.bindVertexArray(moonGeo.vao); gl.drawArrays(gl.TRIANGLES,0,moonGeo.count);
+      // the heat column: colour off, alpha only, depth-tested — writes the chord mask into Buffer A
+      gl.uniform1f(sU.mask,1); gl.uniform1f(sU.emis,0);
+      gl.colorMask(false,false,false,true); gl.depthMask(false);
+      gl.bindVertexArray(columnGeo.vao); gl.drawArrays(gl.TRIANGLES,0,columnGeo.count);
+      gl.colorMask(true,true,true,true); gl.depthMask(true);
+      gl.bindVertexArray(null);
+      // pass 2: composite — Tier 1 veil / Tier 2 refraction of Buffer A through the column
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,W,H);
+      gl.disable(gl.DEPTH_TEST);
+      gl.useProgram(compProg);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,tex); gl.uniform1i(cU.tex,0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,noiseTex); gl.uniform1i(cU.noise,1);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniform2f(cU.res,W,H); gl.uniform1f(cU.time,t);
+      gl.uniform3f(cU.camPos,eye[0],eye[1],eye[2]);
+      gl.uniform3f(cU.fwd,fwd[0],fwd[1],fwd[2]);
+      gl.uniform3f(cU.right,right[0],right[1],right[2]);
+      gl.uniform3f(cU.up,upv[0],upv[1],upv[2]);
+      gl.uniform1f(cU.tanF,TANF); gl.uniform1f(cU.aspect,W/H);
+      gl.uniform1f(cU.tier, st.tier==="2"?2:1);
+      gl.uniform1f(cU.strength, st._Strength!=null?+st._Strength:0.016);
+      gl.uniform1f(cU.alpha, st._PeakAlpha!=null?+st._PeakAlpha:0.06);
+      gl.uniform1f(cU.contrast, st._ShimmerContrast!=null?+st._ShimmerContrast:0.05);
+      gl.uniform1f(cU.scale, st._NoiseScale!=null?+st._NoiseScale:14);
+      gl.uniform2f(cU.speed, +st._ScrollSpeedX||0, st._ScrollSpeedY!=null?+st._ScrollSpeedY:1.33);
+      gl.uniform1f(cU.fade, st._FalloffPower!=null?+st._FalloffPower:1.7);
+      gl.bindVertexArray(fsVao);
+      gl.drawArrays(gl.TRIANGLES,0,3);
+      gl.bindVertexArray(null);
+    }
+  }
+  /* ---- GPU release rule ----
+     Hidden: the render loop stops entirely (the IntersectionObserver off-screen pause above
+     keeps working alongside). Left (pagehide): the WebGL context is RELEASED via
+     WEBGL_lose_context, freeing textures, buffers and framebuffers. Return from the
+     back/forward cache (pageshow, persisted): restore the context — restoreContext(), with
+     the extension's forceContextRestore() as fallback — and webglcontextrestored re-runs
+     initGL() (fixed noise seeds, so the restored scene is identical) and resumes the loop. */
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden) stopLoop(); else startLoop();
+  });
+  window.addEventListener("pagehide",function(){
+    stopLoop();
+    if(loseExt){ try{ loseExt.loseContext(); }catch(e){} }
+  });
+  window.addEventListener("pageshow",function(e){
+    if(!e.persisted) return;
+    if(contextLost&&loseExt){
+      if(typeof loseExt.restoreContext==="function"){ try{ loseExt.restoreContext(); }catch(err){} }
+      else if(typeof loseExt.forceContextRestore==="function"){ try{ loseExt.forceContextRestore(); }catch(err){} }
+    } else if(!contextLost){ startLoop(); }
+  });
+  canvas.addEventListener("webglcontextlost",function(e){ e.preventDefault(); contextLost=true; stopLoop(); },false);
+  canvas.addEventListener("webglcontextrestored",function(){ initGL(); contextLost=false; startLoop(); },false);
+  initGL();
+  startLoop();
+})();
+</script>
+</body>
+</html>

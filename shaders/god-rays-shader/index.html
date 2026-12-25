@@ -1,0 +1,1012 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>God Rays Shader</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0a0a0b; --panel:#131314; --panel2:#17181a;
+  --line:#2c2c2f; --line-strong:#3d3d41;
+  --ink:#f2f2f0; --ink-dim:#a9a9a6; --ink-faint:#747471;
+  --amber:#e8b34b; --amber-bright:#ffd9a0; --teal:#57c8c0;
+  --bottom-padding:0px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+a.backlink{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);
+  background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;text-decoration:none}
+a.backlink:hover,a.backlink:focus-visible{color:var(--amber);border-color:var(--amber)}
+.topbar{max-width:880px;margin:0 auto;padding:10px 16px 0}
+header{max-width:880px;margin:0 auto;padding:6px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;overflow:hidden;width:100%;aspect-ratio:4/5;max-height:72vh;background:#000;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+@media(min-width:760px){#wrap{aspect-ratio:16/9}}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#fallback{display:none;position:absolute;inset:auto 12px 12px 12px;margin:0;padding:12px 14px;z-index:3;
+  background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+#poster{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.viewbar{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 2px}
+.viewbar span{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);align-self:center}
+.viewbar button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;
+  padding:9px 14px;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.viewbar button:active,.viewbar button:focus-visible{border-color:var(--amber);color:var(--amber)}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+#presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+#presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;
+  padding:9px 14px;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+#presets button.on{border-color:var(--amber);color:var(--amber)}
+#controls{max-width:880px;margin:0 auto}
+#controls details{border-top:1px solid #26272a;padding:4px 16px}
+#controls summary{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:#c9c4ba;
+  min-height:40px;display:flex;align-items:center;justify-content:flex-start;gap:8px}
+#controls summary::before{content:"\25B8";color:var(--amber);flex:0 0 auto}
+#controls details[open]>summary::before{content:"\25BE"}
+.grp-intro{font-family:inherit;text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--ink-faint)}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) 104px 40px;align-items:center;gap:10px;padding:5px 0;font-size:13px;min-height:36px}
+.ctl label{min-width:0}
+.ctl output{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+.ctl-tag{display:block;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:10.5px;color:var(--ink-faint);line-height:1.4;margin-top:1px;overflow-wrap:anywhere}
+input[type=range]{width:100%;accent-color:var(--amber);min-height:32px}
+input[type=color]{width:100%;height:32px;background:none;border:1px solid var(--line-strong);padding:2px;cursor:pointer}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--amber);padding:18px}
+.download-card h2{margin-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+  background:var(--amber);color:#191204;font-weight:700;font-size:15px;text-decoration:none;
+  padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.download-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.download-btn.secondary{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);font-weight:600;font-size:13.5px;min-height:46px;margin-top:10px}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);
+  border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h3{font-size:16px;margin:20px 0 8px;line-height:1.35}
+h3:first-of-type{margin-top:4px}
+p{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}
+li::marker{color:var(--amber)}
+code{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:.92em;
+  background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--amber-bright);white-space:nowrap}
+code.hash{white-space:normal;overflow-wrap:anywhere;word-break:break-all}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);display:block;margin-bottom:6px}
+dl{margin:0 0 12px}
+dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d8d5cf;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.steps{list-style:none;padding-left:0}
+ol.steps>li.step-item{display:flex;align-items:flex-start;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+.step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;color:var(--amber)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--amber);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.steps>li.step-item.done{background:rgba(232,179,75,.07)}
+ol.steps>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.steps>li.step-item.done .step-body strong{color:var(--ink-dim)}
+ol.steps>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 14px}
+.step-progress .count{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);min-width:0;overflow-wrap:anywhere}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--amber);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;
+  padding:8px 14px;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.step-reset:active{border-color:var(--amber);color:var(--amber)}
+.step-reset:focus-visible,.step-tick input[type=checkbox]:focus-visible{outline:2px solid var(--amber-bright);outline-offset:2px}
+footer{max-width:880px;margin:0 auto;padding:0 16px 10px}
+@media(max-width:759px){#wrap{height:48vh;min-height:405px;aspect-ratio:auto;max-height:none}}
+.startbox{max-width:880px;margin:4px auto 14px;padding:0 16px}
+.startbox .inner{background:var(--panel);border:1px solid var(--amber);padding:14px 16px}
+.startbox h2{border:0;padding:0;margin:0 0 8px;color:var(--amber)}
+.startbox ol{margin:0 0 8px}
+.startbox p{margin:0}
+.jumpnav{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:0 16px 12px}
+.jumpnav a{display:inline-flex;align-items:center;min-height:40px;padding:8px 12px;border:1px solid var(--line-strong);
+  border-radius:2px;background:var(--panel2);color:var(--ink);text-decoration:none;font-size:13px}
+.jumpnav a:active,.jumpnav a:focus-visible{color:var(--amber);border-color:var(--amber)}
+.note{max-width:880px;margin:0 auto;padding:8px 16px 4px;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.note strong{color:var(--ink)}
+.note ul{font-size:13.5px;margin:6px 0 0}
+.preset-help{max-width:880px;margin:0 auto;padding:6px 16px 2px;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.preset-help ul{font-size:13.5px;margin:4px 0 6px}
+.preset-help strong{color:var(--ink)}
+.choice-grid{display:grid;grid-template-columns:1fr;gap:10px;margin:0 0 14px}
+@media(min-width:700px){.choice-grid{grid-template-columns:repeat(3,1fr)}}
+.choice{background:var(--panel);border:1px solid var(--line-strong);padding:14px}
+.choice h3{margin:0 0 6px;font-size:15px}
+.choice .pick{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+.choice p{font-size:13.5px;margin:0 0 8px}
+.choice p:last-child{margin-bottom:0}
+details.adv{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 12px}
+details.adv>summary{cursor:pointer;list-style:none;padding:14px 16px;min-height:44px;display:flex;gap:10px;align-items:flex-start}
+details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary::before{content:"\25B8";color:var(--amber);font-size:16px;line-height:1.3;flex:0 0 auto}
+details.adv[open]>summary::before{content:"\25BE"}
+details.adv>summary .adv-title{display:block;font-size:15px;font-weight:600;color:var(--ink);line-height:1.4}
+details.adv>summary .adv-intro{display:block;font-size:13.5px;color:var(--ink-dim);line-height:1.55;margin-top:3px;font-weight:400}
+details.adv>summary:active .adv-title,details.adv>summary:focus-visible .adv-title{color:var(--amber)}
+.adv-body{padding:2px 16px 14px;border-top:1px solid var(--line)}
+.adv-body h3:first-child{margin-top:12px}
+.roadmap{background:var(--panel);border:1px solid var(--line);padding:12px 16px;margin:0 0 14px}
+.roadmap ol{margin:0}
+</style>
+</head>
+<body>
+<div class="topbar"><a class="backlink" href="../../quest-shaders/index.html" aria-label="Back to main page">&larr; Quest Shaders</a></div>
+<header>
+  <h1>God Rays</h1>
+  <div class="sub">#5 &middot; VRCHAT &middot; UNITY 2022.3.22f1 &middot; BUILT-IN RP &middot; WORLDS SDK 3.10.6 &middot; STANDALONE QUEST</div>
+  <p class="lede">Real 3D light shafts for VRChat worlds on standalone Quest: <strong>actual shaft meshes</strong> &mdash; a window-shaped prism for sunlight and a cone for a lamp &mdash; with an unlit additive shader, so the beams are objects in the room. The beams <strong>disperse as they travel</strong> &mdash; wider and softer at the floor than at the window, never laser-tight &mdash; controlled by the <strong>Dispersion</strong> slider (0 brings back the old parallel beam). <strong>Drag in the preview to orbit a full circle, scroll or pinch to zoom, and fly the camera inside a shaft</strong> &mdash; it reads correctly from every side and from within. Download the package for ready-made materials and both meshes, or the shader alone. <strong>Built-in Render Pipeline only</strong> &mdash; not URP or HDRP.</p>
+</header>
+<nav class="jumpnav" aria-label="Jump to section">
+  <a href="#preview">Preview</a><a href="#presets-label">Presets &amp; sliders</a><a href="#download">Download</a><a href="#quick-apply">Quick apply</a><a href="#performance">Performance</a><a href="#extra-detail">Extra detail</a>
+</nav>
+
+<div class="section-label" id="preview">Live preview &mdash; real 3D scene, drag to orbit</div>
+<div id="wrap"><canvas id="c"></canvas>
+  <img id="poster" src="assets/poster.jpg?v=gr15" alt="Still image of the shaft look: four bright sun shafts, split by a window's frame bars, crossing a dim room to a pool of light on the floor, with a lamp glowing beside them">
+  <p id="fallback"><strong>The 3D preview can&rsquo;t run on this device</strong> (WebGL unavailable), so the live scene can&rsquo;t run here &mdash; the image above is a still showing the look: window shafts split by the frame bars, landing in a pool of light. You can still download the Unity package below and follow the setup guide &mdash; it works in Unity 2022.3 without the preview.</p>
+</div>
+<div class="viewbar" aria-label="Camera views">
+  <span>Jump camera:</span>
+  <button type="button" data-view="start">Start view</button>
+  <button type="button" data-view="opposite">Opposite side</button>
+  <button type="button" data-view="inside">Inside the shaft</button>
+  <button type="button" data-view="lamp">At the lamp</button>
+</div>
+<p class="note"><span class="mono" style="font-size:11px;letter-spacing:.08em;color:var(--ink-faint)">PREVIEW BUILD GR15 &middot; 25 DEC &mdash; MOBILE SIZE RESTORED + DISPERSION REDISTRIBUTED (FLAT BRIGHT COLUMN + SCATTER HALO). IF THIS LINE IS MISSING, YOUR PHONE IS SHOWING A CACHED OLDER BUILD: CLOSE THE PAGE AND REOPEN IT.</span><br><strong>Move around:</strong> drag to orbit a full 360&deg;, scroll / pinch to zoom, right-drag (or two-finger drag) to pan. The &ldquo;Inside the shaft&rdquo; button puts the camera deep inside the sun beam, looking back up it toward the window &mdash; and shortens <strong>Near fade end</strong> to 0.8&nbsp;m (watch the slider move) so the light around the camera isn&rsquo;t faded away by the fade that exists to stop white-out when you lean through a beam wall from outside. <strong>This preview is a WebGL approximation in your browser, not a Quest render</strong> &mdash; it runs the same shaft maths as the Unity shader (same falloffs, same defaults), but the real result depends on your scene in Unity. Unity compile, VRChat upload and Quest frame time are <strong>unverified</strong> &mdash; check the Unity console on import and test in-headset.</p>
+<div class="startbox"><div class="inner">
+  <h2>Start here</h2>
+  <ol>
+    <li><strong>Preview:</strong> orbit the room, tap a preset, move the sliders. This changes the preview on this page only &mdash; nothing is saved into the download.</li>
+    <li><strong>Download:</strong> get the package (shader + ready-made materials + both shaft meshes + noise texture + README).</li>
+    <li><strong>Quick apply:</strong> Part 1 (import, once) &rarr; Part 2 (place a shaft) &rarr; Part 3 (aim &amp; tune). Tick each step off as you go.</li>
+  </ol>
+  <p>Everything after Part 3 is optional extra detail in closed dropdown boxes &mdash; open only what you need.</p>
+</div></div>
+
+<div class="section-label" id="presets-label">Presets &mdash; preview looks (tap one)</div>
+<div id="presets"></div>
+<div class="preset-help">
+  <ul>
+    <li><strong>Window sunlight</strong> &mdash; the starting look and the download&rsquo;s defaults: warm prism from the window, lamp cone on.</li>
+    <li><strong>Cathedral cool</strong> &mdash; cooler, taller, slower shafts, more dust hanging in the air.</li>
+    <li><strong>Dusty lamp room</strong> &mdash; warmer and dustier, shafts shorter and thicker.</li>
+    <li><strong>Forest canopy</strong> &mdash; green-tinted, steep sun angle, thin bright shafts.</li>
+  </ul>
+  <p>Presets change the <strong>preview only</strong> &mdash; in Unity the two ready-made materials open on the Window sunlight values; get the other looks by typing the same slider values into a duplicated material. Reload the page to get the starting values back.</p>
+</div>
+<div class="section-label">Sliders &mdash; preview only</div>
+<p class="note"><strong>Moving a slider changes this preview only.</strong> The first group is the shader itself &mdash; the small grey label under each slider names the matching Unity material property, with the same range and starting value. <strong>Geometry</strong> sliders (sun angle, length, spread) are the mesh in Unity &mdash; position, rotation and scale &mdash; never shader properties, and they are labelled that way. <strong>Scene</strong> sliders are this page&rsquo;s room only.</p>
+<div id="controls"></div>
+<div class="note">
+  <p><strong>Preview vs Unity &mdash; the deliberate differences, plainly:</strong></p>
+  <ul>
+    <li>The preview implements the <strong>same formula</strong> as the Unity shader: facing falloff <code>pow(|N&middot;V|, Facing)</code>, axial falloff <code>pow(1&minus;UV.y, Falloff)</code> with end fades, the centre-weighted across dome on the prism, <strong>Dispersion</strong> &mdash; the shaft widening by <code>1 + 0.9 &times; Dispersion &times; UV.y</code>, its facing/across exponents relaxing with distance travelled and the across profile flattening toward an even plateau, so the far end is a broad, evenly glowing column rather than a bright spine with invisible edges &mdash; one shared 256&times;256 noise texture scrolled in world space, near-camera fade 0.4&nbsp;m &rarr; slider value, per-face intensity halved for double-sided rendering, and the same static dither. Same defaults throughout. One staging difference: in Unity the widening happens in the shader&rsquo;s <strong>vertex stage</strong> (expanding the mesh away from its centreline, using the UV.y every shaft mesh already carries); here the same factor is applied to the preview geometry directly. Same factor, same silhouette.</li>
+    <li>The window prism here is split into <strong>four shafts, one per window pane</strong>, so the frame bars cast real gaps, with a slight per-pane brightness variation. In Unity that is four copies of the prism mesh with duplicated materials (Part 3, step 5) &mdash; the package mesh itself is unchanged.</li>
+    <li><strong>Soft-depth fade is not in the preview.</strong> In Unity it ships as an OFF-by-default material variant (see Extra detail) because the camera depth texture is not guaranteed in a VRChat world. Both shafts here end inside the floor, where their brightness is already ~0 &mdash; the method that needs no depth texture.</li>
+    <li><strong>Dust motes</strong> are a separate particle system in both: points drifting inside the beams here; in Unity, add a small Particle System if you want them (README covers it).</li>
+    <li><strong>Scatter halo (preview staging):</strong> each shaft here also carries a second, much wider, very faint copy of itself whose strength grows with <strong>Dispersion</strong> (it vanishes at 0) &mdash; the spill of light outside the core beam. It is the same shader with a softer profile, not a new effect: in Unity, duplicate a shaft, scale it up across its width, and drop its material&rsquo;s Intensity to roughly a fifth for the same read.</li>
+    <li>The Unity shader also has a <strong>Soft clip</strong> toggle for scenes with many overlapping shafts; the preview&rsquo;s two shafts never need it, so it has no slider here.</li>
+  </ul>
+</div>
+
+<div class="download-wrap" id="download">
+  <div class="download-card">
+    <h2>Download the Unity package</h2>
+    <p class="download-meta" style="margin:0 0 12px">One zip: the shader, two ready-made materials that open on this page&rsquo;s default look, both shaft meshes, the shared noise texture and a README. Extract it and copy the <code>GodRaysQuest</code> folder into your Unity project&rsquo;s <code>Assets</code> folder &mdash; every file carries its <code>.meta</code>, and the materials&rsquo; references to the shader and texture are wired up inside the package.</p>
+    <a class="download-btn" href="assets/GodRaysQuestPackage.zip" download="GodRaysQuestPackage.zip">&darr;&nbsp; GodRaysQuestPackage.zip &middot; 81,976 bytes</a>
+    <p class="download-meta"><strong style="color:var(--ink)">Contents (13 files):</strong> <code>GodRaysQuest.shader</code> (+ .meta) &middot; <code>Materials/GodRays_SunPrism.mat</code> and <code>Materials/GodRays_LampCone.mat</code> (+ .metas) &middot; <code>Meshes/GodRays_WindowPrism.obj</code> (rectangular frustum, source 1.2 &times; 1.5&nbsp;m, tail 1.8 &times; 2.25&nbsp;m, 4&nbsp;m long) and <code>Meshes/GodRays_ConeFrustum.obj</code> (16-sided cone, source radius 0.15&nbsp;m, tail 0.7&nbsp;m, 3&nbsp;m long), both open with no end caps, 1 unit = 1&nbsp;m (+ .metas) &middot; <code>Textures/GodRays_Noise256.png</code> (256&times;256, Android/ASTC override baked into its .meta) &middot; <code>README.txt</code>. For Unity 2022.3.22f1, Built-in Render Pipeline, VRChat Worlds SDK 3.10.6, standalone Quest; it will not compile in URP/HDRP.</p>
+    <a class="download-btn secondary" href="assets/GodRaysQuest.shader" download="GodRaysQuest.shader">&darr;&nbsp; Manual route: GodRaysQuest.shader only &middot; 15,761 bytes</a>
+    <p class="download-meta">The manual route also needs the noise texture: <a href="assets/noise256.png" download="GodRays_Noise256.png" style="color:var(--amber-bright)">GodRays_Noise256.png</a> &mdash; import both, create a material, set its shader to <code>Quest/GodRays</code>, assign the texture, and build your own shaft mesh (Part 2, Route C).</p>
+    <details class="adv" style="margin-top:14px"><summary><span><span class="adv-title">Verify &mdash; file sizes, hashes and GUID cross-check</span><span class="adv-intro">For checking a downloaded copy is the file this page published, and that the package&rsquo;s internal references line up.</span></span></summary>
+    <div class="adv-body">
+      <ul>
+        <li><code>GodRaysQuestPackage.zip</code> &mdash; 81,976 bytes &mdash; SHA-256 <code class="hash">9ae644e9bedc8c089fe2c8443ecd092d3353cd3a7e44765bb88680b7a0489254</code></li>
+        <li><code>GodRaysQuest.shader</code> &mdash; 15,761 bytes &mdash; SHA-256 <code class="hash">92cb95ac8999cfbbbb876efa72b752f3f912c9abb9eb9650614189d1efd16128</code> (the copy inside the zip is byte-identical to the manual-route download).</li>
+        <li>GUID cross-check: the shader&rsquo;s .meta GUID is <code class="hash">296d728f3f11507f3483e520736b0105</code> and both .mat files reference exactly that GUID for their shader; both also reference the noise texture GUID <code class="hash">a1a532db6f40a3dd834fa161a7b8246f</code>, which is the GUID in <code>GodRays_Noise256.png.meta</code>. If Unity ever asks to fix a missing shader/texture on a material, one of those links was broken by moving files without their .meta files &mdash; re-extract the package whole.</li>
+      </ul>
+    </div></details>
+  </div>
+</div>
+
+<main>
+<section id="quick-apply">
+  <h2>Quick apply &mdash; the short route, in order</h2>
+  <p>Do the three parts in order; tick the small box beside each step as you finish it (ticks are saved on this device, and each part has its own progress count and reset button). Everything after Part 3 is optional extra detail in dropdown boxes.</p>
+  <div class="roadmap"><ol>
+    <li><strong>Part 1 &mdash; Import once:</strong> extract the package into your project.</li>
+    <li><strong>Part 2 &mdash; Place one shaft:</strong> pick the sun prism (Route A) or the lamp cone (Route B) &mdash; or build your own mesh with the shader alone (Route C).</li>
+    <li><strong>Part 3 &mdash; Aim &amp; tune:</strong> point the shaft along the real light, end it inside the floor, tune Intensity in the room&rsquo;s real lighting.</li>
+  </ol></div>
+  <p>One thing to know before you start: <strong>the shader does not create light.</strong> It draws a glowing volume of &ldquo;lit air&rdquo; that you place by hand. It reads as a real shaft only when three things line up &mdash; a <strong>bright source</strong> (emissive window / lamp), the <strong>shaft aimed along the real light direction</strong>, and a <strong>bright pool where it lands</strong> (baked light or an additive floor quad). Miss one and it reads as fog or a glowing wedge.</p>
+</section>
+
+<section>
+  <h2>Part 1 &middot; Do once &mdash; import the package</h2>
+  <ol class="steps" data-group="part1-v2" data-label="Part 1">
+    <li>Download <code>GodRaysQuestPackage.zip</code> above and extract it.</li>
+    <li>Copy the extracted <code>GodRaysQuest</code> folder into your Unity project&rsquo;s <code>Assets</code> folder, keeping every <code>.meta</code> file beside its file &mdash; the materials find the shader and the noise texture through those files.</li>
+    <li>Watch the Unity Console: the shader must compile with no errors. If you see shader errors, check you opened your VRChat world project (Unity 2022.3.22f1, Built-in RP), not a URP/HDRP one.</li>
+    <li>You now have two ready-made materials in <code>GodRaysQuest/Materials</code>: <strong>GodRays_SunPrism</strong> (opens on this page&rsquo;s defaults, across-fade ON) and <strong>GodRays_LampCone</strong> (warmer colour, across-fade OFF), and two meshes in <code>GodRaysQuest/Meshes</code>. One material can drive every shaft of its kind in the scene &mdash; duplicate it when a shaft needs different settings.</li>
+  </ol>
+  <div class="callout"><span class="tag">Pipeline check</span><p><strong>Built-in Render Pipeline only</strong> &mdash; that is what the VRChat Worlds SDK on Unity 2022.3.22f1 uses. This is a hand-written Built-in shader with single-pass-instanced stereo macros for VR; it will not compile in a URP or HDRP project.</p></div>
+</section>
+
+<section>
+  <h2>Part 2 &middot; Place one shaft &mdash; pick one route</h2>
+  <p><strong>Pick exactly one route per shaft</strong> &mdash; they are alternatives, not a sequence, and each route&rsquo;s steps start again at step 1. Both package meshes are built the same way: <strong>the source end sits at the object origin and the shaft extends along local +Y</strong>, with UV.y = 0 at the source and 1 at the tail. Rotating the object aims the shaft like a torch beam; scaling Y lengthens it without moving the source end.</p>
+  <div class="choice-grid">
+    <div class="choice"><span class="pick">Route A &middot; Sunlight</span><h3>Window prism</h3>
+      <p><strong>For sun through a window or opening.</strong> A rectangular frustum the shape of the window, widening as it travels. Sunlight is effectively parallel, so a prism &mdash; not a cone &mdash; is the right shape.</p>
+      <p>Mesh: <code>GodRays_WindowPrism</code> &middot; Material: <code>GodRays_SunPrism</code>.</p></div>
+    <div class="choice"><span class="pick">Route B &middot; Lamp / spot</span><h3>Cone frustum</h3>
+      <p><strong>For a lamp, spotlight or stage light.</strong> A round cone: small end at the fixture lens, widening along the beam. Looks right from every side and the camera can walk through it.</p>
+      <p>Mesh: <code>GodRays_ConeFrustum</code> &middot; Material: <code>GodRays_LampCone</code>.</p></div>
+    <div class="choice"><span class="pick">Route C &middot; Manual</span><h3>Shader + your own mesh</h3>
+      <p><strong>For a shape the package does not have</strong> (a round window, a crack of light, a doorway). Download the shader alone, make your own material, and model any open tube/frustum with the UV contract below.</p>
+      <p>Material setting: across-fade ON for faceted/prism shapes, OFF for smooth cones.</p></div>
+  </div>
+
+  <details class="adv"><summary><span><span class="adv-title">Route A &mdash; Window prism (sunlight)</span><span class="adv-intro">Place the prism at the window and aim it along the sun. Open this box only if you chose the prism; its steps start at step 1.</span></span></summary>
+  <div class="adv-body">
+  <ol class="steps" data-group="route-prism-v2" data-label="Route A — window prism">
+    <li>Create an empty GameObject and position it <strong>in the plane of the window</strong>, centred on the opening, a few cm inside the room.</li>
+    <li>Add the <code>GodRays_WindowPrism</code> mesh: Add Component &rarr; Mesh Filter (set its Mesh to the prism), then Mesh Renderer, and set the renderer&rsquo;s Material to <code>GodRays_SunPrism</code>. (Dragging the mesh from the Project window into the Hierarchy does the same in one step.)</li>
+    <li>Rotate the object so its local <strong>+Y points along the sun direction</strong> &mdash; the direction your directional light travels and the baked shadows fall. The shaft, the window and the bright patch on the floor must form one straight line; if the patch is already baked, aim the shaft at the patch.</li>
+    <li>Scale to fit: <strong>Y</strong> = shaft length (reach the floor and a little past it), <strong>X/Z</strong> = match the window&rsquo;s width and height proportions. Non-uniform scale is fine and expected.</li>
+    <li>On the Mesh Renderer: <strong>Cast Shadows OFF, Receive Shadows OFF</strong>. Add <strong>no collider</strong>.</li>
+  </ol>
+  </div></details>
+
+  <details class="adv"><summary><span><span class="adv-title">Route B &mdash; Cone frustum (lamp / spot)</span><span class="adv-intro">Put the cone&rsquo;s small end at the fixture and aim it along the beam. Open this box only if you chose the cone; its steps start at step 1 and replace Route A.</span></span></summary>
+  <div class="adv-body">
+  <ol class="steps" data-group="route-cone-v2" data-label="Route B — lamp cone">
+    <li>Create an empty GameObject and position it <strong>at the lamp lens / spotlight fixture</strong>.</li>
+    <li>Add the <code>GodRays_ConeFrustum</code> mesh (Mesh Filter + Mesh Renderer as in Route A, step 2) and set the Material to <code>GodRays_LampCone</code>.</li>
+    <li>Rotate so local <strong>+Y runs along the fixture&rsquo;s forward</strong> &mdash; the way the light points.</li>
+    <li>Scale: <strong>Y</strong> = beam length (end it just past the floor / pool of light), <strong>X/Z together</strong> = beam width, matching the fixture&rsquo;s spot angle.</li>
+    <li>On the Mesh Renderer: <strong>Cast Shadows OFF, Receive Shadows OFF</strong>, and <strong>no collider</strong>.</li>
+  </ol>
+  </div></details>
+
+  <details class="adv"><summary><span><span class="adv-title">Route C &mdash; Manual: shader only, your own mesh</span><span class="adv-intro">For shapes the package does not include. Open this box only if you chose the manual route; its steps start at step 1.</span></span></summary>
+  <div class="adv-body">
+  <ol class="steps" data-group="route-manual-v2" data-label="Route C — manual">
+    <li>Download <code>GodRaysQuest.shader</code> and <code>GodRays_Noise256.png</code> (Download section) and put both in your project.</li>
+    <li>Create a material (Project window &rarr; right-click &rarr; Create &rarr; Material) and set its <strong>Shader</strong> dropdown to <strong>Quest/GodRays</strong>. Assign the noise texture to its <strong>Noise texture</strong> slot.</li>
+    <li>Model the shaft as an <strong>open tube or frustum with no end caps</strong>, source end at the origin, extending along +Y. UV contract: <strong>UV.y = 0 at the source, 1 at the tail</strong>; on a prism, UV.x runs 0&rarr;1 across each face; on a cone it wraps around. Normals must be smooth/radial, not flat.</li>
+    <li>Set the material&rsquo;s <strong>Use UV.x across fade</strong> toggle ON for a prism/faceted mesh, OFF for a smooth cone. Place, aim and scale exactly as in Routes A/B, with shadows off and no collider.</li>
+  </ol>
+  </div></details>
+</section>
+
+<section>
+  <h2>Part 3 &middot; Aim &amp; tune</h2>
+  <p>Whichever route you built, the rest is the same, and the steps start again at 1.</p>
+  <ol class="steps" data-group="part3-v2" data-label="Part 3 — aim and tune">
+    <li><strong>End the shaft inside the surface it hits</strong> &mdash; sink the tail 10&ndash;30&nbsp;cm into the floor or wall. The axial falloff is already ~0 there, so no intersection line shows. A shaft ending in mid-air with a visible cut is the most common failure.</li>
+    <li><strong>Pair it:</strong> a bright emissive source at the window/lamp roughly matching the shaft colour, and a bright pool where the shaft lands (baked light, or an additive radial-gradient quad flat on the floor, same colour, low intensity).</li>
+    <li><strong>Tune Intensity in the room&rsquo;s real lighting.</strong> The default 1.6 is staged so a single shaft reads clearly across a normally lit room &mdash; the falloff terms multiply down hard, so the number looks high but mid-shaft lands where it should. Additive only ever brightens and there is no tonemapping safety net on Quest, and overlapping shafts stack &mdash; two shafts crossing can clip to flat white at values that look fine singly, so drop Intensity on shafts that cross.</li>
+    <li><strong>Walk through it.</strong> In Play mode / in-headset, walk into the shaft: the near-camera fade (0.4&nbsp;m &rarr; 2.5&nbsp;m) should keep it soft with no white-out and no bright shell. If it still flares, raise <strong>Near fade end</strong> on the material.</li>
+    <li>Multiple shafts from one window: duplicate, offset across the window width, keep angles identical (parallel light). Slight width / intensity variation per shaft looks natural; different angles look broken.</li>
+    <li>Optional dust motes: a Particle System of a few dozen slow points inside the shaft volume sells the effect further. Keep counts tiny on Quest, additive, and parent it to the shaft so it moves with it.</li>
+  </ol>
+  <p>Starting points by scene:</p>
+  <ul>
+    <li><strong>Forest canopy</strong> &mdash; many thin prisms, near-vertical with a consistent tilt, varied lengths, green-tinted colour.</li>
+    <li><strong>Cathedral</strong> &mdash; few tall prisms from high windows, low intensity, high dust, slow scroll.</li>
+    <li><strong>Warehouse / spotlight</strong> &mdash; one wide cone, strong dust; keep it additive-modest or the overlap with the floor pool clips.</li>
+  </ul>
+  <p>That is a working shaft. The dropdown boxes below are extra detail &mdash; open only what you need, when you need it.</p>
+</section>
+
+<section id="extra-detail">
+  <h2>Extra detail &mdash; open only what you need</h2>
+  <p>None of these boxes is needed for a first working shaft. Each one says what it covers; tap it to open, tap again to close. They all start closed.</p>
+
+  <details class="adv"><summary><span><span class="adv-title">Why geometry shafts &mdash; and what the alternatives can&rsquo;t do on Quest</span><span class="adv-intro">Screen-space god rays and raymarched volumetrics are the two textbook techniques; neither is available to a VRChat Quest world. This is the technique the established VRChat shaft products use.</span></span></summary>
+  <div class="adv-body">
+  <p><strong>Screen-space radial blur</strong> (the GPU Gems 3 method) is a camera post-process: it needs an occlusion pass and a blur pass attached to the player&rsquo;s camera. A world creator does not own VRChat&rsquo;s camera, post-processing is switched off entirely on Quest/Android/iOS, and GrabPass does not work on Quest &mdash; so as a world effect it renders nothing there. It also fails by definition from inside or behind: the rays exist only where the light is on screen and vanish when it leaves the frame.</p>
+  <p><strong>Raymarched volumetrics</strong> step every pixel 16&ndash;64+ times through a volume &mdash; on a tile-based mobile GPU at two eyes and 72&ndash;90&nbsp;Hz that is a world-fog luxury with an off switch, not a per-shaft tool.</p>
+  <p><strong>Geometry shafts</strong> &mdash; this shader &mdash; are the established approach (ARM&rsquo;s Unity light-shaft guide uses the same construction, and the VRChat shaft shaders that actually sell are place-a-mesh products): a low-poly mesh, one additive pass, a couple of texture samples. It is a real object: correct from the side, from behind, and from inside, in both eyes, with no camera effect at all.</p>
+  <p>Because it is placed geometry, it does not react to the scene by itself: it will not move when the sun moves and will not be blocked mid-length by a passing object. Aim it so it only crosses surfaces at the tail, where its brightness is ~0.</p>
+  </div></details>
+
+  <details class="adv"><summary><span><span class="adv-title">Material settings that matter</span><span class="adv-intro">Every property on the Quest/GodRays material, in plain terms. The sliders at the top of this page mirror them 1:1 unless the note under the sliders says otherwise.</span></span></summary>
+  <div class="adv-body">
+  <ul>
+    <li><strong>Shaft colour</strong> (<code>_Color</code>, HDR) &mdash; warm white (1, 0.89, 0.69) for sun; the lamp material opens warmer at (1, 0.8, 0.55); cooler for cathedral/overcast, green-tinted under canopy.</li>
+    <li><strong>Intensity</strong> (<code>_Intensity</code>, 0&ndash;3, default 1.6) &mdash; overall brightness, staged to compensate for how hard the falloff terms multiply down: mid-shaft lands at roughly a tenth of the source value before Intensity is applied, so 1.6 is what &ldquo;clearly visible across the room&rdquo; takes. Around 0.2&ndash;0.5 is subtle, 2.5&ndash;3 is dramatic. Additive still stacks with no tonemapping safety net on Quest &mdash; drop it on shafts that cross each other.</li>
+    <li><strong>Axial falloff power</strong> (<code>_Falloff</code>, 0.2&ndash;6, default 1.1) &mdash; how fast the shaft dies along its length: <code>pow(1 &minus; UV.y, Falloff)</code>, plus smooth fades at both ends so neither the source nor the tail shows a hard edge.</li>
+    <li><strong>Facing power</strong> (<code>_FacingPower</code>, 0&ndash;4, default 1.0) &mdash; the silhouette fade: <code>pow(|N&middot;V|, Facing)</code>. Brightness peaks where the surface faces you and falls to zero at the rim &mdash; this term, not rim fresnel, is what stops the mesh reading as a solid sheet. Higher = thinner, more centred beam.</li>
+    <li><strong>Edge softness</strong> (<code>_EdgeSoftness</code>, 0.05&ndash;1, default 0.7) and <strong>Use UV.x across fade</strong> (<code>_UseAcross</code>) &mdash; a centre-weighted dome across each prism face (<code>pow(1 &minus; au&sup2;, 0.7 / EdgeSoftness)</code>): bright core, edges falling smoothly to zero, so a flat face reads as light rather than a glass sheet and facet seams disappear. Higher Edge softness = a broader, softer dome. ON in the SunPrism material, OFF for the smooth cone.</li>
+    <li><strong>Dispersion</strong> (<code>_Dispersion</code>, 0&ndash;2, default 1.0) &mdash; how much the light <strong>spreads as it travels</strong>. Real shafts are not lasers: the cross-section widens along the length and the edges get more diffuse the further the light has gone. The vertex stage expands the mesh away from its centreline by <code>1 + Dispersion &times; 0.9 &times; UV.y</code> (far end ~1.9&times; wider again at the default, on top of the mesh&rsquo;s own taper), the floor imprint grows with it, and the facing/across exponents and the tail fade all relax with UV.y while the across profile flattens toward an even plateau &mdash; the full widened width carries visible light, not just a bright centre spine &mdash; and the dust contribution rises slightly. <strong>0</strong> = the old parallel, laser-tight beam, kept for comparison; <strong>~1</strong> = a natural sunbeam; <strong>2</strong> = a broad, hazy wash. Needs nothing new from the mesh &mdash; it runs off the UV.y the UV contract already guarantees.</li>
+    <li><strong>Dust amount</strong> (<code>_DustAmount</code>, 0&ndash;1, default 0.45) / <strong>Noise scale</strong> (<code>_NoiseScale</code>, per metre, default 0.25) / <strong>Scroll speed</strong> (<code>_ScrollSpeed</code>, default 0.05) &mdash; the animated dust. The noise is sampled in <strong>world space</strong> from one shared 256&times;256 texture, so dust stays in the world while you move and the inside view works. Keep the modulation shallow and the motion barely perceptible &mdash; fast scrolling reads as flowing water, and noise that cuts to zero punches holes in the beam.</li>
+    <li><strong>Near fade start / end</strong> (<code>_NearFadeStart</code> 0.4&nbsp;m, <code>_NearFadeEnd</code> 2.5&nbsp;m) &mdash; fragments closer than the start distance fade out, full by the end distance. This is what makes standing inside a shaft read correctly instead of a bright shell, and stops the white-out when you lean through the beam wall.</li>
+    <li><strong>Dither</strong> (<code>_Dither</code>, default ON) &mdash; static interleaved-gradient-noise dither at &plusmn;&frac12; of one 8-bit step, added last, against banding in the long smooth gradient. Static, not animated &mdash; animated dither shimmers in VR.</li>
+    <li><strong>Soft clip</strong> (<code>_SoftClip</code>, default OFF) &mdash; a cheap in-shader soft knee for scenes where many shafts overlap; leave off unless overlaps clip to flat white.</li>
+    <li><strong>Soft depth fade</strong> (<code>_SoftDepthOn</code> / <code>_SoftDepth</code>, default OFF) &mdash; see the next box. Leave it off unless your world enables the camera depth texture.</li>
+    <li><strong>Length, width and angle are not properties.</strong> They are the mesh and the object&rsquo;s Transform &mdash; scale Y for length, X/Z for width, rotation to aim. That is deliberate: one material serves every size of shaft.</li>
+  </ul>
+  </div></details>
+
+  <details class="adv"><summary><span><span class="adv-title">Soft-depth fade &mdash; why it ships OFF</span><span class="adv-intro">A depth-texture soft intersection would soften shafts where they cross geometry mid-length, but the depth texture is not guaranteed in a VRChat world. The default method needs no depth at all.</span></span></summary>
+  <div class="adv-body">
+  <p>The shader includes the standard soft-particles depth fade behind the <code>SOFTDEPTH_ON</code> keyword (material toggle <strong>Soft depth fade</strong>, range <code>_SoftDepth</code> default 1.2&nbsp;m). It is <strong>off by default and should stay off</strong> unless your world guarantees a camera depth texture: in Built-in RP, <code>_CameraDepthTexture</code> only exists when a shadow-casting realtime light is in the scene or an Udon behaviour sets <code>VRCCameraSettings.ScreenCamera.DepthTextureMode</code> to include Depth. Forcing a depth prepass on Quest costs a whole extra opaque-geometry pass for the world &mdash; hard to justify for shaft softening alone &mdash; and a shaft that depends on it can fade wrongly in mirrors and photo cameras, which have their own depth behaviour.</p>
+  <p>The default method costs nothing: author the shaft to end slightly <em>inside</em> the geometry it hits (Part 3, step 1), where the axial falloff has already brought its brightness to ~0, so the intersection line lands where there is nothing to see.</p>
+  </div></details>
+
+  <details class="adv" id="performance"><summary><span><span class="adv-title">Performance &mdash; what shafts actually cost on Quest</span><span class="adv-intro">Cost is screen coverage &times; layers, not triangles. Honest guidance, no invented benchmarks: no shaft-specific Quest 3 frame-time measurement exists in the sources behind this page, and none has been run for this package.</span></span></summary>
+  <div class="adv-body">
+  <p>A shaft mesh is a few hundred triangles &mdash; irrelevant. The cost is <strong>shaded fragments</strong>: (shaft screen coverage, both eyes) &times; <strong>2 layers</strong> (the shader is double-sided, <code>Cull Off</code>, so front and back faces both shade &mdash; per-face intensity is halved to compensate) &times; however many shafts overlap at that pixel &times; roughly a few dozen operations plus 2 texture samples per fragment. Transparent draws cannot early-Z-reject on the Quest&rsquo;s tile-based GPU, and VRChat&rsquo;s own Quest guidance is blunt that alpha fill rate is a significant sink and overlapping transparency is where Quest struggles.</p>
+  <ul>
+    <li><strong>Count:</strong> 1&ndash;4 shaft meshes in any one view is the comfortable zone; 5&ndash;8 small, non-overlapping shafts are likely fine; past that, or with shafts filling the screen, you are in the danger zone. These are engineering budgets derived from general VRChat/Meta Quest guidance, <strong>not measurements</strong>.</li>
+    <li><strong>Coverage:</strong> keep total shaft coverage a minority of the screen in the worst view &mdash; the worst view is looking <em>along</em> several shafts at once (down a colonnade of windows), which maximises coverage. A single room-filling shaft you stand inside can cover the whole screen &times; 2 layers by itself; the near fade fixes its brightness, not its fill cost.</li>
+    <li><strong>Texture:</strong> one shared 256&times;256 noise texture (max 512) for every shaft, ASTC on Android, mipmaps on. Shafts need no unique textures.</li>
+    <li><strong>Precision:</strong> colour/intensity/facing/noise terms are <code>half</code>; world position, eye depth and the soft-depth subtraction stay <code>float</code> &mdash; the subtraction in half precision loses metres-scale accuracy and makes soft fades step and flicker.</li>
+    <li><strong>Sorting:</strong> additive blending is order-independent (addition commutes), so overlapping shafts never flicker from sort order &mdash; a decisive reason for additive over normal alpha blending here, which would also read as a plastic sheet and sort-flicker where shafts cross.</li>
+    <li>Share one material per shaft kind where you can; keep shafts out of mirrors&rsquo; culling mask if your world has mirrors (mirrors re-render shafts). No colliders, no shadow casting/receiving.</li>
+    <li><strong>Measure it:</strong> on standalone Quest with the VRChat performance overlay, stand where the shafts fill much of the view and note the frame time; turn to face away in the same spot and note it again. The difference is the shafts&rsquo; share &mdash; that, not a guess, is the number that matters. Quest frame time for this package is <strong>unverified</strong>.</li>
+  </ul>
+  </div></details>
+
+  <details class="adv"><summary><span><span class="adv-title">Troubleshooting</span><span class="adv-intro">Hard edges, visible disc, invisible shaft, white-out, banding, blown-out overlaps &mdash; symptom first, then the fix.</span></span></summary>
+  <div class="adv-body">
+  <dl>
+    <dt>Bright at the wrong end</dt>
+    <dd>UV.y is flipped on your mesh &mdash; UV.y must be 0 at the source, 1 at the tail (Route C contract).</dd>
+    <dt>Hard silhouette edge / shaft reads as a solid sheet</dt>
+    <dd>Facing power too low, or a prism material with across-fade OFF (prisms need it ON; the cone needs it OFF).</dd>
+    <dt>Shaft reads as a laser beam &mdash; too tight, edges too hard</dt>
+    <dd>Dispersion too low. Raise <strong>Dispersion</strong> (default 1.0): the shaft widens along its length and its edges soften with distance travelled. At 0 the beam is deliberately parallel and laser-tight.</dd>
+    <dt>Visible disc or hard line at the far end</dt>
+    <dd>End caps left on the mesh, or the tail is not sunk into the surface it hits (Part 3, step 1).</dd>
+    <dt>Shaft invisible</dt>
+    <dd>Check Intensity, check the material actually has the Quest/GodRays shader and the noise texture assigned, and check the shaft is not behind an opaque object &mdash; depth test is ON, so walls correctly occlude it.</dd>
+    <dt>White-out when walking through</dt>
+    <dd>Raise <strong>Near fade end</strong> on the material (default 2.5&nbsp;m).</dd>
+    <dt>Overlaps blow out to flat white</dt>
+    <dd>Lower Intensity, reduce the overlap, or turn on <strong>Soft clip</strong> for that material. There is no tonemapper on Quest to rescue additive stacking.</dd>
+    <dt>Banding in the gradient</dt>
+    <dd>Check <strong>Dither</strong> is ON on the material.</dd>
+    <dt>Dust looks like flowing water / smoke</dt>
+    <dd>Scroll speed too high or dust amount too strong &mdash; return to the defaults (0.05 / 0.45). Dust motion should be barely perceptible.</dd>
+    <dt>Frame time spikes looking at the window</dt>
+    <dd>Overdraw &mdash; shrink the shafts, use fewer overlaps, and disable or cull distant shafts. See the Performance box.</dd>
+  </dl>
+  </div></details>
+
+  <p class="verify"><strong>Verification status, plainly:</strong> the preview on this page is a WebGL approximation running the same shaft maths, not a Quest render. <strong>Not verified:</strong> Unity 2022.3.22f1 compile, VRChat Worlds SDK 3.10.6 upload, standalone Quest frame time. Check the Unity console on import and test in-headset before shipping a world with these.</p>
+</section>
+</main>
+<footer><a class="backlink" href="../../quest-shaders/index.html" aria-label="Back to main page">&larr; Quest Shaders</a></footer>
+<script src="assets/three.min.js?v=gr15"></script>
+<script src="assets/OrbitControls.js?v=gr15"></script>
+<script>
+(function(){
+"use strict";
+// ---------- parameters: [key,label,group,min,max,def,step] ----------
+var P=[
+ ["intensity","Intensity","Shader",0,3,1.6,0.01],["falloff","Axial falloff","Shader",0.2,6,1.1,0.01],
+ ["facing","Facing power","Shader",0,4,1,0.01],["edgeSoft","Edge softness","Shader",0.05,1,0.7,0.01],
+ ["dispersion","Dispersion","Shader",0,2,1,0.01],
+ ["dust","Dust amount","Shader",0,1,0.45,0.01],["noiseScale","Noise scale","Shader",0.05,1,0.25,0.01],
+ ["scroll","Scroll speed","Shader",0,0.5,0.05,0.01],["nearEnd","Near fade end","Shader",0.5,4,2.5,0.05],
+ ["dither","Dither","Shader",0,1,1,1],
+ ["sunAngle","Sun angle (elevation °)","Geometry",15,75,38,1],["length","Shaft length","Geometry",2,7,5.2,0.05],
+ ["spread","Spread (width)","Geometry",0.5,2,1,0.01],
+ ["motes","Dust motes","Scene",0,1,0.6,0.01],["exposure","Exposure","Scene",0.3,2,1,0.01]
+];
+var state={};P.forEach(function(p){state[p[0]]=p[5];});state.color="#ffd9a0";
+var PRESETS={
+ "Window sunlight":{intensity:1.6,falloff:1.1,facing:1,edgeSoft:0.7,dispersion:1,dust:0.45,noiseScale:0.25,scroll:0.05,nearEnd:2.5,dither:1,sunAngle:38,length:5.2,spread:1,color:"#ffd9a0"},
+ "Cathedral cool":{intensity:1.35,falloff:1.5,facing:1.2,edgeSoft:0.8,dispersion:1.25,dust:0.6,noiseScale:0.18,scroll:0.03,nearEnd:2.5,dither:1,sunAngle:55,length:6.2,spread:1.25,color:"#bcd6ff"},
+ "Dusty lamp room":{intensity:2.1,falloff:0.9,facing:0.8,edgeSoft:0.6,dispersion:1.35,dust:0.85,noiseScale:0.4,scroll:0.09,nearEnd:2,dither:1,sunAngle:30,length:4.4,spread:1.35,color:"#ffc98a"},
+ "Forest canopy":{intensity:1.5,falloff:1.3,facing:1.1,edgeSoft:0.7,dispersion:0.7,dust:0.5,noiseScale:0.3,scroll:0.06,nearEnd:2.5,dither:1,sunAngle:65,length:5.6,spread:0.8,color:"#d8ffb0"}
+};
+var TAGS={intensity:"_Intensity",falloff:"_Falloff",facing:"_FacingPower",edgeSoft:"_EdgeSoftness \u00b7 prism faces (Use UV.x across fade ON)",
+ dispersion:"_Dispersion \u00b7 widens the shaft and softens its edges with distance travelled \u00b7 0 = laser-tight parallel beam, 1 = natural sunbeam, 2 = broad haze",
+ dust:"_DustAmount",noiseScale:"_NoiseScale \u00b7 per metre",scroll:"_ScrollSpeed",nearEnd:"_NearFadeEnd \u00b7 start fixed at _NearFadeStart 0.4 m",
+ dither:"_Dither \u00b7 0 = off, 1 = on",
+ sunAngle:"preview only \u2014 rotate the shaft object in Unity",length:"preview only \u2014 scale the shaft object Y in Unity",
+ spread:"preview only \u2014 scale the shaft object X/Z in Unity",
+ motes:"preview only \u2014 a Particle System in Unity",exposure:"preview only \u2014 this page\u2019s room lighting"};
+var GRP_INTRO={"Shader":"the Quest/GodRays material properties \u2014 same ranges and defaults in Unity",
+ "Geometry":"the mesh, not the shader \u2014 position / rotation / scale in Unity","Scene":"this page\u2019s room only \u2014 no Unity equivalent"};
+// ---------- build control DOM ----------
+var groups={};P.forEach(function(p){(groups[p[2]]=groups[p[2]]||[]).push(p);});
+var cwrap=document.getElementById('controls');var inputs={};
+for(var g in groups){
+ var d=document.createElement('details');if(g==='Shader')d.open=true;
+ d.innerHTML='<summary>'+g+'<span class="grp-intro">'+(GRP_INTRO[g]||'')+'</span></summary>';
+ if(g==='Shader'){
+  var row=document.createElement('div');row.className='ctl';
+  row.innerHTML='<label>Shaft colour<span class="ctl-tag">_Color \u00b7 HDR colour on the material</span></label><input type="color" id="colpick" value="'+state.color+'"><output></output>';
+  d.appendChild(row);
+  row.querySelector('input').addEventListener('input',function(e){state.color=e.target.value;});
+ }
+ groups[g].forEach(function(p){
+  var r=document.createElement('div');r.className='ctl';
+  r.innerHTML='<label>'+p[1]+'<span class="ctl-tag">'+(TAGS[p[0]]||'')+'</span></label><input type="range" min="'+p[3]+'" max="'+p[4]+'" step="'+p[6]+'" value="'+p[5]+'"><output>'+p[5]+'</output>';
+  var inp=r.querySelector('input'),out=r.querySelector('output');inputs[p[0]]={inp:inp,out:out};
+  inp.addEventListener('input',function(){state[p[0]]=parseFloat(inp.value);out.textContent=inp.value;
+   // Only geometry-affecting sliders rebuild the meshes; shader/scene
+   // sliders are uniforms read every frame, so rebuilding for them was
+   // pure waste on a phone GPU/CPU during a drag.
+   if((p[0]==='dispersion'||p[0]==='sunAngle'||p[0]==='length'||p[0]==='spread')&&window.__grGeom)window.__grGeom();});
+  d.appendChild(r);
+ });
+ cwrap.appendChild(d);
+}
+var pwrap=document.getElementById('presets');
+Object.keys(PRESETS).forEach(function(name,i){
+ var b=document.createElement('button');b.textContent=name;if(i===0)b.className='on';
+ b.onclick=function(){document.querySelectorAll('#presets button').forEach(function(x){x.classList.remove('on');});b.classList.add('on');
+  Object.assign(state,PRESETS[name]);
+  for(var k in inputs){if(k in state){inputs[k].inp.value=state[k];inputs[k].out.textContent=state[k];}}
+  var cp=document.getElementById('colpick');if(cp)cp.value=state.color;
+  if(window.__grGeom)window.__grGeom();};
+ pwrap.appendChild(b);
+});
+// ---------- 3D preview ----------
+var cv=document.getElementById('c');
+function showFallback(){var fb=document.getElementById('fallback');if(fb)fb.style.display='block';var po=document.getElementById('poster');if(po)po.style.display='block';cv.style.display='none';}
+if(typeof THREE==='undefined'||typeof THREE.OrbitControls==='undefined'){showFallback();return;}
+var renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});}
+catch(e){showFallback();return;}
+var isPhone=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||window.innerWidth<760;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isPhone?1.5:2));
+var scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0c0b0d);
+scene.fog=new THREE.Fog(0x0c0b0d,14,26);
+var camera=new THREE.PerspectiveCamera(55,1,0.05,60);
+// Start framing: on a portrait phone canvas the wide-screen framing
+// leaves the room as a small band across the top of a tall frame with
+// empty background filling the rest, so the preview reads tiny even
+// though the canvas is full-size. The portrait start therefore sits
+// closer, and resize() tightens the FOV on portrait canvases, so the
+// room fills the frame the way it does on desktop. Desktop /
+// landscape framing is the original wide shot, unchanged.
+var START_POS=isPhone?new THREE.Vector3(3.8,2.1,4.7):new THREE.Vector3(4.4,2.3,5.4);
+var START_TGT=new THREE.Vector3(0,1.3,-0.4);
+camera.position.copy(START_POS);
+var controls=new THREE.OrbitControls(camera,cv);
+controls.target.copy(START_TGT);
+controls.enableDamping=true;controls.dampingFactor=0.08;
+controls.minDistance=0.05;controls.maxDistance=11;controls.maxPolarAngle=1.68;
+// lights (preview room only)
+var amb=new THREE.AmbientLight(0xffffff,0.52);scene.add(amb);
+var sun=new THREE.DirectionalLight(0xffe0b0,0.85);sun.position.set(-1.7,3.05,-4.4);scene.add(sun);scene.add(sun.target);
+// room
+function lam(color){return new THREE.MeshLambertMaterial({color:color});}
+var room=new THREE.Mesh(new THREE.BoxGeometry(10,4.5,9),new THREE.MeshLambertMaterial({color:0x353037,side:THREE.BackSide}));
+room.position.y=2.25;scene.add(room);
+var floor=new THREE.Mesh(new THREE.PlaneGeometry(10,9),lam(0x40342a));
+floor.rotation.x=-Math.PI/2;scene.add(floor);
+var table=new THREE.Mesh(new THREE.BoxGeometry(1.7,0.09,0.95),lam(0x3a3128));table.position.set(0.4,0.76,0.9);scene.add(table);
+var legG=new THREE.BoxGeometry(0.07,0.72,0.07);
+[[-0.75,-0.38],[0.75,-0.38],[-0.75,0.38],[0.75,0.38]].forEach(function(o){var l=new THREE.Mesh(legG,lam(0x2c2620));l.position.set(0.4+o[0],0.36,0.9+o[1]);scene.add(l);});
+var crate=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.62,0.62),lam(0x33291f));crate.position.set(-2.9,0.31,1.4);crate.rotation.y=0.4;scene.add(crate);
+var crate2=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.45,0.45),lam(0x2c251c));crate2.position.set(-2.75,0.85,1.3);crate2.rotation.y=0.9;scene.add(crate2);
+// window (back wall) + frame + glow
+var WIN=new THREE.Vector3(-1.7,3.05,-4.42);
+var winGlowMat=new THREE.MeshBasicMaterial({color:0xffe9c4});
+var winGlow=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.6),winGlowMat);
+winGlow.position.copy(WIN);scene.add(winGlow);
+var frameMat=lam(0x0d0c0e);
+[[0,-0.84,1.44,0.08],[0,0.84,1.44,0.08],[-0.7,0,0.08,1.76],[0.7,0,0.08,1.76],[0,0,1.36,0.05],[0,0,0.05,1.68]].forEach(function(f){
+ var m=new THREE.Mesh(new THREE.BoxGeometry(f[2],f[3],0.07),frameMat);
+ m.position.set(WIN.x+f[0],WIN.y+f[1],-4.4);scene.add(m);});
+// lamp
+var lampPos=new THREE.Vector3(3.05,0,1.55);
+var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.04,1.6,10),lam(0x141216));
+pole.position.set(lampPos.x,0.8,lampPos.z);scene.add(pole);
+var base=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.18,0.04,16),lam(0x141216));
+base.position.set(lampPos.x,0.02,lampPos.z);scene.add(base);
+var shade=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.27,0.3,20,1,true),new THREE.MeshLambertMaterial({color:0x8a6a42,side:THREE.DoubleSide}));
+shade.position.set(lampPos.x,1.68,lampPos.z);scene.add(shade);
+var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.07,12,10),new THREE.MeshBasicMaterial({color:0xffe2b0}));
+bulb.position.set(lampPos.x,1.6,lampPos.z);scene.add(bulb);
+var LAMPHEAD=new THREE.Vector3(lampPos.x,1.62,lampPos.z);
+// ---------- shaft shader (same maths as Quest/GodRays) ----------
+var noiseTex=new THREE.TextureLoader().load('assets/noise256.png?v=gr15');
+noiseTex.wrapS=noiseTex.wrapT=THREE.RepeatWrapping;
+var shaftVert=[
+ "varying vec2 vUv;varying vec3 vWp;varying vec3 vN;",
+ "void main(){vUv=uv;vec4 wp=modelMatrix*vec4(position,1.0);vWp=wp.xyz;",
+ "vN=normalize(mat3(modelMatrix)*normal);",
+ "gl_Position=projectionMatrix*viewMatrix*wp;}"
+].join("\n");
+var shaftFrag=[
+ "precision highp float;",
+ "uniform vec3 uColor;uniform float uIntensity,uFalloff,uFacing,uEdgeSoft,uDispersion,uDust,uNoiseScale,uScroll,uNearStart,uNearEnd,uDither,uAcross,uTime,uGain,uHalo;",
+ "uniform sampler2D uNoise;",
+ "varying vec2 vUv;varying vec3 vWp;varying vec3 vN;",
+ "float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715))));}",
+ "void main(){",
+ " vec3 V=normalize(cameraPosition-vWp);",
+ " float dAmt=clamp(uDispersion*0.65,0.0,1.0);",
+ " float distSoft=dAmt*vUv.y;",
+ " float facing=pow(abs(dot(normalize(vN),V)),mix(uFacing*(1.0-0.7*distSoft),uFacing*0.45,uHalo));",
+ " float axial=pow(clamp(1.0-vUv.y,0.0,1.0),mix(uFalloff,uFalloff*0.55,uHalo))*mix(smoothstep(1.0,0.9-0.45*dAmt,vUv.y),1.0,uHalo*0.75)*smoothstep(0.0,0.06,vUv.y);",
+ " float across=1.0;",
+ " if(uAcross>0.5){float au=abs(fract(vUv.x)*2.0-1.0);",
+ "  if(uHalo>0.5){across=pow(clamp(1.0-au*au,0.0,1.0),0.30);}",
+ "  else{across=pow(clamp(1.0-au*au,0.0,1.0),(0.7/max(uEdgeSoft,0.05))*(1.0-0.9*distSoft));across=mix(across,smoothstep(1.0,0.7,au),distSoft*0.6);}}",
+ " float t=uTime;",
+ " vec2 np1=vWp.xz*uNoiseScale+vec2(t*uScroll*0.31,t*uScroll*0.17);",
+ " vec2 np2=vWp.xy*uNoiseScale*1.7-vec2(t*uScroll*0.23,t*uScroll*0.41);",
+ " float n=texture2D(uNoise,np1).r*0.65+texture2D(uNoise,np2).r*0.35;",
+ " float dust=mix(1.0,n,clamp(uDust*(1.0+0.4*distSoft),0.0,1.0));",
+ " float dist=length(cameraPosition-vWp);",
+ " float nearF=clamp((dist-uNearStart)/max(uNearEnd-uNearStart,0.01),0.0,1.0);",
+ " float a=uIntensity*uGain*0.5*facing*axial*across*dust*nearF*mix(1.0,dAmt*0.30,uHalo);",
+ " vec3 col=uColor;",
+ " if(uDither>0.5)col+=(ign(gl_FragCoord.xy)-0.5)*(1.0/255.0);",
+ " gl_FragColor=vec4(col,a);}"
+].join("\n");
+function shaftMat(across,gain,halo){
+ return new THREE.ShaderMaterial({
+  vertexShader:shaftVert,fragmentShader:shaftFrag,
+  uniforms:{uColor:{value:new THREE.Color(state.color)},uIntensity:{value:state.intensity},
+   uFalloff:{value:state.falloff},uFacing:{value:state.facing},uEdgeSoft:{value:state.edgeSoft},
+   uDispersion:{value:state.dispersion},
+   uDust:{value:state.dust},uNoiseScale:{value:state.noiseScale},uScroll:{value:state.scroll},
+   uNearStart:{value:0.4},uNearEnd:{value:state.nearEnd},uDither:{value:state.dither},
+   uAcross:{value:across},uTime:{value:0},uNoise:{value:noiseTex},uGain:{value:gain||1},
+   uHalo:{value:halo?1:0}},
+  transparent:true,depthWrite:false,side:THREE.DoubleSide,
+  blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneFactor});
+}
+// Window shafts are true extrusions of the window panes, generated in
+// world space: each pane rectangle sits IN the window plane (centres
+// +-0.37 m across, +-0.44 m up from the window centre, half-size
+// 0.22 x 0.28 m - narrower than the pane openings, so the frame's cross
+// bars leave real dark gaps between the beams) and is swept along the
+// ONE shared sun direction. All four beams are therefore exactly
+// parallel, start flush at their own pane, and run unbent along the
+// sun direction until they sink below the floor. Per-face UVs follow
+// the package contract: UV.x 0->1 across each face, UV.y 0 at the
+// source, 1 at the tail. Each pane also gets a slight intensity
+// variation, the way real window light never matches exactly.
+var coneMat=shaftMat(0,1);
+var shaftMats=[coneMat];
+var PANES=[[-0.37,0.44,1.0],[0.37,0.44,0.88],[-0.37,-0.44,0.93],[0.37,-0.44,1.07]];
+var PANE_HW=0.22,PANE_HH=0.28;
+function paneShaftGeometry(pn,dir,srcS,tailS){
+ srcS=srcS||1;tailS=tailS||1;
+ var hw=PANE_HW*state.spread*srcS,hh=PANE_HH*state.spread*srcS;
+ var cx=WIN.x+pn[0],cy=WIN.y+pn[1];
+ var rel=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]];
+ var f=state.length/5.2,sinEl=Math.max(-dir.y,0.05);
+ var src=[],tail=[];
+ rel.forEach(function(r){
+  var p=new THREE.Vector3(cx+r[0],cy+r[1],WIN.z);
+  src.push(p);
+  // per-corner reach: travel along dir until 0.3 m below the floor,
+  // scaled by the length slider (at its default the beam lands and
+  // sinks into the floor; shorten the slider and the tail lifts
+  // visibly off the floor again)
+  var reach=(p.y+0.3)/sinEl*f;
+  tail.push(p.clone().addScaledVector(dir,reach));
+ });
+ // Dispersion widening: the tail cross-section expands away from the
+ // pane's own centreline by 1 + 0.9 * Dispersion (the same factor the
+ // Unity shader's vertex stage applies), so the beam is a gentle
+ // frustum - centreline still exactly parallel to the other panes,
+ // cross-section growing as the light travels. Dispersion 0 leaves
+ // the tail exactly the source size: the old laser-tight beam.
+ var widen=(1+0.9*state.dispersion)*tailS;
+ if(widen!==1){
+  var ct=new THREE.Vector3(cx,cy,WIN.z).addScaledVector(dir,(cy+0.3)/sinEl*f);
+  for(var ti=0;ti<4;ti++){tail[ti]=ct.clone().addScaledVector(new THREE.Vector3().subVectors(tail[ti],ct),widen);}
+ }
+ var pos=[],nor=[],uv=[],idx=[];
+ var axisPt=new THREE.Vector3(cx,cy,WIN.z).addScaledVector(dir,state.length*0.5);
+ for(var f2=0;f2<4;f2++){
+  var i0=f2,i1=(f2+1)%4,base=pos.length/3;
+  var a=src[i0],b=src[i1],c=tail[i1],d2=tail[i0];
+  pos.push(a.x,a.y,a.z, b.x,b.y,b.z, c.x,c.y,c.z, d2.x,d2.y,d2.z);
+  var n=new THREE.Vector3().subVectors(c,b).cross(new THREE.Vector3().subVectors(a,b)).normalize();
+  var mx=(a.x+b.x+c.x+d2.x)/4,my=(a.y+b.y+c.y+d2.y)/4,mz=(a.z+b.z+c.z+d2.z)/4;
+  if(n.x*(mx-axisPt.x)+n.y*(my-axisPt.y)+n.z*(mz-axisPt.z)<0)n.negate();
+  for(var k=0;k<4;k++)nor.push(n.x,n.y,n.z);
+  uv.push(0,0, 1,0, 1,1, 0,1);
+  idx.push(base,base+1,base+2, base,base+2,base+3);
+ }
+ var g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+ g.setIndex(idx);
+ return g;
+}
+var paneMeshes=[];
+PANES.forEach(function(pn){
+ var m=shaftMat(1,pn[2]);shaftMats.push(m);
+ var mesh=new THREE.Mesh(new THREE.BufferGeometry(),m);
+ mesh.renderOrder=10;scene.add(mesh);paneMeshes.push(mesh);
+});
+// Lamp cone tail radius grows with Dispersion by the same factor the
+// Unity vertex stage applies on top of the package cone's own taper:
+// 0.7 m at Dispersion 0 (the old beam), ~1.33 m at the default 1,
+// 1.96 m at 2 - the spread is meant to be unmistakable, not a nudge.
+function coneTailRadius(){return 0.7*(1+0.9*state.dispersion);}
+function makeConeGeo(rS){
+ rS=rS||1;
+ var g=new THREE.CylinderGeometry(coneTailRadius()*rS,0.15*rS,1,24,1,true);
+ g.translate(0,0.5,0);
+ var pa=g.attributes.position,ua=g.attributes.uv;
+ for(var i=0;i<pa.count;i++){ua.setY(i,pa.getY(i));}ua.needsUpdate=true;
+ return g;
+}
+var cone=new THREE.Mesh(makeConeGeo(),coneMat);
+cone.position.copy(LAMPHEAD);cone.renderOrder=11;scene.add(cone);
+// the lamp hangs its light straight down: cone axis vertical,
+// apex at the fixture, opening downward, pool directly beneath
+var coneDir=new THREE.Vector3(0,-1,0);
+cone.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),coneDir);
+// Scatter halos: a second, much wider and far fainter copy of each
+// shaft, carrying the light that spills outside the core beam. The
+// halo path in the shader takes its strength from Dispersion itself,
+// so at Dispersion 0 the halos vanish completely and the old
+// laser-tight beam is untouched; as Dispersion rises they wrap each
+// shaft in a broad soft glow, so the widened shaft reads as a column
+// of lit air instead of a bright spine with invisible edges. In Unity
+// the same staging is a duplicated shaft scaled wider with its
+// Intensity dropped (see the differences list above the download).
+var paneHaloMeshes=[];
+PANES.forEach(function(pn){
+ var m=shaftMat(1,pn[2]*0.6,1);shaftMats.push(m);
+ var mesh=new THREE.Mesh(new THREE.BufferGeometry(),m);
+ mesh.renderOrder=9;scene.add(mesh);paneHaloMeshes.push(mesh);
+});
+var coneHaloMat=shaftMat(0,0.6,1);shaftMats.push(coneHaloMat);
+var coneHalo=new THREE.Mesh(makeConeGeo(1.7),coneHaloMat);
+coneHalo.position.copy(LAMPHEAD);coneHalo.renderOrder=9;scene.add(coneHalo);
+coneHalo.quaternion.copy(cone.quaternion);
+// floor light pools (preview pairing pieces) - soft radial gradient
+// discs, bright core fading out, so the shafts land in a pool of light
+var poolTex=(function(){var c=document.createElement('canvas');c.width=c.height=128;var x=c.getContext('2d');
+ var gr=x.createRadialGradient(64,64,2,64,64,62);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(0.55,'rgba(255,255,255,0.45)');gr.addColorStop(1,'rgba(255,255,255,0)');
+ x.fillStyle=gr;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);})();
+function poolMesh(r){
+ var m=new THREE.Mesh(new THREE.PlaneGeometry(r*2,r*2),
+  new THREE.MeshBasicMaterial({map:poolTex,color:0xffd9a0,transparent:true,opacity:0.55,blending:THREE.AdditiveBlending,depthWrite:false}));
+ m.rotation.x=-Math.PI/2;m.position.y=0.02;m.renderOrder=9;return m;
+}
+// window-shaped floor imprint: one quad per pane, each pane rectangle
+// projected along the sun direction onto the floor, so the light lands
+// as a skewed window shape with the frame's dark cross in the gaps
+// between the patches - exactly where the shafts terminate. A
+// feathered rectangle texture softens each patch's edges (penumbra).
+// Positions are rebuilt in applyGeometry whenever the sun moves.
+var featherTex=(function(){var c=document.createElement('canvas');c.width=c.height=128;var x=c.getContext('2d');
+ x.fillStyle='rgba(255,255,255,1)';x.fillRect(0,0,128,128);
+ x.globalCompositeOperation='destination-out';
+ function fade(horiz,fromStart){
+  var gr=horiz?x.createLinearGradient(fromStart?0:128,0,fromStart?26:102,0)
+              :x.createLinearGradient(0,fromStart?0:128,0,fromStart?26:102);
+  gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');
+  x.fillStyle=gr;x.fillRect(0,0,128,128);}
+ fade(true,true);fade(true,false);fade(false,true);fade(false,false);
+ return new THREE.CanvasTexture(c);})();
+var imprintMats=[],imprintMeshes=[];
+PANES.forEach(function(pn){
+ var mt=new THREE.MeshBasicMaterial({map:featherTex,color:0xffd9a0,transparent:true,opacity:0.5*pn[2],blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+ imprintMats.push(mt);
+ var ms=new THREE.Mesh(new THREE.BufferGeometry(),mt);
+ ms.renderOrder=9;scene.add(ms);imprintMeshes.push(ms);
+});
+var lampPool=poolMesh(0.95);lampPool.position.set(lampPos.x,0.02,lampPos.z);scene.add(lampPool);
+// dust motes
+var MOTES=260;
+var moteGeo=new THREE.BufferGeometry();
+var motePos=new Float32Array(MOTES*3);var moteSeed=[];
+for(var i=0;i<MOTES;i++)moteSeed.push({s:Math.random(),r:Math.random()*6.283,rad:Math.random(),cone:i>=MOTES*0.7,sp:0.5+Math.random()});
+moteGeo.setAttribute('position',new THREE.BufferAttribute(motePos,3));
+var sprite=(function(){var c=document.createElement('canvas');c.width=c.height=64;var x=c.getContext('2d');
+ var gr=x.createRadialGradient(32,32,2,32,32,30);gr.addColorStop(0,'rgba(255,240,210,1)');gr.addColorStop(1,'rgba(255,240,210,0)');
+ x.fillStyle=gr;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
+var moteMat=new THREE.PointsMaterial({size:0.045,map:sprite,transparent:true,opacity:0.6,color:0xffe9c4,blending:THREE.AdditiveBlending,depthWrite:false,sizeAttenuation:true});
+var motes=new THREE.Points(moteGeo,moteMat);motes.renderOrder=12;scene.add(motes);
+function sunDir(){
+ var az=0.21,el=state.sunAngle*Math.PI/180;
+ return new THREE.Vector3(Math.sin(az)*Math.cos(el),-Math.sin(el),Math.cos(az)*Math.cos(el)).normalize();
+}
+function layoutMotes(){
+ var dir=sunDir();
+ for(var i=0;i<MOTES;i++){
+  var sd=moteSeed[i],p;
+  if(sd.cone){
+   var along=sd.s*state.length*0.55;
+   var rr=(0.15+(coneTailRadius()-0.15)*sd.s)*state.spread*sd.rad*0.85;
+   p=LAMPHEAD.clone().addScaledVector(coneDir,along);
+   p.x+=Math.cos(sd.r)*rr;p.z+=Math.sin(sd.r)*rr;
+  }else{
+   var al=sd.s*state.length;
+   var pn=PANES[i%4];
+   var lx=pn[0]+Math.cos(sd.r)*PANE_HW*state.spread*sd.rad*0.85*(1+0.9*state.dispersion*sd.s);
+   var ly=pn[1]+Math.sin(sd.r)*PANE_HH*state.spread*sd.rad*0.85*(1+0.9*state.dispersion*sd.s);
+   p=new THREE.Vector3(WIN.x+lx,WIN.y+ly,WIN.z).addScaledVector(dir,al);
+   if(p.y<0.05)p.y=0.05+Math.random()*0.1;
+  }
+  motePos[i*3]=p.x;motePos[i*3+1]=p.y;motePos[i*3+2]=p.z;
+ }
+ moteGeo.attributes.position.needsUpdate=true;
+}
+function applyGeometry(){
+ var dir=sunDir();
+ var sinEl=Math.max(-dir.y,0.05);
+ // rebuild the pane extrusions along the current sun direction
+ paneMeshes.forEach(function(mesh,i){
+  var old=mesh.geometry;
+  mesh.geometry=paneShaftGeometry(PANES[i],dir);
+  if(old)old.dispose();
+ });
+ // halos track the same sun direction, cross-section scaled up
+ paneHaloMeshes.forEach(function(mesh,i){
+  var old=mesh.geometry;
+  mesh.geometry=paneShaftGeometry(PANES[i],dir,1.35,1.35);
+  if(old)old.dispose();
+ });
+ // rebuild the floor imprint: project each pane rectangle along dir
+ // onto the floor plane, so the patches sit exactly where the shafts
+ // of that pane terminate, with the frame's cross as dark gaps
+ imprintMeshes.forEach(function(ms,i){
+  var pn=PANES[i],hw=PANE_HW*state.spread,hh=PANE_HH*state.spread;
+  var rel=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]],pos=[];
+  rel.forEach(function(r){
+   var px=WIN.x+pn[0]+r[0],py=WIN.y+pn[1]+r[1],tt=(py-0.02)/sinEl;
+   pos.push(px+dir.x*tt,0.02,WIN.z+dir.z*tt);
+  });
+  // Dispersion: the patch grows with the widened far end of its shaft
+  // (same 1 + 0.9 * Dispersion factor), plus a little extra so the
+  // feathered edge stretches too - dispersed light lands as a bigger,
+  // softer window shape, and slightly dimmer per unit area.
+  var isc=(1+0.9*state.dispersion)*(1.06+0.08*state.dispersion);
+  var icx=(pos[0]+pos[3]+pos[6]+pos[9])/4,icz=(pos[2]+pos[5]+pos[8]+pos[11])/4;
+  for(var q=0;q<4;q++){pos[q*3]=icx+(pos[q*3]-icx)*isc;pos[q*3+2]=icz+(pos[q*3+2]-icz)*isc;}
+  imprintMats[i].opacity=0.5*pn[2]*(1-0.10*state.dispersion);
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0, 1,0, 1,1, 0,1],2));
+  g.setIndex([0,1,2,0,2,3]);
+  var old=ms.geometry;ms.geometry=g;if(old)old.dispose();
+ });
+ var oldCone=cone.geometry;cone.geometry=makeConeGeo();if(oldCone)oldCone.dispose();
+ cone.scale.set(state.spread,state.length*0.55,state.spread);
+ var oldCH=coneHalo.geometry;coneHalo.geometry=makeConeGeo(1.7);if(oldCH)oldCH.dispose();
+ coneHalo.scale.copy(cone.scale);
+ // lamp pool: a circle directly beneath the fixture, sized to the
+ // cone's radius at the height where the vertical beam meets the floor
+ var coneLen=state.length*0.55,frac=Math.min(LAMPHEAD.y/Math.max(coneLen,0.01),1);
+ var rFloor=(0.15+(coneTailRadius()-0.15)*frac)*state.spread;
+ lampPool.position.set(lampPos.x,0.02,lampPos.z);
+ lampPool.scale.setScalar(rFloor/0.95);
+ var t=WIN.y/-dir.y;
+ var land=WIN.clone().addScaledVector(dir,t);
+ sun.target.position.copy(land);
+ layoutMotes();
+}
+window.__grGeom=applyGeometry;
+window.__grState=state;
+applyGeometry();
+// camera view buttons
+var camAnim=null;
+function flyTo(p,t){camAnim={p0:camera.position.clone(),t0:controls.target.clone(),p1:p,t1:t,s:performance.now(),d:950};}
+controls.addEventListener('start',function(){camAnim=null;startLoop();});
+function setParam(key,val){state[key]=val;var rec=inputs[key];if(rec){rec.inp.value=val;rec.out.textContent=val;}}
+document.querySelectorAll('.viewbar button').forEach(function(b){
+ b.addEventListener('click',function(){
+  var v=b.getAttribute('data-view');
+  if(v==='start')flyTo(START_POS.clone(),START_TGT.clone());
+  else if(v==='opposite')flyTo(new THREE.Vector3(-4.2,2.0,-2.9),new THREE.Vector3(0.7,1.0,1.4));
+  else if(v==='lamp')flyTo(new THREE.Vector3(1.5,1.5,3.6),LAMPHEAD.clone());
+  else if(v==='inside'){var dir=sunDir();
+   // Sit deep inside the beam, past the brightest stretch, looking
+   // back up it toward the window - and shorten the near fade (the
+   // slider moves, so you can see it happen) so the light surrounding
+   // the camera is not faded away by the fade meant to stop white-out
+   // when you lean through a beam wall from outside.
+   setParam('nearEnd',0.8);
+   flyTo(WIN.clone().addScaledVector(dir,3.1).add(new THREE.Vector3(0.15,0.1,0)),
+         WIN.clone().addScaledVector(dir,0.4));}
+ });
+});
+// resize
+function resize(){
+ var w=cv.clientWidth||cv.parentElement.clientWidth,h=cv.clientHeight||cv.parentElement.clientHeight;
+ if(!w||!h)return;
+ renderer.setSize(w,h,false);
+ camera.aspect=w/h;
+ // Portrait canvases get a tighter vertical FOV (see START_POS note):
+ // at 55 degrees the room occupies a thin band of a tall frame.
+ camera.fov=(w<h)?44:55;
+ camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',resize);
+window.addEventListener('orientationchange',resize);
+resize();
+// render loop with visibility + GPU release rules
+var rafId=null,inView=true,ctxLost=false;
+var io=('IntersectionObserver' in window)?new IntersectionObserver(function(en){inView=en[0].isIntersecting;if(inView)startLoop();},{threshold:0.02}):null;
+if(io)io.observe(cv);
+function frame(now){
+ rafId=null;
+ if(ctxLost||document.hidden)return;
+ // Off-screen: keep the RAF chain ALIVE (poll, don't render). The old
+ // code returned here without rescheduling, so once the canvas scrolled
+ // out of view - e.g. scrolling down to the sliders - the loop died
+ // permanently: no frame ever rendered again, orbit/pinch appeared
+ // frozen and slider changes (Dispersion included) never appeared.
+ rafId=requestAnimationFrame(frame);
+ if(!inView)return;
+ var t=now/1000;
+ shaftMats.forEach(function(m){
+  var u=m.uniforms;
+  u.uTime.value=t;u.uIntensity.value=state.intensity;u.uFalloff.value=state.falloff;
+  u.uFacing.value=state.facing;u.uEdgeSoft.value=state.edgeSoft;u.uDispersion.value=state.dispersion;u.uDust.value=state.dust;
+  u.uNoiseScale.value=state.noiseScale;u.uScroll.value=state.scroll;u.uNearEnd.value=state.nearEnd;
+  u.uDither.value=state.dither;u.uColor.value.set(state.color);
+ });
+ winGlowMat.color.set(state.color).lerp(new THREE.Color(0xffffff),0.35).multiplyScalar(1.7);
+ imprintMats.forEach(function(m){m.color.set(state.color);});lampPool.material.color.set(state.color);
+ moteMat.opacity=state.motes*0.65;
+ amb.intensity=0.52*state.exposure;sun.intensity=0.85*state.exposure;
+ // mote drift: slow fall along the beams
+ var pos=moteGeo.attributes.position;
+ for(var i=0;i<MOTES;i++){
+  pos.array[i*3+1]-=0.0006*moteSeed[i].sp;
+  pos.array[i*3]+=Math.sin(t*0.4+i)*0.0004;
+  if(pos.array[i*3+1]<0.04)pos.array[i*3+1]=2.6+Math.random()*0.8;
+ }
+ pos.needsUpdate=true;
+ if(camAnim){
+  var k=Math.min((performance.now()-camAnim.s)/camAnim.d,1);
+  var e=k<0.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  camera.position.lerpVectors(camAnim.p0,camAnim.p1,e);
+  controls.target.lerpVectors(camAnim.t0,camAnim.t1,e);
+  if(k>=1)camAnim=null;
+ }
+ controls.update();
+ renderer.render(scene,camera);
+}
+function startLoop(){if(rafId===null&&!ctxLost&&!document.hidden)rafId=requestAnimationFrame(frame);}
+function stopLoop(){if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}}
+// Any touch or press on the canvas revives the loop first - controls
+// must never feel dead, whatever state the page was left in.
+cv.addEventListener('pointerdown',function(){startLoop();},{passive:true});
+cv.addEventListener('touchstart',function(){startLoop();},{passive:true});
+// Watchdog: if the loop is ever found dead while the canvas is on
+// screen and the page is visible, restart it; also clear any camera
+// flight that outlived its duration (a stalled flight must never
+// hold the camera).
+setInterval(function(){
+ if(camAnim&&performance.now()-camAnim.s>camAnim.d*2)camAnim=null;
+ if(!ctxLost&&!document.hidden&&inView&&rafId===null)startLoop();
+},1200);
+cv.addEventListener('webglcontextlost',function(e){e.preventDefault();ctxLost=true;stopLoop();});
+cv.addEventListener('webglcontextrestored',function(){ctxLost=false;scene.traverse(function(o){if(o.material)o.material.needsUpdate=true;});startLoop();});
+document.addEventListener('visibilitychange',function(){if(document.hidden)stopLoop();else{if(ctxLost&&renderer.forceContextRestore)renderer.forceContextRestore();startLoop();}});
+window.addEventListener('pagehide',function(){stopLoop();if(renderer.forceContextLoss)renderer.forceContextLoss();});
+window.addEventListener('pageshow',function(e){if(e.persisted&&renderer.forceContextRestore){renderer.forceContextRestore();}});
+startLoop();
+})();
+</script>
+<script>
+// Step tick boxes: each ol.steps list is enhanced separately, so numbering
+// restarts per list and every list gets its own progress count, reset
+// button and saved ticks.
+(function(){
+  "use strict";
+  var KEY="god-rays-shader-steps-v2";
+  var saved={};
+  try{
+    var raw=window.localStorage.getItem(KEY);
+    if(raw){var parsed=JSON.parse(raw);if(parsed&&typeof parsed==="object")saved=parsed;}
+  }catch(e){saved={};}
+  function persist(){
+    try{window.localStorage.setItem(KEY,JSON.stringify(saved));}
+    catch(e){/* storage unavailable: ticks still work for this visit */}
+  }
+  document.querySelectorAll("ol.steps").forEach(function(ol){
+    var group=ol.getAttribute("data-group")||"steps";
+    var label=ol.getAttribute("data-label")||group;
+    var doneSet={};
+    var arr=Array.isArray(saved[group])?saved[group]:[];
+    for(var k=0;k<arr.length;k++){doneSet[arr[k]]=true;}
+    var boxes=[];
+    var items=ol.querySelectorAll(":scope > li");
+    items.forEach(function(li,idx){
+      li.classList.add("step-item");
+      var num=document.createElement("span");
+      num.className="step-num";
+      num.textContent=(idx+1)+".";
+      num.setAttribute("aria-hidden","true");
+      var lab=document.createElement("label");
+      lab.className="step-tick";
+      lab.title="Mark this step done";
+      var box=document.createElement("input");
+      box.type="checkbox";
+      box.setAttribute("aria-label","Mark step "+(idx+1)+" of "+label+" done");
+      if(doneSet[idx]){box.checked=true;li.classList.add("done");}
+      lab.appendChild(box);
+      var body=document.createElement("span");
+      body.className="step-body";
+      while(li.firstChild){body.appendChild(li.firstChild);}
+      li.appendChild(num);
+      li.appendChild(lab);
+      li.appendChild(body);
+      boxes.push(box);
+      box.addEventListener("change",function(){
+        li.classList.toggle("done",box.checked);
+        var done=[];
+        boxes.forEach(function(b,i){if(b.checked)done.push(i);});
+        saved[group]=done;
+        persist();
+        update();
+      });
+    });
+    var bar=document.createElement("div");
+    bar.className="step-progress";
+    bar.innerHTML='<span class="count"></span>'
+      +'<span class="track" aria-hidden="true"><span class="fill" style="display:block"></span></span>'
+      +'<button type="button" class="step-reset">Reset ticks</button>'
+      +'<span class="saved">Tap the small box beside a step when you have done it. Ticks are saved on this device.</span>';
+    ol.parentNode.insertBefore(bar,ol);
+    var countEl=bar.querySelector(".count");
+    var fillEl=bar.querySelector(".fill");
+    function update(){
+      var done=0;
+      boxes.forEach(function(b){if(b.checked)done++;});
+      countEl.textContent=label+": "+done+" of "+boxes.length+" steps done";
+      fillEl.style.width=(boxes.length?Math.round(done/boxes.length*100):0)+"%";
+    }
+    bar.querySelector(".step-reset").addEventListener("click",function(){
+      boxes.forEach(function(b){
+        b.checked=false;
+        var li=b.closest("li");
+        if(li)li.classList.remove("done");
+      });
+      saved[group]=[];
+      persist();
+      update();
+    });
+    update();
+  });
+})();
+</script>
+</body>
+</html>

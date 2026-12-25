@@ -1,0 +1,1271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Foliage Canopy Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#07090d;--panel:#0e1219;--panel2:#151b26;--line:#1f2735;--line-strong:#37445c;
+--ink:#eef3fa;--ink-dim:#b9c4d4;--ink-faint:#7e8ba0;--accent:#2e7fff;--accent-bright:#6db3ff;--amber:#ffb03a;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--accent-bright);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em}
+.back-nav a:active{border-color:var(--accent);color:var(--accent-bright)}
+header{max-width:880px;margin:0 auto;padding:12px 16px 8px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:8px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#05070a;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:44vh;min-height:300px;touch-action:none;background:#05070a}
+@media(min-width:760px){canvas{height:58vh}}
+#hint{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;letter-spacing:.1em;color:#e6eefb;padding:7px 10px;background:#0d1119;border-top:1px solid var(--line)}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#dbe6f5}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent-bright)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #18202e;padding:2px 0}
+#controls summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--accent-bright);min-height:40px;display:flex;align-items:center;list-style:none}
+#controls summary::-webkit-details-marker{display:none}
+#controls summary::after{content:"\25B8";margin-left:auto;flex:0 0 auto;color:var(--ink-dim);transition:transform .15s}
+#controls details[open]>summary::after{transform:rotate(90deg)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+input[type=range]{width:110px;accent-color:var(--accent);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+input[type=checkbox].ctl{width:22px;height:22px;accent-color:var(--accent);cursor:pointer;justify-self:start}
+input[type=text]{width:110px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);padding:6px 8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+select.ctl-sel{width:110px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);padding:6px;font-size:13px}
+button.mini-btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;cursor:pointer;min-height:36px;width:110px}
+@media(min-width:760px){.row{grid-template-columns:300px 220px 50px}input[type=range]{width:220px}input[type=color]{width:220px}input[type=text]{width:220px}select.ctl-sel{width:220px}button.mini-btn{width:220px}}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#02122e;font-weight:700;font-size:15px;padding:14px 16px;min-height:52px;border-radius:2px;border:0;cursor:pointer;font:inherit;font-weight:700;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.dl-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dl-row button{flex:1 1 160px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;border-radius:2px;text-align:center;cursor:pointer}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#dde6f2;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#dde6f2;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+a{color:var(--accent-bright)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:44%}
+table.spec td{color:var(--ink-dim)}
+dl{margin:0 0 12px}dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#dde6f2;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(46,127,255,.10)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.jump-nav{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:12px 16px 0}
+.jump-nav a{display:inline-flex;align-items:center;min-height:40px;padding:8px 12px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--accent-bright);text-decoration:none;font-size:13px}
+.preview-label{max-width:880px;margin:0 auto;padding:6px 16px 8px;font-size:13px;color:var(--ink-dim);line-height:1.55}
+.preview-label b{color:var(--ink)}
+.controls-head{max-width:880px;margin:0 auto;padding:16px 16px 0}
+.controls-head h2{border-top:1px solid var(--line-strong);padding-top:16px}
+.controls-note{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:0 0 6px}
+.controls-note b{color:var(--ink)}
+.preset-note{max-width:880px;margin:0 auto;padding:2px 16px 0;font-size:13px;color:var(--ink-dim)}
+.reset-btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.row label .prop{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;color:var(--ink-faint);margin-top:1px}
+.dropdown{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 12px}
+.dropdown>summary{list-style:none;cursor:pointer;padding:14px 16px;min-height:44px;display:flex;gap:12px;align-items:flex-start}
+.dropdown>summary::-webkit-details-marker{display:none}
+.dropdown>summary .arrow{flex:0 0 auto;color:var(--accent);font-size:15px;line-height:1.5;transition:transform .15s}
+.dropdown[open]>summary .arrow{transform:rotate(90deg)}
+.dropdown>summary .d-title{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.dropdown>summary .d-intro{display:block;font-size:13.5px;color:var(--ink-dim);line-height:1.55;margin-top:4px}
+.dropdown .d-body{padding:2px 16px 10px;border-top:1px solid var(--line)}
+.dropdown .d-body h3:first-child{margin-top:12px}
+.quick-intro{font-size:14.5px;color:#dde6f2;line-height:1.65;margin:0 0 12px}
+.dl-label{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);margin:16px 0 2px}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.verify-btn{background:none;border:1px solid var(--line);color:var(--ink-dim);border-radius:2px;padding:7px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;cursor:pointer;min-height:36px;margin-top:14px}
+.verify-box{display:none;margin-top:10px;font-size:12.5px;color:var(--ink-dim);line-height:1.65;border-top:1px solid var(--line);padding-top:10px}
+.verify-box.open{display:block}
+.verify-box code{font-size:11px;overflow-wrap:anywhere}
+#dl-modal{display:none;position:fixed;inset:0;background:rgba(3,5,9,.72);z-index:50;align-items:center;justify-content:center;padding:20px}
+#dl-modal.open{display:flex}
+#dl-modal .box{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:20px;max-width:420px;width:100%}
+#dl-modal h3{margin:0 0 8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+#dl-modal p{font-size:14px}
+#dl-modal .row-btns{display:flex;gap:8px;margin-top:14px}
+#dl-modal .row-btns button{flex:1;min-height:48px;border-radius:2px;cursor:pointer;font:inherit;font-size:14px}
+#dl-confirm{background:var(--accent);color:#02122e;font-weight:700;border:0}
+#dl-cancel{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong)}
+.stage{max-width:880px;margin:0 auto}
+@media(min-width:1100px){
+.stage{max-width:1380px;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(360px,1fr);gap:22px;padding:0 16px;align-items:start}
+.stage-view{position:sticky;top:12px}
+.stage-view .preview-label,.stage-view .jump-nav{max-width:none;padding-left:0;padding-right:0}
+.stage-side .controls-head,.stage-side .section-label,.stage-side .presets,.stage-side .preset-note,.stage-side #controls,.stage-side .viewer-note{max-width:none;margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+.stage-side .controls-head{padding-top:0}
+.stage-side .controls-head h2{border-top:0;padding-top:2px}
+.stage canvas{height:56vh}
+.stage-side .row{grid-template-columns:minmax(0,1fr) 150px 44px}
+.stage-side input[type=range],.stage-side input[type=color],.stage-side input[type=text],.stage-side select.ctl-sel,.stage-side button.mini-btn{width:150px}
+}
+@media(prefers-reduced-motion:reduce){#controls summary::after,.dropdown>summary .arrow{transition:none}}
+</style>
+</head>
+<body>
+<nav class="back-nav"><a href="../../quest-shaders/index.html" aria-label="Back to main page">&#8592; Quest Shaders &mdash; Back to main page</a></nav>
+<header>
+  <h1>42 &middot; Foliage Canopy / Leaves Shader</h1>
+  <div class="sub">VRCHAT &middot; UNITY 2022.3.22f1 &middot; BUILT-IN RP &middot; WORLDS SDK 3.10.6 &middot; STANDALONE QUEST</div>
+  <p class="lede">One custom, stripped-down Built-in <strong>cutout</strong> shader for tree and bush canopies. The canopy is <strong>leaf-cluster cards</strong> &mdash; one card is a painted twig of 20&ndash;30 leaves &mdash; placed in <strong>3-D puffs</strong> at branch ends, with every card&rsquo;s normals <strong>baked from a fitted blob around its puff</strong>, so the crown lights as a soft volume instead of a pile of flat cards. <strong>Wrap diffuse</strong> plus a <strong>view-dependent translucency</strong> term fake light coming through leaves; <strong>two-layer wind</strong> runs entirely in the vertex shader off a fixed vertex-colour packing; one <strong>shared 1024 atlas</strong> and <strong>one material</strong> serve every species. No blend transparency, no normal map, no per-tree materials.</p>
+</header>
+<div class="stage">
+<div class="stage-view">
+<p class="preview-label"><b>Preview</b> &mdash; a tree and two bushes built the way the guide builds them: cluster cards in puffs, blob normals, vertex-colour wind masks, interior AO. Drag the <b>Sun Azimuth</b> to about 230&deg; and the <b>Sun Elevation</b> down, then look at the crown from the other side &mdash; that glow is the translucency term. Switch the viewer&rsquo;s <b>LOD tier</b> to see the canopy collapse from full cards to crossed cluster cards to the crossed-quad billboard. This is a <b>WebGL approximation, not a Quest render</b>: it runs the same lighting maths, property names, defaults and presets as the downloadable shader, on a procedurally painted stand-in atlas. <b>Unity compilation, VRChat upload, Quest frame time and both-eyes behaviour have NOT been verified.</b></p>
+<div id="wrap"><canvas id="gl"></canvas><div id="hint">DRAG TO LOOK AROUND &mdash; PRESETS &amp; CONTROLS SIT WITH THE PREVIEW &mdash; TRY BACKLIT EVENING, THEN AUTUMN TURN</div></div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live preview can&rsquo;t run here. You can still download the shader and tools below and use them in Unity 2022.3.22f1 &mdash; see the setup steps.</p>
+<nav class="jump-nav" aria-label="On this page">
+  <a href="#quick">Quick setup &amp; download</a>
+  <a href="#preview-controls">Preview controls</a>
+  <a href="#steps">Advanced guide</a>
+  <a href="#properties">All properties</a>
+  <a href="#cost">Quest cost</a>
+  <a href="#research">Research &amp; sources</a>
+</nav>
+</div>
+<div class="stage-side">
+<div class="controls-head" id="preview-controls">
+  <h2>Preview presets &amp; controls</h2>
+  <p class="controls-note">Every slider below is a property of the downloadable shader with the same name, range and default. The <b>Viewer</b> group (LOD tier, sun position, auto-orbit) is preview-only &mdash; in Unity the LOD tiers are separate meshes in a LODGroup and the sun is your scene&rsquo;s directional light.</p>
+</div>
+<div class="section-label">Presets &mdash; one tap sets the preview sliders</div>
+<div class="presets" id="presets"></div>
+<p class="preset-note" id="preset-note"></p>
+<div class="section-label">Controls &mdash; grouped; tap a group heading to open or close it</div>
+<div id="controls"></div>
+<div class="presets"><button type="button" class="reset-btn" id="reset-controls">Reset all preview controls to their defaults</button></div>
+<p class="viewer-note"><b>Reading the preview:</b> set <b>Alpha Cutoff</b> to 0.85 and the crown thins to twigs &mdash; that is the erosion the atlas import settings in Part 1 exist to prevent at a distance. Set <b>Wind Strength</b> to 0 and the sway stops but the flutter remains; untick <b>Wind On</b> and both stop &mdash; the same uniform gate the Unity shader uses.</p>
+</div>
+</div>
+
+<div class="download-wrap" id="quick">
+  <div class="download-card">
+    <h2><span class="n">01</span> Start here &mdash; quick setup &amp; download</h2>
+    <p class="quick-intro">The fast route: one tree canopy lit, moving and glowing. The mesh authoring (cluster normals and vertex colours) is the step that makes or breaks this shader &mdash; Quick Setup points at it, and Part 2 of the Advanced Guide walks through it in full. Every route in the guide restarts at its own Step 1.</p>
+    <div class="checklist-block">
+      <div class="step-progress"><span class="count">0 / 7 done</span><div class="track"><div class="fill"></div></div><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are just a guide for this visit &mdash; they are not saved.</span></div>
+      <ol class="step-checklist">
+        <li class="step-item"><span class="step-num">1</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 1"></label><div class="step-body"><strong>Download and unzip the package</strong> (button below) anywhere inside your Unity <strong>2022.3.22f1</strong> project&rsquo;s <code>Assets</code> folder. You get three files: <code>FoliageCanopy.shader</code>, <code>CanopyAuthoring.py</code> (a Blender helper), and <code>README.md</code>. The project must already have the <strong>VRChat Worlds SDK 3.10.6</strong> and use the <strong>Built-in Render Pipeline</strong> &mdash; this shader is not a URP shader.</div></li>
+        <li class="step-item"><span class="step-num">2</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 2"></label><div class="step-body"><strong>Author the canopy mesh</strong> (Part 2 of the guide): leaf-cluster cards in 3-D puffs, <strong>normals transferred from a fitted blob per puff</strong> in Blender, and <strong>vertex colours painted to the fixed packing</strong> &mdash; R sway, G flutter, B per-card phase, A interior AO. The included <code>CanopyAuthoring.py</code> automates both. Without this step the shader still runs, but the crown lights flat and does not move: the shader reads its wind and AO from the mesh, not from textures.</div></li>
+        <li class="step-item"><span class="step-num">3</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 3"></label><div class="step-body"><strong>Make the one canopy material.</strong> Create a Material, set its shader to <code>QuestShaders/Foliage Canopy</code>, assign your leaf atlas to <strong>Leaf Atlas</strong> (<code>_MainTex</code>), and confirm <strong>Alpha Cutoff</strong> (<code>_Cutoff</code>) is <strong>0.5</strong>. Tick <strong>Enable GPU Instancing</strong> on the material. Every species in the world uses this same material &mdash; species differ by atlas region, never by material clones.</div></li>
+        <li class="step-item"><span class="step-num">4</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 4"></label><div class="step-body"><strong>Set the atlas import</strong> (Part 1 of the guide): <strong>Generate Mip Maps ON</strong>, <strong>Mip Maps Preserve Coverage ON</strong>, <strong>Alpha Test Reference Value = 0.5</strong> (it must equal <code>_Cutoff</code>), <strong>Alpha Is Transparency ON</strong>, <strong>Max Size 1024</strong>, Android override format <strong>ASTC</strong>. Skip this and distant crowns dissolve texel by texel.</div></li>
+        <li class="step-item"><span class="step-num">5</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 5"></label><div class="step-body"><strong>Assign and set the renderers.</strong> Put the canopy material on the canopy meshes; the trunk and branches keep an ordinary opaque material with their real geometric normals. On every canopy MeshRenderer: <strong>Cast Shadows = Off</strong> (Quest runtime), <strong>Receive Shadows = On</strong>. Grounding comes from the lightmap bake and light probes, not from real-time canopy shadows.</div></li>
+        <li class="step-item"><span class="step-num">6</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 6"></label><div class="step-body"><strong>Add the LODGroup</strong> (Part 3 of the guide): LOD0 full cards, LOD1 about 40&ndash;50 % of the cards scaled &times;1.15, LOD2 crossed-quad cluster cards. Add the crossed-quad billboard tier only if your world has genuinely distant trees.</div></li>
+        <li class="step-item"><span class="step-num">7</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 7"></label><div class="step-body"><strong>Profile on the headset before you ship</strong> (Part 6 of the guide), including the <strong>cutout-vs-blend A/B check</strong> in Part 5 on your densest crown view. No frame-time figure is quoted for this shader anywhere on this page, because none has been measured &mdash; your profiling is the measurement.</div></li>
+      </ol>
+    </div>
+    <div class="dl-label">Full package &mdash; shader + Blender authoring script + README (.zip)</div>
+    <button type="button" class="download-btn" data-dl="assets/FoliageCanopy.zip" data-name="FoliageCanopy.zip (the full package)">&#8681;&nbsp; Download the full package (.zip)</button>
+    <div class="dl-label">Individual files</div>
+    <div class="dl-row">
+      <button type="button" data-dl="assets/FoliageCanopy.shader" data-name="FoliageCanopy.shader">FoliageCanopy.shader</button>
+      <button type="button" data-dl="assets/CanopyAuthoring.py" data-name="CanopyAuthoring.py">CanopyAuthoring.py</button>
+      <button type="button" data-dl="assets/README.md" data-name="README.md">README.md</button>
+    </div>
+    <p class="download-meta">The .zip is 11 KB and contains exactly the three files above &mdash; nothing else. <code>CanopyAuthoring.py</code> runs in Blender 3.6 LTS&rsquo;s Scripting workspace and edits the mesh you point it at; it adds no runtime cost to your world. Every download asks for confirmation first, so a stray tap never starts a file you didn&rsquo;t want.</p>
+    <button type="button" class="verify-btn" id="verify-btn" aria-expanded="false">Verify / file details</button>
+    <div class="verify-box" id="verify-box">
+      <p><strong>What this is:</strong> a SHA-256 fingerprint is a short code computed from a file&rsquo;s exact contents. If you download a file and its fingerprint matches the one printed here, the file arrived complete and unchanged. Any file-checking tool (for example <code>sha256sum</code>, or PowerShell&rsquo;s <code>Get-FileHash</code>) can compute one. If a fingerprint does not match, delete the file and download it again.</p>
+      <p><code>FoliageCanopy.zip</code> &mdash; 11,326 bytes<br><code>fec4377fe03611eaf2e359d1a68a495f50ed2c88f3114610f91fa867db092b63</code></p>
+      <p><code>FoliageCanopy.shader</code> &mdash; 15,844 bytes<br><code>ddbaacfe0633e1674f13329479aecd388eddd5f25efce4652a29723237a253f0</code></p>
+      <p><code>CanopyAuthoring.py</code> &mdash; 7,768 bytes<br><code>c95cb4f75ce5350c1505bbb92e03c4e116ab0ad094a704e679154f3973b3a654</code></p>
+      <p><code>README.md</code> &mdash; 4,213 bytes<br><code>6d690e4a8e3b0da10a945c898a7674317e6d96333c996060ac7ba17c6167dc59</code></p>
+    </div>
+  </div>
+</div>
+
+<main>
+<section id="how">
+  <h2><span class="n">02</span> How it works</h2>
+  <p><strong>Cards, not leaves; puffs, not planes.</strong> A real-time canopy is hundreds of small cards, each painted with a twig of roughly 20&ndash;30 leaves, stuck into 3-D puffs at branch ends. The trunk and main branches stay ordinary opaque geometry. Two crossed planes for a whole tree is only the far LOD and the tiny-bush case; one mesh per leaf is never the case. Everything else in this shader exists to hide the fact that the crown is made of flat cards.</p>
+  <h3>The cluster-normal trick (the whole look, for free)</h3>
+  <p>With true card normals, each card is one flat plane: its diffuse lighting is constant across the card and jumps randomly from card to card, so the canopy lights like a pile of playing cards &mdash; harsh bright and dark speckles instead of a soft, round treetop. The fix is to <strong>lie about the normal</strong>: every card vertex carries the normal of a fitted sphere or blob around its puff, so the sunny side of the crown is bright and the shady side is dark, smoothly, like a real bush seen from a distance. It costs <strong>nothing at runtime</strong> &mdash; the normal attribute is the same size, the shader does the same maths, only the numbers in the mesh differ. It is authored in Blender with a <strong>Data Transfer</strong> modifier from a proxy blob (Part 2), one blob per puff &mdash; one blob for the whole tree would give one big ball of light, not puffs. Cards are double-sided (<code>Cull Off</code>) and the shader <strong>flips the normal on back faces</strong>, or back faces light inside-out and appear as dark patches. The same authoring pass bakes <strong>interior darkening</strong> into vertex colour A: 1.0 at the crown rim falling to about 0.65 at the centre, so outer leaves shade inner leaves with no shadow map involved.</p>
+  <h3>Alpha: cutout, with the two erosion fixes</h3>
+  <p>The canopy renders as <strong>cutout (alpha test)</strong> in the AlphaTest queue with depth write on &mdash; never as blend transparency. Blended cards cannot be sorted where they intersect inside a crown, and every overlapping layer shades in full: a lush crown is routinely 5&ndash;10 layers deep. Cutout&rsquo;s known failure is <strong>mip erosion</strong>: standard mip generation averages leaf texels with empty texels, so at distance more and more texels fall below the cutoff and the crown dissolves (the canonical write-up of this bug is from <em>The Witness</em>&rsquo;s trees). Two fixes, one at import and one in the shader: the Texture Importer&rsquo;s <strong>Mip Maps Preserve Coverage</strong> rescales each mip&rsquo;s alpha so coverage survives (with <strong>Alpha Test Reference Value set to the material&rsquo;s <code>_Cutoff</code></strong> &mdash; preserve the coverage for the wrong threshold and you preserve the wrong thing), and the shader applies ARM&rsquo;s <strong><code>fwidth</code> alpha sharpening</strong> around the cutoff, at half slope so the two fixes stacked do not over-thicken distant crowns. There is a genuine expert disagreement about cutout on Quest GPUs &mdash; it is stated in full, with the on-device check that settles it for your world, in Part 5 of the guide. It is not buried.</p>
+  <h3>Light through leaves: two cheap terms</h3>
+  <ul>
+    <li><strong>Wrap diffuse (always on).</strong> Lambert&rsquo;s hard terminator is replaced by <code>saturate((N&middot;L + _Wrap) / (1 + _Wrap)&sup2;)</code>, <code>_Wrap</code> default 0.35. Light wraps past the shadow edge, faking the leaf&rsquo;s thinness and the crown&rsquo;s internal scatter. The squared division matters: without it the surface gets brighter overall as well as softer. About 3 extra half-precision ALU ops; view-independent, so it cannot produce the glow moment on its own.</li>
+    <li><strong>View-dependent translucency (the Frostbite term).</strong> Barr&eacute;-Brisebois &amp; Bouchard&rsquo;s GDC 2011 approximation, shipped in Frostbite 2: bend the light vector by the normal (<code>_TranslucencyDistortion</code>), take <code>dot(view, &minus;light)</code>, and raise it to <code>_TranslucencyPower</code> &mdash; here computed in the spherical-Gaussian form <code>exp2(x&middot;n &minus; n)</code> with n pre-scaled by 1/ln 2 &asymp; 1.4427, which is cheaper than <code>pow</code> on Quest. It peaks when you look <em>into</em> the sun through the leaves, tinted by <code>_TranslucencyColor</code> and scaled by <code>_TranslucencyAmount</code>. Thickness is a constant modulated by vertex colour A (rim leaves transmit most) &mdash; no second texture fetch. It ignores the shadow map, so light can leak through an occluder behind the leaf; at canopy scale that is accepted, and the term is multiplied by the light&rsquo;s shadow attenuation where the shader already has it.</li>
+  </ul>
+  <h3>Wind: vertex shader only, masks in the mesh</h3>
+  <p>Wind is <code>offset = mask &times; wind(time, worldPos) &times; strength</code>, computed per vertex &mdash; no CPU cost, no bones, no script per tree, and GPU Instancing keeps working because the masks live <strong>in the mesh&rsquo;s vertex colours</strong>, under one fixed packing used by every canopy asset in the library: <strong>R</strong> = branch sway weight (0 at trunk base &rarr; 1 at branch tips), <strong>G</strong> = leaf flutter weight (0 at card stem &rarr; 1 at card edge), <strong>B</strong> = per-card random phase (constant across a card&rsquo;s four verts), <strong>A</strong> = interior AO. Two layers: a <strong>low-frequency branch sway</strong> whose phase comes from world position, so a gust travels across the world and neighbouring trees move together, plus a <strong>high-frequency, small-amplitude per-card flutter</strong> phased by B, so the crown shimmers instead of pulsing as one. The two frequencies are incommensurate so the sum never visibly loops. Direction and gust strength are the <strong>global</strong> uniform <code>_GlobalWindDir</code>, set once by one UdonBehaviour &mdash; never per-tree scripts. The <strong>ShadowCaster pass runs the identical displacement</strong>, or shadows detach from the leaves. (Two production conventions exist for these channels and they disagree &mdash; CryEngine puts branch bending in blue and detail in red; this library fixes the packing above and states it on every asset. Do not mix assets painted to different packings.)</p>
+  <h3>Season and per-tree variation (no extra materials, ever)</h3>
+  <p>Three shader-side colour mechanisms, all free: a <strong>per-instance hue hash</strong> of the object&rsquo;s world position (built in, always on &mdash; it reads object position only, never vertex data, so a tree cannot change colour at a LOD swap); a <strong>per-card variation</strong> from the same B phase channel, so neighbouring cards differ slightly and the crown does not read as stamped clones; and one <strong>global season value</strong>, the material property <code>_Season</code> (0&ndash;1) lerping the albedo between <code>_SeasonTintA</code> and <code>_SeasonTintB</code> on the one shared material, driven by the same UdonBehaviour that sets the wind. A tint cannot change silhouette: a bare winter tree is done by <em>also</em> raising <code>_Cutoff</code> to thin the crown (the Winter Thin preset does exactly this), and true per-season meshes are reserved for hero trees.</p>
+  <h3>LOD and shadows</h3>
+  <p>LODGroup per tree: <strong>LOD0</strong> full cards &rarr; <strong>LOD1</strong> ~40&ndash;50 % of the cards with the survivors scaled &times;1.15 (fewer, bigger cards keep the crown&rsquo;s volume) &rarr; <strong>LOD2</strong> crossed-quad cluster cards, one crossed pair per puff &rarr; <strong>billboard tier</strong>, the whole tree as three crossed upright quads 60&deg; apart, only for genuinely distant trees &mdash; many garden-scale VRChat worlds never need it. <strong>Canopy shadow casting is OFF at runtime on Quest</strong>: casting re-renders the whole crown into the shadow map, alpha-clipped casters and all, per shadow light. The canopy is a caster <em>at lightmap bake time</em> (where the cost is free), then casting goes off; grounding comes from the bake, light probes and the baked interior AO. The one exception &mdash; a hero tree over a main gathering area casting from LOD1 only, behind one 1024 shadow map the world already pays for &mdash; is in Part 3, with the profiling step attached.</p>
+</section>
+
+<section id="steps">
+  <h2><span class="n">03</span> Advanced guide &mdash; Unity 2022.3.22f1 / VRChat setup</h2>
+  <p>Work through the parts in order the first time. After that, each part is self-contained and restarts at its own Step 1. Every property name, menu path and default below is taken from the downloadable files themselves.</p>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 1 — The atlas and its import settings (once)</span><span class="d-intro">One shared 1024 atlas for every canopy species in the world: RGB albedo, A alpha. The import settings matter as much as the painting — they are what stops distant crowns dissolving.</span></span></summary><div class="d-body">
+  <div class="checklist-block">
+    <div class="step-progress"><span class="count">0 / 6 done</span><div class="track"><div class="fill"></div></div><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are just a guide for this visit &mdash; they are not saved.</span></div>
+    <ol class="step-checklist">
+      <li class="step-item"><span class="step-num">1</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 1"></label><div class="step-body"><strong>Paint cluster sprites, not single leaves.</strong> Each sprite in the atlas is one card&rsquo;s worth of foliage: a twig with roughly <strong>20&ndash;30 leaves</strong> on it. A 1024&times;1024 atlas holding four 512&times;512 cluster sprites covers most worlds; every species shares the one atlas and the one material. Keep clusters <strong>dense</strong> in the texture &mdash; sparse, wispy atlases erode fastest in the mips (Step 3).</div></li>
+      <li class="step-item"><span class="step-num">2</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 2"></label><div class="step-body"><strong>Dilate the colours into the transparent texels.</strong> Where the alpha is 0, the RGB must still carry leaf colour (bleed/dilate, or &ldquo;solidify&rdquo; in your painting tool). Undilated edges sample black from the empty texels and every leaf gets a dark fringe. In the Texture Importer this pairs with <strong>Alpha Is Transparency = ON</strong>.</div></li>
+      <li class="step-item"><span class="step-num">3</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 3"></label><div class="step-body"><strong>Pad the sprites.</strong> Leave a gutter of at least 8&ndash;16 px of dilated colour around each cluster sprite inside its atlas cell, and set the atlas <strong>Wrap Mode = Clamp</strong>. At far mips the GPU blends across cell borders; the gutter is what it blends into.</div></li>
+      <li class="step-item"><span class="step-num">4</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 4"></label><div class="step-body"><strong>Set the import, exactly:</strong> Texture Type <strong>Default</strong>, sRGB <strong>ON</strong>, <strong>Generate Mip Maps ON</strong>, <strong>Mip Maps Preserve Coverage ON</strong>, <strong>Alpha Test Reference Value = 0.5</strong>, Alpha Is Transparency <strong>ON</strong>. Preserve Coverage rescales each mip&rsquo;s alpha so the fraction of texels passing the alpha test stays constant with distance &mdash; it is the primary fix for crowns dissolving at range.</div></li>
+      <li class="step-item"><span class="step-num">5</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 5"></label><div class="step-body"><strong>The reference value must equal the material&rsquo;s <code>_Cutoff</code>.</strong> Both ship at <strong>0.5</strong>. If you later change <code>_Cutoff</code> on the material (the Winter Thin preset raises it to thin a crown), the preserved coverage is still preserved for 0.5 &mdash; acceptable for a seasonal material variant, wrong as a permanent change. For a permanent new cutoff, set both.</div></li>
+      <li class="step-item"><span class="step-num">6</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 6"></label><div class="step-body"><strong>Android platform override:</strong> Max Size <strong>1024</strong>, Format <strong>ASTC</strong> (Unity&rsquo;s Automatic Android compression resolves to ASTC on Quest). One 1024 atlas for all species is the whole canopy texture budget &mdash; there is no normal map on Quest; cluster normals and albedo carry the look.</div></li>
+    </ol>
+  </div>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 2 — Author the canopy mesh in Blender (cluster normals + vertex colours)</span><span class="d-intro">The authoring pass the whole shader depends on: cards in puffs, normals transferred from a fitted blob per puff, vertex colours painted to the fixed packing. The included script automates Steps 4–8; the manual route is the reference. Starts at Step 1.</span></span></summary><div class="d-body">
+  <div class="checklist-block">
+    <div class="step-progress"><span class="count">0 / 10 done</span><div class="track"><div class="fill"></div></div><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are just a guide for this visit &mdash; they are not saved.</span></div>
+    <ol class="step-checklist">
+      <li class="step-item"><span class="step-num">1</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 1"></label><div class="step-body"><strong>Build the trunk and branches as ordinary geometry,</strong> in their own mesh, with their real geometric normals. They take an ordinary opaque material in Unity. <strong>Nothing in this part is ever applied to the trunk</strong> &mdash; blob normals on a trunk would round off its shading and look wrong.</div></li>
+      <li class="step-item"><span class="step-num">2</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 2"></label><div class="step-body"><strong>Model the canopy as cluster cards in 3-D puffs.</strong> One card = one quad textured with one atlas cluster sprite (a twig of 20&ndash;30 leaves). Place cards through the volume of each puff at branch ends &mdash; on the shell <em>and</em> inside it, at varied angles &mdash; not as two crossed planes per tree. Keep each card a <strong>loose part</strong> (its own object, or unconnected geometry): the per-card data in Steps 7&ndash;8 is written per loose part. Trim cards to hug the painted cluster &mdash; empty quad area is shaded for nothing.</div></li>
+      <li class="step-item"><span class="step-num">3</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 3"></label><div class="step-body"><strong>Model one proxy blob per puff.</strong> A sphere, squashed ellipsoid or hand-shaped blob around each puff&rsquo;s cards, at the <strong>same location</strong>, <strong>slightly larger</strong> than the puff. One blob per puff, never one for the whole tree &mdash; the puffs are what make the crown read as clusters instead of one ball. Name them <code>CanopyProxy</code>, <code>CanopyProxy.001</code>, &hellip; if you will use the script in Step 8.</div></li>
+      <li class="step-item"><span class="step-num">4</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 4"></label><div class="step-body"><strong>Transfer the normals.</strong> Select the canopy mesh. Add a <strong>Data Transfer</strong> modifier. Set <strong>Source</strong> = the puff&rsquo;s proxy blob. Tick <strong>Face Corner Data &rarr; Custom Normals</strong>. (In Blender 3.6: enable <strong>Auto Smooth</strong> on the mesh so custom split normals are respected.)</div></li>
+      <li class="step-item"><span class="step-num">5</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 5"></label><div class="step-body"><strong>Apply the modifier</strong> (Apply in the modifier&rsquo;s dropdown), then <strong>delete the proxy blob</strong>. Repeat Steps 4&ndash;5 per puff, or let the script (Step 8) do all puffs in one run. Check the result in the viewport with normals displayed: every card&rsquo;s normals should point out of its puff like a ball&rsquo;s, whatever angle the card itself faces.</div></li>
+      <li class="step-item"><span class="step-num">6</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 6"></label><div class="step-body"><strong>Never recalculate the normals after this.</strong> No <em>Recalculate Outside</em>, no shade-smooth reset, no export option that regenerates normals &mdash; any of them silently throws the transfer away and the crown goes back to lighting like playing cards. On FBX export, keep <strong>Custom Normals</strong> preserved.</div></li>
+      <li class="step-item"><span class="step-num">7</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 7"></label><div class="step-body"><strong>Paint the vertex colours to the fixed packing</strong> (a colour layer named <code>CanopyData</code>, set active before export): <strong>R</strong> = branch sway weight, 0 at the trunk base rising to 1 at branch tips; <strong>G</strong> = leaf flutter weight, 0 at each card&rsquo;s stem end rising to 1 at its far edge; <strong>B</strong> = one random value per card, the <em>same</em> value on all four of the card&rsquo;s vertices; <strong>A</strong> = interior AO, <strong>1.0 at the crown rim falling to about 0.65 at the centre</strong> (paint by how deep inside the crown each card sits). Every canopy asset in the world uses this exact packing &mdash; production tools disagree with each other about these channels, so assets painted to a different convention must be repainted, not mixed in.</div></li>
+      <li class="step-item"><span class="step-num">8</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 8"></label><div class="step-body"><strong>Or run the script:</strong> open <code>CanopyAuthoring.py</code> in Blender 3.6 LTS&rsquo;s <strong>Scripting</strong> workspace, select the canopy mesh so it is the active object, and press <strong>Run Script</strong>. It combines every <code>CanopyProxy*</code> blob, applies the Data Transfer, and writes the packing: R as a height-plus-outward blend (an approximation of branch-tip weight &mdash; repaint by hand where a branch layout disagrees), G from each card&rsquo;s inner end outward, B deterministic-random per loose part, A from crown depth. Work on a duplicate mesh: the script modifies the active object in place. The manual steps above remain the reference for what it does.</div></li>
+      <li class="step-item"><span class="step-num">9</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 9"></label><div class="step-body"><strong>Export FBX and verify the data arrived.</strong> Export with custom normals and vertex colours included, transforms applied, 1 unit = 1 metre. In Unity, import and check two things: the mesh <strong>has vertex colours</strong> (a mesh with none reads R/G/B/A as white &mdash; full sway everywhere and no interior AO), and <strong>colour alpha survived</strong>: put the material on the mesh, set <code>_InteriorAO</code> to 1 and look into the crown in a lit scene, then set it to 0 and compare. If nothing changes, A arrived flat (all 1.0) &mdash; some FBX paths drop vertex-colour alpha, and the research could not verify which. <strong>Fallback if A is flat:</strong> bake the interior darkening into the atlas instead &mdash; paint the cluster sprites used by inner puffs darker &mdash; and leave <code>_InteriorAO</code> at 0. The shader works either way; only the interior shading moves house.</div></li>
+      <li class="step-item"><span class="step-num">10</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 10"></label><div class="step-body"><strong>Build the LOD meshes now, while the source is open</strong> (the LODGroup itself is Part 3): <strong>LOD1</strong> &mdash; duplicate the canopy, delete roughly every other card, scale the survivors <strong>&times;1.15</strong>; normals and colours are already per-vertex, so nothing needs re-authoring. <strong>LOD2</strong> &mdash; replace each puff with <strong>one crossed pair of quads</strong> (4 triangles per puff) textured with a render of that puff, normals pointing out of the puff centre as in Step 5. <strong>Billboard tier</strong> (only for genuinely distant trees) &mdash; the whole tree as <strong>three crossed upright quads, 60&deg; apart</strong> (6 triangles), textured with a baked image of the whole tree; expect it to fail visibly from directly above, which is why it is a horizon-distance tier only.</div></li>
+    </ol>
+  </div>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 3 — Material, LODGroup, shadows and the world wiring in Unity</span><span class="d-intro">One material for every species, GPU Instancing on, canopy casting off at runtime on Quest, and one UdonBehaviour owning the global wind and season. Starts at Step 1.</span></span></summary><div class="d-body">
+  <div class="checklist-block">
+    <div class="step-progress"><span class="count">0 / 8 done</span><div class="track"><div class="fill"></div></div><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are just a guide for this visit &mdash; they are not saved.</span></div>
+    <ol class="step-checklist">
+      <li class="step-item"><span class="step-num">1</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 1"></label><div class="step-body"><strong>Create the material:</strong> <em>Assets &gt; Create &gt; Material</em>, set its shader to <code>QuestShaders/Foliage Canopy</code>, assign the atlas to <strong>Leaf Atlas</strong> (<code>_MainTex</code>), set <strong>Species Tint</strong> (<code>_Color</code>) to white, confirm <strong>Alpha Cutoff</strong> (<code>_Cutoff</code>) = <strong>0.5</strong> to match the atlas import (Part 1, Step 5), and tick <strong>Enable GPU Instancing</strong>. This one material serves every canopy species in the world.</div></li>
+      <li class="step-item"><span class="step-num">2</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 2"></label><div class="step-body"><strong>Assign materials:</strong> canopy material on every canopy mesh (all LODs); an ordinary opaque material on trunks and branches. Species variety comes from atlas regions and the shader&rsquo;s built-in per-instance hue hash &mdash; <strong>do not clone the material per tree or per species</strong>: every material is submeshes and draw calls against VRChat&rsquo;s minimal-materials budget.</div></li>
+      <li class="step-item"><span class="step-num">3</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 3"></label><div class="step-body"><strong>Set the canopy renderers:</strong> <strong>Cast Shadows = Off</strong>, <strong>Receive Shadows = On</strong>, on every canopy LOD renderer. (For the lightmap bake only, temporarily set Cast Shadows = On so the crowns bake their shade into the ground, then set it back to Off before the Quest build &mdash; bake-time casting is free, runtime casting is not.)</div></li>
+      <li class="step-item"><span class="step-num">4</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 4"></label><div class="step-body"><strong>Add a LODGroup to each tree</strong> (or to each merged grove chunk): LOD0 = full-card mesh, LOD1 = the reduced mesh from Part 2 Step 10, LOD2 = crossed cluster cards, billboard tier last if you built one. Starting screen-height fractions: <strong>LOD0&rarr;1 at ~0.35, &rarr;2 at ~0.15, &rarr;billboard at ~0.05, cull at ~0.02</strong>. These are practitioner starting points, <em>not</em> sourced Quest values &mdash; LODGroup works on screen-height fraction, which is the right unit in VR; tune by eye on the device until each switch is invisible at its distance.</div></li>
+      <li class="step-item"><span class="step-num">5</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 5"></label><div class="step-body"><strong>Bake the lighting with the canopy included:</strong> lightmaps at low resolution plus light probes, per VRChat&rsquo;s Quest guidance, and bake occlusion culling. The crown&rsquo;s grounding &mdash; the dark patch under the tree, the shaded side away from the sun &mdash; comes from this bake, the probes and the interior AO, not from real-time shadows.</div></li>
+      <li class="step-item"><span class="step-num">6</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 6"></label><div class="step-body"><strong>Wire the globals with ONE UdonBehaviour</strong> on a single world object. It sets the wind once and exposes the season: <code>Shader.SetGlobalVector("_GlobalWindDir", new Vector4(0.94f, 0f, 0.34f, 1f))</code> &mdash; xyz is the wind direction, w is the gust multiplier &mdash; and, for season changes, <code>canopyMaterial.SetFloat("_Season", value)</code> on the one shared material. If <code>_GlobalWindDir</code> is never set it reads (0,0,0,0) and the shader falls back to direction (1, 0, 0.35) with gust 1, so an unwired world still sways. Never write per-tree scripts: they break the instancing this setup exists to keep.</div></li>
+      <li class="step-item"><span class="step-num">7</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 7"></label><div class="step-body"><strong>Merge and instance:</strong> merge static trees per grove or occlusion cell where the world layout allows it, keep GPU Instancing on, and keep the canopy draw calls in single figures &mdash; the research&rsquo;s worked budget targets <strong>&le;10 canopy draw calls</strong> for a whole world (a recommendation, not a sourced limit).</div></li>
+      <li class="step-item"><span class="step-num">8</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 8"></label><div class="step-body"><strong>The hero-tree shadow exception, with its condition:</strong> if one or two hero trees over a main gathering area must cast real-time shadows, enable <strong>Cast Shadows on their LOD1 renderer only</strong>, keep a <strong>single directional shadow map at 1024</strong>, and only if the world already pays for one real-time directional light. The shader&rsquo;s ShadowCaster pass runs the same wind and the same alpha clip, so the cast shadow is leaf-shaped and moves with the leaves. Profile it on the device (Part 6) and expect to turn it off.</div></li>
+    </ol>
+  </div>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 4 — Season and per-tree variation</span><span class="d-intro">One uniform drives the whole world&rsquo;s season on the one shared material. Per-tree variety is already built in. Starts at Step 1.</span></span></summary><div class="d-body">
+  <div class="checklist-block">
+    <div class="step-progress"><span class="count">0 / 5 done</span><div class="track"><div class="fill"></div></div><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are just a guide for this visit &mdash; they are not saved.</span></div>
+    <ol class="step-checklist">
+      <li class="step-item"><span class="step-num">1</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 1"></label><div class="step-body"><strong>Set the two palette tints on the shared material:</strong> <code>_SeasonTintA</code> is the spring/summer end (default white = the atlas&rsquo;s own colours), <code>_SeasonTintB</code> is the autumn end (default (1, 0.55, 0.2) &mdash; a warm orange multiplier). The tints multiply the albedo; they do not replace it, so a green atlas turns russet rather than flat orange.</div></li>
+      <li class="step-item"><span class="step-num">2</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 2"></label><div class="step-body"><strong>Drive <code>_Season</code> (0&ndash;1) from the world&rsquo;s one UdonBehaviour</strong> (Part 3, Step 6) &mdash; a fixed value per world, a slow cycle, or a synced world event are all the same one <code>SetFloat</code> call. Because the material is shared, every tree turns together; that is the point.</div></li>
+      <li class="step-item"><span class="step-num">3</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 3"></label><div class="step-body"><strong>Per-tree variety needs no work:</strong> the shader hashes each object&rsquo;s world position into a small hue/value shift, and the B phase channel varies cards inside a crown. Two rules keep it correct: the hash reads <strong>object position only, never vertex data</strong> &mdash; hash anything LOD-specific and trees change colour at the LOD swap &mdash; and variety never comes from extra materials.</div></li>
+      <li class="step-item"><span class="step-num">4</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 4"></label><div class="step-body"><strong>Winter thinning:</strong> a tint cannot remove leaves. For a late-autumn/winter look, use a <em>separate material variant</em> with <code>_Season</code> near 1, a brown <code>_SeasonTintB</code>, and <code>_Cutoff</code> raised from 0.5 towards ~0.68 so the sparsest texels fail the test and the crown thins. Accept the silhouette cost (close-up leaves thin too), and remember Part 1 Step 5: the atlas coverage was preserved for 0.5, so a thinned crown erodes a little faster at range.</div></li>
+      <li class="step-item"><span class="step-num">5</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 5"></label><div class="step-body"><strong>Per-season meshes are the hero-tree exception, not the system:</strong> blossom in spring, bare branches in winter, snow load &mdash; anything that changes <em>silhouette or density</em> &mdash; needs a separate mesh per season, swapped by the UdonBehaviour. (Arborist, a BiRP seasonal-tree product listed in section 09, works exactly this way alongside its tint system.) Budget it per hero tree; the tint route above is the default for everything else.</div></li>
+    </ol>
+  </div>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 5 — The contested point: cutout vs blend on Quest, and the on-device A/B check</span><span class="d-intro">The experts genuinely disagree about alpha-test on tile-based Quest GPUs. This shader defaults to cutout; this part states the disagreement in full and gives the check that settles it for your world, on your worst-case crown. Starts at Step 1.</span></span></summary><div class="d-body">
+  <div class="callout"><span class="tag">Read this before profiling</span>
+  <p><strong>The disagreement, stated plainly.</strong> Desktop wisdom says cutout is cheap and blending is expensive. On tile-based mobile GPUs the vendor guidance cuts the other way: <strong>Qualcomm</strong> (the Adreno vendor) lists the <code>discard</code> instruction and alpha-to-coverage among operations that can <strong>disable LRZ (low-resolution Z) and early-Z rejection</strong>, and advises preferring alpha blending when combining results; <strong>Imagination</strong> (PowerVR) says discard &ldquo;negates some of the benefits&rdquo; of a tiled renderer. A detailed comment on <strong>VRChat&rsquo;s own feedback board</strong> makes the Quest-specific version of the claim &mdash; that a cutout surface invalidates a tile&rsquo;s early-depth data, making cutout <em>more</em> expensive than transparency on Quest. That comment is a community post, <strong>not a VRChat staff ruling</strong>, and it conflicts with <strong>VRChat&rsquo;s official Android guidance</strong>: &ldquo;You should avoid needing transparency completely. Alpha fill rate is a significant performance sink for mobile GPUs.&rdquo;</p>
+  <p><strong>Why the default is still cutout:</strong> the discard/LRZ penalty is real but <em>bounded</em> (it affects early rejection for the cutout draw and what follows it), while blend overdraw inside a dense crown is <em>unbounded</em> &mdash; layers &times; screen area, plus intersecting cards that cannot be sorted correctly at all. But no published benchmark settles the question for Quest 3 + VRChat + Built-in RP. So the honest instruction is: <strong>A/B it on a real Quest 3 in the VRChat client</strong>, on your worst-case crown view, before you ship. The steps below are that check.</p></div>
+  <div class="checklist-block">
+    <div class="step-progress"><span class="count">0 / 6 done</span><div class="track"><div class="fill"></div></div><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are just a guide for this visit &mdash; they are not saved.</span></div>
+    <ol class="step-checklist">
+      <li class="step-item"><span class="step-num">1</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 1"></label><div class="step-body"><strong>Build the worst case:</strong> a test scene (or a corner of your world) where the densest canopy fills as much of the view as a player can make it &mdash; standing inside or directly under the biggest crown is the real worst case, because overdraw is fill-rate &times; layers. Note the exact viewpoint; both variants are measured from the same spot, solo, with the same avatar count (zero).</div></li>
+      <li class="step-item"><span class="step-num">2</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 2"></label><div class="step-body"><strong>Variant A is the shader as shipped</strong> (cutout, AlphaTest queue, depth write on). Upload the world, stand at the marked viewpoint on the Quest 3 in VRChat, and record average frame time over 60 seconds (the Quest&rsquo;s performance HUD / OVR Metrics overlay, or VRChat&rsquo;s own debug stats). Frame targets: 72 Hz = 13.9 ms, 90 Hz = 11.1 ms.</div></li>
+      <li class="step-item"><span class="step-num">3</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 3"></label><div class="step-body"><strong>Variant B is an experiment copy, never the shipped file:</strong> duplicate <code>FoliageCanopy.shader</code>, and in the copy only &mdash; set the SubShader tags to <code>"Queue" = "Transparent"</code> and <code>"RenderType" = "Transparent"</code>, add <code>Blend SrcAlpha OneMinusSrcAlpha</code> and <code>ZWrite Off</code> to the ForwardBase pass, make the fragment return the sampled alpha instead of 1.0, delete the <code>clip(...)</code> line, and delete the ShadowCaster pass. Point a duplicate material at the copy, swap the test scene&rsquo;s canopy to it, upload as a separate world variant, and measure the same viewpoint for the same 60 seconds.</div></li>
+      <li class="step-item"><span class="step-num">4</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 4"></label><div class="step-body"><strong>Judge both numbers <em>and</em> pictures.</strong> If blend wins on frame time, look hard at the crown&rsquo;s interior in Variant B: intersecting cards popping or seams crawling as you move your head are the sorting failure cutout exists to avoid, and they do not show in a frame-time number. Ship blend only if it wins on time <em>and</em> the interior holds up from the viewpoints players actually use. Otherwise the default stands &mdash; and either way, write the two numbers down in your world notes; they are the first measurement of this exact question anyone on the project has.</div></li>
+      <li class="step-item"><span class="step-num">5</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 5"></label><div class="step-body"><strong>The AlphaToMask / MSAA check (separate question, same session):</strong> alpha-to-coverage only softens edges when the client renders with MSAA &mdash; and in VRChat, <em>VRChat</em> controls the client&rsquo;s antialiasing, not the world builder; the research found no builder-facing documentation of the client&rsquo;s MSAA state on Quest. Check empirically: in Variant A, stand 2&ndash;3 m from a crown edge in the client and note how hard/aliased the leaf edges look. Then, in the shipped shader, change the one line <code>AlphaToMask Off</code> to <code>AlphaToMask On</code> in the ForwardBase pass, rebuild, and compare edges <em>and</em> frame time at the same viewpoint. Keep it On only if edges visibly soften and frame time does not regress; if the client is not running MSAA, A2C collapses back to a binary cutout &mdash; harmless, but useless, and Qualcomm lists it among the early-Z risks, so Off is the correct default until your check says otherwise.</div></li>
+      <li class="step-item"><span class="step-num">6</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 6"></label><div class="step-body"><strong>Keep the draw order sane either way:</strong> cutout draws belong after opaques (the AlphaTest queue already does this) so the depth buffer is populated before the crown&rsquo;s fragments run. If your world mixes both variants during testing, do not leave test variants in the shipped world.</div></li>
+    </ol>
+  </div>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 6 — Final checks (including the headset check)</span><span class="d-intro">The checks that decide whether the canopy is done. Unity compile, SDK upload and Quest frame time are verified here, by you, on the device — they were not verified when this page was published. Starts at Step 1.</span></span></summary><div class="d-body">
+  <div class="checklist-block">
+    <div class="step-progress"><span class="count">0 / 6 done</span><div class="track"><div class="fill"></div></div><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are just a guide for this visit &mdash; they are not saved.</span></div>
+    <ol class="step-checklist">
+      <li class="step-item"><span class="step-num">1</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 1"></label><div class="step-body"><strong>Compile check.</strong> Let Unity 2022.3.22f1 import everything and read the Console: zero shader errors. A magenta canopy means a compile error &mdash; this shader deliberately ships <strong>no FallBack</strong>, so a failure shows as magenta instead of hiding behind a different-looking material. Fix the error before judging any visuals.</div></li>
+      <li class="step-item"><span class="step-num">2</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 2"></label><div class="step-body"><strong>Look check in the Editor.</strong> The crown should light as a volume: bright rim on the sun side, smooth fall to the shaded side, darker interior. Flat, patchy, per-card lighting means the cluster normals did not survive (Part 2, Steps 5&ndash;6 and 9). Leaves moving as one rigid sheet means B is constant across cards; no movement at all means the mesh has no vertex colours or <code>_WIND_ON</code> is 0.</div></li>
+      <li class="step-item"><span class="step-num">3</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 3"></label><div class="step-body"><strong>Distance check.</strong> Walk backwards from a tree to your world&rsquo;s typical viewing distance and beyond: the crown should keep its coverage and silhouette (Preserve Coverage working), edges should not crawl, and the LOD switches (Part 3, Step 4) should be invisible at their distances. A crown that thins with distance is an import problem (Part 1), not a shader problem.</div></li>
+      <li class="step-item"><span class="step-num">4</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 4"></label><div class="step-body"><strong>Budget check against VRChat&rsquo;s published Quest limits:</strong> world &le; 100 MB after compression; roughly <strong>250,000 triangles for the whole world</strong> (avatars need headroom inside that); textures at 1024 maximum; lighting baked; GPU Instancing on. Canopy is a fraction of the triangle budget &mdash; the research&rsquo;s worked example gives foliage about a third (&asymp;80k visible worst case: e.g. 20 near trees at ~3,000 triangles each, the rest at LOD1/2). A desktop tree asset at 30k&ndash;100k triangles eats the world on its own; re-author at Quest density.</div></li>
+      <li class="step-item"><span class="step-num">5</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 5"></label><div class="step-body"><strong>Upload and profile on the device.</strong> Upload the Android build through the VRChat SDK 3.10.6, then walk the world on the Quest with a few avatars present, including the worst-case crown view from Part 5. VRChat&rsquo;s own guidance is blunt: the profiler on a powerful PC will not represent how the Android build runs. Frame targets are 72 Hz (13.9 ms) and 90 Hz (11.1 ms). Run the Part 5 A/B in this same session if you have not already.</div></li>
+      <li class="step-item"><span class="step-num">6</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 6"></label><div class="step-body"><strong>If frame time fails, cut in this order:</strong> bring LOD1 in closer (it is the cheapest large win &mdash; half the cards); reduce card counts per puff; turn hero-tree shadow casting back off; confirm the atlas is 1024, not 2048; check canopy draw calls are in single figures. Do not reach for blend transparency, a normal map, or per-tree materials to fix anything &mdash; they are the costs this design removed.</div></li>
+    </ol>
+  </div>
+  </div></details>
+</section>
+
+<section id="presets-info">
+  <h2><span class="n">04</span> Presets</h2>
+  <p>Five material presets, all reachable with the one shader &mdash; a preset is just a set of property values. In Unity, save each as a variant of the shared material only where a whole area genuinely differs (a winter corner, a hero tree); the preview buttons above apply these exact values to the preview sliders. Sun position in a preset is a preview-only convenience &mdash; in Unity the sun is your scene&rsquo;s directional light.</p>
+  <dl>
+    <dt>Spring Canopy (default)</dt>
+    <dd>The reference values: Cutoff 0.5, Wrap 0.35, Translucency Amount 0.5 at Power 3, Wind Strength 0.25, Flutter 0.35, Season 0, Interior AO full. A healthy green crown in mid-morning light.</dd>
+    <dt>Backlit Evening</dt>
+    <dd>Translucency Amount 1.5, Power 4, Wrap 0.5, and the preview sun dropped to 10&deg; at azimuth 230&deg; &mdash; stand on the far side of the tree and the crown glows through. This preset exists to prove the translucency term; in a world, the same look is a lighting decision (a low sun behind the trees), not a material change.</dd>
+    <dt>Autumn Turn</dt>
+    <dd>Season 1 (full Tint B), Wind Strength 0.35. The whole grove turns russet from the one uniform &mdash; every tree, same material, no swaps. Per-card variation keeps it from turning uniformly.</dd>
+    <dt>Winter Thin</dt>
+    <dd>Season 0.85 with a brown Tint B (0.66, 0.39, 0.18), Cutoff raised to 0.68, Translucency Amount down to 0.25, Wind Strength 0.45. The raised cutoff drops the sparsest texels and the crown thins to a winter skeleton of twigs &mdash; the only silhouette change a uniform can honestly make (Part 4, Step 4).</dd>
+    <dt>Gale</dt>
+    <dd>Wind Strength 1, Flutter 1, Season 0.1. Both wind layers at full: branch tips travel ~0.35 m and every card flutters at ~3 cm. A stress test as much as a look &mdash; if the motion reads wrong anywhere (cards tearing from branches, shadows detaching on a casting hero tree), it reads wrong here first.</dd>
+  </dl>
+</section>
+
+<section id="properties">
+  <h2><span class="n">05</span> All 17 Inspector properties</h2>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Open the full list of 17 properties</span><span class="d-intro">Reference only &mdash; names, ranges and defaults exactly as in the shader file, plus the one global uniform. Wind and translucency are gated by uniform toggles, not shader keywords, so there are no variants to explode.</span></span></summary><div class="d-body">
+  <table class="spec" id="spec-table"></table>
+  </div></details>
+</section>
+
+<section id="cost">
+  <h2><span class="n">06</span> Quest cost &mdash; read this</h2>
+  <p><strong>What a canopy pixel costs in this shader:</strong> <strong>1 texture fetch</strong> (the atlas) and roughly <strong>15&ndash;25 half-precision ALU operations</strong> &mdash; wrap diffuse, the SG-form translucency, SH ambient, the season lerp. Vertex cost is a handful of <code>sin()</code> per vertex, and canopy cards have four vertices each. That leanness is deliberate: a Quest 3 shader-cost measurement in the research (259 shaders measured on a real Quest 3) found per-pixel arithmetic weighs about <strong>4&times; more than on a desktop GPU while texture reads are comparatively cheap</strong> &mdash; so the design spends its one fetch and keeps fragment arithmetic minimal, with no procedural noise in the fragment shader at all.</p>
+  <table class="spec">
+    <tr><th>Fragment texture fetches</th><td><strong>1</strong> &mdash; the atlas. Thickness for translucency is a constant modulated by vertex colour A, specifically so there is no second fetch. A normal map would be fetch 2 plus tangent maths for detail the cluster normals already provide at Quest viewing distances; it is omitted on Quest.</td></tr>
+    <tr><th>Overdraw</th><td>Cutout only discards; surviving fragments shade once. The real canopy cost driver is crown screen coverage &times; card layers &mdash; worst when a player stands inside a crown. Mitigations are authoring-side: cards trimmed to their painted cluster, small-and-numerous over few-and-huge, LOD1 arriving on time.</td></tr>
+    <tr><th>Draw calls</th><td>One material, GPU Instancing on, trees merged per grove/occlusion cell. Research&rsquo;s worked target: <strong>&le;10 canopy draw calls</strong> per world (a recommendation, not a sourced limit).</td></tr>
+    <tr><th>Shadow casting</th><td>Off at runtime on Quest. Casting re-renders the whole crown into the shadow map, per shadow light, alpha-clipped casters included. Bake-time casting is free and is where canopy shade on the ground comes from. Hero-tree exception: Part 3, Step 8.</td></tr>
+    <tr><th>What was refused, and why</th><td>Blend transparency (unbounded overdraw + unsortable intersecting cards). A Quest normal map (fetch + ALU for detail that does not survive Quest distances). Per-tree materials and scripts (draw calls, broken instancing). Fragment-shader noise (arithmetic is the expensive currency on Quest 3). <code>pow()</code> where the <code>exp2</code> spherical-Gaussian form suffices. Dithered screen-door transparency for leaf alpha (inherits the discard/early-Z problem with none of cutout&rsquo;s shadow cleanliness).</td></tr>
+  </table>
+  <p><strong>The budgets that bind are VRChat&rsquo;s, not Meta&rsquo;s whole-app numbers</strong> (VRChat official Android guidance, read live 2026-12-19): roughly <strong>250,000 triangles for the whole world</strong>, <strong>&le;100 MB</strong> compressed world size, textures <strong>&le;1024</strong>, minimal materials, GPU Instancing on, lighting baked. The research&rsquo;s worked canopy sub-budget &mdash; labelled there as a recommendation, not a sourced figure &mdash; gives foliage about a third of the triangles (&asymp;80k visible worst case). Meta&rsquo;s Quest 3 whole-app context (1.3&ndash;1.8 M triangles/frame, 72 Hz minimum) is far looser and is <em>not</em> the budget a VRChat world is built against.</p>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">What is free when switched off — the gated features</span><span class="d-intro">Features sit behind uniform values, not shader keywords, so there are no variant explosions and a feature at its off value costs a uniform branch and ~nothing. Closed by default.</span></span></summary><div class="d-body">
+  <ul>
+    <li><code>_WIND_ON</code> = 0: the vertex shader returns a zero offset before any <code>sin()</code> runs &mdash; the ShadowCaster pass skips it identically, so shadows stay attached.</li>
+    <li><code>_TRANSLUCENCY_ON</code> = 0: the whole Frostbite block is skipped by the branch; wrap diffuse (3 ALU) remains.</li>
+    <li><code>_WindStrength</code> / <code>_WindFlutter</code> at 0 silence one wind layer each while the other keeps moving &mdash; useful for isolating which layer reads wrong.</li>
+    <li><code>_Wrap</code> at 0 is exactly plain Lambert; <code>_InteriorAO</code> at 0 ignores vertex colour A; <code>_Season</code> at 0 is exactly Tint A.</li>
+    <li>Nothing here is a compile-time keyword: switching a feature off never recompiles a variant, and a material at its off values costs the same draw call as any other.</li>
+  </ul>
+  </div></details>
+</section>
+
+<section id="limits">
+  <h2><span class="n">07</span> Limits &amp; open questions</h2>
+  <ul>
+    <li><strong>Not yet verified on device.</strong> Unity compilation, VRChat SDK upload, Quest frame time and both-eyes behaviour have not been run for this shader or the Blender script. Part 6 of the guide is where they get verified, and Part 5 is where the alpha question gets settled.</li>
+    <li><strong>No Quest-proven example exists in the research.</strong> No shipped VRChat Quest world, Asset Store product or benchmark documents a canopy shader running on Quest 3 in VRChat/BiRP. The off-the-shelf BiRP foliage system (The Vegetation Engine) explicitly warns it is expensive on mobile. Everything here is assembled from shipped-game techniques on stronger hardware plus vendor mobile-VR guidance &mdash; individually cheap and well understood, but the combination on Quest 3 in VRChat must be profiled on-device. Treat Quest suitability as <strong>extrapolated, not proven</strong>.</li>
+    <li><strong>Cutout vs blend is genuinely contested</strong> on Adreno tile GPUs (Qualcomm/Imagination early-Z guidance vs VRChat&rsquo;s avoid-transparency guidance vs a community analysis on VRChat&rsquo;s feedback board). Part 5 states it in full and gives the A/B check. No published benchmark settles it for this stack.</li>
+    <li><strong>The VRChat client&rsquo;s MSAA state on Quest is not documented for world builders</strong> in the sources found, and the builder does not control it &mdash; which is why <code>AlphaToMask</code> ships Off and Part 5 Step 5 checks it empirically.</li>
+    <li><strong>Vertex-colour alpha through FBX &rarr; Unity is unverified</strong> in the sources. Part 2 Step 9 checks it on your import path and gives the fallback (bake interior darkening into the atlas sprites) if A arrives flat.</li>
+    <li><strong>LOD switch thresholds are starting points, not sourced values.</strong> No source gives Quest/VRChat-specific canopy switch distances; LODGroup screen-height fractions must be tuned per world, by eye, on the device.</li>
+    <li><strong>Translucency is an approximation with named artefacts:</strong> it ignores the shadow map (light can leak through an occluder behind a leaf) and constant thickness glows uniformly (thin rim vs thick core are not distinguished). Both are accepted at canopy scale; neither is hidden.</li>
+    <li><strong>Shipped-game figures are reported, not verified:</strong> the Ghost of Tsushima grass numbers quoted in section 09 come from summaries of a GDC talk, and one later analysis flags the headline figure as unconfirmed in text. Its pipeline (compute culling, PS4) is not available in a VRChat Built-in world anyway &mdash; only its policies transfer.</li>
+  </ul>
+</section>
+
+<section id="troubleshooting">
+  <h2><span class="n">08</span> Troubleshooting</h2>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Open troubleshooting</span><span class="d-intro">Magenta canopies, flat lighting, dissolving crowns, dark fringes, frozen or rigid wind, and a glow that will not appear.</span></span></summary><div class="d-body">
+  <dl>
+    <dt>Canopy renders magenta</dt>
+    <dd>The shader failed to compile. Read the Console error first. This shader ships no FallBack on purpose, so a compile failure is magenta rather than a wrong-looking substitute material. Confirm the file is the one from this package and the project really is Built-in RP &mdash; the shader will not compile as URP.</dd>
+    <dt>The crown lights flat and patchy, like playing cards</dt>
+    <dd>The cluster normals are not in the mesh: the Data Transfer was never applied, was applied to the trunk instead, or was thrown away afterwards by a recalculate/shade operation or an export that regenerated normals (Part 2, Steps 5&ndash;6). Also check the mesh was not imported with <em>Normals: Calculate</em> in Unity&rsquo;s Model import settings &mdash; it must be <strong>Import</strong>.</dd>
+    <dt>Leaves vanish or the crown dissolves with distance</dt>
+    <dd>Mip erosion: <strong>Mip Maps Preserve Coverage</strong> is off, or its <strong>Alpha Test Reference Value</strong> does not equal the material&rsquo;s <code>_Cutoff</code> (Part 1, Steps 4&ndash;5). Also confirm Generate Mip Maps is ON &mdash; off is worse. Do not fix this by globally lowering <code>_Cutoff</code>: it thickens close-up silhouettes and cast shadow shapes too.</dd>
+    <dt>Dark fringes around every leaf</dt>
+    <dd>The atlas&rsquo;s transparent texels are black instead of dilated leaf colour (Part 1, Step 2), and/or <strong>Alpha Is Transparency</strong> is off. Dilate the artwork; the shader cannot invent the missing colour.</dd>
+    <dt>Back faces of cards are dark or lit inside-out</dt>
+    <dd>You are not looking at this shader (it flips normals by face), or the mesh normals point inward &mdash; re-check the proxy blob was <em>outside</em> the puff surface when transferred (Part 2, Step 3: slightly larger than the puff, same location). A blob inside its puff inverts the transfer.</dd>
+    <dt>No wind movement at all</dt>
+    <dd>In order: <code>_WIND_ON</code> is 0 on the material; the mesh has <strong>no vertex colours</strong> (Unity reads missing colours as all-white in some paths and all-zero in others &mdash; either way the masks are wrong; check Part 2 Step 9); or the canopy material on the renderer is a different material than the one you edited.</dd>
+    <dt>The whole crown sways as one rigid sheet</dt>
+    <dd>Vertex colour <strong>B is constant across cards</strong> (painted per-mesh instead of per-card), so every card shares one phase. Repaint B per loose part, or re-run <code>CanopyAuthoring.py</code> &mdash; and check the cards really are loose parts (Part 2, Step 2).</dd>
+    <dt>Shadows detach from the leaves / shadow is a solid blob</dt>
+    <dd>Casting is on for a renderer whose material is not this shader (the ShadowCaster twin with identical wind and clip only exists here), or a LOD&rsquo;s renderer kept a different material. On Quest the expected state is casting <strong>Off</strong> at runtime (Part 3, Step 3); the blob shadow is the lightmap&rsquo;s, from bake-time casting.</dd>
+    <dt>No translucency glow when looking toward the sun</dt>
+    <dd>The term peaks looking <em>into</em> the sun through leaves &mdash; from the sun side it is near zero by construction. Then check: <code>_TRANSLUCENCY_ON</code> = 1, <code>_TranslucencyAmount</code> above 0, and the scene&rsquo;s directional light is the one hitting the canopy (the shader lights from the single ForwardBase directional light only).</dd>
+    <dt>Trees change colour when LODs switch</dt>
+    <dd>The LOD meshes carry different materials (different <code>_Color</code>/<code>_Season</code> values) &mdash; all LODs of a tree use the one shared material. The shader&rsquo;s hue hash cannot cause this: it reads object position only, identical on every LOD.</dd>
+    <dt>Edges got worse after enabling AlphaToMask</dt>
+    <dd>The VRChat client is likely not rendering your session with MSAA, so A2C collapses to a binary cutout with extra early-Z risk. Set <code>AlphaToMask Off</code> again &mdash; that is why Off is the shipped default (Part 5, Step 5).</dd>
+    <dt>Crown looks too thick and blobby at a distance</dt>
+    <dd>Both erosion fixes stacked too hard for your atlas: the in-shader sharpening is already halved for this reason, so the remaining cause is usually a sparse atlas (Step 1: paint denser clusters) or a <code>_Cutoff</code> lowered below the import&rsquo;s reference value (Part 1, Step 5).</dd>
+  </dl>
+  </div></details>
+</section>
+
+<section id="research">
+  <h2><span class="n">09</span> Research &amp; sources</h2>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Why the canopy is built this way</span><span class="d-intro">The route comparison, where each technique comes from, what else is on the Asset Store, and which claims are extrapolations. Background reading — not needed to use the shader.</span></span></summary><div class="d-body">
+  <h3>The recommendation: Route A</h3>
+  <p>Six routes were compared in the research. <strong>Route A (this build)</strong> &mdash; a custom stripped Built-in cutout shader + cluster-normal cards &mdash; gives the lowest controllable Quest cost (1&ndash;2 fetches, ~15&ndash;25 half ALU), one material, no vendor lock-in, at the price of building the shader and the Blender authoring pipeline once. <strong>Route B</strong>, The Vegetation Engine ($90) plus its separate Mobile Shaders Module, has the richest out-of-box feature set on BiRP, but the listing itself warns TVE is expensive on mobile, requires Shader Model 4.5+, and is heavy with defaults on; no VRChat/Quest validation was found. <strong>Route C</strong>, Unity&rsquo;s Standard/Nature cutout shaders with per-season material swaps, is the lowest-effort route and the right PC-build fallback, but it is a heavy uber-shader with no cluster-normal, translucency or wind story. <strong>Route D</strong>, solid-geometry stylised canopy blobs with no alpha at all, is the dark horse: the cheapest possible foliage on a tile GPU (fully opaque, no discard) if the art direction allows it. <strong>Route E</strong>, blend transparency, is almost never right for canopies (section 02 and Part 5). <strong>Route F</strong>, hemi-octahedral impostors (Amplify Impostors, $30 offer price when checked), is an add-on far-LOD tier for large outdoor worlds with repeated species, not a standalone route &mdash; its 3-view blend costs 3 atlas samples per fragment, which can exceed a crossed-quad LOD on Quest.</p>
+  <h3>Where the techniques come from</h3>
+  <p><strong>Cluster normals</strong> are the standard shipped-game canopy trick: cards shaded from a fitted volume&rsquo;s normals instead of their own. SpeedTree exposes it as the Leaf Mesh Generator&rsquo;s <code>Puffiness</code> and <code>Parent Puffiness</code> properties; the Blender route here (proxy blob + Data Transfer, Face Corner Data &rarr; Custom Normals) is the free equivalent, documented in the YarsaLabs tutorial and automated by the included script. Interior darkening by crown depth (1.0 rim &rarr; 0.65 centre) follows DasPeTe&rsquo;s worked foliage example. <strong>Translucency</strong> is Barr&eacute;-Brisebois &amp; Bouchard&rsquo;s Frostbite term (GDC 2011), including the author&rsquo;s own spherical-Gaussian <code>exp2</code> optimisation; the thickness-map parameterisation mirrors CryEngine&rsquo;s shipped Vegetation shader (<code>Transmittance Color</code> / <code>Transmittance Multiplier</code>, opacity map as thickness). <strong>Wind</strong> descends from Crysis (GPU Gems 3, ch. 16): vertex-shader bending with per-vertex parameters in vertex colours &mdash; note CryEngine&rsquo;s channel convention (blue = branch, red = detail) differs from this library&rsquo;s fixed packing, which is why the packing is stated on every asset. <strong>Ghost of Tsushima</strong>&rsquo;s GDC grass talk contributes policy, not pipeline: cull aggressively, two geometry tiers, clump-level variation, one unified wind field, normals blended toward a shared clump normal with distance. Its headline figures (&asymp;83,000 animated blades in &asymp;2.5 ms of just over 1 M considered) come from summaries of the talk, are flagged unverified in text by one analysis, and describe a PS4 compute pipeline that does not exist in a VRChat Built-in world. <strong>Genshin Impact</strong> had no primary foliage-technique source in the research and is treated as an art reference only.</p>
+  <h3>Comparable products (prices as listed 2026-12-19 — re-check before buying; Asset Store prices move with sales)</h3>
+  <ul>
+    <li><strong>The Vegetation Engine (BOXOPHOBIC)</strong> — $90. BiRP/URP/HDRP unified vegetation system: wind, seasons, subsurface, interaction; &gt;50 toggleable parameters. Listing warns it is expensive for mobile and needs Shader Model 4.5+; the Mobile Shaders Module is a separate add-on. No VRChat/Quest validation found.</li>
+    <li><strong>Amplify Impostors (Amplify Creations)</strong> — $30 offer price shown ($60 list in some snippets). One-click octahedral/spherical impostor bakes for BiRP + URP/HDRP. The Route F far-LOD option only.</li>
+    <li><strong>Interactive Foliage System: Seasons, SSS &amp; Wind</strong> — $19.99, <strong>URP only</strong>: excluded for this target, but its architecture (dual-frequency wind from vertex-colour masks, wind/season maths isolated in the vertex stage) independently confirms this shader&rsquo;s design.</li>
+    <li><strong>Stylized anime trees (KumaBeer)</strong> — $25, Built-in + URP: 10 trees + 2 bushes on 2 materials, foliage from one greyscale mask at 512&times;512. Proof small BiRP foliage packs exist; stylised, no wind/season system claimed.</li>
+    <li><strong>Arborist — Seasonal Procedural Trees</strong> — URP + Built-in, Unity 2022.3+: seasonal shaders exposing <em>Seasonal Tint: Color / Strength (0&ndash;1) / Blend Mode</em>, and exports a <strong>separate mesh per season</strong> &mdash; the model for Part 4&rsquo;s two season routes.</li>
+    <li><strong>Foliage Prep (Blender add-on)</strong> — automates the cluster-normal transfer with modes Hull / Ellipsoid / Sphere and controls named Strength, Smoothness, Up Bias and Clumps; the manual Data Transfer route in Part 2 is the same operation without the add-on.</li>
+  </ul>
+  <h3>Sources</h3>
+  <ul>
+    <li>VRChat — Android Content Optimization (verified live 2026-12-19): <a href="https://creators.vrchat.com/platforms/android/quest-content-optimization">creators.vrchat.com/platforms/android/quest-content-optimization</a></li>
+    <li>BreakEnder — Why Leaves Glow When the Sun Is Behind Them (verified live): <a href="https://breakender.com/post/foliage-lighting-why-leaves-glow">breakender.com/post/foliage-lighting-why-leaves-glow</a></li>
+    <li>Casta&ntilde;o / The Witness — Computing Alpha Mipmaps (verified live): <a href="https://the-witness.net/news/2010/09/computing-alpha-mipmaps/">the-witness.net/news/2010/09/computing-alpha-mipmaps</a></li>
+    <li>ARM — Advanced VR Graphics Techniques: Alpha Compositing (verified live): <a href="https://support.arm.com/documentation/102073/0100/Alpha-compositing">support.arm.com/documentation/102073/0100</a></li>
+    <li>Barr&eacute;-Brisebois — Approximating Translucency Revisited, with the SG exp2 form (verified live): <a href="https://colinbarrebrisebois.com/2012/04/09/approximating-translucency-revisited-with-simplified-spherical-gaussian/?replytocom=11693">colinbarrebrisebois.com</a></li>
+    <li>CryEngine — Vegetation Shader docs (verified live): <a href="https://www.cryengine.com/docs/static/engines/cryengine-5/categories/23756816/pages/29449329">cryengine.com/docs — Vegetation Shader</a></li>
+    <li>SpeedTree — Leaf Mesh Generator (Puffiness, Cross) (verified live): <a href="https://docs9.speedtree.com/modeler/doku.php?do=export_xhtml&id=leaf_mesh_generator">docs9.speedtree.com — Leaf Mesh Generator</a></li>
+    <li>YarsaLabs — Transferring Normal Data in Blender (verified live): <a href="https://blog.yarsalabs.com/normal-transfer-in-blender/">blog.yarsalabs.com/normal-transfer-in-blender</a></li>
+    <li>Polycount — Smooth foliage like BotW/Europa (verified live): <a href="https://polycount.com/discussion/comment/2702207/">polycount.com/discussion/comment/2702207</a></li>
+    <li>DasPeTe — Leaves: ball normals and interior shading 1 &rarr; 0.65: <a href="https://tutorials.daspete.at/gamedev/browser-games/biomes-and-vegetation-on-voxel-terrain-in-babylonjs/leaves">tutorials.daspete.at — Leaves</a></li>
+    <li>Qualcomm — Adreno Best Practices (LRZ / discard / alpha-to-coverage): <a href="https://docs.qualcomm.com/doc/80-78185-2/topic/mobile_best_practices.html">docs.qualcomm.com — Mobile Best Practices</a></li>
+    <li>Imagination — Do Not Use Discard (PowerVR): <a href="https://docs.imgtec.com/starter-guides/powervr-architecture/html/topics/rules/do-not-use-discard.html">docs.imgtec.com — Do Not Use Discard</a></li>
+    <li>VRChat Feedback — cutout/dithering on Quest discussion (community, contested): <a href="https://feedback.vrchat.com/feature-requests/p/add-a-dithering-shader-to-quest-enabled-shaders-to-simulate-transparency-on-mobi">feedback.vrchat.com</a></li>
+    <li>Unity — ShaderLab AlphaToMask: <a href="https://docs.unity3d.com/2021.3/Documentation/Manual/SL-AlphaToMask.html">docs.unity3d.com — SL-AlphaToMask</a></li>
+    <li>Unity — TextureImporterSettings.mipMapsPreserveCoverage: <a href="https://docs.unity.com/en-us/engine/6000.6/script-reference/unityeditor/textureimportersettings/mipmapspreservecoverage">docs.unity.com — mipMapsPreserveCoverage</a></li>
+    <li>SpeedTree SDK — Hue Variation (m_fByPos &asymp; 0.2 = very noticeable): <a href="https://docs8.speedtree.com/sdk/doku.php?id=hue_variation">docs8.speedtree.com — Hue Variation</a></li>
+    <li>FloraSynth — Levels of Detail (100/70/40/15/0 %, cluster cards, crossed billboards): <a href="https://www.florasynth.com/docs/levels_of_detail">florasynth.com/docs/levels_of_detail</a></li>
+    <li>Quest 3 shader cost measurement (259 shaders, Quest 3): <a href="https://www.patrickreinbold.com/days/2026-10-24-quest-shaders.html">patrickreinbold.com — Quest Shaders</a></li>
+    <li>The Vegetation Engine (price and mobile warnings): <a href="https://www.gameassetdeals.com/asset/159647/the-vegetation-engine">gameassetdeals.com — The Vegetation Engine</a></li>
+    <li>Amplify Impostors: <a href="https://assetstore.unity.com/packages/package/119877">assetstore.unity.com/packages/package/119877</a></li>
+    <li>Arborist — Seasonal Procedural Trees: <a href="https://r2rgames.com/arborist/">r2rgames.com/arborist</a></li>
+  </ul>
+  </div></details>
+</section>
+</main>
+
+<div id="dl-modal" role="dialog" aria-modal="true" aria-labelledby="dl-title">
+  <div class="box">
+    <h3 id="dl-title">Download</h3>
+    <p>Are you sure you wish to download <strong id="dl-name">this file</strong>?</p>
+    <div class="row-btns">
+      <button type="button" id="dl-confirm">Download</button>
+      <button type="button" id="dl-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- Preview controls: names, ranges and defaults mirror the shader file ---------- */
+var CTL_GROUPS=[
+ {name:"Leaves & alpha",open:true,ctls:[
+  {id:"Cutoff",label:"Alpha Cutoff",prop:"_Cutoff",min:0.02,max:0.98,step:0.01,def:0.5},
+  {id:"Color",label:"Species Tint",prop:"_Color",type:"color",def:"#ffffff"}]},
+ {name:"Light through leaves",open:true,ctls:[
+  {id:"Wrap",label:"Wrap Lighting (0 = plain Lambert)",prop:"_Wrap",min:0,max:1,step:0.01,def:0.35},
+  {id:"TranslucencyOn",label:"Translucency On",prop:"_TRANSLUCENCY_ON",type:"check",def:true},
+  {id:"TranslucencyAmount",label:"Translucency Amount",prop:"_TranslucencyAmount",min:0,max:2,step:0.01,def:0.5},
+  {id:"TranslucencyPower",label:"Translucency Power",prop:"_TranslucencyPower",min:1,max:10,step:0.1,def:3},
+  {id:"TranslucencyDistortion",label:"Translucency Distortion",prop:"_TranslucencyDistortion",min:0,max:1,step:0.01,def:0.1},
+  {id:"TranslucencyColor",label:"Translucency Colour",prop:"_TranslucencyColor",type:"color",def:"#8cd959"}]},
+ {name:"Wind",open:true,ctls:[
+  {id:"WindOn",label:"Wind On",prop:"_WIND_ON",type:"check",def:true},
+  {id:"WindStrength",label:"Wind Strength (branch sway)",prop:"_WindStrength",min:0,max:1,step:0.01,def:0.25},
+  {id:"WindFlutter",label:"Wind Flutter (per-card)",prop:"_WindFlutter",min:0,max:1,step:0.01,def:0.35}]},
+ {name:"Season & interior",open:true,ctls:[
+  {id:"Season",label:"Season (0 = Tint A, 1 = Tint B)",prop:"_Season",min:0,max:1,step:0.01,def:0},
+  {id:"SeasonTintA",label:"Season Tint A (spring/summer)",prop:"_SeasonTintA",type:"color",def:"#ffffff"},
+  {id:"SeasonTintB",label:"Season Tint B (autumn)",prop:"_SeasonTintB",type:"color",def:"#ff8c33"},
+  {id:"InteriorAO",label:"Interior AO Strength",prop:"_InteriorAO",min:0,max:1,step:0.01,def:1}]},
+ {name:"Viewer (preview only)",open:true,ctls:[
+  {id:"LOD",label:"LOD tier (in Unity: the LODGroup meshes)",type:"select",def:"0",options:[["0","LOD 0 — full cards"],["1","LOD 1 — ~45% cards, ×1.15"],["2","LOD 2 — crossed cluster cards"],["3","Billboard — crossed quads"]]},
+  {id:"SunAzimuth",label:"Sun Azimuth (°)",type:"range",min:0,max:360,step:1,def:130},
+  {id:"SunElevation",label:"Sun Elevation (°)",type:"range",min:4,max:85,step:1,def:38},
+  {id:"autoOrbit",label:"Slow auto-orbit",type:"check",def:true}]}
+];
+var P={};
+CTL_GROUPS.forEach(function(g){g.ctls.forEach(function(c){P[c.id]=c.def;});});
+var ctlEls={};
+function fmt(c,v){
+  if(c.type==="check")return v?"on":"off";
+  if(c.type==="color")return String(v).toUpperCase();
+  if(c.type==="select"){for(var i=0;i<c.options.length;i++)if(c.options[i][0]===String(v))return c.options[i][1].split(" — ")[0];return String(v);}
+  return Number(v).toFixed(c.step>=1?0:2);
+}
+function buildControls(){
+  var host=document.getElementById("controls");
+  CTL_GROUPS.forEach(function(g){
+    var det=document.createElement("details"); if(g.open)det.open=true;
+    var sum=document.createElement("summary"); sum.textContent=g.name; det.appendChild(sum);
+    g.ctls.forEach(function(c){
+      var row=document.createElement("div"); row.className="row";
+      var lab=document.createElement("label"); lab.htmlFor="ctl-"+c.id;
+      lab.innerHTML=c.label+(c.prop?'<span class="prop">'+c.prop+"</span>":"");
+      row.appendChild(lab);
+      var inp, valEl;
+      if(c.type==="check"){
+        inp=document.createElement("input"); inp.type="checkbox"; inp.className="ctl"; inp.checked=!!c.def;
+        inp.addEventListener("change",function(){P[c.id]=inp.checked; valEl.textContent=fmt(c,P[c.id]); markPresetCustom();});
+      }else if(c.type==="color"){
+        inp=document.createElement("input"); inp.type="color"; inp.value=c.def;
+        inp.addEventListener("input",function(){P[c.id]=inp.value; valEl.textContent=fmt(c,P[c.id]); markPresetCustom();});
+      }else if(c.type==="select"){
+        inp=document.createElement("select"); inp.className="ctl-sel";
+        c.options.forEach(function(o){var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; inp.appendChild(op);});
+        inp.value=c.def;
+        inp.addEventListener("change",function(){P[c.id]=inp.value; valEl.textContent=fmt(c,P[c.id]); markPresetCustom();});
+      }else{
+        inp=document.createElement("input"); inp.type="range";
+        inp.min=c.min; inp.max=c.max; inp.step=c.step; inp.value=c.def;
+        inp.addEventListener("input",function(){P[c.id]=parseFloat(inp.value); valEl.textContent=fmt(c,P[c.id]); markPresetCustom();});
+      }
+      inp.id="ctl-"+c.id; row.appendChild(inp);
+      valEl=document.createElement("span"); valEl.className="val"; valEl.textContent=fmt(c,P[c.id]);
+      row.appendChild(valEl);
+      ctlEls[c.id]={inp:inp,val:valEl,ctl:c};
+      det.appendChild(row);
+    });
+    host.appendChild(det);
+  });
+}
+function applyState(){
+  Object.keys(ctlEls).forEach(function(id){
+    var e=ctlEls[id];
+    if(e.ctl.type==="check"){e.inp.checked=!!P[id];}
+    else{e.inp.value=P[id];}
+    e.val.textContent=fmt(e.ctl,P[id]);
+  });
+}
+/* ---------- Presets ---------- */
+var PRESETS=[
+ {id:"spring",name:"Spring Canopy",note:"The default material values: Cutoff 0.5, Wrap 0.35, Translucency 0.5 at Power 3, Wind 0.25, Flutter 0.35, Season 0, Interior AO full.",
+  v:{Cutoff:0.5,Color:"#ffffff",Wrap:0.35,TranslucencyOn:true,TranslucencyAmount:0.5,TranslucencyPower:3,TranslucencyDistortion:0.1,TranslucencyColor:"#8cd959",WindOn:true,WindStrength:0.25,WindFlutter:0.35,Season:0,SeasonTintA:"#ffffff",SeasonTintB:"#ff8c33",InteriorAO:1,SunAzimuth:130,SunElevation:38}},
+ {id:"backlit",name:"Backlit Evening",note:"Translucency Amount 1.5, Power 4, Wrap 0.5 — and the preview sun dropped low behind the tree (azimuth 230°, elevation 10°). Orbit to the far side of the crown and look toward the sun: the glow is the Frostbite term.",
+  v:{TranslucencyAmount:1.5,TranslucencyPower:4,Wrap:0.5,SunAzimuth:230,SunElevation:10}},
+ {id:"autumn",name:"Autumn Turn",note:"Season 1 — the full Tint B on the one shared material, Wind Strength 0.35. Every tree turns together; per-card variation keeps it from turning uniformly.",
+  v:{Season:1,WindStrength:0.35,SunAzimuth:130,SunElevation:38}},
+ {id:"winter",name:"Winter Thin",note:"Season 0.85 with a brown Tint B, Cutoff raised to 0.68 so the sparsest texels fail the test and the crown thins, Translucency down to 0.25, Wind 0.45, low sun.",
+  v:{Season:0.85,SeasonTintB:"#a8642f",Cutoff:0.68,TranslucencyAmount:0.25,WindStrength:0.45,SunAzimuth:150,SunElevation:18}},
+ {id:"gale",name:"Gale",note:"Wind Strength 1, Flutter 1, Season 0.1 — both wind layers at full. Branch tips travel ~0.35 m; every card flutters at ~3 cm. The stress test for the motion.",
+  v:{WindOn:true,WindStrength:1,WindFlutter:1,Season:0.1,SunAzimuth:130,SunElevation:45}}
+];
+var activePreset="spring";
+function markPresetCustom(){
+  if(activePreset==="custom")return;
+  activePreset="custom";
+  document.querySelectorAll("#presets button").forEach(function(b){b.classList.remove("on");});
+  document.getElementById("preset-note").textContent="Custom — you have moved a slider away from the preset values. Tap a preset to return to a known set.";
+}
+function buildPresets(){
+  var host=document.getElementById("presets");
+  PRESETS.forEach(function(pr){
+    var b=document.createElement("button"); b.type="button"; b.textContent=pr.name; b.dataset.preset=pr.id;
+    if(pr.id===activePreset)b.classList.add("on");
+    b.addEventListener("click",function(){
+      Object.keys(pr.v).forEach(function(k){P[k]=pr.v[k];});
+      activePreset=pr.id; applyState();
+      document.querySelectorAll("#presets button").forEach(function(x){x.classList.toggle("on",x.dataset.preset===pr.id);});
+      document.getElementById("preset-note").textContent=pr.note;
+    });
+    host.appendChild(b);
+  });
+  document.getElementById("preset-note").textContent=PRESETS[0].note;
+  document.getElementById("reset-controls").addEventListener("click",function(){
+    CTL_GROUPS.forEach(function(g){g.ctls.forEach(function(c){P[c.id]=c.def;});});
+    activePreset="spring"; applyState();
+    document.querySelectorAll("#presets button").forEach(function(x){x.classList.toggle("on",x.dataset.preset==="spring");});
+    document.getElementById("preset-note").textContent=PRESETS[0].note;
+  });
+}
+/* ---------- Property spec table ---------- */
+var SPEC=[
+ ["_MainTex","Texture (sRGB on) · —","The one shared leaf atlas: RGB = albedo, A = alpha/cutout. 1024×1024 maximum, every species in it. Import: Preserve Coverage ON, Alpha Test Reference Value = _Cutoff (Part 1)."],
+ ["_Cutoff","Range 0–1 · default 0.5","The alpha-test threshold. Texels below it are discarded. Raising it thins the crown (Winter Thin uses 0.68); lowering it thickens close-up silhouettes and cast shadow shapes. Must match the atlas import reference value for a permanent change."],
+ ["_Color","Colour · default white (1,1,1,1)","Species tint multiplier on the shared material. Species differ by atlas region and this tint — never by cloned materials."],
+ ["_Wrap","Range 0–1 · default 0.35","Wrap lighting amount in saturate((NdotL + w) / (1 + w)²). 0 = plain Lambert. 0.3–0.5 is the leaf range from the research."],
+ ["_TRANSLUCENCY_ON","Toggle (uniform) · default 1 (on)","Uniform gate for the Frostbite translucency block — a float, not a shader keyword, so there is one compiled variant. At 0 the fragment branch skips the whole term."],
+ ["_TranslucencyColor","Colour · default (0.55, 0.85, 0.35)","Tint of the transmitted light (CryEngine's Transmittance Color). Warmer and more saturated than the albedo sells the glow."],
+ ["_TranslucencyAmount","Range 0–2 · default 0.5","Scale of the translucency term (the Frostbite scale factor). 0 = off in effect, though the toggle is the cleaner gate."],
+ ["_TranslucencyPower","Float · default 3","Concentration of the backlight glow, used in the spherical-Gaussian form exp2(x·n − n) with n pre-scaled by 1/ln 2 ≈ 1.4427. Higher = glow only when looking almost straight into the sun."],
+ ["_TranslucencyDistortion","Range 0–1 · default 0.1","How far the normal bends the light vector before the dot product — softens and widens the glow so it does not need a perfectly thin leaf angle."],
+ ["_WIND_ON","Toggle (uniform) · default 1 (on)","Uniform gate for all vertex wind. At 0 the vertex function returns a zero offset before any sin() runs — in both the visible pass and the ShadowCaster pass, so shadows stay attached."],
+ ["_WindStrength","Range 0–1 · default 0.25","Branch sway amplitude, masked by vertex colour R. Scaled to ≈0.35 m at the branch tips at 1. Direction and gust come from the global _GlobalWindDir, not from here."],
+ ["_WindFlutter","Range 0–1 · default 0.35","Per-card flutter amplitude, masked by vertex colour G and phased by B. Scaled to ≈3 cm at 1 — high frequency, small amplitude, per production guidance."],
+ ["_Season","Range 0–1 · default 0","Global season position on the one shared material: albedo is multiplied by lerp(_SeasonTintA, _SeasonTintB, _Season). Driven by the world's one UdonBehaviour; every tree turns together."],
+ ["_SeasonTintA","Colour · default white (1,1,1,1)","The spring/summer end of the season lerp. White = the atlas's own colours."],
+ ["_SeasonTintB","Colour · default (1, 0.55, 0.2)","The autumn end of the season lerp — a warm orange multiplier. A tint cannot change silhouette; winter thinning is done by also raising _Cutoff (Part 4)."],
+ ["_InteriorAO","Range 0–1 · default 1","Strength of the baked interior AO in vertex colour A (1 at the crown rim → ~0.65 at the centre). Applied fully to ambient, half to direct light. At 0 the channel is ignored."],
+ ["_GlobalWindDir","Global Vector4 (not a material property) · unset = fallback","Set once per world by one UdonBehaviour via Shader.SetGlobalVector: xyz = wind direction, w = gust multiplier. Unset it reads (0,0,0,0) and the shader falls back to direction (1, 0, 0.35), gust 1. Global, so instancing and batching survive."]
+];
+function buildSpec(){
+  var t=document.getElementById("spec-table");
+  var html="<tr><th>Property</th><th>Type · range · default — and what it does</th></tr>";
+  SPEC.forEach(function(r){html+="<tr><th><code>"+r[0]+"</code></th><td><strong>"+r[1]+"</strong><br>"+r[2]+"</td></tr>";});
+  t.innerHTML=html;
+}
+/* ---------- Step checklists (session-only ticks) ---------- */
+function wireChecklists(){
+  document.querySelectorAll(".checklist-block").forEach(function(block){
+    var boxes=block.querySelectorAll('input[type="checkbox"]');
+    var count=block.querySelector(".step-progress .count");
+    var fill=block.querySelector(".step-progress .fill");
+    function update(){
+      var done=0; boxes.forEach(function(b){ if(b.checked)done++; b.closest(".step-item").classList.toggle("done",b.checked); });
+      count.textContent=done+" / "+boxes.length+" done";
+      fill.style.width=(boxes.length?100*done/boxes.length:0)+"%";
+    }
+    boxes.forEach(function(b){b.addEventListener("change",update);});
+    var reset=block.querySelector(".step-reset");
+    if(reset)reset.addEventListener("click",function(){boxes.forEach(function(b){b.checked=false;});update();});
+    update();
+  });
+}
+/* ---------- Download confirmation + verify ---------- */
+function wireDownloads(){
+  var modal=document.getElementById("dl-modal");
+  var nameEl=document.getElementById("dl-name");
+  var pending=null;
+  document.querySelectorAll("[data-dl]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      pending=btn.getAttribute("data-dl");
+      nameEl.textContent=btn.getAttribute("data-name")||"this file";
+      modal.classList.add("open");
+    });
+  });
+  document.getElementById("dl-cancel").addEventListener("click",function(){modal.classList.remove("open");pending=null;});
+  modal.addEventListener("click",function(e){if(e.target===modal){modal.classList.remove("open");pending=null;}});
+  document.getElementById("dl-confirm").addEventListener("click",function(){
+    if(pending){
+      var a=document.createElement("a"); a.href=pending; a.download=pending.split("/").pop();
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+    modal.classList.remove("open"); pending=null;
+  });
+  var vb=document.getElementById("verify-btn"), vbox=document.getElementById("verify-box");
+  vb.addEventListener("click",function(){
+    var open=vbox.classList.toggle("open");
+    vb.setAttribute("aria-expanded",open?"true":"false");
+  });
+}
+buildControls(); buildPresets(); buildSpec(); wireChecklists(); wireDownloads();
+</script>
+
+<script>
+"use strict";
+/* ================= WebGL preview — same maths, properties and presets as the download ================= */
+(function(){
+var canvas=document.getElementById("gl");
+/* GPU release rule: all GL objects are created by initGL() below, so the whole
+   setup can be re-run after the context is released on pagehide and restored
+   on return. Everything the render loop and handlers use is declared here in
+   the shared scope and only ASSIGNED inside initGL() — never re-declared. */
+var gl=null, loseExt=null, contextLost=false;
+var canopyProg=null, CU={}, simpleProg=null, SU={};
+var atlasTex=null, crownTex=null, puffTex=null, lodGeos=null;
+var ground=null, trunk=null, cores=null;
+var rafId=0, loopRunning=false;
+
+/* ---- deterministic RNG + noise ---- */
+function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hash2(x,y){var s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s);}
+function vnoise(x,y){
+  var xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;
+  var u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+  return hash2(xi,yi)*(1-u)*(1-v)+hash2(xi+1,yi)*u*(1-v)+hash2(xi,yi+1)*(1-u)*v+hash2(xi+1,yi+1)*u*v;
+}
+function fbm(x,y,oct){var a=0.5,f=1,s=0,n=0;for(var i=0;i<oct;i++){s+=a*vnoise(x*f,y*f);n+=a;a*=0.5;f*=2.03;}return s/n;}
+
+/* ---- atlas painting (stand-in for the builder's 1024 atlas: 4 cluster sprites) ---- */
+function leafPath(ctx,len,wid){
+  ctx.beginPath();
+  ctx.moveTo(0,0);
+  ctx.quadraticCurveTo(len*0.5,-wid*0.5,len,0);
+  ctx.quadraticCurveTo(len*0.5,wid*0.5,0,0);
+  ctx.closePath();
+}
+function paintCluster(ctx,ox,oy,size,rng,hueBase){
+  var cx=ox+size/2, cy=oy+size/2;
+  /* twig stems fanning from a base point */
+  ctx.strokeStyle="rgba(84,62,38,1)"; ctx.lineCap="round";
+  var stems=6;
+  for(var s=0;s<stems;s++){
+    var ang=(s/stems)*Math.PI*2+rng()*0.7;
+    var sl=size*(0.16+rng()*0.14);
+    ctx.lineWidth=3.2;
+    ctx.beginPath(); ctx.moveTo(cx,cy+size*0.18);
+    ctx.quadraticCurveTo(cx+Math.cos(ang)*sl*0.5, cy+size*0.18+Math.sin(ang)*sl*0.5-size*0.05, cx+Math.cos(ang)*sl, cy+size*0.18+Math.sin(ang)*sl);
+    ctx.stroke();
+  }
+  var leaves=26;
+  for(var i=0;i<leaves;i++){
+    var a=rng()*Math.PI*2, rr=Math.sqrt(rng())*size*0.40;
+    var lx=cx+Math.cos(a)*rr, ly=cy+size*0.08+Math.sin(a)*rr*0.92;
+    var len=size*(0.16+rng()*0.13), wid=len*0.52;
+    var rot=rng()*Math.PI*2;
+    var hue=hueBase+(rng()*26-13), lig=26+rng()*22, sat=42+rng()*22;
+    ctx.save(); ctx.translate(lx,ly); ctx.rotate(rot);
+    ctx.fillStyle="hsl("+hue+","+sat+"%,"+lig+"%)";
+    leafPath(ctx,len,wid); ctx.fill();
+    ctx.strokeStyle="hsla("+hue+","+sat+"%,"+(lig+14)+"%,0.55)"; ctx.lineWidth=1.1;
+    ctx.beginPath(); ctx.moveTo(len*0.08,0); ctx.lineTo(len*0.9,0); ctx.stroke();
+    ctx.restore();
+  }
+}
+function makeAtlasTexture(){
+  var cv=document.createElement("canvas"); cv.width=1024; cv.height=1024;
+  var ctx=cv.getContext("2d");
+  ctx.clearRect(0,0,1024,1024);
+  var rng=mulberry(1234);
+  var hues=[96,88,104,80];
+  for(var q=0;q<4;q++){
+    paintCluster(ctx,(q%2)*512,Math.floor(q/2)*512,512,rng,hues[q]);
+  }
+  var t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1024,1024,0,gl.RGBA,gl.UNSIGNED_BYTE,cv);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  return t;
+}
+function makeCrownTexture(){
+  var S=512, cv=document.createElement("canvas"); cv.width=S; cv.height=S;
+  var ctx=cv.getContext("2d");
+  var rng=mulberry(777);
+  /* trunk stub */
+  ctx.fillStyle="rgb(74,56,38)";
+  ctx.beginPath(); ctx.moveTo(S*0.47,S); ctx.lineTo(S*0.53,S); ctx.lineTo(S*0.515,S*0.72); ctx.lineTo(S*0.485,S*0.72); ctx.closePath(); ctx.fill();
+  var cx=S/2, cy=S*0.44, R=S*0.46;
+  for(var i=0;i<420;i++){
+    var a=rng()*Math.PI*2;
+    var edgeNoise=0.82+0.30*fbm(Math.cos(a)*1.6+5,Math.sin(a)*1.6+2,2);
+    var rr=Math.sqrt(rng())*R*edgeNoise;
+    var lx=cx+Math.cos(a)*rr, ly=cy+Math.sin(a)*rr*0.94;
+    var len=15+rng()*22, wid=len*0.52, rot=rng()*Math.PI*2;
+    var depth=rr/(R);
+    var hue=92+(rng()*24-12), lig=20+depth*16+rng()*10, sat=40+rng()*20;
+    ctx.save(); ctx.translate(lx,ly); ctx.rotate(rot);
+    ctx.fillStyle="hsl("+hue+","+sat+"%,"+lig+"%)";
+    leafPath(ctx,len,wid); ctx.fill();
+    ctx.restore();
+  }
+  var t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,S,S,0,gl.RGBA,gl.UNSIGNED_BYTE,cv);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  return t;
+}
+function makePuffTexture(){
+  /* stand-in for a baked render of one puff: a dense, soft round cluster */
+  var S=512, cv=document.createElement("canvas"); cv.width=S; cv.height=S;
+  var ctx=cv.getContext("2d");
+  var rng=mulberry(2024);
+  var cx=S/2, cy=S/2, R=S*0.47;
+  for(var i=0;i<380;i++){
+    var a=rng()*Math.PI*2;
+    var edgeNoise=0.84+0.28*fbm(Math.cos(a)*1.8+9,Math.sin(a)*1.8+4,2);
+    var rr=Math.sqrt(rng())*R*edgeNoise;
+    var lx=cx+Math.cos(a)*rr, ly=cy+Math.sin(a)*rr;
+    var len=17+rng()*24, wid=len*0.52, rot=rng()*Math.PI*2;
+    var depth=rr/R;
+    var hue=94+(rng()*24-12), lig=21+depth*17+rng()*10, sat=42+rng()*20;
+    ctx.save(); ctx.translate(lx,ly); ctx.rotate(rot);
+    ctx.fillStyle="hsl("+hue+","+sat+"%,"+lig+"%)";
+    leafPath(ctx,len,wid); ctx.fill();
+    ctx.restore();
+  }
+  var t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,S,S,0,gl.RGBA,gl.UNSIGNED_BYTE,cv);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  return t;
+}
+
+/* ---- GL helpers ---- */
+function shader(type,src){
+  var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function program(vs,fs){
+  var p=gl.createProgram();
+  gl.attachShader(p,shader(gl.VERTEX_SHADER,vs)); gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+function hexRGB(h){
+  return [parseInt(h.slice(1,3),16)/255, parseInt(h.slice(3,5),16)/255, parseInt(h.slice(5,7),16)/255];
+}
+
+/* ---- canopy program: the download's maths, in GLSL (created inside initGL) ---- */
+function createPrograms(){
+canopyProg=program(
+"#version 300 es\n"+
+"layout(location=0) in vec3 aPos; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUV;"+
+"layout(location=3) in vec4 aCol; layout(location=4) in float aHue;"+
+"uniform mat4 uMVP; uniform float uTime,uWindOn,uWindStrength,uWindFlutter; uniform vec3 uWindDir;"+
+"out vec3 vWP; out vec3 vN; out vec2 vUV; out vec4 vCol; out float vHue;"+
+"void main(){"+
+" vec3 wp=aPos;"+
+" if(uWindOn>0.5){"+
+"  float phase=aCol.b*6.2831853; float t=uTime;"+
+"  float gustPhase=dot(wp.xz,vec2(0.11,0.073));"+
+"  float sway=sin(t*1.15+gustPhase+phase*0.4)+0.6*sin(t*0.61+gustPhase*1.7+phase);"+
+"  wp+=uWindDir*(sway*0.11*uWindStrength*aCol.r);"+
+"  float fl=sin(t*7.3+phase+wp.x*1.7+wp.y*2.3)+0.5*sin(t*11.7+phase*1.3+wp.z*1.9);"+
+"  wp+=vec3(0.3,1.0,0.2)*(fl*0.011*uWindFlutter*aCol.g);"+
+" }"+
+" vWP=wp; vN=aN; vUV=aUV; vCol=aCol; vHue=aHue;"+
+" gl_Position=uMVP*vec4(wp,1.0);}",
+"#version 300 es\n"+
+"precision highp float;"+
+"uniform sampler2D uTex;"+
+"uniform float uCutoff,uWrap,uTransOn,uTransAmount,uTransPower,uTransDist,uSeason,uAO;"+
+"uniform vec3 uTint,uTransColor,uTintA,uTintB,uSunDir,uSunColor,uCam,uFogColor;"+
+"in vec3 vWP; in vec3 vN; in vec2 vUV; in vec4 vCol; in float vHue; out vec4 frag;"+
+"void main(){"+
+" vec4 tex=texture(uTex,vUV);"+
+" float a=tex.a;"+
+" float w=max(fwidth(a),0.0001);"+
+" a=(a-uCutoff)/w*0.5+uCutoff;"+
+" if(a<uCutoff) discard;"+
+" vec3 N=normalize(vN)*(gl_FrontFacing?1.0:-1.0);"+
+" vec3 V=normalize(uCam-vWP);"+
+" vec3 L=normalize(uSunDir);"+
+" vec3 albedo=tex.rgb*uTint;"+
+" albedo*=mix(uTintA,uTintB,uSeason);"+
+" albedo*=mix(0.93,1.07,vHue);"+
+" albedo=mix(albedo,albedo*vec3(1.05,1.0,0.90),vHue*0.5);"+
+" float ao=mix(1.0,vCol.a,uAO);"+
+" float ndl=dot(N,L);"+
+" float denom=1.0+uWrap;"+
+" float wrapDiff=clamp((ndl+uWrap)/(denom*denom),0.0,1.0);"+
+" vec3 col=albedo*uSunColor*wrapDiff*mix(1.0,ao,0.5);"+
+" vec3 ambient=mix(vec3(0.15,0.14,0.11),vec3(0.42,0.48,0.55),N.y*0.5+0.5);"+
+" col+=albedo*ambient*ao;"+
+" if(uTransOn>0.5){"+
+"  vec3 LT=normalize(L+N*uTransDist);"+
+"  float back=clamp(dot(V,-LT),0.0,1.0);"+
+"  float sg=exp2(back*uTransPower*1.4427-uTransPower*1.4427);"+
+"  float thickness=0.35+0.5*vCol.a;"+
+"  col+=albedo*uTransColor*uSunColor*(sg*uTransAmount*thickness);"+
+" }"+
+" float dist=length(uCam-vWP);"+
+" col=mix(col,uFogColor,smoothstep(26.0,70.0,dist));"+
+" frag=vec4(col,1.0);"+
+"}");
+CU={}; ["uMVP","uTime","uWindOn","uWindStrength","uWindFlutter","uWindDir","uTex","uCutoff","uWrap","uTransOn","uTransAmount","uTransPower","uTransDist","uSeason","uAO","uTint","uTransColor","uTintA","uTintB","uSunDir","uSunColor","uCam","uFogColor"].forEach(function(n){CU[n]=gl.getUniformLocation(canopyProg,n);});
+
+/* ---- simple program: ground, trunk, cores (plain lambert + hemisphere) ---- */
+simpleProg=program(
+"#version 300 es\n"+
+"layout(location=0) in vec3 aPos; layout(location=1) in vec3 aN; layout(location=2) in vec3 aCol;"+
+"uniform mat4 uMVP; out vec3 vN; out vec3 vCol; out vec3 vWP;"+
+"void main(){vN=aN;vCol=aCol;vWP=aPos;gl_Position=uMVP*vec4(aPos,1.0);}",
+"#version 300 es\n"+
+"precision highp float; in vec3 vN; in vec3 vCol; in vec3 vWP;"+
+"uniform vec3 uSunDir,uSunColor,uCam,uFogColor; out vec4 frag;"+
+"void main(){vec3 N=normalize(vN); vec3 L=normalize(uSunDir);"+
+" float d=max(dot(N,L),0.0);"+
+" vec3 amb=mix(vec3(0.14,0.13,0.10),vec3(0.38,0.44,0.50),N.y*0.5+0.5);"+
+" vec3 col=vCol*(amb+uSunColor*d);"+
+" float dist=length(uCam-vWP);"+
+" col=mix(col,uFogColor,smoothstep(26.0,70.0,dist));"+
+" frag=vec4(col,1.0);}");
+SU={mvp:gl.getUniformLocation(simpleProg,"uMVP"),sun:gl.getUniformLocation(simpleProg,"uSunDir"),sunCol:gl.getUniformLocation(simpleProg,"uSunColor"),cam:gl.getUniformLocation(simpleProg,"uCam"),fog:gl.getUniformLocation(simpleProg,"uFogColor")};
+}
+
+/* ---- canopy geometry: puffs of cluster cards with blob normals + packed vertex colours ---- */
+function clamp01(x){return Math.max(0,Math.min(1,x));}
+var PLANTS=[
+ {origin:[0,0,0], scale:1, seed:42, hue:0.15, puffs:[[0,4.55,0,1.30],[1.02,3.95,0.28,0.98],[-0.98,4.0,-0.24,1.02],[0.32,3.85,-0.92,0.88],[-0.38,3.8,0.92,0.88],[0.88,4.85,-0.58,0.82],[-0.82,4.8,0.62,0.82]]},
+ {origin:[3.6,0,2.0], scale:0.52, seed:913, hue:0.55, puffs:[[0,1.30,0,0.95],[0.62,0.95,0.22,0.66],[-0.60,1.0,-0.18,0.68]]},
+ {origin:[-3.9,0,2.8], scale:0.44, seed:517, hue:0.85, puffs:[[0,1.25,0,0.9],[0.55,0.9,-0.2,0.62],[-0.58,0.95,0.24,0.64]]}
+];
+function plantFrame(pl){
+  var minY=1e9,maxY=-1e9,maxR=0,c=[0,0,0];
+  pl.puffs.forEach(function(pf){c[0]+=pf[0];c[1]+=pf[1];c[2]+=pf[2];});
+  c=[c[0]/pl.puffs.length,c[1]/pl.puffs.length,c[2]/pl.puffs.length];
+  pl.puffs.forEach(function(pf){
+    minY=Math.min(minY,pf[1]-pf[3]); maxY=Math.max(maxY,pf[1]+pf[3]);
+    var d=Math.sqrt((pf[0]-c[0])*(pf[0]-c[0])+(pf[1]-c[1])*(pf[1]-c[1])+(pf[2]-c[2])*(pf[2]-c[2]))+pf[3];
+    maxR=Math.max(maxR,d);
+  });
+  return {centre:c,minY:minY,maxY:maxY,radius:maxR};
+}
+function randDir(rng){
+  var u=rng()*2-1, th=rng()*Math.PI*2, s=Math.sqrt(1-u*u);
+  return [s*Math.cos(th),u,s*Math.sin(th)];
+}
+function buildCanopy(density,sizeFactor){
+  var pos=[],nor=[],uv=[],col=[],hue=[],idx=[];
+  PLANTS.forEach(function(pl){
+    var rng=mulberry(pl.seed);
+    var fr=plantFrame(pl);
+    var crownC=[pl.origin[0]+fr.centre[0]*pl.scale, pl.origin[1]+fr.centre[1]*pl.scale, pl.origin[2]+fr.centre[2]*pl.scale];
+    pl.puffs.forEach(function(pf){
+      var pc=[pl.origin[0]+pf[0]*pl.scale, pl.origin[1]+pf[1]*pl.scale, pl.origin[2]+pf[2]*pl.scale];
+      var pr=pf[3]*pl.scale;
+      var count=Math.round(120*pr*pr*density);
+      var quad=Math.floor(rng()*4);
+      for(var i=0;i<count;i++){
+        var d=randDir(rng);
+        var shell=0.70+0.30*rng();
+        var cc=[pc[0]+d[0]*pr*shell, pc[1]+d[1]*pr*shell, pc[2]+d[2]*pr*shell];
+        var size=0.60*Math.sqrt(pr)*(0.85+0.3*rng())*sizeFactor;
+        /* random card orientation: facing biased outward, tilted randomly */
+        var a=randDir(rng);
+        var bx=d[0]+a[0]*0.9, by=d[1]+a[1]*0.9, bz=d[2]+a[2]*0.9;
+        var bl=Math.sqrt(bx*bx+by*by+bz*bz)||1; bx/=bl;by/=bl;bz/=bl;
+        var ux=a[0],uy=a[1],uz=a[2];
+        var vx=by*uz-bz*uy, vy=bz*ux-bx*uz, vz=bx*uy-by*ux;
+        var vl=Math.sqrt(vx*vx+vy*vy+vz*vz)||1; vx/=vl;vy/=vl;vz/=vl;
+        ux=vy*bz-vz*by; uy=vz*bx-vx*bz; uz=vx*by-vy*bx;
+        var corners=[[-1,-1,0.10],[1,-1,0.35],[1,1,1.0],[-1,1,0.80]];
+        var base=pos.length/3;
+        var phase=rng();
+        var depth=clamp01(Math.sqrt((cc[0]-crownC[0])*(cc[0]-crownC[0])+(cc[1]-crownC[1])*(cc[1]-crownC[1])+(cc[2]-crownC[2])*(cc[2]-crownC[2]))/(fr.radius*pl.scale));
+        var ao=0.65+0.35*depth;
+        var hN=clamp01((cc[1]/pl.scale-fr.minY)/Math.max(fr.maxY-fr.minY,0.001));
+        var rad=clamp01(Math.sqrt((cc[0]-pl.origin[0])*(cc[0]-pl.origin[0])+(cc[2]-pl.origin[2])*(cc[2]-pl.origin[2]))/(fr.radius*pl.scale));
+        var sway=clamp01(0.5*hN+0.5*rad);
+        var qx=(quad%2)*0.5, qy=Math.floor(quad/2)*0.5;
+        for(var k=0;k<4;k++){
+          var lx=corners[k][0]*size*0.5, ly=corners[k][1]*size*0.5;
+          var wx=cc[0]+ux*lx+vx*ly, wy=cc[1]+uy*lx+vy*ly, wz=cc[2]+uz*lx+vz*ly;
+          pos.push(wx,wy,wz);
+          var nx=wx-pc[0],ny=wy-pc[1],nz=wz-pc[2],nl=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;
+          nor.push(nx/nl,ny/nl,nz/nl);
+          uv.push(qx+(corners[k][0]*0.5+0.5)*0.5, qy+(corners[k][1]*0.5+0.5)*0.5);
+          col.push(sway,corners[k][2],phase,ao);
+          hue.push(pl.hue);
+        }
+        idx.push(base,base+1,base+2, base,base+2,base+3);
+      }
+    });
+  });
+  return uploadCanopy(pos,nor,uv,col,hue,idx);
+}
+function uploadCanopy(pos,nor,uv,col,hue,idx){
+  var vao=gl.createVertexArray(); gl.bindVertexArray(vao);
+  function buf(loc,data,sz){var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,sz,gl.FLOAT,false,0,0);}
+  buf(0,pos,3); buf(1,nor,3); buf(2,uv,2); buf(3,col,4); buf(4,hue,1);
+  var ib=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(idx),gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return {vao:vao,count:idx.length};
+}
+function buildCrossed(perPuff){
+  var pos=[],nor=[],uv=[],col=[],hue=[],idx=[];
+  PLANTS.forEach(function(pl){
+    var rng=mulberry(pl.seed+31);
+    var fr=plantFrame(pl);
+    var crownC=[pl.origin[0]+fr.centre[0]*pl.scale, pl.origin[1]+fr.centre[1]*pl.scale, pl.origin[2]+fr.centre[2]*pl.scale];
+    pl.puffs.forEach(function(pf){
+      var pc=[pl.origin[0]+pf[0]*pl.scale, pl.origin[1]+pf[1]*pl.scale, pl.origin[2]+pf[2]*pl.scale];
+      var pr=pf[3]*pl.scale*(perPuff?0.98:2.1);
+      var cy=perPuff?pc[1]:pl.origin[1]+(fr.centre[1])*pl.scale;
+      var centre=perPuff?pc:crownC;
+      if(!perPuff&&pf!==pl.puffs[0])return;
+      var quad=Math.floor(rng()*4), qx=(quad%2)*0.5, qy=Math.floor(quad/2)*0.5;
+      var phase=rng();
+      var depth=clamp01(Math.sqrt((pc[0]-crownC[0])*(pc[0]-crownC[0])+(pc[1]-crownC[1])*(pc[1]-crownC[1])+(pc[2]-crownC[2])*(pc[2]-crownC[2]))/(fr.radius*pl.scale));
+      var ao=0.70+0.30*depth;
+      var yaw=rng()*Math.PI;
+      for(var q=0;q<(perPuff?2:3);q++){
+        var ang=yaw+q*(perPuff?Math.PI/2:Math.PI/3);
+        var ux=Math.cos(ang),uz=Math.sin(ang);
+        var base=pos.length/3;
+        var corners=[[-1,-1],[1,-1],[1,1],[-1,1]];
+        for(var k=0;k<4;k++){
+          var wx=centre[0]+ux*corners[k][0]*pr, wy=cy+corners[k][1]*pr*(perPuff?1:0.82), wz=centre[2]+uz*corners[k][0]*pr;
+          pos.push(wx,wy,wz);
+          var nx=wx-centre[0],ny=(wy-cy)*0.4,nz=wz-centre[2],nl=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;
+          nor.push(nx/nl,ny/nl,nz/nl);
+          if(perPuff)uv.push(corners[k][0]*0.5+0.5, corners[k][1]*0.5+0.5);
+          else uv.push(corners[k][0]*0.5+0.5, corners[k][1]*0.5+0.5);
+          col.push(0.55,0.3,phase,ao);
+          hue.push(pl.hue);
+        }
+        idx.push(base,base+1,base+2, base,base+2,base+3);
+      }
+    });
+  });
+  return uploadCanopy(pos,nor,uv,col,hue,idx);
+}
+
+/* ---- simple geometry: ground, trunk + branches, bush cores ---- */
+function uploadSimple(pos,nor,col,idx){
+  var vao=gl.createVertexArray(); gl.bindVertexArray(vao);
+  function buf(loc,data,sz){var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,sz,gl.FLOAT,false,0,0);}
+  buf(0,pos,3); buf(1,nor,3); buf(2,col,3);
+  if(idx){var ib=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(idx),gl.STATIC_DRAW);}
+  gl.bindVertexArray(null);
+  return {vao:vao,count:idx?idx.length:pos.length/3,indexed:!!idx};
+}
+function groundMesh(){
+  var SEG=56, EXT=68, pos=[],nor=[],col=[],idx=[];
+  for(var j=0;j<=SEG;j++)for(var i=0;i<=SEG;i++){
+    var x=-EXT/2+i/SEG*EXT, z=-EXT/2+j/SEG*EXT;
+    var d=Math.sqrt(x*x+z*z);
+    var y=(fbm(x*0.05+3,z*0.05+8,3)-0.5)*1.05*Math.min(1,Math.max(0,(d-6)/12)) + (fbm(x*0.3,z*0.3,2)-0.5)*0.12;
+    pos.push(x,y,z); nor.push(0,1,0);
+    var g=fbm(x*0.16+9,z*0.16+1,3);
+    var r=0.16+g*0.10, gg=0.26+g*0.13, b=0.10+g*0.05;
+    if(d<2.6){var m=1-d/2.6; r=r*(1-m)+0.30*m; gg=gg*(1-m)+0.24*m; b=b*(1-m)+0.15*m;}
+    col.push(r,gg,b);
+  }
+  for(var j2=0;j2<SEG;j2++)for(var i2=0;i2<SEG;i2++){
+    var a=j2*(SEG+1)+i2,b=a+1,c=a+SEG+1,dd=c+1; idx.push(a,c,b,b,c,dd);
+  }
+  return uploadSimple(pos,nor,col,idx);
+}
+function limb(pos,nor,col,idx,p0,p1,r0,r1,baseCol){
+  var SEG=7;
+  var ax=p1[0]-p0[0],ay=p1[1]-p0[1],az=p1[2]-p0[2];
+  var al=Math.sqrt(ax*ax+ay*ay+az*az); ax/=al;ay/=al;az/=al;
+  var tx=Math.abs(ay)>0.9?1:0, ty=Math.abs(ay)>0.9?0:1;
+  var ux=ty*az-0*ay, uy=0*ax-tx*az, uz=tx*ay-ty*ax;
+  var ul=Math.sqrt(ux*ux+uy*uy+uz*uz)||1; ux/=ul;uy/=ul;uz/=ul;
+  var vx=ay*uz-az*uy, vy=az*ux-ax*uz, vz=ax*uy-ay*ux;
+  var start=pos.length/3;
+  for(var ring=0;ring<2;ring++){
+    var c=ring?p1:p0, r=ring?r1:r0;
+    for(var s=0;s<=SEG;s++){
+      var th=s/SEG*Math.PI*2, cx=Math.cos(th), sx=Math.sin(th);
+      var nx=ux*cx+vx*sx, ny=uy*cx+vy*sx, nz=uz*cx+vz*sx;
+      pos.push(c[0]+nx*r, c[1]+ny*r, c[2]+nz*r);
+      nor.push(nx,ny,nz);
+      var sh=0.9+0.2*hash2(s*3.1,ring*7.7);
+      col.push(baseCol[0]*sh,baseCol[1]*sh,baseCol[2]*sh);
+    }
+  }
+  for(var s2=0;s2<SEG;s2++){
+    var a=start+s2,b=a+1,c=a+SEG+1,d=c+1; idx.push(a,b,c,b,d,c);
+  }
+}
+function trunkMesh(){
+  var pos=[],nor=[],col=[],idx=[];
+  var bark=[0.32,0.24,0.16];
+  limb(pos,nor,col,idx,[0,-0.2,0],[0,3.3,0],0.24,0.13,bark);
+  limb(pos,nor,col,idx,[0,3.0,0],[1.02,3.95,0.28],0.10,0.035,bark);
+  limb(pos,nor,col,idx,[0,3.05,0],[-0.98,4.0,-0.24],0.10,0.035,bark);
+  limb(pos,nor,col,idx,[0,2.8,0],[0.32,3.85,-0.92],0.085,0.03,bark);
+  limb(pos,nor,col,idx,[0,2.85,0],[-0.38,3.8,0.92],0.085,0.03,bark);
+  limb(pos,nor,col,idx,[0,3.3,0],[0,4.55,0],0.09,0.03,bark);
+  PLANTS.slice(1).forEach(function(pl){
+    limb(pos,nor,col,idx,[pl.origin[0],-0.1,pl.origin[2]],[pl.origin[0],0.75*pl.scale+0.35,pl.origin[2]],0.10*pl.scale+0.03,0.05,bark);
+  });
+  return uploadSimple(pos,nor,col,idx);
+}
+function coreMesh(){
+  var pos=[],nor=[],col=[];
+  PLANTS.slice(1).forEach(function(pl){
+    var c=[pl.origin[0], pl.origin[1]+1.15*pl.scale, pl.origin[2]];
+    var R=0.62*pl.scale;
+    var LAT=8,LON=10;
+    for(var j=0;j<LAT;j++)for(var i=0;i<LON;i++){
+      var th0=j/LAT*Math.PI, th1=(j+1)/LAT*Math.PI;
+      var ph0=i/LON*Math.PI*2, ph1=(i+1)/LON*Math.PI*2;
+      function vtx(th,ph){
+        return [c[0]+R*Math.sin(th)*Math.cos(ph), c[1]+R*Math.cos(th)*0.85, c[2]+R*Math.sin(th)*Math.sin(ph)];
+      }
+      var a=vtx(th0,ph0),b=vtx(th0,ph1),cc=vtx(th1,ph0),d=vtx(th1,ph1);
+      [a,cc,b,b,cc,d].forEach(function(v){
+        pos.push(v[0],v[1],v[2]);
+        var nx=v[0]-c[0],ny=(v[1]-c[1])/0.85,nz=v[2]-c[2],nl=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;
+        nor.push(nx/nl,ny/nl,nz/nl);
+        col.push(0.14,0.18,0.07);
+      });
+    }
+  });
+  return uploadSimple(pos,nor,col,null);
+}
+
+/* Re-runnable GL setup: (re)creates the context handle, programs, textures and
+   geometry. All generated content is seeded deterministically (mulberry with
+   fixed per-plant seeds), so a re-run after a context restore rebuilds exactly
+   the scene that was showing before the release. */
+function initGL(){
+  if(!gl){
+    gl=canvas.getContext("webgl2",{antialias:true,alpha:false});
+    if(!gl)return false;
+    loseExt=gl.getExtension("WEBGL_lose_context");
+  }
+  createPrograms();
+  atlasTex=makeAtlasTexture();
+  crownTex=makeCrownTexture();
+  puffTex=makePuffTexture();
+  lodGeos={ "0":buildCanopy(1.0,1.0), "1":buildCanopy(0.45,1.15), "2":buildCrossed(true), "3":buildCrossed(false) };
+  ground=groundMesh(); trunk=trunkMesh(); cores=coreMesh();
+  gl.enable(gl.DEPTH_TEST);
+  return true;
+}
+
+/* ---- camera + matrices ---- */
+function persp(fov,asp,n,f){var t=1/Math.tan(fov/2),d=1/(n-f);return [t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)*d,-1, 0,0,2*f*n*d,0];}
+function lookAt(e,c,up){
+  var zx=e[0]-c[0],zy=e[1]-c[1],zz=e[2]-c[2],zl=1/Math.sqrt(zx*zx+zy*zy+zz*zz); zx*=zl;zy*=zl;zz*=zl;
+  var xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx, xl=1/Math.sqrt(xx*xx+xy*xy+xz*xz); xx*=xl;xy*=xl;xz*=xl;
+  var yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+  return [xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*e[0]+xy*e[1]+xz*e[2]),-(yx*e[0]+yy*e[1]+yz*e[2]),-(zx*e[0]+zy*e[1]+zz*e[2]),1];
+}
+function mul(a,b){var o=new Array(16);for(var c=0;c<4;c++)for(var r=0;r<4;r++){var s=0;for(var k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
+var az=0.85, el=0.52, dist=10, dragging=false, lastX=0, lastY=0, lastInteract=0;
+canvas.addEventListener("pointerdown",function(e){dragging=true;lastX=e.clientX;lastY=e.clientY;lastInteract=performance.now();canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointermove",function(e){
+  if(!dragging)return;
+  az-=(e.clientX-lastX)*0.005; el+=(e.clientY-lastY)*0.004;
+  el=Math.max(0.10,Math.min(1.35,el)); lastX=e.clientX; lastY=e.clientY; lastInteract=performance.now();
+});
+canvas.addEventListener("pointerup",function(){dragging=false;lastInteract=performance.now();});
+canvas.addEventListener("wheel",function(e){e.preventDefault();dist=Math.max(4.5,Math.min(42,dist+e.deltaY*0.02));lastInteract=performance.now();},{passive:false});
+
+function resize(){
+  var w=canvas.clientWidth, h=canvas.clientHeight, dpr=Math.min(window.devicePixelRatio||1,2);
+  var W=Math.round(w*dpr), H=Math.round(h*dpr);
+  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
+  gl.viewport(0,0,W,H);
+}
+function startLoop(){
+  if(loopRunning||contextLost||!gl||document.hidden)return;
+  loopRunning=true;
+  rafId=requestAnimationFrame(frame);
+}
+function stopLoop(){
+  loopRunning=false;
+  if(rafId)cancelAnimationFrame(rafId);
+  rafId=0;
+}
+function frame(now){
+  if(!loopRunning||contextLost)return;
+  resize();
+  if(P.autoOrbit&&!dragging&&now-lastInteract>2500)az+=0.0016;
+  var t=now/1000;
+  var cam=[Math.sin(az)*Math.cos(el)*dist, Math.sin(el)*dist+2.2, Math.cos(az)*Math.cos(el)*dist];
+  var mvp=mul(persp(0.95,canvas.width/Math.max(canvas.height,1),0.1,220),lookAt(cam,[0,2.3,0],[0,1,0]));
+  var saz=P.SunAzimuth*Math.PI/180, sel=P.SunElevation*Math.PI/180;
+  var sunDir=[Math.cos(sel)*Math.sin(saz), Math.sin(sel), Math.cos(sel)*Math.cos(saz)];
+  var warm=1-Math.sin(sel);
+  var sunCol=[(1.02+0.10*warm)*(0.55+0.60*Math.sin(sel)), (0.99+0.02*warm)*(0.55+0.60*Math.sin(sel)), (0.94-0.30*warm)*(0.55+0.60*Math.sin(sel))];
+  var fogCol=[0.10+0.07*warm, 0.13+0.02*warm, 0.16-0.05*warm];
+  gl.clearColor(fogCol[0],fogCol[1],fogCol[2],1);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+
+  /* simple geometry */
+  gl.useProgram(simpleProg);
+  gl.uniformMatrix4fv(SU.mvp,false,mvp);
+  gl.uniform3fv(SU.sun,sunDir); gl.uniform3fv(SU.sunCol,sunCol);
+  gl.uniform3fv(SU.cam,cam); gl.uniform3fv(SU.fog,fogCol);
+  gl.bindVertexArray(ground.vao); gl.drawElements(gl.TRIANGLES,ground.count,gl.UNSIGNED_INT,0);
+  var lod=String(P.LOD);
+  if(lod!=="3"){
+    gl.bindVertexArray(trunk.vao); gl.drawElements(gl.TRIANGLES,trunk.count,gl.UNSIGNED_INT,0);
+    gl.bindVertexArray(cores.vao); gl.drawArrays(gl.TRIANGLES,0,cores.count);
+  }
+
+  /* canopy */
+  gl.useProgram(canopyProg);
+  gl.uniformMatrix4fv(CU.uMVP,false,mvp);
+  gl.uniform1f(CU.uTime,t);
+  gl.uniform1f(CU.uWindOn,P.WindOn?1:0);
+  gl.uniform1f(CU.uWindStrength,P.WindStrength);
+  gl.uniform1f(CU.uWindFlutter,P.WindFlutter);
+  gl.uniform3f(CU.uWindDir,0.94,0,0.34);
+  gl.uniform1f(CU.uCutoff,P.Cutoff);
+  gl.uniform1f(CU.uWrap,P.Wrap);
+  gl.uniform1f(CU.uTransOn,P.TranslucencyOn?1:0);
+  gl.uniform1f(CU.uTransAmount,P.TranslucencyAmount);
+  gl.uniform1f(CU.uTransPower,P.TranslucencyPower);
+  gl.uniform1f(CU.uTransDist,P.TranslucencyDistortion);
+  gl.uniform1f(CU.uSeason,P.Season);
+  gl.uniform1f(CU.uAO,P.InteriorAO);
+  var tc=hexRGB(P.Color); gl.uniform3f(CU.uTint,tc[0],tc[1],tc[2]);
+  var tcol=hexRGB(P.TranslucencyColor); gl.uniform3f(CU.uTransColor,tcol[0],tcol[1],tcol[2]);
+  var ta=hexRGB(P.SeasonTintA); gl.uniform3f(CU.uTintA,ta[0],ta[1],ta[2]);
+  var tb=hexRGB(P.SeasonTintB); gl.uniform3f(CU.uTintB,tb[0],tb[1],tb[2]);
+  gl.uniform3fv(CU.uSunDir,sunDir); gl.uniform3fv(CU.uSunColor,sunCol);
+  gl.uniform3fv(CU.uCam,cam); gl.uniform3fv(CU.uFogColor,fogCol);
+  gl.activeTexture(gl.TEXTURE0); gl.uniform1i(CU.uTex,0);
+  gl.bindTexture(gl.TEXTURE_2D, lod==="3"?crownTex:(lod==="2"?puffTex:atlasTex));
+  var geo=lodGeos[lod];
+  gl.bindVertexArray(geo.vao); gl.drawElements(gl.TRIANGLES,geo.count,gl.UNSIGNED_INT,0);
+  gl.bindVertexArray(null);
+  rafId=requestAnimationFrame(frame);
+}
+
+/* ---- GPU release rule: stop drawing while hidden, release the WebGL context
+   on pagehide, and restore + reinitialise cleanly on return ---- */
+canvas.addEventListener("webglcontextlost",function(e){
+  e.preventDefault();
+  contextLost=true;
+  stopLoop();
+});
+canvas.addEventListener("webglcontextrestored",function(){
+  contextLost=false;
+  if(initGL())startLoop();
+});
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden)stopLoop();
+  else startLoop();
+});
+window.addEventListener("pagehide",function(){
+  stopLoop();
+  if(loseExt){try{loseExt.loseContext();}catch(err){}}
+});
+window.addEventListener("pageshow",function(e){
+  if(!e.persisted)return;
+  if(contextLost&&loseExt){
+    try{
+      if(typeof loseExt.restoreContext==="function")loseExt.restoreContext();
+      else if(typeof loseExt.forceContextRestore==="function")loseExt.forceContextRestore();
+    }catch(err){}
+  }else{
+    startLoop();
+  }
+});
+if(initGL()){
+  startLoop();
+}else{
+  document.getElementById("fallback").style.display="block";
+  canvas.style.display="none";
+}
+})();
+</script>
+</body>
+</html>
