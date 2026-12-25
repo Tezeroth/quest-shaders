@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Quest Shaders and Asset Library</title>
+<meta name="description" content="49 standalone-Quest shaders for VRChat and AltspaceVR world builders — live previews, downloadable Unity shaders and step-by-step apply instructions." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:ital,wght@0,500;0,700;1,600&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; }
+  :root { --safe-b: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+  html, body { margin: 0; padding: 0; background: #000; }
+  body {
+    font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #fff;
+    overflow-x: hidden;
+    min-height: 100dvh;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0;
+  }
+
+  /* ---------- screenshot grid (the whole backdrop, every tile clicks through) ---------- */
+  .grid {
+    position: fixed; top: -14px; left: -14px; right: -14px;
+    bottom: calc(var(--safe-b) + 31px); z-index: 0;
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    grid-template-rows: repeat(6, 1fr);
+    gap: 3px;
+    background: #000;
+    will-change: transform;
+  }
+  .tile {
+    position: relative; display: block; overflow: hidden;
+    background: #0a0a0a; text-decoration: none;
+    outline: none;
+  }
+  .tile img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; display: block;
+    filter: saturate(1.08) brightness(.92);
+    transform: scale(1.001);
+    transition: transform .65s cubic-bezier(.22,.9,.28,1), filter .45s ease;
+  }
+  .tile .tag {
+    position: absolute; left: 8px; bottom: 8px; z-index: 2;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    color: #d9ffb8; background: rgba(0,0,0,.78);
+    border: 1px solid rgba(166,255,94,.55);
+    padding: 4px 8px; border-radius: 999px;
+    opacity: 0; transform: translateY(6px);
+    transition: opacity .3s ease, transform .3s ease;
+    pointer-events: none; white-space: nowrap;
+  }
+  .tile.count {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; background: #050805; color: #a6ff5e; text-align: center; padding: 8px;
+  }
+  .tile.count b {
+    font-family: "Archivo Black", "Arial Black", sans-serif;
+    font-size: clamp(28px, 4.2vw, 54px); line-height: 1; color: #fff;
+  }
+  .tile.count span {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: clamp(9px, 1vw, 12px); letter-spacing: .22em; text-transform: uppercase;
+  }
+  /* the count tile spans the bottom-right 2x2, so the 49 shader tiles +
+     the 1 coming-soon tile + it fill the 9x6 (desktop) / 6x9 (phone)
+     grid exactly */
+  .tile.count { grid-column: 8 / span 2; grid-row: 5 / span 2; }
+
+  /* number badge on every tile: the grid runs in catalogue order,
+     1 to 52 (41 and 46 are retired; 47 is still to come) */
+  .tile .num {
+    position: absolute; top: 7px; left: 7px; z-index: 2;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 10px; font-weight: 700; letter-spacing: .06em;
+    color: rgba(255,255,255,.92); background: rgba(0,0,0,.68);
+    padding: 2px 6px; border-radius: 999px; pointer-events: none;
+  }
+  /* the one shader still to come gets a labelled dashed tile,
+     never a fake picture */
+  .tile.soon {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 5px; text-align: center; padding: 12px 10px;
+    background: #0a0a0b; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14);
+  }
+  .tile.soon::after {
+    content: ""; position: absolute; inset: 5px; pointer-events: none;
+    border: 1px dashed rgba(255,255,255,.28); border-radius: 3px;
+  }
+  .tile.soon .num { color: rgba(255,255,255,.65); }
+  .tile .tname { font-weight: 700; font-size: 13.5px; line-height: 1.3; color: #eef6e2; }
+  .tile.soon .tname { color: #a9a9a9; }
+  .tile .stag {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 9px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
+    color: #ffc95e;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tile:hover { z-index: 6; box-shadow: 0 18px 50px rgba(0,0,0,.85); }
+    .tile:hover img { transform: scale(1.22); filter: saturate(1.25) brightness(1.12); }
+    .tile:hover .tag { opacity: 1; transform: translateY(0); }
+    .tile.soon:hover { background: #131315; }
+  }
+
+  /* ---------- scrim so the title always reads over the grid ---------- */
+  .scrim {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background:
+      radial-gradient(ellipse 72% 62% at 50% 46%, rgba(0,0,0,.88) 0%, rgba(0,0,0,.72) 42%, rgba(0,0,0,.28) 72%, rgba(0,0,0,.55) 100%),
+      linear-gradient(180deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,0) 18%, rgba(0,0,0,0) 74%, rgba(0,0,0,.88) 100%);
+  }
+
+  /* ---------- centre stage ---------- */
+  .stage {
+    position: relative; z-index: 2;
+    min-height: calc(100dvh - var(--safe-b) - 45px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+    padding: 28px 18px 36px;
+    pointer-events: none; /* clicks fall through to the grid tiles beneath */
+  }
+  .stage a { pointer-events: auto; }
+
+  .chips {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+    margin: 0 0 18px; padding: 0; list-style: none;
+    animation: rise .8s cubic-bezier(.2,.9,.25,1) both;
+  }
+  .chips li {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
+    color: #eaffd9; background: rgba(0,0,0,.66);
+    border: 1px solid rgba(255,255,255,.34); border-radius: 999px;
+    padding: 7px 13px; backdrop-filter: blur(3px);
+  }
+  .chips li.hot { color: #0b1404; background: #a6ff5e; border-color: #a6ff5e; }
+
+  h1 {
+    margin: 0; line-height: .92; text-transform: uppercase;
+    font-family: "Archivo Black", "Arial Black", system-ui, sans-serif;
+    text-shadow: 0 6px 34px rgba(0,0,0,.9), 0 2px 8px rgba(0,0,0,.9);
+    will-change: transform;
+  }
+  h1 .line { display: block; overflow: hidden; padding: .06em .08em; margin: -.06em -.08em; }
+  h1 .ch {
+    display: inline-block;
+    animation: letter-in .85s cubic-bezier(.2,.95,.25,1) both;
+    animation-delay: var(--d, 0s);
+  }
+  .quest {
+    font-size: clamp(30px, 6.4vw, 84px); letter-spacing: .34em; margin-right: -.34em;
+    color: #fff;
+  }
+  @supports (-webkit-text-stroke: 2px #fff) {
+    .quest { color: transparent; -webkit-text-stroke: 2px rgba(255,255,255,.95); text-shadow: none; }
+  }
+  .shaders {
+    font-size: clamp(52px, 12.5vw, 168px); letter-spacing: .01em;
+    color: #a6ff5e; text-shadow: none;
+    filter: drop-shadow(0 6px 26px rgba(0,0,0,.85));
+  }
+  /* gradient clipped per-letter: background-clip:text on the parent does
+     not paint through transformed child spans */
+  .shaders .ch {
+    background: linear-gradient(100deg, #ffffff, #c9ff9e 38%, #a6ff5e 62%, #5ee7ff);
+    background-size: 240% 100%;
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: #a6ff5e;
+    animation: letter-in .85s cubic-bezier(.2,.95,.25,1) both, sheen 7s ease-in-out infinite;
+    animation-delay: var(--d, 0s), 0s;
+  }
+  .shaders .ch:nth-child(2) { background-position: 18% 0; }
+  .shaders .ch:nth-child(3) { background-position: 36% 0; }
+  .shaders .ch:nth-child(4) { background-position: 54% 0; }
+  .shaders .ch:nth-child(5) { background-position: 72% 0; }
+  .shaders .ch:nth-child(6) { background-position: 88% 0; }
+  .shaders .ch:nth-child(7) { background-position: 100% 0; }
+  .asset {
+    font-size: clamp(26px, 5.6vw, 72px); letter-spacing: .06em; color: #fff;
+  }
+  .asset .and {
+    font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 600;
+    text-transform: lowercase; letter-spacing: 0; color: #ffc95e;
+    font-size: .82em; padding-right: .12em;
+  }
+  @keyframes letter-in {
+    from { transform: translateY(115%) rotate(5deg); opacity: 0; }
+    to   { transform: translateY(0) rotate(0deg); opacity: 1; }
+  }
+  @keyframes sheen {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+  @keyframes rise {
+    from { transform: translateY(16px); opacity: 0; }
+    to   { transform: translateY(0); opacity: 1; }
+  }
+  .d1 { --d: .04s; } .d2 { --d: .10s; } .d3 { --d: .16s; }
+  .d4 { --d: .22s; } .d5 { --d: .28s; }
+  .s1 { --d: .30s; } .s2 { --d: .37s; } .s3 { --d: .44s; }
+  .s4 { --d: .51s; } .s5 { --d: .58s; } .s6 { --d: .65s; }
+  .s7 { --d: .72s; }
+  .a1 { --d: .82s; }
+
+  .sub {
+    margin: 20px auto 0; max-width: 620px;
+    font-size: clamp(15px, 2vw, 19px); font-weight: 500; line-height: 1.5;
+    color: #f2f6ec; text-shadow: 0 2px 14px #000, 0 1px 4px #000;
+    animation: rise .8s .95s cubic-bezier(.2,.9,.25,1) both;
+  }
+  .sub b { color: #c9ff9e; }
+
+  /* ---------- enter button ---------- */
+  .enter {
+    position: relative; display: inline-flex; align-items: center; gap: 14px;
+    margin-top: 30px; min-height: 64px;
+    padding: 18px 38px 18px 42px; border-radius: 999px;
+    background: linear-gradient(100deg, #c9ff9e, #a6ff5e 55%, #74e63a);
+    color: #0b1404; text-decoration: none;
+    font-family: "Archivo Black", "Arial Black", sans-serif;
+    font-size: clamp(17px, 2.4vw, 22px); letter-spacing: .04em; text-transform: uppercase;
+    box-shadow: 0 14px 44px rgba(120,255,70,.34), 0 4px 14px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.65);
+    overflow: hidden;
+    animation: rise .8s 1.08s cubic-bezier(.2,.9,.25,1) both, pulse 2.6s 2s ease-in-out infinite;
+    transition: transform .25s cubic-bezier(.2,.9,.3,1.4), box-shadow .25s ease;
+  }
+  .enter::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: -70%; width: 45%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.75), transparent);
+    transform: skewX(-22deg);
+    animation: shine 3.4s 1.6s ease-in-out infinite;
+  }
+  .enter .arrow { font-size: 1.25em; line-height: 1; transition: transform .25s ease; }
+  .enter:hover, .enter:focus-visible { transform: translateY(-3px) scale(1.035); }
+  .enter:hover .arrow, .enter:focus-visible .arrow { transform: translateX(6px); }
+  .enter:active { transform: scale(.985); }
+  .enter:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+  @keyframes shine { 0% { left: -70%; } 45%, 100% { left: 135%; } }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 14px 44px rgba(120,255,70,.30), 0 4px 14px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.65); }
+    50% { box-shadow: 0 14px 58px rgba(120,255,70,.52), 0 4px 14px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.65); }
+  }
+  .hint {
+    margin: 14px 0 0;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.82);
+    text-shadow: 0 1px 8px #000;
+    animation: rise .8s 1.2s cubic-bezier(.2,.9,.25,1) both;
+  }
+
+  /* ---------- scrolling banner ---------- */
+  .banner {
+    position: fixed; left: 0; right: 0; bottom: var(--safe-b); z-index: 3;
+    display: block; overflow: hidden; text-decoration: none;
+    background: rgba(0,0,0,.92); border-top: 1px solid rgba(166,255,94,.5);
+    padding: 14px 0;
+    min-height: 45px;
+  }
+  .banner:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+  .track {
+    display: flex; width: max-content; white-space: nowrap;
+    animation: scroll 46s linear infinite;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 13px; line-height: 16px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+    color: #eaffd9;
+  }
+  .track span { padding-right: 14px; }
+  .track .dot { color: #a6ff5e; padding-right: 14px; }
+  .banner:hover .track, .banner:focus-visible .track { animation-play-state: paused; }
+  @keyframes scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  /* ---------- phone / portrait: 6 × 9 grid, same 51 tiles ---------- */
+  @media (max-width: 700px) {
+    .grid {
+      grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(9, 1fr); gap: 2px;
+      /* the grid stops short of the bottom: the fixed Enter button sits
+         in the clear band underneath it, over no tile */
+      bottom: calc(var(--safe-b) + 115px);
+    }
+    .tile.count { grid-column: 5 / span 2; grid-row: 8 / span 2; }
+    .tile .num { top: 4px; left: 4px; font-size: 8.5px; padding: 1px 5px; }
+    .tile .tname { font-size: 9.5px; line-height: 1.25; }
+    .tile .stag { font-size: 7.5px; letter-spacing: .12em; }
+    .tile.soon { padding: 8px 5px; gap: 3px; }
+    .stage { padding-left: 14px; padding-right: 14px; min-height: calc(100dvh - var(--safe-b) - 129px); }
+    .quest { letter-spacing: .26em; margin-right: -.26em; }
+    .shaders { font-size: clamp(48px, 15vw, 92px); }
+    .asset { font-size: clamp(22px, 7.4vw, 44px); }
+    .chips li { font-size: 10px; padding: 6px 10px; }
+    .enter {
+      /* out of the stage flow, pinned in the clear band between the
+         grid and the banner so it never covers a tile */
+      position: fixed; left: 0; right: 0; bottom: calc(var(--safe-b) + 53px);
+      width: max-content; max-width: calc(100% - 28px);
+      margin: 0 auto; justify-content: center;
+      padding-left: 22px; padding-right: 22px;
+      font-size: 16px; letter-spacing: .02em; white-space: nowrap; z-index: 2;
+    }
+    .tile .tag { display: none; }
+  }
+  /* short landscape phones: keep everything reachable */
+  @media (max-height: 520px) and (min-width: 701px) {
+    .shaders { font-size: clamp(44px, 13vh, 96px); }
+    .quest { font-size: clamp(24px, 7vh, 48px); }
+    .asset { font-size: clamp(20px, 6vh, 40px); }
+    .sub { margin-top: 12px; }
+    .enter { margin-top: 18px; min-height: 54px; padding-top: 13px; padding-bottom: 13px; }
+  }
+
+  /* ---------- reduced motion: still, readable, no zoom / scroll / sheen ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+    .track { transform: none; }
+    .tile:hover img { transform: none; }
+    .enter:hover, .enter:focus-visible { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Every screenshot tile is one click through to the main library.
+       Tiles are removed from the tab order: the Enter button (and banner)
+       are the keyboard / screen-reader route in. -->
+  <nav class="grid" id="grid" aria-label="Shader grid, numbers 1 to 52 — 49 live shaders and 1 coming soon. Activate any tile to enter the library">
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #1 Rain on Window shader"><img src="assets/thumb-window.jpg" alt="" fetchpriority="high" decoding="async" /><span class="num" aria-hidden="true">#1</span><span class="tag" aria-hidden="true">Rain on Window</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #2 Raindrops on Floor shader"><img src="assets/thumb-floor.jpg" alt="" fetchpriority="high" decoding="async" /><span class="num" aria-hidden="true">#2</span><span class="tag" aria-hidden="true">Raindrops on Floor</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #3 Fire shader"><img src="assets/thumb-fire.jpg" alt="" fetchpriority="high" decoding="async" /><span class="num" aria-hidden="true">#3</span><span class="tag" aria-hidden="true">Fire</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #4 Water shader"><img src="assets/thumb-water.jpg" alt="" fetchpriority="high" decoding="async" /><span class="num" aria-hidden="true">#4</span><span class="tag" aria-hidden="true">Water</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #5 God Rays shader"><img src="assets/thumb-godrays.jpg" alt="" fetchpriority="high" decoding="async" /><span class="num" aria-hidden="true">#5</span><span class="tag" aria-hidden="true">God Rays</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #6 Ice shader"><img src="assets/thumb-ice.jpg" alt="" fetchpriority="high" decoding="async" /><span class="num" aria-hidden="true">#6</span><span class="tag" aria-hidden="true">Ice</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #7 Snow shader"><img src="assets/thumb-snow.jpg" alt="" fetchpriority="high" decoding="async" /><span class="num" aria-hidden="true">#7</span><span class="tag" aria-hidden="true">Snow</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #8 Rain Volume shader"><img src="assets/thumb-rain.jpg" alt="" fetchpriority="high" decoding="async" /><span class="num" aria-hidden="true">#8</span><span class="tag" aria-hidden="true">Rain Volume</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #9 Storm Sky shader"><img src="assets/thumb-storm.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#9</span><span class="tag" aria-hidden="true">Storm Sky</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #10 Starry Night shader"><img src="assets/thumb-starry.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#10</span><span class="tag" aria-hidden="true">Starry Night</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #11 Sand &amp; Rock shader"><img src="assets/thumb-sand.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#11</span><span class="tag" aria-hidden="true">Sand &amp; Rock</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #12 Rock Moss shader"><img src="assets/thumb-rock.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#12</span><span class="tag" aria-hidden="true">Rock Moss</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #13 Caustic Overlay shader"><img src="assets/thumb-caustic.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#13</span><span class="tag" aria-hidden="true">Caustic Overlay</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #14 Hologram shader"><img src="assets/thumb-hologram.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#14</span><span class="tag" aria-hidden="true">Hologram</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #15 Lava shader"><img src="assets/thumb-lava.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#15</span><span class="tag" aria-hidden="true">Lava</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #16 Grass &amp; Foliage Wind shader"><img src="assets/thumb-grass.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#16</span><span class="tag" aria-hidden="true">Grass &amp; Foliage Wind</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #17 Ground Fog shader"><img src="assets/thumb-fog.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#17</span><span class="tag" aria-hidden="true">Ground Fog</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #18 Crystal Gem shader"><img src="assets/thumb-crystal.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#18</span><span class="tag" aria-hidden="true">Crystal Gem</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #19 Moorland Peat shader"><img src="assets/thumb-moorland.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#19</span><span class="tag" aria-hidden="true">Moorland Peat</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #20 Concrete Brutalist shader"><img src="assets/thumb-concrete.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#20</span><span class="tag" aria-hidden="true">Concrete Brutalist</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #21 Brick shader"><img src="assets/thumb-brick.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#21</span><span class="tag" aria-hidden="true">Brick</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #22 Roof Tiles shader"><img src="assets/thumb-roof.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#22</span><span class="tag" aria-hidden="true">Roof Tiles</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #23 Rusted Weathered Metal shader"><img src="assets/thumb-metal.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#23</span><span class="tag" aria-hidden="true">Rusted Weathered Metal</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #24 Smoke &amp; Steam shader"><img src="assets/thumb-smoke.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#24</span><span class="tag" aria-hidden="true">Smoke &amp; Steam</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #25 Waterfall shader"><img src="assets/thumb-waterfall.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#25</span><span class="tag" aria-hidden="true">Waterfall</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #26 Tile Floor shader"><img src="assets/thumb-tile-floor.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#26</span><span class="tag" aria-hidden="true">Tile Floor</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #27 Carpet &amp; Fabric shader"><img src="assets/thumb-carpet.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#27</span><span class="tag" aria-hidden="true">Carpet &amp; Fabric</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #28 Asphalt Road shader"><img src="assets/thumb-asphalt.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#28</span><span class="tag" aria-hidden="true">Asphalt Road</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #29 Textured Grass Ground shader"><img src="assets/thumb-textured-grass-ground.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#29</span><span class="tag" aria-hidden="true">Textured Grass Ground</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #30 Wheat Field shader"><img src="assets/thumb-wheat-field.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#30</span><span class="tag" aria-hidden="true">Wheat Field</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #31 Sparkle Starfield shader"><img src="assets/thumb-sparkle-starfield.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#31</span><span class="tag" aria-hidden="true">Sparkle Starfield</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #32 Sandstone / Cliff Strata shader"><img src="assets/thumb-sandstone.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#32</span><span class="tag" aria-hidden="true">Sandstone / Cliff Strata</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #33 Marble &amp; Granite shader"><img src="assets/thumb-marble.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#33</span><span class="tag" aria-hidden="true">Marble &amp; Granite</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #34 Dry Stone Wall shader"><img src="assets/thumb-dry-stone-wall.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#34</span><span class="tag" aria-hidden="true">Dry Stone Wall</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #35 Ash &amp; Embers shader"><img src="assets/thumb-ash-embers.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#35</span><span class="tag" aria-hidden="true">Ash &amp; Embers</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #36 Falling Leaves &amp; Petals shader"><img src="assets/thumb-leaves.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#36</span><span class="tag" aria-hidden="true">Falling Leaves &amp; Petals</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #37 Portal shader"><img src="assets/thumb-portal.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#37</span><span class="tag" aria-hidden="true">Portal</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #38 Neon Sign shader"><img src="assets/thumb-neon.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#38</span><span class="tag" aria-hidden="true">Neon Sign</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #39 Dirt Path / Ground Blend shader"><img src="assets/thumb-dirt-path.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#39</span><span class="tag" aria-hidden="true">Dirt Path / Ground Blend</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #40 Wood Planks &amp; Beams shader"><img src="assets/thumb-wood.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#40</span><span class="tag" aria-hidden="true">Wood Planks &amp; Beams</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #42 Foliage Canopy shader"><img src="assets/thumb-foliage.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#42</span><span class="tag" aria-hidden="true">Foliage Canopy</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #43 Emissive Screen &amp; Sign shader"><img src="assets/thumb-emissive.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#43</span><span class="tag" aria-hidden="true">Emissive Screen &amp; Sign</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #44 Plaster &amp; Painted Wall shader"><img src="assets/thumb-plaster.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#44</span><span class="tag" aria-hidden="true">Plaster &amp; Painted Wall</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #45 Terracotta &amp; Clay shader"><img src="assets/thumb-terracotta.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#45</span><span class="tag" aria-hidden="true">Terracotta &amp; Clay</span></a>
+    <a class="tile soon" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #47 Leather &amp; Upholstery, coming soon"><span class="num" aria-hidden="true">#47</span><span class="tname" aria-hidden="true">Leather &amp; Upholstery</span><span class="stag" aria-hidden="true">Coming soon</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #48 Mud &amp; Wet Earth shader"><img src="assets/thumb-mud.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#48</span><span class="tag" aria-hidden="true">Mud &amp; Wet Earth</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #49 Mountain Range shader"><img src="assets/thumb-mountain.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#49</span><span class="tag" aria-hidden="true">Mountain Range</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #50 Heat Distortion shader"><img src="assets/thumb-heat.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#50</span><span class="tag" aria-hidden="true">Heat Distortion</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #51 Wallpaper shader"><img src="assets/thumb-wallpaper.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#51</span><span class="tag" aria-hidden="true">Wallpaper</span></a>
+    <a class="tile" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — #52 Birds shader"><img src="assets/thumb-birds.jpg" alt="" loading="lazy" decoding="async" /><span class="num" aria-hidden="true">#52</span><span class="tag" aria-hidden="true">Birds</span></a>
+    <a class="tile count" tabindex="-1" href="quest-shaders/index.html" aria-label="Enter the library — 49 shaders"><b>49</b><span>shaders<br />inside &rarr;</span></a>
+  </nav>
+
+  <div class="scrim" aria-hidden="true"></div>
+
+  <main class="stage">
+    <ul class="chips" aria-label="Platforms">
+      <li class="hot">VRChat</li>
+      <li class="hot">AltspaceVR</li>
+      <li>Standalone Quest</li>
+      <li>For world builders</li>
+    </ul>
+
+    <h1 id="title" aria-label="Quest Shaders and Asset Library">
+      <span class="line quest" aria-hidden="true"><span class="ch d1">Q</span><span class="ch d2">U</span><span class="ch d3">E</span><span class="ch d4">S</span><span class="ch d5">T</span></span>
+      <span class="line shaders" aria-hidden="true"><span class="ch s1">S</span><span class="ch s2">H</span><span class="ch s3">A</span><span class="ch s4">D</span><span class="ch s5">E</span><span class="ch s6">R</span><span class="ch s7">S</span></span>
+      <span class="line asset" aria-hidden="true"><span class="ch a1"><span class="and">and</span> Asset Library</span></span>
+    </h1>
+
+    <p class="sub"><b>49 shaders</b> for standalone Quest worlds — grass, rain, fire, water, skies, stone, birds and stranger things. Live previews, downloadable Unity shaders, and step-by-step instructions for every one.</p>
+
+    <a class="enter" href="quest-shaders/index.html">
+      Enter the library <span class="arrow" aria-hidden="true">&rarr;</span>
+    </a>
+    <p class="hint">One click &middot; or tap any picture</p>
+  </main>
+
+  <a class="banner" href="quest-shaders/index.html"
+     aria-label="Enter the library. 49 shaders for VRChat, 33 of them also for AltspaceVR, with live previews, downloadable Unity shaders and step-by-step apply instructions.">
+    <span class="track" aria-hidden="true">
+      <span>49 shaders for standalone Quest</span><span class="dot">&#10022;</span>
+      <span>49 for VRChat &middot; 33 for AltspaceVR</span><span class="dot">&#10022;</span>
+      <span>Live preview on every page</span><span class="dot">&#10022;</span>
+      <span>Downloadable Unity shaders</span><span class="dot">&#10022;</span>
+      <span>Step-by-step apply instructions</span><span class="dot">&#10022;</span>
+      <span>Gated &amp; bake-down options where they help</span><span class="dot">&#10022;</span>
+      <span>Grass &middot; rain &middot; fire &middot; water &middot; skies &middot; stone &middot; birds</span><span class="dot">&#10022;</span>
+      <span>Plus useful world-building links inside</span><span class="dot">&#10022;</span>
+      <span>49 shaders for standalone Quest</span><span class="dot">&#10022;</span>
+      <span>49 for VRChat &middot; 33 for AltspaceVR</span><span class="dot">&#10022;</span>
+      <span>Live preview on every page</span><span class="dot">&#10022;</span>
+      <span>Downloadable Unity shaders</span><span class="dot">&#10022;</span>
+      <span>Step-by-step apply instructions</span><span class="dot">&#10022;</span>
+      <span>Gated &amp; bake-down options where they help</span><span class="dot">&#10022;</span>
+      <span>Grass &middot; rain &middot; fire &middot; water &middot; skies &middot; stone &middot; birds</span><span class="dot">&#10022;</span>
+      <span>Plus useful world-building links inside</span><span class="dot">&#10022;</span>
+    </span>
+  </a>
+
+<script>
+  // Gentle pointer parallax on desktop only. Skipped for touch and
+  // for anyone who prefers reduced motion; the page works fully without it.
+  (function () {
+    var fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+    var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!fine.matches || calm.matches) return;
+    var grid = document.getElementById("grid");
+    var title = document.getElementById("title");
+    var tx = 0, ty = 0, cx = 0, cy = 0, raf = null;
+    function frame() {
+      cx += (tx - cx) * 0.06;
+      cy += (ty - cy) * 0.06;
+      grid.style.transform = "translate(" + (cx * -10) + "px," + (cy * -8) + "px)";
+      title.style.transform = "translate(" + (cx * 7) + "px," + (cy * 5) + "px)";
+      if (Math.abs(tx - cx) > 0.001 || Math.abs(ty - cy) > 0.001) {
+        raf = requestAnimationFrame(frame);
+      } else { raf = null; }
+    }
+    window.addEventListener("pointermove", function (e) {
+      tx = (e.clientX / window.innerWidth - 0.5) * 2;
+      ty = (e.clientY / window.innerHeight - 0.5) * 2;
+      if (!raf) raf = requestAnimationFrame(frame);
+    }, { passive: true });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,1140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Asphalt Road Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0a0b;--panel:#131314;--panel2:#17181a;--line:#2c2c2f;--line-strong:#3d3d41;
+--ink:#f2f2f0;--ink-dim:#a9a9a6;--ink-faint:#747471;--accent:#f2c230;--accent-bright:#ffd75e;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,select,summary,input:not([type="checkbox"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:9px 14px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--accent-bright);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em;text-decoration:none}
+.back-nav a:active{border-color:var(--accent)}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px;line-height:1.7}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+.answers{max-width:880px;margin:12px auto 0;padding:0 16px}
+.answers .box{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:14px 16px}
+.answers h2{margin:0 0 8px;font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.answers ul{margin:0;padding-left:18px;font-size:14px;color:var(--ink-dim)}
+.answers li{margin:5px 0}.answers b{color:var(--ink)}
+#wrap{position:relative;width:100%;margin-top:14px;background:linear-gradient(#232830,#3a4149 46%,#191b1e 72%);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none}
+@media(min-width:760px){canvas{height:62vh}}
+#hint{margin:0;padding:7px 16px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;letter-spacing:.1em;color:#cfccc4;background:rgba(16,17,20,.72);border-top:1px solid var(--line)}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #26272a;padding:2px 0}
+#controls summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--accent);min-height:40px;display:flex;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0}
+.row label{font-size:13px;color:var(--ink-dim)}
+.row .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;text-align:right;color:var(--ink)}
+.row input[type=range]{width:100%;accent-color:var(--accent);min-height:36px}
+.row select,.row input[type=color]{width:100%;background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:6px;min-height:40px}
+.preview-bar{max-width:880px;margin:0 auto;padding:10px 16px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.preview-bar .pb-label{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.preview-bar button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 16px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;cursor:pointer;min-height:44px}
+.preview-bar button.on{border-color:var(--accent);color:var(--accent)}
+.preview-bar .pb-note{font-size:12.5px;color:var(--ink-faint)}
+details.advanced{border:1px solid var(--line-strong);margin-top:16px;max-width:100%}
+details.advanced>summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);padding:14px 16px;cursor:pointer;min-height:48px;display:flex;align-items:center}
+details.advanced .adv-body{padding:0 16px 12px;overflow-wrap:break-word}
+.quick-steps li{font-size:14.5px;color:var(--ink-dim)}
+.quick-steps b,.quick-steps strong{color:var(--ink)}
+.step-num{flex:0 0 auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent);padding-top:3px;min-width:18px}
+.tick-note{font-size:12.5px;color:var(--ink-faint);margin:2px 0 0}
+.viewer-note{max-width:880px;margin:6px auto 0;padding:0 16px;font-size:13px;color:var(--ink-dim)}
+.viewer-note b{color:var(--ink)}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-btn{display:flex;align-items:center;justify-content:center;width:100%;background:var(--accent);color:#241a00;font-weight:700;font-size:15px;text-decoration:none;padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.dl-row{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
+.dl-row a{color:var(--accent-bright);font-size:14px;padding:8px 0;min-height:36px;display:inline-flex;align-items:center}
+section{max-width:880px;margin:0 auto;padding:18px 16px 6px}
+section h2{font-size:19px;margin:0 0 10px;letter-spacing:.02em}
+section h2 .n{color:var(--accent);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;margin-right:8px}
+section h3{font-size:15px;margin:20px 0 6px}
+section p,section li{font-size:14px;color:var(--ink-dim)}
+section p strong,section li strong{color:var(--ink)}
+section ul,section ol{padding-left:20px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:var(--ink)}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:12px 14px;margin:12px 0;font-size:14px;color:var(--ink-dim)}
+.callout b{color:var(--accent)}
+.callout strong{color:var(--ink)}
+.steps{list-style:none;padding:0;margin:10px 0}
+.steps li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid #222326}
+.step-tick{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-9px -6px -9px 0;cursor:pointer}
+.step-tick input{width:20px;height:20px;accent-color:var(--accent);cursor:pointer}
+.steps li.done .step-text{color:var(--ink-faint);text-decoration:line-through}
+.tickbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.tickbar button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 12px;cursor:pointer;min-height:40px}
+.tick-progress{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--ink-dim)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0}
+th,td{border-top:1px solid #26272a;padding:7px 8px;text-align:left;vertical-align:top;color:var(--ink-dim)}
+th{color:var(--ink);font-weight:600;white-space:nowrap}
+@media(max-width:560px){th{white-space:normal}.row{grid-template-columns:minmax(0,1fr) 96px 40px}}
+
+/* clarity pass */
+.steps li{gap:6px}
+.step-text{flex:1;min-width:0}
+.step-tick{width:38px;margin:-9px -4px -9px -4px}
+.step-num{min-width:14px}
+.steps li.done .step-text{text-decoration:none;opacity:.62}
+:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+.status-strip{max-width:880px;margin:12px auto 0;padding:0 16px}
+.status-strip .box{background:#1c1a12;border:1px solid var(--line-strong);border-left:4px solid var(--accent);padding:11px 14px;font-size:13.5px;color:var(--ink-dim)}
+.status-strip b{color:var(--ink)}
+.start-wrap{max-width:880px;margin:14px auto 0;padding:0 16px}
+.start-box{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:16px}
+.start-box h2{margin:0 0 4px;font-size:19px}
+.start-box .start-sub{margin:0 0 10px;font-size:13.5px;color:var(--ink-dim)}
+.start-box ol{margin:0;padding-left:22px}
+.start-box li{font-size:14.5px;color:var(--ink-dim);margin:7px 0}
+.start-box li b,.start-box li strong{color:var(--ink)}
+.start-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.start-actions a{display:inline-flex;align-items:center;min-height:48px;padding:11px 16px;border-radius:2px;text-decoration:none;font-weight:700;font-size:14px}
+.start-actions a.primary{background:var(--accent);color:#241a00}
+.start-actions a.secondary{background:var(--panel2);color:var(--accent-bright);border:1px solid var(--line-strong)}
+.preview-head{max-width:880px;margin:18px auto 0;padding:0 16px}
+.preview-head h2{margin:0;font-size:19px}
+.preview-head p{margin:4px 0 0;font-size:13.5px;color:var(--ink-dim);max-width:68ch}
+.preview-head b{color:var(--ink)}
+.control-head{max-width:880px;margin:16px auto 0;padding:0 16px}
+.control-head h2{margin:0;font-size:17px}
+.control-head p,.preset-note{margin:4px 0 0;font-size:13.5px;color:var(--ink-dim);max-width:68ch}
+.control-head b,.preset-note b{color:var(--ink)}
+.preset-note{max-width:880px;margin:0 auto;padding:2px 16px 0}
+#controls summary{justify-content:space-between;gap:12px;padding-right:4px;list-style:none}
+#controls summary::-webkit-details-marker{display:none}
+#controls summary::after{content:"\25B8";color:var(--accent);font-size:15px;flex:0 0 auto}
+#controls details[open]>summary::after{content:"\25BE"}
+details.advanced{margin-top:12px;background:var(--panel)}
+details.advanced>summary{flex-direction:column;align-items:flex-start;gap:3px;position:relative;padding:14px 46px 14px 16px;list-style:none;text-transform:none;letter-spacing:.02em;font-family:inherit;font-size:16px;font-weight:700;color:var(--ink)}
+details.advanced>summary::-webkit-details-marker{display:none}
+details.advanced>summary::after{content:"\25B8";position:absolute;right:16px;top:14px;color:var(--accent);font-size:20px;line-height:1}
+details.advanced[open]>summary::after{content:"\25BE"}
+.dd-intro{display:block;font-size:13.5px;font-weight:400;color:var(--ink-dim);line-height:1.5}
+.dd-open{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;font-weight:400;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+details.advanced .adv-body{padding:2px 16px 14px}
+details.advanced .adv-body h3:first-child{margin-top:8px}
+.download-card h2{margin:0 0 6px;font-size:19px}
+.download-card .dl-intro{margin:0 0 12px;font-size:14px;color:var(--ink-dim)}
+.dl-contents{margin:12px 0 0;padding-left:20px;font-size:13.5px;color:var(--ink-dim)}
+.dl-contents li{margin:4px 0}
+.dl-row{flex-direction:column;gap:2px}
+table{table-layout:auto}
+td,th{overflow-wrap:break-word}
+.mono{overflow-wrap:anywhere}
+@media(max-width:560px){.start-actions a{width:100%;justify-content:center;text-align:center}details.advanced>summary{font-size:15px}}
+footer{max-width:880px;margin:0 auto;padding:22px 16px 30px;font-size:12.5px;color:var(--ink-faint)}
+</style>
+</head>
+<body>
+<nav class="back-nav"><a href="../../quest-shaders/index.html" aria-label="Back to main page">&larr; Quest Shaders</a></nav>
+<header>
+<h1>Asphalt Road Shader</h1>
+<div class="sub"><b>#28</b> QUEST SHADERS &middot; UNITY 2022.3.22f1 &middot; BUILT-IN (BIRP) &middot; VRCHAT SDK 3.10.6 &middot; STANDALONE QUEST</div>
+<p class="lede">A procedural asphalt (tarmac) material for a VRChat Quest world: <strong>aggregate stones in bitumen, branching hairline cracks, tyre-polished lanes, oil, dirt, sun fade, a gutter channel and painted markings</strong> (centre dashes, edge lines, double yellow, car-park bays, zebra, runway or cycle lane). It is drag-and-drop in world space, so the road mesh needs <strong>no UVs and no textures</strong>. The kerbs, verge and drain grid in the preview are viewer geometry to show the fit &mdash; in Unity those are your own meshes. <strong>The road itself stays matte; sharp shine lives only in the rain puddles.</strong></p>
+</header>
+
+<div class="status-strip"><div class="box"><b>Read this first:</b> the preview below is a <b>WebGL approximation in your browser, not a Quest render</b>. <b>Unity compile and Quest frame time are not yet verified</b> &mdash; check the Console on import and test in headset. Built-in Render Pipeline only; <b>not a drop-in URP shader</b>.</div></div>
+
+<div class="start-wrap"><section id="quick-setup" class="start-box" style="max-width:none;margin:0;padding:14px">
+<h2>Start here &mdash; Quick Setup (quick apply), tick each step as you go</h2>
+<p>Eight steps, in order, for a normal road &mdash; for most roads this is the whole job. Do these first. The live preview, presets and controls are below this box; the Advanced Guide dropdowns further down are only for detail or optional extras (kerbs, probe detail, rain, drain holes, other surfaces, slim export / bake). <strong>Tick the small box beside each step when it is done</strong> &mdash; progress is shown below and ticks are saved on this device/browser, separately from the Advanced ticks. Reset clears only this Quick list.</p>
+<div class="start-actions" style="margin:0 0 6px"><a class="primary" href="assets/AsphaltRoadQuest.zip" download>Download AsphaltRoadQuest.zip</a><a class="secondary" href="#preview">Skip to live preview &darr;</a></div>
+<div class="tickbar"><span class="tick-progress" id="quick-tick-progress"></span><button id="reset-quick-ticks" type="button">Reset Quick ticks</button></div>
+<ol class="steps quick-steps" id="quick-steps">
+<li><span class="step-num">1</span><label class="step-tick"><input type="checkbox" aria-label="Mark quick step 1 done"></label><span class="step-text"><b>Check your project first:</b> Unity <b>2022.3.22f1</b>, <b>Built-in</b> pipeline (Edit &rarr; Project Settings &rarr; Graphics &rarr; Scriptable Render Pipeline Settings = <b>None</b> &mdash; if a URP asset is assigned, stop, this is not drop-in URP), build target <b>Android</b>, VRChat Worlds SDK 3.10.6. Know your road&rsquo;s <b>width (kerb to kerb), centre X, and direction</b> (along +Z, along X, or diagonal).</span></li>
+<li><span class="step-num">2</span><label class="step-tick"><input type="checkbox" aria-label="Mark quick step 2 done"></label><span class="step-text"><b>Download and unzip</b> <span class="mono">AsphaltRoadQuest.zip</span> into <span class="mono">Assets/AsphaltRoadQuest/</span> (Editor scripts inside <span class="mono">Assets/AsphaltRoadQuest/Editor/</span>). Open the Console: <b>no red errors</b> before you go on.</span></li>
+<li><span class="step-num">3</span><label class="step-tick"><input type="checkbox" aria-label="Mark quick step 3 done"></label><span class="step-text"><b>Make the material:</b> right-click in Project &rarr; Create &rarr; Material (e.g. <span class="mono">Road_Main</span>), set its Shader dropdown to <span class="mono">Quest/AsphaltRoad</span>, pick a preset at the top of the Inspector and press <b>Apply preset</b> (this overwrites every value &mdash; intended). Check: <b>Road Angle = 0</b> and <b>Aggregate Amount = 0.38</b> (Wet City Street) or 0.34 (Fresh Tarmac Road).</span></li>
+<li><span class="step-num">4</span><label class="step-tick"><input type="checkbox" aria-label="Mark quick step 4 done"></label><span class="step-text"><b>Drag the material onto your road mesh / road object</b> in the Scene view (or onto its MeshRenderer &rarr; Materials slot). Leave <b>Projection = World XZ</b> (drag-and-drop, no UVs). Set <strong>Road Width</strong> (kerb face to kerb face, metres) and <strong>Road Centre X</strong> (world X of the centre). <strong>Road Angle:</strong> road along +Z &rarr; leave <b>0</b>; along X &rarr; <b>90</b>; diagonal &rarr; turn it until the centre line runs down the road.</span></li>
+<li><span class="step-num">5</span><label class="step-tick"><input type="checkbox" aria-label="Mark quick step 5 done"></label><span class="step-text"><b>Kerbs are separate geometry, not this shader:</b> raised boxes (0.15&nbsp;m wide &times; 0.125&nbsp;m high) with a plain concrete material, road mesh running right to the kerb face. <b>Never put the asphalt material on the kerb.</b> Detail: Advanced Part 2A.</span></li>
+<li><span class="step-num">6</span><label class="step-tick"><input type="checkbox" aria-label="Mark quick step 6 done"></label><span class="step-text"><b>Bake a reflection probe over the road</b> (this is what puddles reflect; the dry road only gets a faint hint because it is matte): scenery ticked <b>Static</b>, probe <b>1&ndash;1.5&nbsp;m above the road</b>, <b>Type = Baked</b> (never Realtime on Quest), <b>Box Projection</b> on and covering the stretch, road MeshRenderer <b>Reflection Probes = Blend Probes and Skybox</b>, then <b>Bake</b>. Full sequence: Advanced Part 3.</span></li>
+<li><span class="step-num">7</span><label class="step-tick"><input type="checkbox" aria-label="Mark quick step 7 done"></label><span class="step-text"><b>Rain puddles (optional, separate overlay):</b> if using the separate <span class="mono">Quest/RainFloor</span> shader (not included in this package), lay its plane over the <b>wet area only</b>, exactly <strong>+0.015&nbsp;m</strong> above the road surface, Rotation 0,0,0. The Rain puddles toggle on this page only previews that overlay &mdash; it is not a setting in this shader. Detail: Advanced Part 4.</span></li>
+<li><span class="step-num">8</span><label class="step-tick"><input type="checkbox" aria-label="Mark quick step 8 done"></label><span class="step-text"><b>Build and test on the Quest</b> (VRChat SDK &rarr; Build &amp; Test). <b>Unity compile and Quest frame time are not yet verified</b> &mdash; this test is the check. If it is slow, in this order: Projection back to World XZ, smaller rain plane, fewer realtime lights, unused features set to exactly 0, then slim-export or bake a finished road (Advanced Part 7).</span></li>
+</ol>
+</section></div>
+
+<div class="preview-head" id="preview">
+<h2>Live preview</h2>
+<p><b>Drag to orbit, scroll or pinch to zoom.</b> WebGL approximation only &mdash; lighting, kerbs, verge, drain grid and the city reflection in the puddles are preview stand-ins. The asphalt stays matte; only the puddle overlay shines.</p>
+</div>
+
+<div id="wrap">
+<canvas id="gl" aria-label="Interactive WebGL asphalt road preview, an approximation and not a Quest render. Drag to orbit, scroll or pinch to zoom."></canvas>
+<p id="hint">DRAG TO ORBIT &middot; SCROLL / PINCH TO ZOOM &middot; WEBGL PREVIEW, NOT A QUEST RENDER</p>
+<p id="fallback">WebGL is not available in this browser, so the live preview cannot run. The download and instructions below still apply.</p>
+</div>
+
+<div class="preview-bar" role="group" aria-label="Rain puddle overlay toggle">
+<span class="pb-label">Rain puddles in preview</span>
+<button type="button" id="rain-on" aria-pressed="true">On</button>
+<button type="button" id="rain-off" aria-pressed="false">Off</button>
+<span class="pb-note"><b style="color:var(--ink)">Preview only.</b> On/Off shows or hides the demo puddle overlay plane at +0.015&nbsp;m. In Unity, puddles come from the separate <span class="mono">Quest/RainFloor</span> shader (not included in this package) on its own plane &mdash; this asphalt shader has no puddle toggle. Reflection lives in the puddles; the road stays matte.</span>
+</div>
+<div class="section-label">Presets &mdash; tap one to load it in the preview</div>
+<p class="preset-note">A preset button <b>changes the preview sliders only</b> &mdash; it does not download anything or change Unity. To use the same look in Unity, pick the same-named preset in the material Inspector and press <b>Apply preset</b> (that overwrites every value on that material). <b>Wet City Street</b> loads first. What each preset is for is in dropdown <b>02 Presets</b> below.</p>
+<div class="presets" id="presets"></div>
+<div class="control-head"><h2>Preview controls</h2><p><b>Sliders, dropdowns and colours change this preview only.</b> They do not edit the downloaded files or your Unity material &mdash; if you tune a look here, copy the numbers into the Unity Inspector yourself. Tap a group name (arrow) to open or close it. <b>Range/default check:</b> every control below was checked against <span class="mono">AsphaltRoadQuest.shader</span> &mdash; property, range and Wet City Street starting value all match the Unity Inspector, with <b>no mismatch found</b>. The only exceptions are viewer-only: <b>Sun Angle</b> and the <b>Rain puddles</b> toggle above, which have no equivalent in this shader. Preview sliders snap in steps; in Unity you can type finer values.</p></div>
+<div id="controls"></div>
+<p class="viewer-note"><b>Current preview:</b></p>
+<p class="viewer-note" id="mode-note" style="margin-top:2px"></p>
+<p class="viewer-note">Reminder: <b>Wet Sheen</b> is damp darkening only &mdash; it never makes standing puddles or a mirror. Puddles and their sharp reflection are the separate RainFloor overlay (Quick Setup step 7, Advanced Part 4).</p>
+
+<div class="download-wrap"><div class="download-card">
+<h2>Download &mdash; the Unity files</h2>
+<p class="dl-intro">Get the <b style="color:var(--ink)">full zip</b> unless you know you only need one file. Unzip into <span class="mono">Assets/AsphaltRoadQuest/</span> so the <span class="mono">Editor/</span> scripts sit in an Editor folder &mdash; the preset picker will not appear otherwise.</p>
+<a class="download-btn" href="assets/AsphaltRoadQuest.zip" download>Download AsphaltRoadQuest.zip &mdash; full package (recommended)</a>
+<ul class="dl-contents">
+<li><span class="mono">AsphaltRoadQuest.shader</span> &mdash; the shader itself (<span class="mono">Quest/AsphaltRoad</span>).</li>
+<li><span class="mono">Editor/AsphaltRoadShaderGUI.cs</span> &mdash; the Inspector preset picker.</li>
+<li><span class="mono">Editor/AsphaltRoadSlimExport.cs</span> &mdash; slim export for a finished road (Advanced Part 7).</li>
+<li><span class="mono">Editor/AsphaltRoadBakeWindow.cs</span> &mdash; bake one finished stretch to textures (Advanced Part 7).</li>
+<li><span class="mono">README.txt</span> &mdash; setup order and preset values for manual entry.</li>
+<li><span class="mono">city-env.jpg</span> &mdash; CC0 cityscape photo (Potsdamer Platz, Poly Haven). The preview reflects it in the puddles only; in Unity it can be an optional custom cubemap for a reflection probe (Advanced Part 3). The road underneath stays matte.</li>
+</ul>
+<div class="dl-row">
+<a href="assets/AsphaltRoadQuest.shader" download>Download AsphaltRoadQuest.shader only &mdash; no preset picker, slim export or bake tools</a>
+<a href="assets/README.txt" download>Download README.txt only &mdash; setup notes and preset values for manual entry</a>
+</div>
+<p style="font-size:12.5px;color:var(--ink-dim);margin:10px 0 0">Current package: <span class="mono">AsphaltRoadQuest.zip</span> 173,924 bytes, SHA-256 <span class="mono">b4a3bd03d07573bd1abe376b7d0d8e9b0e07f5fcef1670d2332575cb05985573</span> (optimisation pass 2026-12-17; before/after sizes and hashes for every file are in dropdown <b>08 Performance</b> below).</p>
+<p style="font-size:13.5px;color:var(--ink-dim);margin:10px 0 0">Unity 2022.3.22f1, <strong style="color:var(--ink)">Built-in Render Pipeline only &mdash; not a drop-in URP shader</strong>, VRChat Worlds SDK 3.10.6, standalone Quest. Unity compile and Quest frame time are <strong style="color:var(--ink)">not yet verified</strong>; check the Console on import and profile in headset.</p>
+</div></div>
+
+<section>
+<h3 style="margin-top:26px">Advanced Guide &mdash; optional detail, open only the part you need</h3>
+<p>55 tickable steps in 9 dropdown boxes (Parts 0&ndash;7, including 2A kerbs). <strong>Each box is closed by default: tap its title/arrow to open it, tap again to close.</strong> The sentence under each title says what is inside before you open it. Tick the small box beside each step as you do it &mdash; progress is shown here and ticks are saved on this device/browser, separately from the Quick ticks, including steps inside closed boxes. Reset clears only these Advanced ticks. The quick route is Quick Setup at the top of this page; Parts 4&ndash;6 (rain, drain holes, other surfaces) are optional add-ons.</p>
+<div class="tickbar"><span class="tick-progress" id="tick-progress"></span><button id="reset-ticks" type="button">Reset Advanced ticks</button></div>
+<details class="advanced">
+<summary><span>Part 0 &mdash; check once before you start</span><span class="dd-intro">Open this first if you have not checked the project yet: Unity/pipeline/Android versions and the three road numbers you need. 3 tickable steps.</span><span class="dd-open">Tap to open / close</span></summary>
+<div class="adv-body"><ol class="steps">
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Unity <strong>2022.3.22f1</strong>, <strong>Built-in Render Pipeline</strong>. Check: Edit &rarr; Project Settings &rarr; Graphics &rarr; Scriptable Render Pipeline Settings is <strong>None</strong>. If a URP asset is assigned, stop &mdash; this shader is not drop-in URP.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Build target is <strong>Android</strong> (File &rarr; Build Settings) and the VRChat Worlds SDK 3.10.6 is in the project, as for any standalone Quest world.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">You have a road mesh (a flat plane is fine &mdash; no UVs needed) and you know three things about it: its <strong>width in metres</strong> kerb to kerb, the <strong>world X of its centre</strong>, and <strong>which way it runs</strong> (along +Z, along X, or diagonal). Everything in Part 2 is those three numbers.</span></li>
+</ol>
+</div></details>
+<details class="advanced">
+<summary><span>Part 1 &mdash; import and make the material (once)</span><span class="dd-intro">Import the zip to the exact folder, check the Console, create the material and apply a preset once. 5 tickable steps.</span><span class="dd-open">Tap to open / close</span></summary>
+<div class="adv-body"><ol class="steps">
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Unzip <span class='mono'>AsphaltRoadQuest.zip</span> into <span class='mono'>Assets/AsphaltRoadQuest/</span> &mdash; that exact folder, so the three .cs files sit inside <span class='mono'>Assets/AsphaltRoadQuest/Editor/</span>. If the Editor scripts land anywhere else, the preset picker will not appear.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Open the Console (Window &rarr; General &rarr; Console). <strong>Check: no red errors.</strong> If there are, fix the import before going further &mdash; nothing below will work on a broken import.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">In the Project window: right-click &rarr; Create &rarr; Material. Name it for the surface, e.g. <span class='mono'>Road_Main</span>.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Select the material. At the top of the Inspector set the Shader dropdown to <span class='mono'>Quest/AsphaltRoad</span>.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Still in the Inspector, pick a preset at the top (start with <strong>Wet City Street</strong>, or <strong>Fresh Tarmac Road</strong> for a clean road) and press <strong>Apply preset</strong>. This overwrites every value below it &mdash; that is intended. <strong>Check:</strong> Road Angle reads <strong>0</strong> and Aggregate Amount reads <strong>0.38</strong> (Wet City) or <strong>0.34</strong> (Fresh Tarmac). If Aggregate reads 0.58 or higher you have an old copy of the shader &mdash; re-download.</span></li>
+</ol>
+</div></details>
+<details class="advanced">
+<summary><span>Part 2 &mdash; put it on the road</span><span class="dd-intro">Drag the material onto the road and set Road Width, Road Centre X and Road Angle so markings land in the right place. Stay procedural; baking is only an end-of-project option. 7 tickable steps.</span><span class="dd-open">Tap to open / close</span></summary>
+<div class="adv-body"><div class="callout"><b>Stay procedural.</b> No image, no UV map, no texture memory &mdash; the pattern is maths the GPU runs each frame, and anything set to <strong>0 does not execute its maths</strong> (the code stays in the full shader &mdash; slim export removes it, dropdown&nbsp;06 below). Baking is an end-of-project optimisation (Part&nbsp;7), not a setup step.</div>
+<ol class="steps">
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Drag the material onto your road mesh in the Scene view (or onto the mesh&rsquo;s MeshRenderer &rarr; Materials slot). Leave <strong>Projection = World XZ</strong> &mdash; it is the cheap, drag-and-drop mode and needs no UVs. Do not pick Triplanar unless road sides are visible; it samples three times.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Set <strong>Road Width</strong> to the kerb-to-kerb width in metres. Markings, gutter, tyre lanes and drain holes all live inside this width, so a wrong width puts lines in the wrong place even when everything else is right.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Set <strong>Road Centre X</strong> to the world X of the road&rsquo;s centre (0 if it is centred on the origin).</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text"><strong>Road Angle:</strong> road runs along world <strong>+Z &rarr; leave it at 0</strong>. Runs along <strong>X &rarr; set 90</strong>. Runs diagonal &rarr; turn it until the centre line runs down the road. A non-zero angle on a +Z road rotates markings and grain together and reads as a diagonal pattern &mdash; if you ever see a diagonal, check this number first.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Choose <strong>Marking Type</strong> (None is a plain road) and set <strong>Marking Wear</strong> to match the road&rsquo;s age &mdash; fresh paint on a worn road looks wrong.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Tune only if needed: <strong>Aggregate Amount</strong> (grain strength &mdash; defaults are deliberately low now; raise slowly), <strong>Hairline Cracks</strong> (keep sparse), <strong>Tyre Wear / Dirt / Oil / Sun Fade</strong>. Anything you do not want, set to exactly <strong>0</strong> so its maths does not execute on Quest.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text"><strong>Check from above</strong> in the Scene view: markings inside the kerbs, centre line down the middle, grain with no direction or woven pattern to it. Lines off to one side = Road Centre X or Road Width. Diagonal = Road Angle. Woven/crosshatch = old shader copy (Part 1, step 5).</span></li>
+</ol>
+</div></details>
+<details class="advanced">
+<summary><span>Part 2A &mdash; kerbs and the road edge</span><span class="dd-intro">Kerbs and pavement are your own raised geometry with a concrete material &mdash; sizes, overlaps, colliders, dropped kerbs, and why the asphalt material never goes on the kerb. 7 tickable steps.</span><span class="dd-open">Tap to open / close</span></summary>
+<div class="adv-body"><div class="callout"><b>The shader is only the flat road surface.</b> A kerb is raised geometry with its own material &mdash; the preview kerbs and verge are viewer geometry (0.15&nbsp;m wide, 0.125&nbsp;m high), not part of the shader. Raised kerb geometry <strong>will not break the shader</strong>: World XZ projects the pattern from above and markings/gutter/holes fade out on non-up-facing surfaces, so nothing smears up a vertical face as long as the asphalt material is only on the road.</div>
+<ol class="steps">
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text"><strong>Run the road mesh right to the kerb face.</strong> The asphalt edge should meet the vertical face of the kerb with no gap and no overlap strip of verge showing. <strong>Road Width = kerb face to kerb face</strong> &mdash; the double yellow lines and gutter channel are placed inside that width, so if the mesh runs under the kerb, widen the mesh, not Road Width.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Build the kerb as its own mesh: a long box <strong>0.15&nbsp;m wide &times; 0.125&nbsp;m high</strong> (standard UK kerb upstand) along each edge, top of kerb 0.125&nbsp;m above the road surface. Give it a plain concrete material (Standard, grey, roughness ~0.9) &mdash; <strong>never the asphalt material</strong>: on the vertical face the world-projected grain would stretch, and on the top it would paint markings where they do not belong.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Tuck the kerb box <strong>0.02&nbsp;m into</strong> the road edge (overlap, not a butt joint) so no hairline gap opens at glancing angles or after lightmap baking. Same at the back: pavement/verge mesh overlaps the kerb back edge by 0.02&nbsp;m and sits at kerb-top height.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Mark the kerb and pavement <strong>Static</strong> (and Reflection Probe Static, Part&nbsp;3) so they bake into lightmaps and the probe. Give the kerb a collider if players should step up onto the pavement; leave the road collider flat across the carriageway.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Dropped kerbs at crossings/driveways: lower that kerb segment to 0.01&ndash;0.02&nbsp;m upstand and ramp the pavement down to meet it &mdash; geometry only, no shader change. Keep drain holes (Part&nbsp;5) in the gutter channel in front of the full-height kerb, not in the dropped section.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text"><strong>Optional fake, only if you cannot use geometry:</strong> a flat strip mesh 0.15&nbsp;m wide at road height with a concrete material and a normal map can suggest a kerb edge, and the asphalt&rsquo;s own <strong>Gutter Width</strong> darkens the channel in front of it. Know its limits: no silhouette, no step, no shadow line, and it reads flat from a low camera &mdash; real raised geometry is one box and always looks better. The shader&rsquo;s Relief normal cannot fake a kerb; it only perturbs grain-scale lighting.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text"><strong>Check at eye height looking along the kerb:</strong> continuous kerb face, gutter channel and yellow lines parallel to it, no gap, no asphalt texture on the kerb, no markings climbing the face. Markings touching the kerb = Road Width wider than kerb-to-kerb; gap = road mesh short of the kerb face.</span></li>
+</ol>
+</div></details>
+<details class="advanced">
+<summary><span>Part 3 &mdash; lighting and the reflection probe</span><span class="dd-intro">Lighting and the baked reflection probe puddles reflect, including Static flags, box projection, rebaking, and the optional custom cubemap (city-env.jpg) alternative at the end. 16 tickable steps.</span><span class="dd-open">Tap to open / close</span></summary>
+<div class="adv-body"><div class="callout">The road is matte, so the probe gives it only a faint blurred hint &mdash; but the <strong>puddle overlay reflects the probe sharply</strong>, so this part is what makes wet roads look wet. A baked probe is a <strong>cubemap snapshot</strong> taken from the probe&rsquo;s position: it captures visible geometry (buildings, sky, emissive lamp heads), not lights themselves. Do every step; the two that get missed are <strong>Static flags</strong> (step&nbsp;2) and <strong>rebaking after changes</strong> (step&nbsp;12).</div>
+<ol class="steps">
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Finish the surroundings first &mdash; buildings, lamps, kerbs, signs &mdash; because the probe photographs them. Anything added later is missing from reflections until you rebake.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Select the buildings, lamp fixtures, kerbs and other scenery that should appear in reflections and tick <strong>Static</strong> in the top-right of the Inspector (or open the Static dropdown and tick at least <strong>Reflection Probe Static</strong> and <strong>Contribute GI</strong>). A Baked probe <strong>does not capture objects without the Reflection Probe Static flag</strong> &mdash; this is the usual reason a probe comes out empty. Give lamp heads an <strong>emissive material</strong> (Emission above 1 to read bright); the emissive head is what reflects, the spotlight itself has no visible geometry.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Create the probe: <strong>GameObject &rarr; Light &rarr; Reflection Probe</strong>. Position it <strong>1&ndash;1.5&nbsp;m above the road surface, near the middle of the stretch</strong>, over the carriageway &mdash; not inside a lamp, wall or under a canopy unless that canopy is the area it serves. The cubemap is captured from exactly this point, so puddles reflect what is visible from here.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">In the probe Inspector set <strong>Type = Baked</strong>. Never Realtime on Quest (it re-renders the scene into a cubemap at runtime). Leave <strong>Importance = 1</strong> and <strong>Intensity = 1</strong> unless overlapping probes need a priority order (higher Importance wins where boxes overlap).</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Tick <strong>Box Projection</strong>. Set <strong>Box Size</strong> to cover the stretch this probe serves: X = road width plus pavements, Y = ~4&ndash;6&nbsp;m, Z = length of the stretch. Set <strong>Box Offset</strong> so the box is centred on that stretch (offset is relative to the probe position; 0,0,0 if the probe is already central). Use the Size/Origin edit buttons at the top of the Inspector to drag the yellow box in the Scene view. One probe per distinct lighting area &mdash; open street, under a canopy and inside a car park each get their own, boxes overlapping slightly so they blend.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Cubemap capture settings: <strong>Resolution 128</strong> is enough for a matte road and puddles on Quest (256 only for a hero wet street; every step up quadruples cubemap memory). <strong>HDR on</strong> so bright lamp heads and sky keep their range. <strong>Near Clipping Plane 0.1</strong>, <strong>Far Clipping Plane</strong> far enough to include the buildings/sky you want reflected (e.g. 100&ndash;300&nbsp;m) &mdash; anything beyond Far is missing from the cubemap. Leave <strong>Culling Mask = Everything</strong> and Clear Flags/Background at default (skybox) unless you have a reason.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Select the road mesh. In its <strong>MeshRenderer</strong>: <strong>Reflection Probes = Blend Probes and Skybox</strong> (outdoor road) or <strong>Blend Probes</strong> (covered/indoor). If it is set to <strong>Off</strong>, the road ignores your probe entirely and reflects only the skybox. Leave <strong>Anchor Override</strong> empty unless the road mesh is huge and its bounding-box centre falls outside the probe box &mdash; then drag in an empty Transform placed inside the box. Do the same check on the rain overlay plane&rsquo;s renderer (Part&nbsp;4).</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Bake: with the probe selected, press <strong>Bake</strong> at the bottom of its Inspector (bakes just this probe), or <strong>Window &rarr; Rendering &rarr; Lighting &rarr; Generate Lighting</strong> to bake lightmaps and all probes together. Wait for the bake to finish &mdash; reflections do not update mid-bake.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text"><strong>Check the cubemap itself:</strong> select the probe and look at the preview in its Inspector. You should see the street, sky and lamp heads. Black/empty = Static flags missing (step&nbsp;2) or Far plane too short. Inside of a lamp/wall = probe position inside geometry (step&nbsp;3).</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text"><strong>Check on the road:</strong> dry asphalt shows only a faint blurred hint (correct &mdash; it is matte); puddles (Part&nbsp;4) show buildings/sky/lamps. Flat grey puddles = probe not baked, renderer set to Off (step&nbsp;7), or probe box not covering the road. A sharp reflection across the whole dry road is not this shader &mdash; look for an oversized rain plane.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Lights, separately: a <strong>realtime</strong> spotlight adds its pool and a moving specular glint through the ForwardAdd pass (few, short-range, shadows off on Quest unless needed); a <strong>baked/mixed</strong> spot bakes its pool into the lightmap with no moving glint. Neither updates the probe &mdash; a flickering lamp will not flicker in puddle reflections.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text"><strong>Rebake after any change</strong> to scenery, lamp positions, emissive values or skybox: select the probe &rarr; Bake. A baked probe never updates itself, and a stale probe is the most common &lsquo;reflections look wrong&rsquo; cause.</span></li>
+</ol>
+<p><strong>Alternative: custom cubemap instead of baking</strong> (e.g. the bundled <span class="mono">city-env.jpg</span>, Potsdamer Platz, CC0). Use this when the world has no modelled surroundings to capture, or for a quick wet-street look. It will not match your geometry &mdash; baked is correct, custom is a backdrop.</p>
+<ol class="steps">
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Import <span class='mono'>city-env.jpg</span> into the project, select it, and in its Inspector set <strong>Texture Shape = Cube</strong> and <strong>Mapping = Latitude-Longitude Layout (Cylindrical)</strong> (it is an equirectangular photo). Apply.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Create the Reflection Probe and position/box it exactly as steps&nbsp;3 and&nbsp;5 above &mdash; box projection and coverage still matter.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Set <strong>Type = Custom</strong> and drag the imported texture into the <strong>Cubemap</strong> slot. No bake needed; the cubemap is used as-is. Intensity still applies &mdash; start at 1 and lower it if puddles look brighter than the street.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Renderer check (step&nbsp;7 above) still applies. If reflections look rotated relative to the street, rotate the probe&rsquo;s Transform around Y until buildings line up with the road direction.</span></li>
+</ol>
+<p>Reference: Unity Manual, <a href="https://docs.Unity3d.com/2018.1/Documentation/Manual/class-ReflectionProbe.html">Reflection Probe</a> and <a href="https://docs.unity3d.com/2018.3/Documentation/Manual/class-MeshRenderer.html">Mesh Renderer</a> (Built-in pipeline properties; same fields in 2022.3).</p>
+</div></details>
+<details class="advanced">
+<summary><span>Part 4 &mdash; rain puddles (optional, the RainFloor overlay)</span><span class="dd-intro">Optional rain puddles: the separate Quest/RainFloor overlay plane at exactly +0.015 m. Puddles are not in this asphalt shader. 5 tickable steps.</span><span class="dd-open">Tap to open / close</span></summary>
+<div class="adv-body"><div class="callout">Puddles are <strong>not in this shader</strong>. The asphalt stays solid and matte; a plane using the separate <span class="mono">Quest/RainFloor</span> shader (not included in this package) floats just above it and does puddle patches, ripples and the sharp reflection. Keep <strong>Wet Sheen</strong> moderate underneath so the gaps between puddles still read damp.</div>
+<ol class="steps">
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Create a plane covering <strong>only the rain-exposed road area</strong>. It is transparent, so overdraw is the cost &mdash; do not cover the whole world with it.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Set its Position Y to the road surface height <strong>+ 0.015&nbsp;m exactly</strong> (road at Y&nbsp;0 &rarr; plane at Y&nbsp;0.015). Rotation 0, 0, 0. Below 0.01 it z-fights and shimmers; above 0.02 it visibly floats at glancing angles.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Assign a material using the separate <span class='mono'>Quest/RainFloor</span> shader (not included in this package). It already sets <span class='mono'>Offset -1, -1</span> itself &mdash; add no offset to the asphalt.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Confirm the Part 3 probe is baked &mdash; puddle reflections come from it. Flat grey puddles = missing or stale probe; rebake.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text"><strong>Check at a low angle:</strong> puddles sit on the road with no shimmer and no visible floating edge. Shimmer = gap under 0.01&nbsp;m; raise to exactly +0.015.</span></li>
+</ol>
+</div></details>
+<details class="advanced">
+<summary><span>Part 5 &mdash; cut holes for drain grids (optional)</span><span class="dd-intro">Optional drain-grid holes cut into the road (alpha clip, visual only &mdash; colliders do not change), sized in real metres. 5 tickable steps.</span><span class="dd-open">Tap to open / close</span></summary>
+<div class="adv-body"><div class="callout">Alpha clip, not transparency and not geometry: pixels inside the rectangle are discarded, the road stays opaque in one pass, and your grid mesh shows through. The hole is <strong>visual only</strong> &mdash; colliders do not change, so the grid needs its own collider.</div>
+<ol class="steps">
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Set <strong>Cut Drain Holes = On</strong>. Holes cut up-facing surfaces only.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Position: <strong>Hole Across</strong> 0 = left kerb, 1 = right kerb (0.93 = in the gutter, like a real gully); <strong>Hole Along</strong> = metres from the origin along the road.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Size in <strong>real metres</strong>: measure your grid mesh and set <strong>Hole Width</strong> (across) and <strong>Hole Length</strong> (along) to its frame size (default 0.45 &times; 0.60&nbsp;m). Place the grid in the hole with its top <strong>0.01&ndash;0.02&nbsp;m below</strong> the road surface, over a dark recess box so you cannot see through the world.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Row of gullies: <strong>Hole Repeat Every</strong> = spacing in metres (0 = single hole), and place a grid mesh at each repeat.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Give each grid a collider. <strong>Check from a low angle:</strong> no gap between grid frame and cut edge &mdash; if there is, widen the frame so it tucks under the asphalt.</span></li>
+</ol>
+</div></details>
+<details class="advanced">
+<summary><span>Part 6 &mdash; car park, alley, runway, cycle path (optional)</span><span class="dd-intro">Optional other surfaces &mdash; car park, alley, runway, cycle path, country lane, tar &amp; chip &mdash; one duplicated material and preset per surface. 3 tickable steps.</span><span class="dd-open">Tap to open / close</span></summary>
+<div class="adv-body"><ol class="steps">
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Duplicate the material (Ctrl+D), rename it, apply the matching preset: <strong>Car Park</strong>, <strong>Back Alley</strong>, <strong>Runway / Apron</strong>, <strong>Cycle Path</strong>, <strong>Worn Country Lane</strong> or <strong>Tar &amp; Chip</strong>. One material per surface &mdash; never share one material between two different roads.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Drag it onto that surface and set <strong>Road Width</strong> to the real width (alley ~3.6&nbsp;m; runway much wider &mdash; scale the mesh, markings follow the width). Road Angle and Centre X as in Part 2.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Car park only: bays repeat every 2.5&nbsp;m along the road and reach in from both edges, so run the road frame along the parking row. Wear is patchy turning scuff, not straight lanes.</span></li>
+</ol>
+</div></details>
+<details class="advanced">
+<summary><span>Part 7 &mdash; test on the Quest, and if it is slow</span><span class="dd-intro">Test in headset (compile/frame time not yet verified), then the slow-road fix order, slim export and bake-down for a finished road. 4 tickable steps.</span><span class="dd-open">Tap to open / close</span></summary>
+<div class="adv-body"><ol class="steps">
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Build and test in headset (VRChat SDK &rarr; Build &amp; Test, Android/Quest). Walk the road at eye height and look down its length: no crosshatch, no diagonal sheen, no sparkle at distance, markings where you put them. <strong>Unity compile and Quest frame time have not been verified for this shader</strong> &mdash; this test is the verification, and the Console on import is the compile check.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">If frame time is tight, in this order: <strong>(1)</strong> Projection back to <strong>World XZ</strong> if you changed it; <strong>(2)</strong> shrink the rain overlay plane to the wet area only; <strong>(3)</strong> fewer realtime lights touching the road, shadows off; <strong>(4)</strong> set every feature you are not using to exactly <strong>0</strong> (its maths stops executing; slim export then removes the code); <strong>(5)</strong> one reflection probe per area, baked, never realtime.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Still tight and the road design is finished? <strong>Slim export:</strong> Quest &rarr; Export Slim Asphalt Road Shader, drop the material in, and <strong>tick only the features this road uses</strong> (aggregate, cracks, wear, dirt, oil, fade, gutter, wet sheen, markings, drain holes &mdash; the tick boxes start ticked to match your material). Export, duplicate the material, set the duplicate&rsquo;s shader to <span class='mono'>Quest/AsphaltRoadSlim</span>, swap it on and confirm it looks identical before deleting anything. Only ticked code is compiled into the slim shader; marking type / projection / holes lock as constants too. Values stay editable, locked choices need a fresh export. Do this last, not while experimenting. Dropdown&nbsp;06 below explains why this is not keywords.</span></li>
+<li><label class="step-tick"><input type="checkbox"></label><span class="step-text">Or <strong>bake one finished stretch</strong>: set Wet Sheen to the dampness you want baked in, Quest &rarr; Bake Asphalt Road, drop the material in, 1024 is plenty, <strong>Metres across bake = your Road Width</strong>, Bake PBR set. Then: Normal PNG &rarr; Texture Type = Normal map; Wrap = Clamp on all three; Standard material with baked Albedo + Normal (Mask R is roughness &mdash; Standard wants smoothness, so invert it or set Smoothness by eye); UV-map the stretch 0&ndash;1 across the bake; Cutout mode if you baked drain holes. The pattern does not tile, so this is one stretch, not a repeating tile. Keep the procedural material in the project.</span></li>
+</ol>
+</div></details>
+</section>
+
+<section>
+<details class="advanced ref">
+<summary><span><span class="n" style="color:var(--accent);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;margin-right:8px">02</span>Presets</span><span class="dd-intro">What each of the eight presets is for, in the preview, in the Inspector picker and in README.txt. Applying a preset overwrites every value on that material.</span><span class="dd-open">Tap to open / close</span></summary>
+<div class="adv-body">
+<p>Eight starting points, also in the Inspector preset picker and in <span class="mono">README.txt</span> for manual entry. Applying a preset overwrites every value; afterwards it is just a material you can tune. <strong>Wet City Street</strong> loads first because it shows the most at once: double yellow lines, wet sheen, oil and a cut drain hole with the grid in it.</p>
+<table>
+<tr><th>Preset</th><th>What it is for</th></tr>
+<tr><td>Wet City Street</td><td>Damp urban road, double yellow, gully hole in the gutter. Pair with the rain overlay.</td></tr>
+<tr><td>Fresh Tarmac Road</td><td>New-laid dark asphalt, centre dashes + edges, almost no wear. Macro patch variation and domain warp carry it, so the clean surface does not show a repeating tile.</td></tr>
+<tr><td>Worn Country Lane</td><td>Pale, bleached, sparse fissure cracks, dirt at the edges, faded centre dashes.</td></tr>
+<tr><td>Car Park</td><td>Parking bays from both edges, oil stains, patchy aisle turning scuff and per-bay mouth polish &mdash; no straight tyre lanes streaking down it.</td></tr>
+<tr><td>Back Alley</td><td>Narrow, dirty and damp with layered branching fissure cracks, drain hole. Service roads.</td></tr>
+<tr><td>Runway / Apron</td><td>Wide grey asphalt, centreline + threshold keys.</td></tr>
+<tr><td>Cycle Path</td><td>Green cycle-lane band with white line on grey asphalt.</td></tr>
+<tr><td>Tar &amp; Chip</td><td>Coarse pale aggregate dressed surface, edge lines only.</td></tr>
+</table>
+</div></details>
+</section>
+
+<section>
+<details class="advanced ref">
+<summary><span><span class="n" style="color:var(--accent);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;margin-right:8px">03</span>Markings and the road frame</span><span class="dd-intro">How markings are placed in road space (across 0&ndash;1, along in metres), paint wear, and real-world repeat spacing for zebra/runway markings.</span><span class="dd-open">Tap to open / close</span></summary>
+<div class="adv-body">
+<p>Markings are painted in <strong>road space</strong>: across the road 0 (left kerb) to 1 (right kerb), and along the road in metres. <strong>Road Width</strong> converts between the two, so line widths stay a real-world size whatever the road width. In World XZ and Triplanar the frame comes from <strong>Road Centre X</strong> and <strong>Road Angle</strong>; in UV projection, uv.x is across and uv.y along. Markings only appear on up-facing surfaces, so edge and kerb faces stay plain.</p>
+<p>Paint is eroded by <strong>Marking Wear</strong> using the same noise family as the surface, so aggregate breaks through the paint instead of the paint fading uniformly. <strong>Marking Colour 2</strong> is the yellow of the double-yellow lines and the green of the cycle lane. Zebra crossings repeat every 16&nbsp;m with zigzag approaches; runway threshold keys repeat every 60&nbsp;m &mdash; on a short preview stretch you may only see the centreline, which is correct at real scale.</p>
+</div></details>
+</section>
+
+<section>
+<details class="advanced ref">
+<summary><span><span class="n" style="color:var(--accent);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;margin-right:8px">04</span>Drain holes, honestly</span><span class="dd-intro">What alpha-clip drain holes do and do not do: opaque discard, up-facing only, colliders unchanged, your grid mesh sits in the hole.</span><span class="dd-open">Tap to open / close</span></summary>
+<div class="adv-body">
+<p><strong>Alpha clip</strong> means the shader discards pixels inside the hole rectangle. It is not transparency: the road stays in the opaque queue, writes depth, and costs one pass. The shadow caster discards the same rectangle, so light falls through the opening. A dark crumbled rim is painted around the cut edge so the hole does not look laser-cut.</p>
+<ul>
+<li>The hole cuts <strong>up-facing surfaces only</strong>. On a thick road mesh the side faces remain, which is what you want under a grid frame.</li>
+<li><strong>Colliders do not change.</strong> Players walk on the road collider straight over the hole unless the grid mesh has its own collider (or the road collider has a real gap).</li>
+<li>The grid is <strong>your mesh</strong> &mdash; the preview grid is viewer geometry showing the fit: frame top 0.01&ndash;0.02&nbsp;m below the surface, dark recess beneath, bars across the opening.</li>
+<li>Repeat spacing is along the road only, like real gullies along a kerb. For holes in two places across the road, use two materials/meshes.</li>
+</ul>
+</div></details>
+</section>
+
+<section>
+<details class="advanced ref">
+<summary><span><span class="n" style="color:var(--accent);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;margin-right:8px">05</span>Projection &mdash; World XZ, UV, Triplanar</span><span class="dd-intro">Which projection to use: World XZ (default, drag-and-drop, no UVs), UV (bends with the mesh), or Triplanar (wraps sides, samples three times).</span><span class="dd-open">Tap to open / close</span></summary>
+<div class="adv-body">
+<ul>
+<li><strong>World XZ (default, drag-and-drop):</strong> pattern in world metres, no UVs needed, and <strong>UV Scale does nothing in this mode</strong>. It follows gentle hills and slopes because it is projected from above in world space; a steep ramp compresses the grain along the slope, and a road that bends sideways keeps world-aligned grain while the markings follow the <strong>Road Angle</strong> frame &mdash; so for a strongly curving road, UV projection (below) is the one that bends with the mesh. A road that moves or rotates after placement will swim through the pattern &mdash; fine for static world geometry, wrong for a moving platform.</li>
+<li><strong>UV:</strong> uv.x across the road, uv.y along it &mdash; this is the projection that bends, turns and climbs with the mesh, as long as the UVs are laid along the road. <strong>UV Scale</strong> is the one number you set: the metres your UV 0&ndash;1 spans (UVs covering an 8&nbsp;m stretch &rarr; UV Scale 8). Set it wrong and the grain and markings come out the wrong real-world size &mdash; it changes scale, never direction, and it is ignored entirely in World XZ and Triplanar.</li>
+<li><strong>Triplanar:</strong> aggregate grain wraps every face (road edges, ramps, broken chunks); markings and holes stay on the top projection. It samples the surface three times, so it is the expensive option &mdash; use it only where sides are actually visible.</li>
+</ul>
+<p>Anti-shimmer: aggregate grain fades to its average colour as the pixel footprint grows (screen-space derivatives), and relief fades with distance, so the road settles instead of sparkling at glancing angles down its length.</p>
+</div></details>
+</section>
+
+<section>
+<details class="advanced ref">
+<summary><span><span class="n" style="color:var(--accent);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;margin-right:8px">06</span>Stripping unused code &mdash; uniform gates, keywords, slim export</span><span class="dd-intro">Why unused features cost what they cost: uniform gates (default), keywords (deliberately not used), slim export, and bake-down &mdash; with sources.</span><span class="dd-open">Tap to open / close</span></summary>
+<div class="adv-body">
+<p>Three different mechanisms get confused with each other. This shader uses the first by default and the third when you slim-export. It uses <strong>no feature keywords at all</strong> &mdash; deliberately.</p>
+<table>
+<tr><th>Mechanism</th><th>How it works</th><th>Cost / catch</th></tr>
+<tr><td><strong>Uniform gate</strong> (this shader, default)</td><td>One compiled program. Each feature sits behind <span class="mono">if (amount &gt; 0)</span> on a material value. Set the amount to 0 and that branch is not executed &mdash; the branch is uniform across the whole draw, so the GPU skips it coherently rather than running both sides per pixel.</td><td>The code is still <em>in</em> the program: it counts toward instruction count and register pressure even when off, which can limit occupancy on a mobile GPU. You pay in program size, not in executed maths.</td></tr>
+<tr><td><strong>Keyword</strong> (<span class="mono">shader_feature</span> / <span class="mono">multi_compile</span>)</td><td>Unity compiles <em>separate program variants</em>, one per keyword combination; the excluded feature&rsquo;s code is absent from variants where it is off. <span class="mono">shader_feature</span> variants no material uses are stripped from the build; <span class="mono">multi_compile</span> includes every combination.</td><td>Variant count multiplies: 10 on/off features = up to 1,024 combinations to compile, store and load, plus a global keyword budget shared with every other shader in the project. For ten features on one road material that is a bad trade.</td></tr>
+<tr><td><strong>Slim export</strong> (this shader, Part&nbsp;7 step&nbsp;3)</td><td>Tick-boxes in the export window choose which features this one road keeps. The exporter writes a bespoke shader file with <span class="mono">#define ASPHALT_SLIM_NO_&hellip;</span> for every unticked feature, so that code is excluded by the preprocessor &mdash; <strong>only ticked code is compiled</strong>. Marking type, projection and holes are locked as compile-time constants the same way.</td><td>One extra shader file per road type, and locked choices need a fresh export to change. No variants, no keyword budget, smallest program of the three.</td></tr>
+</table>
+<p>Sources (Unity 2022.3 manual): <a href="https://docs.Unity3d.com/2022.3/Documentation/Manual/shader-variant-stripping.html">shader variant stripping</a> &mdash; stripping unneeded variants reduces build time, file size and runtime memory; use <span class="mono">shader_feature</span> instead of <span class="mono">multi_compile</span> where possible. The only <span class="mono">multi_compile</span> lines in this shader are Unity&rsquo;s built-in lighting/fog/instancing sets (<span class="mono">multi_compile_fwdbase</span>, <span class="mono">multi_compile_fwdadd_fullshadows</span>, <span class="mono">multi_compile_fog</span>, <span class="mono">multi_compile_instancing</span>, <span class="mono">multi_compile_shadowcaster</span>) &mdash; those are how Built-in pipeline lighting works, not feature toggles.</p>
+<h3>Bake-down (also implemented)</h3>
+<p><span class="mono">Quest &rarr; Bake Asphalt Road</span> writes Albedo / Normal / Mask for one stretch and you run plain Standard instead &mdash; the cheapest runtime of all, at texture-memory cost. See Part&nbsp;7, step&nbsp;4, including why it does not tile.</p>
+</div></details>
+</section>
+
+<section>
+<details class="advanced ref">
+<summary><span><span class="n" style="color:var(--accent);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;margin-right:8px">07</span>Inspector reference</span><span class="dd-intro">Every Inspector property in plain words, with its shader name &mdash; the same properties as the preview controls above.</span><span class="dd-open">Tap to open / close</span></summary>
+<div class="adv-body">
+<table>
+<tr><th>Marking Type</th><td><span class="mono">_MarkingType</span> — None, centre dashes, edge lines, centre+edges, double yellow, car-park bays, zebra, runway, cycle lane. Optional — None is a plain road.</td></tr>
+<tr><th>Marking Colour (paint)</th><td><span class="mono">_MarkingColor</span> — Paint colour (white lines, bay lines, zebra, runway).</td></tr>
+<tr><th>Marking Colour 2 (yellow / cycle lane)</th><td><span class="mono">_MarkingColor2</span> — Second paint: double-yellow lines and the cycle-lane band.</td></tr>
+<tr><th>Marking Wear (paint erosion)</th><td><span class="mono">_MarkingWear</span> — Paint erosion. Aggregate breaks through; match it to the age of the road.</td></tr>
+<tr><th>Marking Width Scale</th><td><span class="mono">_MarkingWidth</span> — Line width scale. 1 = standard ~15 cm lines.</td></tr>
+<tr><th>Road Width (m, kerb to kerb)</th><td><span class="mono">_RoadWidth</span> — Kerb-to-kerb width in metres. Markings, gutter, tyre lanes and holes are placed inside it.</td></tr>
+<tr><th>Road Centre X (m, world/triplanar)</th><td><span class="mono">_RoadCentre</span> — World X of the road centre (World XZ / Triplanar only).</td></tr>
+<tr><th>Road Angle (deg, world/triplanar)</th><td><span class="mono">_RoadAngle</span> — Rotates the marking frame. 0 = road runs along world +Z.</td></tr>
+<tr><th>Base Colour (bitumen)</th><td><span class="mono">_BaseColor</span> — Bitumen binder colour.</td></tr>
+<tr><th>Stone Colour (aggregate)</th><td><span class="mono">_StoneColor</span> — Aggregate grain colour; shade and warmth vary through the layered noise.</td></tr>
+<tr><th>Aggregate Amount</th><td><span class="mono">_AggregateAmount</span> — How strongly the grain shows through the binder. At 0 its maths does not execute.</td></tr>
+<tr><th>Aggregate Grain Scale (per metre)</th><td><span class="mono">_AggregateScale</span> — Grain frequency. ~85 is fine tarmac, ~55 coarse tar &amp; chip. Soft-edged warped noise, no rotated layers, no cells. Presets run 0.32&ndash;0.48 (Tar &amp; Chip 0.66).</td></tr>
+<tr><th>Hairline Cracks</th><td><span class="mono">_CrackAmount</span> — Layered branching fissures (main + branch + micro layers), a few mm wide, dark core with pale worn edge, in tapered segments. At 0 its maths does not execute.</td></tr>
+<tr><th>Crack Density (per metre)</th><td><span class="mono">_CrackScale</span> — Fissure scale: higher = smaller, closer-spaced cracks at every layer.</td></tr>
+<tr><th>Gutter Width (fraction of road)</th><td><span class="mono">_GutterWidth</span> — Darker, smoother channel along both edges, as a fraction of road width.</td></tr>
+<tr><th>Relief Strength (normal)</th><td><span class="mono">_ReliefStrength</span> — Normal relief strength from aggregate grain and cracks. Fades with distance.</td></tr>
+<tr><th>Roughness (dry, matte floor 0.62)</th><td><span class="mono">_Roughness</span> — Dry roughness, floored at 0.62 so the asphalt can never mirror. Wet sheen (0.70 target) and oil pull it down only within that matte range; shine belongs to the puddle overlay.</td></tr>
+<tr><th>Seed</th><td><span class="mono">_Seed</span> — Reshuffles grain, cracks and stains.</td></tr>
+<tr><th>Tyre Wear (polished lanes)</th><td><span class="mono">_TyreWear</span> — Tyre-polished wheel lanes: paler and smoother. At 0 its maths does not execute.</td></tr>
+<tr><th>Dirt & Grit</th><td><span class="mono">_Dirt</span> — Dirt and grit, heavier toward the kerbs. At 0 its maths does not execute.</td></tr>
+<tr><th>Oil Stains</th><td><span class="mono">_OilStains</span> — Dark glossy oil/fuel stains. At 0 its maths does not execute.</td></tr>
+<tr><th>Sun Fade (bleaching)</th><td><span class="mono">_SunFade</span> — Sun bleaching: pale and desaturated in patches. At 0 its maths does not execute.</td></tr>
+<tr><th>Wet Sheen (damp, not puddles)</th><td><span class="mono">_Wetness</span> — Damp darkening only; roughness stays matte. Standing puddles and their reflections are the RainFloor overlay.</td></tr>
+<tr><th>Cut Drain Holes (alpha clip)</th><td><span class="mono">_HoleOn</span> — Alpha-clip drain holes for grid meshes. Off = solid; hole maths does not execute.</td></tr>
+<tr><th>Hole Across (0 = left kerb, 1 = right)</th><td><span class="mono">_HoleAcross</span> — Hole position across the road: 0 left kerb, 1 right kerb.</td></tr>
+<tr><th>Hole Along (m from origin)</th><td><span class="mono">_HoleAlong</span> — Hole position along the road, metres from the origin.</td></tr>
+<tr><th>Hole Width (m, across)</th><td><span class="mono">_HoleWidth</span> — Hole width across the road, metres.</td></tr>
+<tr><th>Hole Length (m, along)</th><td><span class="mono">_HoleLength</span> — Hole length along the road, metres.</td></tr>
+<tr><th>Hole Repeat Every (m, 0 = single)</th><td><span class="mono">_HoleRepeat</span> — Repeat the hole every N metres along the road; 0 = single.</td></tr>
+<tr><th>Projection</th><td><span class="mono">_Projection</span> — UV, World XZ (drag-and-drop, no UVs), or Triplanar (3 samples).</td></tr>
+<tr><th>UV Scale (m across UV 0-1, UV only)</th><td><span class="mono">_UVScale</span> — Metres covered by UV 0–1. UV projection only.</td></tr>
+<tr><th>Triplanar Blend Sharpness</th><td><span class="mono">_TriplanarSharpness</span> — Triplanar blend hardness. Triplanar only.</td></tr>
+<tr><th>Cull</th><td><span class="mono">_Cull</span> — Back = one-sided (default). Off = two-sided, only for thick geometry seen from behind.</td></tr>
+</table>
+</div></details>
+</section>
+
+<section>
+<details class="advanced ref">
+<summary><span><span class="n" style="color:var(--accent);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;margin-right:8px">08</span>Performance &mdash; Quest cost audit &amp; optimisation findings</span><span class="dd-intro">Where this shader&rsquo;s cost really is at the Wet City Street defaults, what the 2026-12-17 optimisation pass changed (exact-zero skips only, same look), snapshot sizes/hashes, and what is still unverified. Tap to open / close.</span><span class="dd-open">Tap to open / close</span></summary>
+<div class="adv-body">
+<p><strong>Intro:</strong> this dropdown is the performance record for shader #28. Findings first, counted from the actual code at the Wet City Street defaults (World XZ, double yellow, Aggregate 0.38, Cracks 0.12, Wet Sheen 0.85, drain holes on), then what was changed and what was deliberately not changed. <strong>No frame-time gain is claimed</strong> &mdash; Unity compile and Quest frame time are still unverified, and a baseline headset test is still pending, so there is no measured before/after to compare against. The default look is preserved by construction: matte road, shine only in the separate rain-puddle overlay, Aggregate Amount 0.38.</p>
+<h3>Findings first &mdash; where the cost is</h3>
+<ul>
+<li><strong>About 48 value-noise evaluations per pixel</strong> in the ForwardBase pass at defaults, before lighting; each value-noise is 4 hashes, and fbm is 2 octaves. It is ALU-heavy procedural maths over however much of the screen the road fills &mdash; that, not texture bandwidth, is the cost. There are no textures, no scene-colour or depth reads, no transparency and no depth prepass in this shader.</li>
+<li><strong>Cracks are the biggest single feature: ~15 of the ~48</strong> (coverage field, 4-noise domain warp, and two fissure layers at Crack Amount 0.12; each fissure is 2 derivative-noise fields plus segment/width/halo noise). Fissure layers 2 and 4 only gate in above Crack Amount 0.30 and 0.50, so high crack settings cost materially more than the default.</li>
+<li><strong>The always-on base is ~10</strong> (two-scale domain warp, ~16&nbsp;m and ~3.5&nbsp;m macro patches, tone fields). It is paid in every preset and even with every feature amount at 0 &mdash; slim export does not remove it; only bake-down does. Anti-repeat breakup has <strong>no rotated layers</strong> (that was the crosshatch).</li>
+<li><strong>Aggregate is ~7</strong> (grain warp, two grain layers, speckle, two mid-scale tone layers) at the turned-down default 0.38. Detail fades with pixel footprint instead of sparkling, but the grain maths still runs at distance because the faded result still tints the albedo &mdash; distance does not make aggregate free.</li>
+<li><strong>The rest is small:</strong> tyre wear ~4 (wander/width noise, 2-octave segment fbm, two exp lanes), dirt ~3, paint wear 2, and sun fade, oil, gutter and wet sheen 1 each. <strong>Wet sheen is cheap</strong> damp darkening only; standing puddles, ripples and their sharp reflection are the separate RainFloor overlay at +0.015&nbsp;m, whose transparent overdraw is not in this shader &mdash; cover only the wet area with it.</li>
+<li><strong>Markings are cheap bands</strong> (double yellow at default is four band tests); the only real marking cost was the paint-wear fbm, which previously ran on every pixel even where there is no paint. Zebra/runway types add mod/band work, runway an 8-band loop, but none of it rivals cracks or aggregate.</li>
+<li><strong>No POM, no normal map.</strong> Relief is derivative perturbation of the procedural height (screen-space derivatives of world position and height), fading out between 6&nbsp;m and 18&nbsp;m in ForwardBase. Note an asymmetry left as-is: ForwardAdd relief has no distance fade, so extra realtime lights perturb at full strength at any range.</li>
+<li><strong>Lighting/PBR is one GGX specular plus one blurred reflection-probe cubemap sample</strong> (box-projected, ForwardBase only), with the probe term capped small by (1 &minus; roughness)&sup2; &times; 0.10 &mdash; the dry road only ever gets a faint hint, by design. Ambient is a lightmap sample or SH9. Oil&rsquo;s roughness target of 0.48 is still clamped by the 0.62 matte floor, so oil cannot mirror either.</li>
+<li><strong>Projection multiplies everything:</strong> World XZ (default) and UV sample the surface once; <strong>triplanar samples it three times</strong> (~3&times; the noise count), so reserve it for visible road edges, ramps and broken chunks.</li>
+<li><strong>Passes and overdraw:</strong> opaque, Queue Geometry, Cull Back by default, one ForwardBase pass, one ForwardAdd pass per additional realtime light touching the road (each re-evaluates the <em>whole procedural surface</em> for that light &mdash; the expensive case; bake lighting and keep realtime lights few and short-range), plus ShadowCaster, which runs only the drain-hole rectangle test and only when holes are on. Drain holes are a discard in the opaque pass: no sorting, no extra pass. The hole signed-distance is computed once for the discard and again for the crumbled rim &mdash; a small duplicate left in place rather than churn the shared preview/Unity surface signature.</li>
+<li><strong>Branches:</strong> feature gates are uniform branches on material values (projection, marking type, amounts, crack-layer thresholds), so the GPU skips them coherently; but the code stays in the one compiled program, counting toward instruction count and register pressure until slim export (dropdown 06). No feature keywords were added &mdash; the only <span class="mono">multi_compile</span> lines are Unity&rsquo;s built-in lighting/fog/instancing/shadow sets, whose variants are a compile/build-size cost, not a per-frame one. Existing toggles were not keyword-converted, so saved materials keep working.</li>
+<li><strong>Precision:</strong> all surface and lighting maths is <span class="mono">float</span> (the fragment return type <span class="mono">fixed4</span> pre-dates this pass). <strong>No half precision was added and nothing was blanket-converted</strong> &mdash; existing precision is preserved exactly.</li>
+<li><strong>Editor cost is separate from runtime:</strong> the preset GUI is editor-only clicks; slim export is a one-off text rewrite; the bake window runs the surface once per texel for Albedo/Mask and three times per texel for the Normal bake (centre + two offsets), in the editor only. The hidden <span class="mono">_BakeMode</span> / <span class="mono">_BakeMetres</span> properties and the uniform bake branch in ForwardBase are unchanged. None of this runs on the Quest.</li>
+<li><strong>Viable on Quest, with conditions.</strong> In its favour: opaque single material, no textures, World XZ is one surface sample, stereo instancing is set up, everything unused gates off. Against it: ALU-heavy maths at full screen coverage, all features in one program until slim-exported, and realtime lights multiplying the whole surface.</li>
+</ul>
+<h3>What the optimisation pass changed &mdash; exact-zero skips and reuse only</h3>
+<p>Every change skips work whose contribution is <strong>exactly zero</strong>, or reuses a value already computed, so the output is unchanged by construction at defaults and at every other setting. No property, range, default or preset changed; Road Angle is still the first control and still defaults to 0; Quick Setup is still 8 steps. The same surface-code skips were mirrored into this page&rsquo;s preview shader, so preview and download still run the same surface maths (Sun Angle and the Rain puddles toggle remain viewer-only preview controls with no Unity equivalent).</p>
+<ul>
+<li>Crack fissures test segment presence first: where presence is exactly 0, core and halo were both multiplied by it, so the derivative-noise fields, width and halo noise are skipped.</li>
+<li>Paint wear runs only where paint mask is above 0 (most pixels, most marking types, previously paid the 2-noise wear fbm for nothing); the centre-dash pattern is computed only for the two dash marking types, not for double yellow and the rest.</li>
+<li>Aggregate speckle and both mid-scale tone layers skip where their detail fade is exactly 0 (distance), and the speckle fade is computed once instead of twice.</li>
+<li>Tyre wear, gutter and markings skip where <span class="mono">markFade</span> is exactly 0 &mdash; side faces in World XZ and the two side samples in triplanar, where their results were scaled to zero anyway.</li>
+<li>Triplanar samples with blend weight exactly 0 (axis-aligned faces) are skipped; zero-strength relief (Relief 0, or past the 18&nbsp;m fade in ForwardBase) returns the unperturbed normal directly.</li>
+<li>ForwardBase specular skips where attenuation or N&middot;L is exactly 0, and the probe cubemap sample skips at roughness exactly 1, where its (1 &minus; roughness)&sup2; factor is zero.</li>
+<li>ForwardAdd now tests attenuation before sampling the surface: where it is exactly 0 (out of range or fully shadowed) the whole procedural surface is skipped for that light, returning the same fogged zero as before.</li>
+<li>One documentation correction in the shader header: drain holes are on in the Wet City Street and Back Alley presets and off in the others (the header previously said &ldquo;off by default&rdquo;). No behaviour changed.</li>
+</ul>
+<p><strong>No new Performance toggles were added</strong>, deliberately: every quality-changing cheaper route already exists as a clearly labelled opt-in &mdash; set unused feature amounts to exactly 0 (maths stops executing), slim-export a finished road (code leaves the program), or bake one finished stretch to textures (cheapest runtime, texture memory instead). Adding duplicate toggles would have changed the Inspector and preset behaviour for no new capability. The deferred Quest web-viewer graphical inconsistencies were <strong>not</strong> changed in this pass.</p>
+<h3>Snapshot, sizes and hashes</h3>
+<p>Before any edit, the current page and downloads were snapshotted and hashed. <strong>Snapshot risk, plainly:</strong> that snapshot is a local working copy taken for this pass, not part of the download and not a durable archive &mdash; the hashes below are the durable record of what the pre-pass files were. A baseline headset test of the pre-pass shader is still pending, so if the look or speed is ever questioned there is no measured baseline, only these hashes and the exact-zero construction above. Page before this pass: <span class="mono">index.html</span> 130,488 bytes, SHA-256 <span class="mono">8387fb5798d73a9ed2ee039cd0b9c89f140e3e7bb9710245c6609d566039cb90</span>.</p>
+<table>
+<tr><th>File</th><th>Before (bytes / SHA-256)</th><th>After (bytes / SHA-256)</th></tr>
+<tr><td><span class="mono">AsphaltRoadQuest.shader</span></td><td>36,747<br><span class="mono">cc781542cf9c02736291474cd850b4d93faa5510aaf7872f2a000e2ae6e0f026</span></td><td>39,715<br><span class="mono">70d4cf62cec292a081bbdc9c42f44e370a81611d8b4d6c46fd32c3d97c853c4c</span></td></tr>
+<tr><td><span class="mono">README.txt</span></td><td>14,342<br><span class="mono">6d267411726c626324eaf0a3466c72151b5d662bb3b1211d0e9fd153b2605e65</span></td><td>16,638<br><span class="mono">2c887cd3158ffcc8168beba72a41460db2a75806a515524a47044c29718f3bfb</span></td></tr>
+<tr><td><span class="mono">AsphaltRoadQuest.zip</span></td><td>172,263<br><span class="mono">0f0fcb41a54cdb4be4522127a77cbe6cef4b888cc4b14a1b795161118c111a27</span></td><td>173,924<br><span class="mono">b4a3bd03d07573bd1abe376b7d0d8e9b0e07f5fcef1670d2332575cb05985573</span></td></tr>
+<tr><td><span class="mono">Editor/AsphaltRoadShaderGUI.cs</span></td><td colspan="2">Unchanged, byte-identical: 7,938 bytes, <span class="mono">a84a4c02f659eb26e569117de59cd9e98eef479f5019b80f02781bd088f14750</span></td></tr>
+<tr><td><span class="mono">Editor/AsphaltRoadSlimExport.cs</span></td><td colspan="2">Unchanged, byte-identical: 5,690 bytes, <span class="mono">47172c73714851ded935297759f590f0870acf84af6e02c29db4d1c2328a525f</span></td></tr>
+<tr><td><span class="mono">Editor/AsphaltRoadBakeWindow.cs</span></td><td colspan="2">Unchanged, byte-identical: 3,664 bytes, <span class="mono">8018ac3e56125e8111d244e088b5e810191665ec915224e832126515739c4afd</span></td></tr>
+<tr><td><span class="mono">city-env.jpg</span></td><td colspan="2">Unchanged, byte-identical: 152,759 bytes, <span class="mono">1a58a323d2adfbfbbb6c5f33092cc1b47b73346f7e88ccb4c97578061b07221a</span></td></tr>
+</table>
+<p>The shader grew because the exact-zero guards and their explanatory comments are longer than the maths they skip; program size in the compiled build is a Unity compile result, not the source size, and is unverified. The zip was rebuilt with the same seven entries in the same order and its contents verified byte-for-byte against the loose files.</p>
+<h3>Unresolved / not verified</h3>
+<ul>
+<li><strong>Not verified:</strong> Unity 2022.3.22f1 compile, editor GUI preset apply, slim export, bake window output, VRChat Worlds SDK 3.10.6 upload, and standalone Quest frame time have not been run. Check the Console on import and profile in headset before shipping a world on it (Part&nbsp;7).</li>
+<li>Whether the per-pixel exact-zero branches (crack presence, paint mask, attenuation) actually save frame time on Quest tile-based GPUs &mdash; or cost branch overhead in mixed tiles &mdash; is unmeasured. They cannot change the image; only profiling can price them.</li>
+<li>The always-on ~10-noise base, the duplicated drain-hole distance, per-pixel uniform maths (road-frame cos/sin, marking widths) that the compiler may or may not hoist, and ForwardAdd relief without distance fade were left as found: fixing any of them would change output, churn the shared preview code, or both.</li>
+</ul>
+</div></details>
+</section>
+
+<section>
+<details class="advanced ref">
+<summary><span><span class="n" style="color:var(--accent);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;margin-right:8px">09</span>Questions / troubleshooting</span><span class="dd-intro">Symptom &rarr; first check: diagonal/crosshatch, markings off to one side, no hole, glassy road, flat puddles, shimmer, sparkle, swimming pattern.</span><span class="dd-open">Tap to open / close</span></summary>
+<div class="adv-body">
+<ul>
+<li><strong>Markings run across the road instead of along it:</strong> Road Angle is 90&deg; out, or the road runs along X &mdash; set Road Angle to 90 (or &minus;90) and check the centre line.</li>
+<li><strong>Crosshatch / woven texture:</strong> that was rotated crisp grain layers interfering. Fixed in the shader (preview and download): no layer rotation, soft grain, Relief default 0.55, Aggregate defaults lowered. If you still see it in Unity, you have an old copy &mdash; check Aggregate Amount on Wet City Street reads 0.38, not 0.62, and re-download if it does not. In this preview, hard-refresh the page.</li>
+<li><strong>Diagonal pattern / sheen across the road:</strong> check <strong>Road Angle first</strong> (top control) &mdash; it defaults to 0 in every preset and at 0 nothing is rotated; any non-zero value on a road running along +Z turns the frame diagonal by design. If it is already 0, the sheen is the sun/sky specular at a glancing angle: raise Roughness or lower Relief Strength.</li>
+<li><strong>Raindrops stop, stutter, or the preview struggles on your phone:</strong> that was a 15-second animation timer plus a heavy shader at high resolution. The preview now runs the rain continuously while it is on screen, pauses off-screen, and adapts its render scale down automatically (percentage in the hint bar) &mdash; a softer image while it adapts is the trade working, not a fault. If it still struggles, turn Rain puddles off with the toggle under the preview; the road alone is much cheaper. None of this says anything about Quest frame time, which is Part&nbsp;7&rsquo;s in-headset test.</li>
+<li><strong>Markings are off to one side:</strong> Road Centre X does not match the road&rsquo;s actual centre, or Road Width is wider than the mesh so the frame extends past the kerbs.</li>
+<li><strong>No hole appears:</strong> Cut Drain Holes must be On, and holes only cut up-facing surfaces. In UV projection the hole position is in UV space.</li>
+<li><strong>Gap visible around the grid:</strong> the grid frame is smaller than the hole. Widen the frame so it tucks under the asphalt, top 0.01&ndash;0.02&nbsp;m below the surface.</li>
+<li><strong>Road looks like glass / diagonal streaks across it:</strong> roughness is floored at 0.62 (wet target 0.70) and the sharp city reflection is in the puddle overlay only, so the asphalt cannot mirror at any setting. If the whole road reflects, check you are not looking at an oversized rain overlay plane, and that Road Angle is 0. Neither Projection nor UV Scale causes sheen &mdash; UV Scale only sets real-world size in UV mode.</li>
+<li><strong>You can see the texture repeating (worst on Fresh Tarmac):</strong> domain warp plus macro patch variation (tone, aggregate density, stone warmth, roughness drifting over ~16&nbsp;m and ~3.5&nbsp;m patches) break the tile in all presets, without rotating layers against each other; car-park wear is patchy turning scuff, not lanes. If a long road still feels uniform, change <strong>Seed</strong> &mdash; and remember markings (dashes, bays) repeat by design, at real-world spacing.</li>
+<li><strong>Spotlight does not show in the reflection:</strong> the probe only captures visible geometry &mdash; make the lamp head emissive and Static, then rebake the probe (Part&nbsp;3). The realtime spotlight&rsquo;s own glint on the road is direct specular, not the probe; if there is no glint either, check the light is realtime, its range reaches the road, and it is not baked-only.</li>
+<li><strong>Wet road looks flat grey:</strong> the road is meant to stay matte; if the <em>puddles</em> look flat, the reflection probe above the road is missing or stale. Rebake it.</li>
+<li><strong>Puddles shimmer against the road:</strong> rain overlay gap under 0.01&nbsp;m. Set it to exactly +0.015&nbsp;m above the surface.</li>
+<li><strong>Aggregate sparkles at distance:</strong> Aggregate Scale is very high for the viewing distance; the detail fade handles most of it, but lowering scale or amount helps on long straight roads.</li>
+<li><strong>Baked texture seams where it repeats:</strong> expected &mdash; the pattern does not tile. Bake one stretch with wrap Clamp, or stay procedural for repeating roads.</li>
+<li><strong>Pattern swims when the road moves:</strong> World XZ projection. Switch that mesh to UV projection.</li>
+</ul>
+</div></details>
+</section>
+
+<footer>Asphalt Road Shader &middot; #28 in the Quest Shaders set &middot; Unity 2022.3.22f1 / Built-in (BIRP) / VRChat Worlds SDK 3.10.6 / standalone Quest. Preview is a WebGL approximation, not a Quest render; Unity compile and Quest frame time not yet verified. Road stays matte &mdash; shine only in the rain puddles. Preview kerbs, verge and drain grid are viewer geometry; the shader itself is the road surface.<br><a href="../../quest-shaders/index.html" style="color:var(--accent-bright);display:inline-flex;align-items:center;min-height:44px">&larr; Back to Quest Shaders (main page)</a></footer>
+
+<script>
+'use strict';
+var PRESETS=[{"markType": 4, "mark": "#e8e6df", "mark2": "#f2c230", "markWear": 0.3, "markWidth": 1, "roadWidth": 7.3, "roadCentre": 0, "roadAngle": 0, "base": "#202227", "stone": "#5c6066", "aggAmt": 0.38, "aggScale": 85, "crackAmt": 0.12, "crackScale": 1.6, "gutter": 0.07, "relief": 0.55, "rough": 0.8, "seed": 11, "wear": 0.5, "dirt": 0.3, "oil": 0.35, "fade": 0.1, "wet": 0.85, "holeOn": 1, "holeAcross": 0.93, "holeAlong": 2, "holeW": 0.45, "holeL": 0.6, "holeRepeat": 8, "projection": 1, "uvScale": 8, "triSharp": 6, "cull": 2, "name": "Wet City Street"}, {"markType": 3, "mark": "#e8e6df", "mark2": "#f2c230", "markWear": 0.08, "markWidth": 1, "roadWidth": 7.3, "roadCentre": 0, "roadAngle": 0, "base": "#24262a", "stone": "#6a6e73", "aggAmt": 0.34, "aggScale": 85, "crackAmt": 0, "crackScale": 1.6, "gutter": 0.05, "relief": 0.55, "rough": 0.88, "seed": 3, "wear": 0.06, "dirt": 0.05, "oil": 0.03, "fade": 0, "wet": 0, "holeOn": 0, "holeAcross": 0.93, "holeAlong": 2, "holeW": 0.45, "holeL": 0.6, "holeRepeat": 8, "projection": 1, "uvScale": 8, "triSharp": 6, "cull": 2, "name": "Fresh Tarmac Road"}, {"markType": 1, "mark": "#e8e6df", "mark2": "#f2c230", "markWear": 0.65, "markWidth": 1, "roadWidth": 5.5, "roadCentre": 0, "roadAngle": 0, "base": "#3a3b3c", "stone": "#8a8578", "aggAmt": 0.48, "aggScale": 70, "crackAmt": 0.3, "crackScale": 1.6, "gutter": 0, "relief": 0.55, "rough": 0.95, "seed": 19, "wear": 0.6, "dirt": 0.45, "oil": 0.1, "fade": 0.45, "wet": 0, "holeOn": 0, "holeAcross": 0.93, "holeAlong": 2, "holeW": 0.45, "holeL": 0.6, "holeRepeat": 8, "projection": 1, "uvScale": 8, "triSharp": 6, "cull": 2, "name": "Worn Country Lane"}, {"markType": 5, "mark": "#e8e6df", "mark2": "#f2c230", "markWear": 0.45, "markWidth": 1, "roadWidth": 10, "roadCentre": 0, "roadAngle": 0, "base": "#2c2e31", "stone": "#6a6e73", "aggAmt": 0.38, "aggScale": 85, "crackAmt": 0.18, "crackScale": 1.6, "gutter": 0, "relief": 0.55, "rough": 0.88, "seed": 23, "wear": 0.5, "dirt": 0.3, "oil": 0.42, "fade": 0.2, "wet": 0, "holeOn": 0, "holeAcross": 0.93, "holeAlong": 2, "holeW": 0.45, "holeL": 0.6, "holeRepeat": 8, "projection": 1, "uvScale": 8, "triSharp": 6, "cull": 2, "name": "Car Park"}, {"markType": 0, "mark": "#e8e6df", "mark2": "#f2c230", "markWear": 0.15, "markWidth": 1, "roadWidth": 3.6, "roadCentre": 0, "roadAngle": 0, "base": "#26241f", "stone": "#5e584c", "aggAmt": 0.4, "aggScale": 85, "crackAmt": 0.45, "crackScale": 2.2, "gutter": 0.04, "relief": 0.55, "rough": 0.88, "seed": 31, "wear": 0.35, "dirt": 0.8, "oil": 0.4, "fade": 0.2, "wet": 0.35, "holeOn": 1, "holeAcross": 0.88, "holeAlong": 2, "holeW": 0.45, "holeL": 0.6, "holeRepeat": 8, "projection": 1, "uvScale": 8, "triSharp": 6, "cull": 2, "name": "Back Alley"}, {"markType": 7, "mark": "#e8e6df", "mark2": "#f2c230", "markWear": 0.2, "markWidth": 1.6, "roadWidth": 14, "roadCentre": 0, "roadAngle": 0, "base": "#33363a", "stone": "#777c82", "aggAmt": 0.32, "aggScale": 70, "crackAmt": 0.08, "crackScale": 1.6, "gutter": 0, "relief": 0.55, "rough": 0.88, "seed": 41, "wear": 0.35, "dirt": 0.15, "oil": 0.1, "fade": 0.25, "wet": 0, "holeOn": 0, "holeAcross": 0.93, "holeAlong": 2, "holeW": 0.45, "holeL": 0.6, "holeRepeat": 8, "projection": 1, "uvScale": 8, "triSharp": 6, "cull": 2, "name": "Runway / Apron"}, {"markType": 8, "mark": "#e8e6df", "mark2": "#1e7a4a", "markWear": 0.25, "markWidth": 1, "roadWidth": 3.5, "roadCentre": 0, "roadAngle": 0, "base": "#2e3230", "stone": "#5f7a68", "aggAmt": 0.34, "aggScale": 100, "crackAmt": 0.05, "crackScale": 1.6, "gutter": 0, "relief": 0.55, "rough": 0.88, "seed": 13, "wear": 0.25, "dirt": 0.2, "oil": 0.02, "fade": 0.15, "wet": 0, "holeOn": 0, "holeAcross": 0.93, "holeAlong": 2, "holeW": 0.45, "holeL": 0.6, "holeRepeat": 8, "projection": 1, "uvScale": 8, "triSharp": 6, "cull": 2, "name": "Cycle Path"}, {"markType": 2, "mark": "#e8e6df", "mark2": "#f2c230", "markWear": 0.5, "markWidth": 1, "roadWidth": 6, "roadCentre": 0, "roadAngle": 0, "base": "#4b4438", "stone": "#a99a80", "aggAmt": 0.66, "aggScale": 55, "crackAmt": 0.05, "crackScale": 1.6, "gutter": 0, "relief": 0.7, "rough": 0.97, "seed": 29, "wear": 0.3, "dirt": 0.3, "oil": 0.05, "fade": 0.35, "wet": 0, "holeOn": 0, "holeAcross": 0.93, "holeAlong": 2, "holeW": 0.45, "holeL": 0.6, "holeRepeat": 8, "projection": 1, "uvScale": 8, "triSharp": 6, "cull": 2, "name": "Tar & Chip"}], CONTROLS=[["roadAngle", "Road Angle (deg) — 0 = aligned, no diagonal", "Markings & road frame", "range", -180, 180, 1, "_RoadAngle", "Road Angle (deg)"], ["markType", "Marking Type", "Markings & road frame", "select", 0, 8, 1, "_MarkingType", "Marking Type"], ["mark", "Marking Colour (paint)", "Markings & road frame", "color", 0, 0, 0, "_MarkingColor", "Marking Colour"], ["mark2", "Marking Colour 2 (yellow / cycle lane)", "Markings & road frame", "color", 0, 0, 0, "_MarkingColor2", "Marking Colour 2"], ["markWear", "Marking Wear (paint erosion)", "Markings & road frame", "range", 0, 1, 0.01, "_MarkingWear", "Marking Wear"], ["markWidth", "Marking Width Scale", "Markings & road frame", "range", 0.4, 2.5, 0.01, "_MarkingWidth", "Marking Width Scale"], ["roadWidth", "Road Width (m, kerb to kerb)", "Markings & road frame", "range", 2, 20, 0.1, "_RoadWidth", "Road Width (m)"], ["roadCentre", "Road Centre X (m, world/triplanar)", "Markings & road frame", "range", -20, 20, 0.1, "_RoadCentre", "Road Centre X (m)"], ["base", "Base Colour (bitumen)", "Surface", "color", 0, 0, 0, "_BaseColor", "Base Colour (bitumen)"], ["stone", "Stone Colour (aggregate)", "Surface", "color", 0, 0, 0, "_StoneColor", "Stone Colour (aggregate)"], ["aggAmt", "Aggregate Amount", "Surface", "range", 0, 1, 0.01, "_AggregateAmount", "Aggregate Amount"], ["aggScale", "Aggregate Grain Scale (per metre)", "Surface", "range", 20, 180, 1, "_AggregateScale", "Aggregate Grain Scale (per m)"], ["crackAmt", "Hairline Cracks", "Surface", "range", 0, 1, 0.01, "_CrackAmount", "Hairline Cracks"], ["crackScale", "Crack Density (per metre)", "Surface", "range", 0.4, 4, 0.05, "_CrackScale", "Crack Density (per m)"], ["gutter", "Gutter Width (fraction of road)", "Surface", "range", 0, 0.2, 0.005, "_GutterWidth", "Gutter Width"], ["relief", "Relief Strength (normal)", "Surface", "range", 0, 2, 0.01, "_ReliefStrength", "Relief Strength"], ["rough", "Roughness (dry, matte floor 0.62)", "Surface", "range", 0.62, 1, 0.01, "_Roughness", "Roughness"], ["seed", "Seed", "Surface", "range", 0, 50, 1, "_Seed", "Seed"], ["wear", "Tyre Wear (polished lanes)", "Wear & weather", "range", 0, 1, 0.01, "_TyreWear", "Tyre Wear"], ["dirt", "Dirt & Grit", "Wear & weather", "range", 0, 1, 0.01, "_Dirt", "Dirt & Grit"], ["oil", "Oil Stains", "Wear & weather", "range", 0, 1, 0.01, "_OilStains", "Oil Stains"], ["fade", "Sun Fade (bleaching)", "Wear & weather", "range", 0, 1, 0.01, "_SunFade", "Sun Fade"], ["wet", "Wet Sheen (damp, not puddles)", "Wear & weather", "range", 0, 1, 0.01, "_Wetness", "Wet Sheen"], ["holeOn", "Cut Drain Holes (alpha clip)", "Drain holes", "select", 0, 1, 1, "_HoleOn", "Cut Drain Holes"], ["holeAcross", "Hole Across (0 = left kerb, 1 = right)", "Drain holes", "range", 0.02, 0.98, 0.005, "_HoleAcross", "Hole Across"], ["holeAlong", "Hole Along (m from origin)", "Drain holes", "range", -20, 20, 0.1, "_HoleAlong", "Hole Along (m)"], ["holeW", "Hole Width (m, across)", "Drain holes", "range", 0.15, 1.5, 0.01, "_HoleWidth", "Hole Width (m)"], ["holeL", "Hole Length (m, along)", "Drain holes", "range", 0.15, 2, 0.01, "_HoleLength", "Hole Length (m)"], ["holeRepeat", "Hole Repeat Every (m, 0 = single)", "Drain holes", "range", 0, 30, 0.5, "_HoleRepeat", "Hole Repeat (m)"], ["projection", "Projection", "Projection", "select", 0, 2, 1, "_Projection", "Projection"], ["uvScale", "UV Scale (m across UV 0-1, UV only)", "Projection", "range", 1, 40, 0.5, "_UVScale", "UV Scale (m)"], ["triSharp", "Triplanar Blend Sharpness", "Projection", "range", 1, 16, 0.5, "_TriplanarSharpness", "Triplanar Sharpness"], ["cull", "Cull", "Projection", "select", 0, 2, 1, "_Cull", "Cull"]], SELECTS={"markType": ["None", "Centre dashes", "Edge lines", "Centre + edges", "Double yellow", "Car-park bays", "Zebra crossing", "Runway", "Cycle lane"], "holeOn": ["Off \u2014 solid road", "On \u2014 cut holes for grids"], "projection": ["UV", "World XZ (drag-and-drop)", "Triplanar"], "cull": ["Off (two-sided)", "Front", "Back (one-sided)"]};
+var state={}; Object.assign(state,PRESETS[0]); delete state.name;
+var viewer={sunAngle:35,rain:1};
+var canvas=document.getElementById('gl');
+// Phone perf: render at or below CSS resolution on touch/small screens
+// (a phone DPR of 2.6 would quadruple the fragment cost for no visible
+// gain on tarmac), no MSAA there, and adapt the scale down further if
+// frames run long. Desktop keeps 1.25x.
+var coarsePointer=!!(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches);
+var lowPower=coarsePointer||Math.min(window.innerWidth,window.innerHeight)<760;
+var scaleCap=1.0;
+var renderScale=scaleCap;
+var gl=canvas.getContext('webgl',{antialias:!lowPower,alpha:true,
+ powerPreference:lowPower?'low-power':'high-performance'});
+if(!gl){document.getElementById('fallback').style.display='block';}
+var derivExt=gl&&gl.getExtension('OES_standard_derivatives');
+var loseExt=gl?gl.getExtension('WEBGL_lose_context'):null;
+var contextLost=false;
+var envImg=null,envImageLoaded=false;
+
+var SURFACE="// ---- Shared procedural asphalt surface (web preview + Unity) ----\n// p  = surface position in metres on the sampled plane\n// r  = road space: r.x across the road 0..1, r.y along it in metres\n// fw = pixel footprint in metres (anti-shimmer)\n// Returns vec4(albedo, roughness); height in metres-ish units via out.\nfloat hash21(vec2 p){ p=fract(p*vec2(234.34,435.345)); p+=dot(p,p+34.23); return fract(p.x*p.y); }\nfloat vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);\n  float a=hash21(i), b=hash21(i+vec2(1,0)), c=hash21(i+vec2(0,1)), d=hash21(i+vec2(1,1));\n  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }\n// Two-octave fbm, deliberately NOT rotated. Rotating every octave and\n// every grain layer at a different angle made the layers interfere as\n// a visible crosshatch / moire, worst at phone resolution. Repeat is\n// broken by domain warp + macro patches instead (see asphaltAt), which\n// displaces the pattern without giving it a direction.\nfloat fbm(vec2 p){ float v=0.0,a=0.5;\n  for(int i=0;i<2;i++){ v+=a*vnoise(p);\n    p=p*2.03+vec2(17.3,9.1); a*=0.5; } return v*1.3333; }\nfloat detailFade(float fw,float freq){ return clamp((0.55-fw*freq)/0.35,0.0,1.0); }\nfloat band(float x,float c,float hw,float aa){ return 1.0-smoothstep(hw-aa,hw+aa,abs(x-c)); }\n// Rotate a sample domain: used only to aim crack families.\nvec2 rot(vec2 p,float a){ float c=cos(a), s=sin(a);\n  return vec2(c*p.x-s*p.y, s*p.x+c*p.y); }\n\n// Value noise with analytic derivative: vec3(value, d/dx, d/dy).\nvec3 vnoiseD(vec2 p){ vec2 i=floor(p), f=fract(p);\n  vec2 u=f*f*(3.0-2.0*f), du=6.0*f*(1.0-f);\n  float a=hash21(i), b=hash21(i+vec2(1,0));\n  float c=hash21(i+vec2(0,1)), d=hash21(i+vec2(1,1));\n  float k=a-b-c+d;\n  return vec3(a+(b-a)*u.x+(c-a)*u.y+k*u.x*u.y,\n              ((b-a)+k*u.y)*du.x, ((c-a)+k*u.x)*du.y); }\n\n// One wandering fissure layer. The crack is the zero-crossing contour\n// of a ridged noise field (no cells, no polygonal network); dividing\n// by the field gradient gives a true distance in metres, so the core\n// width is physical and plateaus cannot blob. High-frequency terms\n// kink the line, a segment mask breaks it into tapered lengths, and\n// width varies along it. Returns vec2(dark core, pale worn edge).\nvec2 fissure(vec2 p,float freq,float ang,float off,float halfW,\n             float segFreq,float segOff,float segThr,float fw){\n  // Segment presence first: where pres is exactly 0 the core and\n  // halo below are both multiplied by pres, so the result is\n  // exactly vec2(0) and the derivative-noise work can be skipped.\n  float seg=vnoise(p*segFreq+segOff);\n  float pres=smoothstep(segThr,segThr+0.16,seg);\n  if(pres<=0.0) return vec2(0.0);\n  vec2 q=rot(p,ang);\n  vec3 t1=vnoiseD(q*freq+off);\n  vec3 t2=vnoiseD(q*freq*2.17+off+31.7);\n  float n=0.68*t1.x+0.32*t2.x;\n  vec2 gq=0.68*freq*t1.yz+0.32*freq*2.17*t2.yz;\n  float dist=abs(n-0.5)/max(length(rot(gq,-ang)),0.0001);\n  float hw=max(halfW,fw*0.55)*(0.12+0.88*pres)\n          *(0.5+0.95*vnoise(p*3.1+off+13.0));\n  float aa=fw*0.7+0.0006;\n  float core=(1.0-smoothstep(hw*0.30,hw+aa,dist))*pres;\n  float halo=(1.0-smoothstep(hw+aa,hw*2.7+aa*2.0,dist))*pres\n            *(0.25+0.75*vnoise(p*6.3+off+41.0));\n  return vec2(core,clamp(halo-core,0.0,1.0));\n}\n\n// One aggregate grain layer: soft threshold on domain-warped noise,\n// anti-aliased by pixel footprint. Returns the stone mask. Layers are\n// NOT rotated relative to each other: rotated crisp layers are exactly\n// what produced the crosshatch. The warp in asphaltAt bends the shared\n// lattice so it never reads as a grid, and the wide threshold keeps\n// stones as soft-edged grains in binder, like real tarmac close up.\nfloat grainLayer(vec2 p,float freq,float thr,float fw,out float n){\n  n=vnoise(p*freq);\n  float aa=clamp(fw*freq*1.1,0.10,0.34);\n  return smoothstep(thr-aa,thr+aa,n);\n}\n\n// Drain-hole signed distance in road space (metres, negative inside).\nfloat holeSDF(vec2 r){\n  float along=r.y-uHoleAlong;\n  if(uHoleRepeat>0.01) along=mod(along+0.5*uHoleRepeat,uHoleRepeat)-0.5*uHoleRepeat;\n  vec2 d=vec2((r.x-uHoleAcross)*uRoadWidth, along);\n  vec2 q=abs(d)-0.5*vec2(uHoleW,uHoleL)+0.03;\n  return length(max(q,0.0))+min(max(q.x,q.y),0.0)-0.03;\n}\n\n// Road markings. Returns vec4(colour, mask).\nvec4 markingAt(vec2 r,float fw){\n  float t=uMarkType;\n  if(t<0.5) return vec4(0.0);\n  float aa=max(fw/uRoadWidth,0.0015);          // AA width, across units\n  float aaM=max(fw,0.004);                     // AA width, metres along\n  float hw=0.075*uMarkWidth/uRoadWidth;        // half line width, across\n  float mask=0.0; vec3 col=uMark;\n  if(t<1.5){                                    // centre dashes\n    float dash=1.0-smoothstep(2.5-aaM,2.5+aaM,mod(r.y,6.0));\n    mask=band(r.x,0.5,hw,aa)*dash;\n  } else if(t<2.5){                             // edge lines\n    mask=max(band(r.x,0.045,hw,aa),band(r.x,0.955,hw,aa));\n  } else if(t<3.5){                             // centre + edges\n    float dash=1.0-smoothstep(2.5-aaM,2.5+aaM,mod(r.y,6.0));\n    mask=max(band(r.x,0.5,hw,aa)*dash,\n             max(band(r.x,0.045,hw,aa),band(r.x,0.955,hw,aa)));\n  } else if(t<4.5){                             // double yellow (UK kerb)\n    col=uMark2;\n    float o=0.028+hw;\n    mask=max(max(band(r.x,o,hw,aa),band(r.x,o+2.6*hw+0.012,hw,aa)),\n             max(band(r.x,1.0-o,hw,aa),band(r.x,1.0-o-2.6*hw-0.012,hw,aa)));\n  } else if(t<5.5){                             // car-park bays\n    float bay=band(mod(r.y,2.5),0.0,0.05*uMarkWidth,aaM)\n            + band(mod(r.y,2.5),2.5,0.05*uMarkWidth,aaM);\n    float depth=smoothstep(0.44,0.40,r.x)+smoothstep(0.56,0.60,r.x);\n    float back=max(band(r.x,0.40,hw,aa),band(r.x,0.60,hw,aa));\n    mask=max(clamp(bay,0.0,1.0)*clamp(depth,0.0,1.0),back);\n  } else if(t<6.5){                             // zebra crossing, repeats\n    float zone=mod(r.y,16.0);\n    float inZone=smoothstep(0.0,aaM,zone)*smoothstep(4.2,4.2-aaM,zone);\n    float stripe=1.0-smoothstep(0.6-aaM,0.6+aaM,mod(zone,1.2));\n    float across=smoothstep(0.07,0.07+aa,r.x)*smoothstep(0.93,0.93-aa,r.x);\n    float zig=band(r.x,0.045,hw,aa)*step(0.5,fract(r.y*0.5))\n            + band(r.x,0.955,hw,aa)*step(0.5,fract(r.y*0.5+0.5));\n    mask=max(inZone*stripe*across,clamp(zig,0.0,1.0)*(1.0-inZone));\n  } else if(t<7.5){                             // runway centreline + threshold\n    float cl=band(r.x,0.5,hw*1.6,aa)\n           *(1.0-smoothstep(6.0-aaM,6.0+aaM,mod(r.y,10.0)));\n    float zone=mod(r.y,60.0);\n    float keys=0.0;\n    for(int k=0;k<4;k++){\n      float cx=0.16+float(k)*0.115;\n      keys=max(keys,max(band(r.x,cx,0.032,aa),band(r.x,1.0-cx,0.032,aa)));\n    }\n    keys*=smoothstep(0.0,aaM,zone)*smoothstep(5.0,5.0-aaM,zone);\n    float edge=max(band(r.x,0.02,hw,aa),band(r.x,0.98,hw,aa));\n    mask=max(max(cl,keys),edge);\n  } else {                                      // cycle lane band + line\n    float lane=smoothstep(0.015,0.015+aa,r.x)*smoothstep(0.21,0.21-aa,r.x);\n    float line=band(r.x,0.215,hw,aa);\n    col=mix(uMark2,uMark,line);\n    mask=max(lane*0.85,line);\n  }\n  // Paint wear: aggregate breaks through, edges crumble.\n  // Wear only erodes existing paint: where mask is exactly 0 it\n  // stays 0, so the wear fbm can be skipped (most pixels, most\n  // marking types).\n  if(uMarkWear>0.001 && mask>0.0){\n    float n=fbm(r*vec2(uRoadWidth,1.0)*6.7+uSeed*3.1);\n    float keep=smoothstep(uMarkWear*0.75-0.18,uMarkWear*0.75+0.22,n);\n    mask*=mix(1.0,keep,clamp(uMarkWear*1.6,0.0,1.0));\n  }\n  return vec4(col,clamp(mask,0.0,1.0));\n}\n\nvec4 asphaltAt(vec2 p, vec2 r, float fw, float markFade, out float height){\n  vec2 sp=p+uSeed*13.73;\n  // Anti-repeat breakup, in every preset (Fresh Tarmac most of all,\n  // because it has no cracks/wear/dirt to hide a pattern behind):\n  //  - a two-scale domain warp bends every noise field below, so no\n  //    lattice survives in a straight row in either direction;\n  //  - macro fields (~16 m and ~3.5 m patches) vary tone, aggregate\n  //    density, stone warmth and roughness from place to place, so\n  //    there is no uniform tile for the eye to lock onto.\n  // Nothing is rotated against anything else: rotated grain layers\n  // interfered as a crosshatch. Markings use r, unwarped.\n  vec2 dw=(vec2(vnoise(sp*0.085+3.7),vnoise(sp*0.085+19.3))-0.5)*2.6\n         +(vec2(vnoise(sp*0.41+8.1),vnoise(sp*0.41+27.9))-0.5)*0.45;\n  vec2 wp=sp+dw;\n  float macro=fbm(sp*0.063+41.0);       // ~16 m patches, ~0..1\n  float macro2=vnoise(sp*0.29+13.0);   // ~3.5 m patches\n  // Large tonal variation: laying variation, age, damp patches.\n  float tone=fbm(wp*0.19);\n  float tone2=vnoise(wp*1.27+7.0);\n  vec3 alb=uBase*(0.76+0.48*tone)*(0.90+0.20*tone2)\n                *(0.91+0.18*macro)*(0.965+0.07*macro2);\n  float rough=clamp(uRough+(macro-0.5)*0.07+(macro2-0.5)*0.04,0.62,1.0);\n  height=0.0;\n\n#ifndef ASPHALT_SLIM_NO_FADE\n  // Sun bleach / fade: pale, desaturated, patchy.\n  if(uFade>0.001){\n    float f=uFade*(0.35+0.65*vnoise(wp*0.33+3.0));\n    float lum=dot(alb,vec3(0.333));\n    alb=mix(alb,mix(vec3(lum),vec3(0.42,0.41,0.39),0.6),clamp(f,0.0,0.85));\n    rough=mix(rough,0.97,f*0.7);\n  }\n#endif\n\n#ifndef ASPHALT_SLIM_NO_AGGREGATE\n  // Aggregate grain in the bitumen binder: soft-edged stones from\n  // warped noise at two scales (coarse ~2 cm, fine ~8 mm) plus a\n  // sparse pale speckle. Real tarmac grain has no direction and no\n  // woven pattern; neither does this. No cells anywhere.\n  if(uAggAmt>0.001){\n    float fade=detailFade(fw,uAggScale*0.53);\n    // Grain-scale warp: displaces stones by several grain widths so\n    // the noise lattice never shows as rows, without rotating layers\n    // against each other (that was the crosshatch).\n    vec2 warp=(vec2(vnoise(wp*3.1+5.0),vnoise(wp*3.1+17.0))-0.5)*0.09;\n    vec2 gp=wp+warp;\n    // Grain density drifts with the macro patches: thresholds shift in\n    // opposite directions per layer, so some areas are stone-rich and\n    // others binder-rich instead of one even repeating density.\n    float dens=(macro-0.5)*0.11+(macro2-0.5)*0.05;\n    float n1,n2;\n    float g1=grainLayer(gp,uAggScale*0.53,0.54-dens,fw,n1);\n    float g2=grainLayer(gp+vec2(31.7,17.3),uAggScale*1.31,\n                        0.56+dens*0.7,fw,n2);\n    float speckFade=detailFade(fw,uAggScale*3.1);\n    float speckP=0.0, speckD=0.0;\n    if(speckFade>0.0){\n      float cell=vnoise(gp*uAggScale*3.1+43.0);\n      speckP=smoothstep(0.80,0.88,cell)*speckFade;\n      speckD=smoothstep(0.20,0.12,cell)*speckFade;\n    }\n    vec3 stoneCol=uStone*(0.78+0.30*n1+0.18*n2);\n    stoneCol*=mix(vec3(1.0),vec3(1.08,0.98,0.86),n2*0.35);\n    stoneCol*=mix(vec3(0.94,0.97,1.05),vec3(1.06,1.0,0.90),macro2);\n    float grain=clamp(g1*0.50+g2*0.55,0.0,1.0);\n    float amt=clamp(uAggAmt*(0.82+0.36*macro),0.0,1.0);\n    float gAmt=amt*(0.30+0.34*grain)*mix(0.50,1.0,fade);\n    alb=mix(alb,stoneCol,gAmt);\n    alb=mix(alb,min(uStone*1.35,vec3(0.48,0.46,0.42)),\n            speckP*amt*0.45*detailFade(fw,uAggScale*1.2));\n    float pit=clamp((1.0-g1)*(1.0-g2)*1.2+speckD*0.6,0.0,1.0);\n    alb=mix(alb,uBase*0.35,pit*amt*0.35);\n    // Mid-scale variation so the surface still reads as aggregate at\n    // road-viewing distance, where individual grains are sub-pixel.\n    // Unrotated and low contrast: tone patches, not a pattern.\n    float fadeM0=detailFade(fw,3.17);\n    if(fadeM0>0.0){\n      float m0=vnoise(wp*3.17+3.0);\n      alb*=mix(1.0,0.96+0.08*m0,amt*0.7*fadeM0);\n    }\n    float fadeM1=detailFade(fw,8.3);\n    if(fadeM1>0.0){\n      float m1=vnoise((wp+warp)*8.3+13.0);\n      alb*=mix(1.0,0.95+0.10*m1,\n               amt*(0.35+0.45*macro2)*fadeM1);\n    }\n    // Relief is deliberately gentle: strong derivative relief over\n    // fine grain is what turned the sheen into a woven pattern.\n    height+=((grain-0.5)*0.00035+(n2-0.5)*0.0002-pit*0.00025)*amt*fade;\n    rough=mix(rough,clamp(rough*0.94+0.04+0.10*pit,0.0,1.0),amt*0.7);\n  }\n#endif\n\n\n#ifndef ASPHALT_SLIM_NO_CRACKS\n  // Layered procedural cracks: wandering, branching fissures at\n  // four scales - two main fissure families crossing at an angle\n  // (their intersections read as branches), a finer branch layer and\n  // micro hairlines - each only a few millimetres wide, broken into\n  // tapered segments and clustered in worn patches. Dark recessed\n  // core, broken pale worn edge, normal relief from the height drop.\n  // Ridged-noise contours only: no Voronoi, no cells, no slabs.\n  if(uCrackAmt>0.001){\n    float amt=uCrackAmt;\n    float cover=vnoise(wp*0.15+19.0);\n    float gate=0.30+0.70*smoothstep(0.72-amt*0.55,0.86-amt*0.55,cover);\n    vec2 warp=(vec2(vnoise(wp*0.45+23.0),vnoise(wp*0.45+41.0))-0.5)*0.70\n             +(vec2(vnoise(wp*2.3+5.0),vnoise(wp*2.3+17.0))-0.5)*0.16;\n    vec2 cp=wp+warp;\n    float mf=max(uCrackScale,0.05)*0.48;   // main fissures per metre\n    vec2 f1=fissure(cp,mf,0.42,3.1,0.0055,0.30,7.0,\n                    0.54-amt*0.20,fw);\n    vec2 f2=vec2(0.0);\n    if(amt>0.30) f2=fissure(cp,mf*1.23,-0.94,17.9,0.0047,0.34,23.0,\n                            0.58-amt*0.20,fw);\n    vec2 f3=fissure(cp,mf*2.1,-0.71,31.7,0.0032,0.55,53.0,\n                    0.62-amt*0.22,fw);\n    vec2 f4=vec2(0.0);\n    if(amt>0.50) f4=fissure(cp,mf*4.4,1.13,71.3,0.0018,0.90,91.0,\n                            0.67-amt*0.22,fw);\n    float vis=(0.45+0.55*detailFade(fw,1.5))*mix(0.55,1.0,clamp(amt*1.6,0.0,1.0));\n    float core=max(max(f1.x,f2.x),max(f3.x*0.75,f4.x*0.35))*gate*vis;\n    float halo=max(max(f1.y,f2.y),max(f3.y*0.8,f4.y*0.45))*gate*vis;\n    halo=clamp(halo-core,0.0,1.0);\n    vec3 paleEdge=mix(uStone*1.35,vec3(0.42,0.40,0.36),0.45);\n    alb=mix(alb,paleEdge,halo*0.38);\n    alb=mix(alb,vec3(0.008,0.008,0.010),clamp(core,0.0,1.0)*0.94);\n    height-=core*0.0035+halo*0.0008;\n    rough=mix(rough,0.98,clamp(core+halo*0.5,0.0,1.0)*0.85);\n  }\n#endif\n\n\n#ifndef ASPHALT_SLIM_NO_WEAR\n  // Tyre-polished wear. NOT constant lanes: a lane that is identical\n  // all the way down the road reads as a one-way streak (that was the\n  // car-park fault). Road lanes wander sideways, change width and\n  // fade in and out over metres; a car park gets patchy turning scuff\n  // in the aisle and per-bay mouth polish instead of lanes at all,\n  // because cars there turn in and out rather than drive straight.\n  if(uWear>0.001 && markFade>0.0){  // w is scaled by markFade\n    float w;\n    if(uMarkType>4.5 && uMarkType<5.5){            // car-park bays\n      float aisle=smoothstep(0.34,0.44,r.x)*smoothstep(0.66,0.56,r.x);\n      float scuff=smoothstep(0.38,0.74,vnoise(wp*0.33+53.0));\n      float mouth=exp(-pow((r.x-0.40)*9.0,2.0))\n                 +exp(-pow((r.x-0.60)*9.0,2.0));\n      float bayAmt=0.2+0.8*hash21(vec2(floor(r.y/2.5),uSeed*1.7+4.0));\n      w=uWear*markFade\n       *clamp(aisle*(0.20+0.80*scuff)+0.50*mouth*bayAmt,0.0,1.0)\n       *(0.55+0.45*tone2);\n    } else {\n      float wander=(vnoise(vec2(r.y*0.11,4.7))-0.5)*0.05;\n      float k=6.2+1.6*vnoise(vec2(r.y*0.23,9.1));\n      float lane=exp(-pow((r.x-0.29-wander)*k,2.0))\n                +exp(-pow((r.x-0.71+wander*0.7)*k,2.0));\n      float seg=0.30+0.70*smoothstep(0.30,0.68,\n                  fbm(vec2(r.y*0.13,r.x*1.7)+23.0));\n      w=uWear*clamp(lane,0.0,1.0)*markFade*seg*(0.6+0.4*tone2);\n    }\n    alb=mix(alb,alb*1.20+vec3(0.013),w*0.5);       // polished pale\n    rough=mix(rough,0.76,w*0.6);\n    height-=w*0.003;\n  }\n#endif\n\n#ifndef ASPHALT_SLIM_NO_OIL\n  // Oil / fuel stains: dark and glossy.\n  if(uOil>0.001){\n    float o=vnoise(wp*0.51+31.0);\n    float stain=smoothstep(0.68-uOil*0.22,0.78-uOil*0.22,o)*uOil;\n    alb=mix(alb,vec3(0.008,0.009,0.012),stain*0.9);\n    rough=mix(rough,0.48,stain);\n  }\n#endif\n\n#ifndef ASPHALT_SLIM_NO_DIRT\n  // Dirt and grit, heavier toward the kerbs.\n  if(uDirt>0.001){\n    float edgeDirt=markFade*(smoothstep(0.16,0.0,r.x)+smoothstep(0.84,1.0,r.x));\n    float d=uDirt*clamp(0.40*fbm(wp*0.74+47.0)+0.74*edgeDirt*vnoise(wp*2.03+9.0),0.0,1.0);\n    alb=mix(alb,vec3(0.13,0.11,0.085),clamp(d,0.0,0.8)*0.55);\n    rough=mix(rough,1.0,d*0.6);\n  }\n#endif\n\n#ifndef ASPHALT_SLIM_NO_GUTTER\n  // Gutter channel: darker, smoother strip along both edges.\n  if(uGutter>0.001 && markFade>0.0){  // g is scaled by markFade\n    float g=markFade*(smoothstep(uGutter+0.02,uGutter-0.02,r.x)\n                    +smoothstep(1.0-uGutter-0.02,1.0-uGutter+0.02,r.x));\n    g=clamp(g,0.0,1.0)*(0.72+0.28*vnoise(vec2(r.y*0.35,r.x*8.0)));\n    alb*=1.0-0.32*g;\n    rough=mix(rough,0.76,g*0.7);\n    height-=g*0.006;\n  }\n#endif\n\n#ifndef ASPHALT_SLIM_NO_MARKINGS\n  // Painted markings sit on top of everything except wetness.\n  // markFade is exactly 0 on side faces (and the triplanar side\n  // samples), where mkMask would be 0: skip markingAt entirely.\n  if(markFade>0.0){\n    vec4 mk=markingAt(r,fw);\n    float mkMask=mk.a*markFade;\n    if(mkMask>0.001){\n      alb=mix(alb,mk.rgb*(0.82+0.3*tone2),mkMask);\n      rough=mix(rough,0.80,mkMask*0.8);\n      height+=mkMask*0.0015;\n    }\n  }\n#endif\n\n#ifndef ASPHALT_SLIM_NO_WET\n  // Wet sheen: damp darkening only, roughness stays matte (>=0.70).\n  // asphalt's own wet look; standing puddles/ripples are the separate\n  // rain-floor overlay laid above it.\n  if(uWet>0.001){\n    float damp=0.35+0.65*vnoise(wp*0.27+61.0);\n    float w=uWet*damp;\n    alb*=1.0-0.46*w;\n    rough=mix(rough,0.70,w*0.60);\n    height*=1.0-0.5*w;\n  }\n#endif\n\n#ifndef ASPHALT_SLIM_NO_HOLES\n  // Dark crumbled rim around a cut drain hole.\n  if(uHoleOn>0.5 && markFade>0.5){\n    float sd=holeSDF(r);\n    float rim=1.0-smoothstep(0.0,0.05,sd);\n    alb=mix(alb,vec3(0.015),rim*0.8);\n    height-=rim*0.006;\n  }\n#endif\n\n  return vec4(alb,clamp(rough,0.62,1.0));\n}\n";
+var VERT=[
+'attribute vec3 aPos; attribute vec3 aNor; attribute vec2 aUv; attribute float aKind;',
+'uniform mat4 uMVP; varying vec3 vWp; varying vec3 vN; varying vec2 vUv; varying float vKind;',
+'void main(){ vWp=aPos; vN=aNor; vUv=aUv; vKind=aKind; gl_Position=uMVP*vec4(aPos,1.0); }'
+].join('\n');
+var FRAG_HEAD=[
+'#extension GL_OES_standard_derivatives : enable',
+'precision highp float;',
+'varying vec3 vWp; varying vec3 vN; varying vec2 vUv; varying float vKind;',
+'uniform vec3 uBase,uStone,uMark,uMark2,uCamPos,uSunDir;',
+'uniform float uMarkType,uMarkWear,uMarkWidth,uRoadWidth,uRoadCentre,uRoadAngle;',
+'uniform float uAggAmt,uAggScale,uCrackAmt,uCrackScale,uGutter;',
+'uniform float uRelief,uRough,uSeed,uWear,uDirt,uOil,uFade,uWet;',
+'uniform float uHoleOn,uHoleAcross,uHoleAlong,uHoleW,uHoleL,uHoleRepeat;',
+'uniform float uProjection,uUVScale,uTriSharp;',
+'uniform sampler2D uEnv; uniform float uEnvOn;'
+].join('\n');
+var FRAG_MAIN=[
+'vec3 perturbNormal(vec3 N,vec3 wp,float h,float strength){',
+' vec3 sx=dFdx(wp),sy=dFdy(wp); float hx=dFdx(h),hy=dFdy(h);',
+' vec3 R1=cross(sy,N),R2=cross(N,sx); float det=dot(sx,R1);',
+' vec3 grad=sign(det)*(hx*R1+hy*R2);',
+' return normalize(abs(det)*N-strength*grad); }',
+'vec3 specGGX(vec3 n,vec3 l,vec3 v,float rough){',
+' vec3 h=normalize(l+v); float ndl=max(dot(n,l),0.0);',
+' float ndv=max(dot(n,v),0.0); float ndh=max(dot(n,h),0.0);',
+' float vdh=max(dot(v,h),0.0); float a=max(rough*rough,0.003); float a2=a*a;',
+' float d=ndh*ndh*(a2-1.0)+1.0; float D=a2/(3.14159265*d*d);',
+' float k=a*0.5; float G=(ndl/(ndl*(1.0-k)+k))*(ndv/(ndv*(1.0-k)+k));',
+' float F=0.04+0.96*pow(1.0-vdh,5.0);',
+' return vec3((D*G*F/max(4.0*ndl*ndv,0.001))*ndl); }',
+'void main(){',
+' vec3 wn=normalize(vN); if(!gl_FrontFacing) wn=-wn;',
+' vec3 viewDir=normalize(uCamPos-vWp);',
+' vec3 alb; float rough; float height=0.0;',
+' if(vKind>0.5){',
+'   float sp=vnoise(vWp.xz*90.0)*0.5+vnoise(vWp.xz*14.0)*0.5;',
+'   if(vKind<1.5){ alb=vec3(0.105,0.105,0.11)*(0.8+0.4*sp); rough=0.92;',
+'     float seg=1.0-smoothstep(0.0,0.02,abs(fract(vWp.z/0.9)-0.5)*0.9-0.43);',
+'     alb*=1.0-0.35*seg; }',
+'   else if(vKind<2.5){ alb=vec3(0.125,0.125,0.12)*(0.72+0.5*sp); rough=0.95; }',
+'   else if(vKind<3.5){ alb=vec3(0.045,0.047,0.05)*(0.8+0.4*sp); rough=0.48; }',
+'   else { alb=vec3(0.004,0.004,0.005); rough=0.9; }',
+' } else {',
+'   float a=-uRoadAngle*0.01745329252; float c=cos(a),s=sin(a);',
+'   vec2 d=vWp.xz-vec2(uRoadCentre,0.0);',
+'   vec2 planeP=vec2(c*d.x-s*d.y,s*d.x+c*d.y);',
+'   vec2 r=vec2(planeP.x/uRoadWidth+0.5,planeP.y);',
+'   if(uProjection<0.5){',
+'     vec2 p=vUv*uUVScale; vec2 ru=vec2(vUv.x,vUv.y*uUVScale);',
+'     if(uHoleOn>0.5&&wn.y>0.5&&holeSDF(ru)<0.0) discard;',
+'     vec4 sm=asphaltAt(p,ru,length(fwidth(p)),1.0,height);',
+'     alb=sm.rgb; rough=sm.a;',
+'   } else if(uProjection<1.5){',
+'     if(uHoleOn>0.5&&wn.y>0.5&&holeSDF(r)<0.0) discard;',
+'     float top=smoothstep(0.35,0.75,wn.y);',
+'     vec4 sm=asphaltAt(planeP,r,length(fwidth(planeP)),top,height);',
+'     alb=sm.rgb; rough=sm.a;',
+'   } else {',
+'     if(uHoleOn>0.5&&wn.y>0.5&&holeSDF(r)<0.0) discard;',
+'     vec3 w=pow(abs(wn),vec3(uTriSharp)); w/=(w.x+w.y+w.z);',
+'     float hx,hy,hz;',
+'     vec4 ax=asphaltAt(vWp.zy,r,length(fwidth(vWp.zy)),0.0,hx);',
+'     vec4 ay=asphaltAt(planeP,r,length(fwidth(planeP)),smoothstep(0.35,0.75,wn.y),hy);',
+'     vec4 az=asphaltAt(vWp.xy,r,length(fwidth(vWp.xy)),0.0,hz);',
+'     vec4 sm=ax*w.x+ay*w.y+az*w.z; height=hx*w.x+hy*w.y+hz*w.z;',
+'     alb=sm.rgb; rough=sm.a;',
+'   }',
+' }',
+' float camDist=distance(uCamPos,vWp);',
+' float reliefFade=1.0-smoothstep(6.0,18.0,camDist);',
+' vec3 n=(vKind<0.5)?perturbNormal(wn,vWp,height,uRelief*reliefFade*0.6):wn;',
+' vec3 sunCol=vec3(1.15,1.05,0.92);',
+' float ndl=max(dot(n,uSunDir),0.0);',
+' vec3 ambient=mix(vec3(0.10,0.10,0.11),vec3(0.30,0.34,0.40),n.y*0.5+0.5);',
+' vec3 col=alb*(sunCol*ndl+ambient);',
+' col+=sunCol*specGGX(n,uSunDir,viewDir,rough);',
+' float fres=0.04+0.96*pow(1.0-max(dot(n,viewDir),0.0),5.0);',
+' vec3 rd=reflect(-viewDir,n);',
+' vec3 sky=mix(vec3(0.16,0.17,0.19),vec3(0.42,0.50,0.62),clamp(rd.y*1.6+0.25,0.0,1.0));',
+' vec3 env=sky;',
+' col+=env*fres*(1.0-rough)*(1.0-rough)*0.12;',
+' float fogF=smoothstep(16.0,38.0,camDist);',
+' col=mix(col,vec3(0.055,0.06,0.07),fogF);',
+' gl_FragColor=vec4(pow(col,vec3(0.4545)),1.0);',
+'}'
+].join('\n');
+
+var RAIN_FRAG=[
+'#extension GL_OES_standard_derivatives : enable',
+'precision highp float;',
+'varying vec3 vWp; varying vec3 vN; varying vec2 vUv; varying float vKind;',
+'uniform vec3 uCamPos,uSunDir; uniform float uTime,uSeed;',
+'uniform sampler2D uEnv; uniform float uEnvOn;',
+'float hash21(vec2 p){ p=fract(p*vec2(234.34,435.345)); p+=dot(p,p+34.23); return fract(p.x*p.y); }',
+'float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);',
+' return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y); }',
+'float fbm(vec2 p){ float v=0.0,a=0.5; for(int i=0;i<2;i++){ v+=a*vnoise(p); p=p*2.03+vec2(17.3,9.1); a*=0.5; } return v*1.3333; }',
+'vec3 envSample(vec3 d){ float u=atan(d.z,d.x)/6.2831853+0.5;',
+' float v=acos(clamp(d.y,-1.0,1.0))/3.14159265;',
+' vec3 e=texture2D(uEnv,vec2(fract(u+0.68),v)).rgb; return e*e*1.6; }',
+'void main(){',
+' vec2 p=vWp.xz;',
+' float pud=smoothstep(0.50,0.66,fbm(p*0.42+uSeed));',
+' if(pud<0.01) discard;',
+' vec2 gp=p*2.2; vec2 cell=floor(gp); vec2 fr=fract(gp);',
+' vec2 base=cell+vec2(fr.x<0.5?-1.0:0.0,fr.y<0.5?-1.0:0.0);',
+' float rip=0.0;',
+' for(int j=0;j<=1;j++) for(int i=0;i<=1;i++){',
+'   vec2 c=base+vec2(float(i),float(j));',
+'   vec2 ctr=(c+vec2(hash21(c),hash21(c+7.0)))/2.2;',
+'   float ph=fract(uTime*0.55+hash21(c+3.0));',
+'   float dist=length(p-ctr);',
+'   rip+=sin(dist*90.0-ph*22.0)*exp(-dist*7.0)*(1.0-ph); }',
+' vec3 viewDir=normalize(uCamPos-vWp);',
+' vec3 n=normalize(vec3(rip*0.16,1.0,rip*0.10));',
+' float fres=0.04+0.96*pow(1.0-max(dot(n,viewDir),0.0),5.0);',
+' vec3 rd=reflect(-viewDir,n);',
+' vec3 sky=mix(vec3(0.20,0.22,0.25),vec3(0.55,0.65,0.80),clamp(rd.y*1.6+0.25,0.0,1.0));',
+' vec3 env=mix(sky,envSample(rd)*2.3,uEnvOn);',
+' float ndv=max(dot(n,viewDir),0.0);',
+' float refl=0.32+0.68*pow(1.0-ndv,2.0);',
+' vec3 col=env*refl;',
+' float alpha=pud*(0.56+0.44*pow(1.0-ndv,1.5));',
+' gl_FragColor=vec4(pow(col,vec3(0.4545)),alpha);',
+'}'
+].join('\n');
+
+function compile(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(s));}
+ return s;}
+function program(frag){var p=gl.createProgram();
+ gl.attachShader(p,compile(gl.VERTEX_SHADER,VERT));
+ gl.attachShader(p,compile(gl.FRAGMENT_SHADER,frag));
+ gl.linkProgram(p);
+ if(!gl.getProgramParameter(p,gl.LINK_STATUS)){console.error(gl.getProgramInfoLog(p));}
+ return p;}
+var prog=null,rainProg=null;
+if(gl){prog=program(FRAG_HEAD+'\n'+SURFACE+'\n'+FRAG_MAIN);rainProg=program(RAIN_FRAG);}
+var uniCache={},attrCache={};
+function uni(p,n){var k=(p===prog?'a:':'r:')+n;
+ if(!(k in uniCache))uniCache[k]=gl.getUniformLocation(p,n);
+ return uniCache[k];}
+var envTex=null,envReady=0;
+if(gl){
+ envTex=gl.createTexture();
+ gl.bindTexture(gl.TEXTURE_2D,envTex);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,
+  new Uint8Array([90,100,115,255]));
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ envImg=new Image();
+ envImg.onload=function(){
+  envImageLoaded=true;
+  if(contextLost||!gl)return;
+  gl.bindTexture(gl.TEXTURE_2D,envTex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,envImg);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  envReady=1;requestDraw();};
+ envImg.src='assets/city-env.jpg';
+}
+
+// ---- geometry ----
+var geo={pos:[],nor:[],uv:[],kind:[]};
+function quad(a,b,c,d,n,kind){
+ var pts=[a,b,c,a,c,d];
+ for(var i=0;i<6;i++){var p=pts[i];
+  geo.pos.push(p[0],p[1],p[2]);geo.nor.push(n[0],n[1],n[2]);
+  geo.uv.push((p[0]/state.roadWidth)+0.5,p[2]/state.uvScale);geo.kind.push(kind);}}
+function box(x0,x1,y0,y1,z0,z1,kind){
+ quad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0],kind);
+ quad([x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[0,0,-1],kind);
+ quad([x1,y0,z1],[x0,y0,z1],[x0,y1,z1],[x1,y1,z1],[0,0,1],kind);
+ quad([x0,y0,z1],[x0,y0,z0],[x0,y1,z0],[x0,y1,z1],[-1,0,0],kind);
+ quad([x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0],[1,0,0],kind);
+}
+function buildGeometry(){
+ geo={pos:[],nor:[],uv:[],kind:[]};
+ var rw=state.roadWidth,hw=rw/2,z0=-16,z1=18;
+ // road top (sides show triplanar / plain asphalt)
+ quad([-12,0,z1],[12,0,z1],[12,0,z0],[-12,0,z0],[0,1,0],0);
+ // kerbs + plain verge both sides (viewer geometry)
+ [1,-1].forEach(function(sgn){
+  var kx0=sgn>0?hw:-hw-0.15,kx1=sgn>0?hw+0.15:-hw;
+  box(kx0,kx1,0,0.125,z0,z1,1);
+  var px0=sgn>0?hw+0.15:-12,px1=sgn>0?12:-hw-0.15;
+  quad([px0,0.125,z1],[px1,0.125,z1],[px1,0.125,z0],[px0,0.125,z0],[0,1,0],2);
+ });
+ // drain grids sitting in the cut holes
+ if(state.holeOn>0.5){
+  var positions=[];
+  if(state.holeRepeat>0.01){
+   for(var k=-4;k<=4;k++){var along=state.holeAlong+k*state.holeRepeat;
+    if(along>z0+1&&along<z1-1)positions.push(along);}
+  }else positions.push(state.holeAlong);
+  var cx=(state.holeAcross-0.5)*rw;
+  // rotate hole centre by road angle around centre for preview fit
+  var ang=state.roadAngle*Math.PI/180;
+  positions.forEach(function(along){
+   var lx=cx+state.roadCentre,lz=along;
+   var wx=state.roadCentre+Math.cos(ang)*(lx-state.roadCentre)-Math.sin(ang)*lz;
+   var wz=Math.sin(ang)*(lx-state.roadCentre)+Math.cos(ang)*lz;
+   var w=state.holeW,l=state.holeL;
+   // dark recess
+   box(wx-w/2,wx+w/2,-0.16,-0.02,wz-l/2,wz+l/2,4);
+   // frame rim
+   box(wx-w/2-0.03,wx+w/2+0.03,-0.03,-0.012,wz-l/2-0.03,wz-l/2+0.02,3);
+   box(wx-w/2-0.03,wx+w/2+0.03,-0.03,-0.012,wz+l/2-0.02,wz+l/2+0.03,3);
+   box(wx-w/2-0.03,wx-w/2+0.02,-0.03,-0.012,wz-l/2,wz+l/2,3);
+   box(wx+w/2-0.02,wx+w/2+0.03,-0.03,-0.012,wz-l/2,wz+l/2,3);
+   // bars along the road
+   var n=Math.max(3,Math.round(w/0.09));
+   for(var i=0;i<n;i++){
+    var bx=wx-w/2+(i+0.5)*(w/n);
+    box(bx-0.018,bx+0.018,-0.05,-0.014,wz-l/2+0.02,wz+l/2-0.02,3);
+   }
+   // cross bars
+   [-0.25,0.25].forEach(function(f){
+    box(wx-w/2+0.02,wx+w/2-0.02,-0.05,-0.013,wz+f*l-0.018,wz+f*l+0.018,3);
+   });
+  });
+ }
+ return geo;
+}
+var buffers=null,vertCount=0;
+function uploadGeometry(){
+ if(buffers){Object.keys(buffers).forEach(function(k){
+  gl.deleteBuffer(buffers[k]);});}
+ var g=buildGeometry();vertCount=g.kind.length;
+ function buf(arr){var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW);return b;}
+ buffers={pos:buf(g.pos),nor:buf(g.nor),uv:buf(g.uv),kind:buf(g.kind)};
+ // rain overlay plane, exactly 0.015 m above the road
+ var rw=state.roadWidth;
+ var rp=[-rw/2,0.015,18, rw/2,0.015,18, rw/2,0.015,-16, -rw/2,0.015,18, rw/2,0.015,-16, -rw/2,0.015,-16];
+ var rn=[],ru=[],rk=[];
+ for(var i=0;i<6;i++){rn.push(0,1,0);ru.push(0,0);rk.push(0);}
+ buffers.rainPos=buf(rp);buffers.rainNor=buf(rn);buffers.rainUv=buf(ru);buffers.rainKind=buf(rk);
+}
+
+// ---- camera / matrices ----
+var yaw=0.32,pitch=0.47,dist=11.5,target=[0,0,2.2];
+function matMul(a,b){var o=new Array(16);
+ for(var c=0;c<4;c++)for(var r=0;r<4;r++){var s=0;
+  for(var k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
+function mvpAndEye(aspect){
+ var eye=[target[0]+dist*Math.sin(yaw)*Math.cos(pitch),
+          target[1]+dist*Math.sin(pitch),
+          target[2]-dist*Math.cos(yaw)*Math.cos(pitch)];
+ var f=[target[0]-eye[0],target[1]-eye[1],target[2]-eye[2]];
+ var fl=Math.hypot(f[0],f[1],f[2]);f=f.map(function(v){return v/fl;});
+ var r=[f[2]*0-0*f[1],0,0]; // right = normalize(cross(f, up)) computed below
+ r=[-f[2],0,f[0]];var rl=Math.hypot(r[0],r[2])||1;r=[r[0]/rl,0,r[2]/rl];
+ var u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
+ var view=[r[0],u[0],-f[0],0, r[1],u[1],-f[1],0, r[2],u[2],-f[2],0,
+   -(r[0]*eye[0]+r[1]*eye[1]+r[2]*eye[2]),
+   -(u[0]*eye[0]+u[1]*eye[1]+u[2]*eye[2]),
+   (f[0]*eye[0]+f[1]*eye[1]+f[2]*eye[2]),1];
+ var fov=0.85,near=0.1,far=80,t=1/Math.tan(fov/2);
+ var proj=[t/aspect,0,0,0, 0,t,0,0, 0,0,(far+near)/(near-far),-1,
+   0,0,2*far*near/(near-far),0];
+ return {mvp:matMul(proj,view),eye:eye};
+}
+function hexLin(hex){var d=hex.replace('#','');
+ return [0,2,4].map(function(i){return Math.pow(parseInt(d.substr(i,2),16)/255,2.2);});}
+var startTime=performance.now();
+function draw(){
+ if(!gl||!prog||contextLost||!buffers)return;
+ var dpr=renderScale;
+ var w=canvas.clientWidth,h=canvas.clientHeight;
+ if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+ gl.viewport(0,0,canvas.width,canvas.height);
+ gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.enable(gl.DEPTH_TEST);
+ if(state.cull===0)gl.disable(gl.CULL_FACE);
+ else{gl.enable(gl.CULL_FACE);gl.cullFace(state.cull===1?gl.FRONT:gl.BACK);}
+ var cam=mvpAndEye(w/h);
+ var sunA=viewer.sunAngle*Math.PI/180;
+ var sun=[Math.sin(sunA)*0.75,0.85,Math.cos(sunA)*0.55];
+ var sl=Math.hypot(sun[0],sun[1],sun[2]);sun=sun.map(function(v){return v/sl;});
+ function bindAttribs(p,bufs){
+  [['aPos',bufs.pos,3],['aNor',bufs.nor,3],['aUv',bufs.uv,2],['aKind',bufs.kind,1]]
+  .forEach(function(a){var k=(p===prog?'a:':'r:')+a[0];
+   if(!(k in attrCache))attrCache[k]=gl.getAttribLocation(p,a[0]);
+   var loc=attrCache[k];
+   if(loc<0)return;gl.bindBuffer(gl.ARRAY_BUFFER,a[1]);
+   gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,a[2],gl.FLOAT,false,0,0);});
+ }
+ gl.useProgram(prog);
+ bindAttribs(prog,buffers);
+ var U=function(n){return uni(prog,n);};
+ gl.uniformMatrix4fv(U('uMVP'),false,cam.mvp);
+ gl.uniform3fv(U('uCamPos'),cam.eye);gl.uniform3fv(U('uSunDir'),sun);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,envTex);
+ gl.uniform1i(U('uEnv'),0);gl.uniform1f(U('uEnvOn'),envReady);
+ gl.uniform3fv(U('uBase'),hexLin(state.base));
+ gl.uniform3fv(U('uStone'),hexLin(state.stone));
+ gl.uniform3fv(U('uMark'),hexLin(state.mark));
+ gl.uniform3fv(U('uMark2'),hexLin(state.mark2));
+ var floats={uMarkType:'markType',uMarkWear:'markWear',uMarkWidth:'markWidth',
+  uRoadWidth:'roadWidth',uRoadCentre:'roadCentre',uRoadAngle:'roadAngle',
+  uAggAmt:'aggAmt',uAggScale:'aggScale',uCrackAmt:'crackAmt',uCrackScale:'crackScale',
+  uGutter:'gutter',uRelief:'relief',uRough:'rough',
+  uSeed:'seed',uWear:'wear',uDirt:'dirt',uOil:'oil',uFade:'fade',uWet:'wet',
+  uHoleOn:'holeOn',uHoleAcross:'holeAcross',uHoleAlong:'holeAlong',uHoleW:'holeW',
+  uHoleL:'holeL',uHoleRepeat:'holeRepeat',uProjection:'projection',
+  uUVScale:'uvScale',uTriSharp:'triSharp'};
+ Object.keys(floats).forEach(function(u){gl.uniform1f(U(u),state[floats[u]]);});
+ gl.drawArrays(gl.TRIANGLES,0,vertCount);
+ if(viewer.rain>0.5){
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(false);gl.disable(gl.CULL_FACE);
+  gl.useProgram(rainProg);
+  bindAttribs(rainProg,{pos:buffers.rainPos,nor:buffers.rainNor,uv:buffers.rainUv,kind:buffers.rainKind});
+  var R=function(n){return uni(rainProg,n);};
+  gl.uniformMatrix4fv(R('uMVP'),false,cam.mvp);
+  gl.uniform3fv(R('uCamPos'),cam.eye);gl.uniform3fv(R('uSunDir'),sun);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,envTex);
+  gl.uniform1i(R('uEnv'),0);gl.uniform1f(R('uEnvOn'),envReady);
+  gl.uniform1f(R('uTime'),(performance.now()-startTime)/1000);
+  gl.uniform1f(R('uSeed'),state.seed);
+  gl.drawArrays(gl.TRIANGLES,0,6);
+  gl.depthMask(true);gl.disable(gl.BLEND);
+ }
+}
+// Rain runs continuously while the canvas is on screen (the old build
+// stopped it after 15 s and redrew the whole heavy scene each tick,
+// which is why drops stalled and stuttered on a phone). It pauses
+// when scrolled away or the tab is hidden, throttles to ~30 fps, and
+// steps the render scale down if frames run long, back up if they
+// recover. Static scenes draw once per change, never in a loop.
+var rafId=null,lastFrameTs=0,frameCount=0,frameMsTotal=0,canvasVisible=true;
+function rainActive(){return viewer.rain>0.5&&canvasVisible&&!document.hidden&&!contextLost;}
+function adaptScale(ms){
+ frameCount++;frameMsTotal+=ms;
+ if(frameCount<24)return;
+ var avg=frameMsTotal/frameCount;frameCount=0;frameMsTotal=0;
+ var before=renderScale;
+ if(avg>48&&renderScale>0.55)renderScale=Math.max(0.55,renderScale*0.82);
+ else if(avg<37&&renderScale<scaleCap)
+  renderScale=Math.min(scaleCap,renderScale*1.12);
+ if(renderScale!==before){
+  document.getElementById('hint').textContent=
+   'DRAG TO ORBIT \u00b7 SCROLL / PINCH TO ZOOM \u00b7 RENDER '+
+   Math.round(renderScale*100)+'%';}}
+function frame(ts){
+ rafId=null;
+ if(!rainActive()){draw();return;}
+ var dt=ts-lastFrameTs;
+ if(dt>=33){if(lastFrameTs)adaptScale(dt);lastFrameTs=ts;draw();}
+ rafId=requestAnimationFrame(frame);}
+function requestDraw(){
+ if(contextLost)return;
+ if(rafId!==null)return;
+ rafId=requestAnimationFrame(function(ts){
+  rafId=null;lastFrameTs=ts;draw();
+  if(rainActive())rafId=requestAnimationFrame(frame);});}
+function haltLoop(){
+ if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}
+ lastFrameTs=0;}
+function rebuildGLResources(){
+ if(!gl)return;
+ derivExt=gl.getExtension('OES_standard_derivatives');
+ if(!loseExt)loseExt=gl.getExtension('WEBGL_lose_context');
+ uniCache={};attrCache={};
+ prog=program(FRAG_HEAD+'\n'+SURFACE+'\n'+FRAG_MAIN);
+ rainProg=program(RAIN_FRAG);
+ envTex=gl.createTexture();
+ gl.bindTexture(gl.TEXTURE_2D,envTex);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,
+  new Uint8Array([90,100,115,255]));
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ envReady=0;
+ if(envImageLoaded&&envImg){
+  gl.bindTexture(gl.TEXTURE_2D,envTex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,envImg);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  envReady=1;}
+ buffers=null;
+ uploadGeometry();}
+canvas.addEventListener('webglcontextlost',function(e){
+ e.preventDefault();contextLost=true;haltLoop();},false);
+canvas.addEventListener('webglcontextrestored',function(){
+ contextLost=false;rebuildGLResources();lastFrameTs=0;requestDraw();},false);
+window.addEventListener('pagehide',function(){
+ haltLoop();
+ if(loseExt){try{loseExt.loseContext();}catch(err){}}});
+window.addEventListener('pageshow',function(e){
+ if(!e.persisted)return;
+ if(contextLost){
+  var restored=false;
+  if(loseExt&&typeof loseExt.restoreContext==='function'){
+   try{loseExt.restoreContext();restored=true;}catch(err){}}
+  if(!restored&&typeof canvas.forceContextRestore==='function'){
+   try{canvas.forceContextRestore();}catch(err){}}
+ }else{requestDraw();}});
+if('IntersectionObserver' in window){
+ new IntersectionObserver(function(es){
+  canvasVisible=es[0].isIntersecting;
+  if(canvasVisible){if(!contextLost)requestDraw();}
+  else{haltLoop();}
+ },{threshold:0.03}).observe(canvas);}
+document.addEventListener('visibilitychange',function(){
+ if(document.hidden){haltLoop();}
+ else if(!contextLost){requestDraw();}});
+
+// orbit input
+var pointers={};
+canvas.addEventListener('pointerdown',function(e){
+ pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+ canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',function(e){
+ var p=pointers[e.pointerId];if(!p)return;
+ var ids=Object.keys(pointers);
+ if(ids.length===2){
+  var other=pointers[ids[0]==String(e.pointerId)?ids[1]:ids[0]];
+  var oldD=Math.hypot(p.x-other.x,p.y-other.y);
+  p.x=e.clientX;p.y=e.clientY;
+  var newD=Math.hypot(p.x-other.x,p.y-other.y);
+  if(oldD>0)dist=Math.min(30,Math.max(4,dist*oldD/Math.max(newD,1)));
+ }else{
+  yaw-=(e.clientX-p.x)*0.005;
+  pitch=Math.min(1.35,Math.max(0.08,pitch+(e.clientY-p.y)*0.005));
+  p.x=e.clientX;p.y=e.clientY;
+ }
+ requestDraw();});
+function endPointer(e){delete pointers[e.pointerId];}
+canvas.addEventListener('pointerup',endPointer);
+canvas.addEventListener('pointercancel',endPointer);
+canvas.addEventListener('wheel',function(e){e.preventDefault();
+ dist=Math.min(30,Math.max(4,dist*(e.deltaY>0?1.1:0.9)));requestDraw();},{passive:false});
+window.addEventListener('resize',requestDraw);
+
+// ---- controls UI ----
+var presetWrap=document.getElementById('presets');
+var presetBtns=PRESETS.map(function(p,i){
+ var b=document.createElement('button');b.type='button';b.textContent=p.name;
+ if(i===0)b.classList.add('on');
+ b.addEventListener('click',function(){applyPreset(i);});
+ presetWrap.appendChild(b);return b;});
+function markCustom(){presetBtns.forEach(function(b){b.classList.remove('on');});}
+var controlEls={};
+var GEO_KEYS={roadWidth:1,roadCentre:1,roadAngle:1,holeOn:1,holeAcross:1,
+ holeAlong:1,holeW:1,holeL:1,holeRepeat:1,uvScale:1};
+var groups={};
+CONTROLS.forEach(function(c){(groups[c[2]]=groups[c[2]]||[]).push(c);});
+var controlsWrap=document.getElementById('controls');
+Object.keys(groups).forEach(function(gname,gi){
+ var det=document.createElement('details');if(gi<3)det.open=true;
+ var sum=document.createElement('summary');sum.textContent=gname;det.appendChild(sum);
+ groups[gname].forEach(function(c){
+  var key=c[0],label=c[1],type=c[3];
+  var row=document.createElement('div');row.className='row';
+  var lab=document.createElement('label');lab.textContent=label;lab.htmlFor='ctl-'+key;
+  row.appendChild(lab);
+  var input;
+  if(type==='select'){
+   input=document.createElement('select');input.id='ctl-'+key;
+   SELECTS[key].forEach(function(opt,i){
+    var o=document.createElement('option');o.value=i;o.textContent=opt;input.appendChild(o);});
+   input.addEventListener('change',function(){
+    state[key]=parseFloat(input.value);markCustom();refresh(!!GEO_KEYS[key]);});
+  }else if(type==='color'){
+   input=document.createElement('input');input.type='color';input.id='ctl-'+key;
+   input.addEventListener('input',function(){
+    state[key]=input.value;markCustom();refresh(false);});
+  }else{
+   input=document.createElement('input');input.type='range';input.id='ctl-'+key;
+   input.min=c[4];input.max=c[5];input.step=c[6];
+   input.addEventListener('input',function(){
+    state[key]=parseFloat(input.value);markCustom();refresh(!!GEO_KEYS[key]);});
+  }
+  row.appendChild(input);
+  var val=document.createElement('span');val.className='val';val.id='val-'+key;
+  row.appendChild(val);
+  det.appendChild(row);
+  controlEls[key]={input:input,val:val,def:c};
+ });
+ controlsWrap.appendChild(det);
+});
+// viewer-only controls
+(function(){
+ var det=document.createElement('details');det.open=true;
+ var sum=document.createElement('summary');sum.textContent='Viewer only';det.appendChild(sum);
+ function vrow(label,build){
+  var row=document.createElement('div');row.className='row';
+  var lab=document.createElement('label');lab.textContent=label;row.appendChild(lab);
+  var input=build();row.appendChild(input);
+  var val=document.createElement('span');val.className='val';row.appendChild(val);
+  det.appendChild(row);return {input:input,val:val};}
+ var sun=vrow('Sun Angle (viewer only)',function(){
+  var i=document.createElement('input');i.type='range';i.min=-80;i.max=80;i.step=1;i.value=viewer.sunAngle;
+  i.addEventListener('input',function(){viewer.sunAngle=parseFloat(i.value);
+   sun.val.textContent=viewer.sunAngle+'°';requestDraw();});return i;});
+ sun.val.textContent=viewer.sunAngle+'°';
+ controlsWrap.appendChild(det);
+})();
+function fmt(c,v){
+ if(c[3]==='color'||c[3]==='select')return '';
+ var step=c[6];var dec=step<0.01?3:(step<0.1?2:(step<1?1:0));
+ return Number(v).toFixed(dec);
+}
+function syncControls(){
+ CONTROLS.forEach(function(c){
+  var el=controlEls[c[0]];if(!el)return;
+  el.input.value=state[c[0]];
+  el.val.textContent=fmt(c,state[c[0]]);
+ });
+}
+function syncRainToggle(){
+ var on=viewer.rain>0.5;
+ document.getElementById('rain-on').classList.toggle('on',on);
+ document.getElementById('rain-off').classList.toggle('on',!on);
+ document.getElementById('rain-on').setAttribute('aria-pressed',on);
+ document.getElementById('rain-off').setAttribute('aria-pressed',!on);}
+document.getElementById('rain-on').addEventListener('click',function(){
+ viewer.rain=1;refresh(false);});
+document.getElementById('rain-off').addEventListener('click',function(){
+ viewer.rain=0;refresh(false);});
+function refresh(needsGeo){
+ syncRainToggle();
+ syncControls();
+ if(gl&&needsGeo)uploadGeometry();
+ var proj=['UV','World XZ','Triplanar'][state.projection];
+ var mark=SELECTS.markType[state.markType];
+ var note='<b>'+proj+' projection</b> · markings: '+mark+
+  ' · road '+state.roadWidth.toFixed(1)+' m wide'+
+  ' · <b>Road Angle '+state.roadAngle.toFixed(0)+'°</b>'+
+  (state.roadAngle===0?' (aligned — no diagonal rotation)':' (frame rotated — markings/grain turn with it)');
+ if(state.holeOn>0.5){
+  note+=' · <b>drain hole cut</b> '+state.holeW.toFixed(2)+' × '+state.holeL.toFixed(2)+' m at across '+state.holeAcross.toFixed(2)+
+   ', along '+state.holeAlong.toFixed(1)+' m'+
+   (state.holeRepeat>0?' repeating every '+state.holeRepeat+' m':' (single)')+
+   ' — grid mesh sits in the hole, top below the surface.';
+ }else note+=' · drain holes off (solid road).';
+ if(viewer.rain>0.5)note+=' Rain overlay demo on: puddle plane at +0.015 m above the road, as in Part 4.';
+ document.getElementById('mode-note').innerHTML=note;
+ requestDraw();
+}
+function applyPreset(i){
+ var p=PRESETS[i];Object.assign(state,p);delete state.name;
+ presetBtns.forEach(function(b,j){b.classList.toggle('on',j===i);});
+ refresh(true);
+}
+
+// ---- instruction ticks: Quick and Advanced, saved on this device ----
+function tickGroup(boxes,progressId,resetId,key,label){
+ var saved=[];
+ try{saved=JSON.parse(localStorage.getItem(key)||'[]');}catch(e){saved=[];}
+ boxes.forEach(function(t,i){
+  t.checked=!!saved[i];
+  if(!t.getAttribute('aria-label'))
+   t.setAttribute('aria-label','Mark '+label+' step '+(i+1)+' done');});
+ function update(){
+  var done=boxes.filter(function(t){return t.checked;}).length;
+  document.getElementById(progressId).textContent=
+   done+' / '+boxes.length+' steps ticked';
+  boxes.forEach(function(t){
+   t.closest('li').classList.toggle('done',t.checked);});
+  try{localStorage.setItem(key,JSON.stringify(
+   boxes.map(function(t){return t.checked?1:0;})));}catch(e){}
+ }
+ boxes.forEach(function(t){t.addEventListener('change',update);});
+ document.getElementById(resetId).addEventListener('click',function(){
+  boxes.forEach(function(t){t.checked=false;});update();});
+ update();
+}
+tickGroup(
+ Array.prototype.slice.call(
+  document.querySelectorAll('#quick-steps input[type=checkbox]')),
+ 'quick-tick-progress','reset-quick-ticks',
+ 'asphalt-road-ticks-quick','quick');
+tickGroup(
+ Array.prototype.slice.call(
+  document.querySelectorAll('details.advanced .steps input[type=checkbox]')),
+ 'tick-progress','reset-ticks',
+ 'asphalt-road-ticks-advanced','advanced');
+refresh(true);
+
+</script>
+</body>
+</html>

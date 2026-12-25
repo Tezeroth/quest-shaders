@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Ash &amp; Embers Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#0d0a08;--panel:#161210;--panel2:#1c1713;--line:#2e2822;--line-strong:#4a4036;
+--ink:#f4efe8;--ink-dim:#b5aa9c;--ink-faint:#7e7568;--accent:#e07840;--accent-bright:#f5a05a;--amber:#e8b34b;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--accent-bright);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em}
+.back-nav a:active{border-color:var(--accent);color:var(--accent)}
+header{max-width:880px;margin:0 auto;padding:12px 16px 8px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:8px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#100c09;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:44vh;min-height:300px;touch-action:none;background:#171310}
+@media(min-width:760px){canvas{height:58vh}}
+#hint{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;letter-spacing:.1em;color:#e8e2d4;padding:7px 10px;background:#1a1512;border-top:1px solid var(--line)}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#d8cdb8}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #262019;padding:2px 0}
+#controls summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--accent);min-height:40px;display:flex;align-items:center;list-style:none}
+#controls summary::-webkit-details-marker{display:none}
+#controls summary::after{content:"\25B8";margin-left:auto;flex:0 0 auto;color:var(--ink-dim);transition:transform .15s}
+#controls details[open]>summary::after{transform:rotate(90deg)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+input[type=range]{width:110px;accent-color:var(--accent);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+input[type=checkbox].ctl{width:22px;height:22px;accent-color:var(--accent);cursor:pointer;justify-self:start}
+@media(min-width:760px){.row{grid-template-columns:300px 220px 50px}input[type=range]{width:220px}input[type=color]{width:220px}}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#2a1002;font-weight:700;font-size:15px;padding:14px 16px;min-height:52px;border-radius:2px;border:0;cursor:pointer;font:inherit;font-weight:700;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.dl-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dl-row button{flex:1 1 160px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;border-radius:2px;text-align:center;cursor:pointer}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#ddd5c9;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#ddd5c9;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+a{color:var(--accent-bright)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:44%}
+table.spec td{color:var(--ink-dim)}
+dl{margin:0 0 12px}dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#ddd5c9;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(224,120,64,.08)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.jump-nav{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:12px 16px 0}
+.jump-nav a{display:inline-flex;align-items:center;min-height:40px;padding:8px 12px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--accent-bright);text-decoration:none;font-size:13px}
+.preview-label{max-width:880px;margin:0 auto;padding:6px 16px 8px;font-size:13px;color:var(--ink-dim);line-height:1.55}
+.preview-label b{color:var(--ink)}
+.controls-head{max-width:880px;margin:0 auto;padding:16px 16px 0}
+.controls-head h2{border-top:1px solid var(--line-strong);padding-top:16px}
+.controls-note{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:0 0 6px}
+.controls-note b{color:var(--ink)}
+.preset-note{max-width:880px;margin:0 auto;padding:2px 16px 0;font-size:13px;color:var(--ink-dim)}
+.reset-btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.row label .prop{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;color:var(--ink-faint);margin-top:1px}
+.dropdown{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 12px}
+.dropdown>summary{list-style:none;cursor:pointer;padding:14px 16px;min-height:44px;display:flex;gap:12px;align-items:flex-start}
+.dropdown>summary::-webkit-details-marker{display:none}
+.dropdown>summary .arrow{flex:0 0 auto;color:var(--accent);font-size:15px;line-height:1.5;transition:transform .15s}
+.dropdown[open]>summary .arrow{transform:rotate(90deg)}
+.dropdown>summary .d-title{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.dropdown>summary .d-intro{display:block;font-size:13.5px;color:var(--ink-dim);line-height:1.55;margin-top:4px}
+.dropdown .d-body{padding:2px 16px 10px;border-top:1px solid var(--line)}
+.dropdown .d-body h3:first-child{margin-top:12px}
+.quick-intro{font-size:14.5px;color:#ddd5c9;line-height:1.65;margin:0 0 12px}
+.dl-label{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);margin:16px 0 2px}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.verify-btn{background:none;border:1px solid var(--line);color:var(--ink-dim);border-radius:2px;padding:7px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;cursor:pointer;min-height:36px;margin-top:14px}
+.verify-box{display:none;margin-top:10px;font-size:12.5px;color:var(--ink-dim);line-height:1.65;border-top:1px solid var(--line);padding-top:10px}
+.verify-box.open{display:block}
+.verify-box code{font-size:11px;overflow-wrap:anywhere}
+#dl-modal{display:none;position:fixed;inset:0;background:rgba(5,3,2,.72);z-index:50;align-items:center;justify-content:center;padding:20px}
+#dl-modal.open{display:flex}
+#dl-modal .box{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:20px;max-width:420px;width:100%}
+#dl-modal h3{margin:0 0 8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+#dl-modal p{font-size:14px}
+#dl-modal .row-btns{display:flex;gap:8px;margin-top:14px}
+#dl-modal .row-btns button{flex:1;min-height:48px;border-radius:2px;cursor:pointer;font:inherit;font-size:14px}
+#dl-confirm{background:var(--accent);color:#2a1002;font-weight:700;border:0}
+#dl-cancel{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong)}
+@media(prefers-reduced-motion:reduce){#controls summary::after,.dropdown>summary .arrow{transition:none}}
+</style>
+</head>
+<body>
+<nav class="back-nav"><a href="../../quest-shaders/index.html" aria-label="Back to main page">&#8592; Quest Shaders &mdash; Back to main page</a></nav>
+<header>
+  <h1>35 &middot; Ash &amp; Embers Shader</h1>
+  <div class="sub">VRCHAT &middot; UNITY 2022.3.22f1 &middot; BUILT-IN RP &middot; WORLDS SDK 3.10.6 &middot; STANDALONE QUEST</div>
+  <p class="lede">A <strong>smouldering bed of ash and embers</strong>: charcoal lumps under a pale grey ash crust, <strong>glowing cracks</strong> where the crust has split, the strongest glow deep in the gaps — and the whole bed <strong>breathes</strong>, its heat swelling and sinking in slow waves. Fully procedural, no textures.</p>
+</header>
+<p class="preview-label"><b>Preview</b> &mdash; drag to orbit the bed. Watch for a few seconds: the glow swells and sinks as the bed breathes. This is a <b>WebGL approximation, not a Quest render</b> &mdash; it runs the same maths, properties, defaults and presets as the downloadable shader. <b>Unity compilation, VRChat upload, Quest frame time and both-eyes behaviour have NOT been verified.</b></p>
+<div id="wrap"><canvas id="gl"></canvas><div id="hint">DRAG TO ORBIT &mdash; SCROLL / PINCH TO ZOOM &mdash; PRESETS &amp; CONTROLS ARE DIRECTLY BELOW</div></div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live ember-bed preview can&rsquo;t run here. You can still download the shader below and use it in Unity 2022.3.22f1 &mdash; see the setup steps.</p>
+<nav class="jump-nav" aria-label="On this page">
+  <a href="#quick">Quick setup &amp; download</a>
+  <a href="#preview-controls">Preview controls</a>
+  <a href="#steps">Advanced guide</a>
+  <a href="#presets-info">Presets</a>
+  <a href="#troubleshooting">Troubleshooting</a>
+</nav>
+
+<div class="controls-head" id="preview-controls">
+  <h2>Preview presets &amp; controls</h2>
+  <p class="controls-note"><b>These change the preview at the top of this page only</b> &mdash; they do not change anything in Unity. When you like a look, copy the values onto your material by hand; the small grey name under each control (for example <code>_Heat</code>) is the exact Unity property. <b>Every Unity range and default below matches the shader file.</b> The two viewer-only controls (2&times;2 tiling check, auto-orbit) are marked as such and are not in Unity.</p>
+</div>
+<div class="section-label">Presets &mdash; one tap sets the preview sliders</div>
+<div class="presets" id="presets"></div>
+<p class="preset-note">What each preset sets is listed with exact values in <a href="#presets-info">section 04</a>. Moving any slider by hand clears the preset highlight. Give the bed a few seconds after each change &mdash; the breathing wave is slow.</p>
+<div class="section-label">Controls &mdash; grouped; tap a group heading to open or close it</div>
+<div id="controls"></div>
+<div class="presets"><button type="button" class="reset-btn" id="reset-controls">Reset all preview controls to their defaults</button></div>
+<p class="viewer-note"><b>Reminder:</b> the preview runs the <b>same procedural generation</b> as the Unity shader (domain-warped lump field, ash crust, ridged-noise cracks, per-lump heat, blackbody ramp, breathing wave from the same time source). It is still a <b>WebGL approximation, not a Quest render</b> &mdash; treat it as a look guide, and judge the final result in headset.</p>
+
+<div class="download-wrap" id="quick">
+  <div class="download-card">
+    <h2><span class="n">01</span> Start here &mdash; quick setup &amp; download</h2>
+    <p class="quick-intro">For most worlds this is the whole job: <strong>download the shader, import it, make one material, drag it onto a ground or fire-pit mesh, pick a preset</strong>. There are no textures to set up and no scripts &mdash; the breathing runs from Unity&rsquo;s built-in time. Tick each step off as you do it; ticks are saved on this device and stay after reloading the page. The full version is in the <a href="#steps">Advanced Guide, section 03</a>. <strong>Every download on this page asks for confirmation first</strong> &mdash; nothing downloads on one tap.</p>
+    <button type="button" class="download-btn" data-dl="assets/AshEmbers.zip" data-name="AshEmbers.zip">Download AshEmbers.zip (shader + README)</button>
+    <ol class="step-checklist" data-group="quick">
+      <li>Download <code>AshEmbers.zip</code> (button above) and unzip it. Inside are two files: <code>AshEmbers.shader</code> and <code>README.md</code> with the same instructions as this page.</li>
+      <li>In Unity 2022.3.22f1 (Built-in RP, VRChat Worlds SDK 3.10.6), make a folder <code>Assets/Shaders</code> and drag the shader file into it. Check the Console (Window &rarr; General &rarr; Console) for red errors &mdash; none expected.</li>
+      <li>Create a material (right-click in Project &rarr; Create &rarr; Material), name it <code>AshEmbers</code>, and set its Shader dropdown to <strong>Quest &rarr; AshEmbers</strong>.</li>
+      <li>Drag the material onto your ground, fire-pit floor or ember-bed mesh. A plane or shallow pit floor works well; the mesh needs UVs that cover the bed (a standard plane&rsquo;s 0&ndash;1 UVs are fine).</li>
+      <li>Pick a preset from <a href="#presets-info">section 04</a> and copy its values onto the material, or keep the Ember Bed defaults. Make sure the scene has <strong>one directional light</strong>.</li>
+      <li>Check the Console again and test in headset &mdash; Unity compile, VRChat upload, Quest frame time and both-eyes behaviour are <strong>not yet verified</strong>. Watch the bed for ten seconds: the glow should swell and sink slowly.</li>
+    </ol>
+    <p class="dl-label">Individual files &mdash; the same files as inside the zip</p>
+    <div class="dl-row">
+      <button type="button" data-dl="assets/AshEmbers.shader" data-name="AshEmbers.shader">Shader only<br>AshEmbers.shader</button>
+      <button type="button" data-dl="assets/README.md" data-name="README.md">Instructions<br>README.md</button>
+    </div>
+    <p class="download-meta">The material has 18 Inspector properties, listed in section 05. There is no custom editor script &mdash; the standard material Inspector is used. Its name inside Unity is <code>Quest/AshEmbers</code>.</p>
+    <button type="button" class="verify-btn" id="verify-btn" aria-expanded="false">Verify / file details</button>
+    <div class="verify-box" id="verify-box">
+      <p style="margin:0 0 8px">These long codes (SHA-256) are a fingerprint of each file: if a file changes, its code changes, so you can check a download is exactly the file this page published.</p>
+      <p style="margin:0">Zip: <code>AshEmbers.zip</code> &mdash; 10,732 bytes &middot; SHA-256 <code>0986fbf708da757ec440db20cdb808348296cb808cab9650d44f9a19d9eb2aed</code><br>
+      Shader: <code>AshEmbers.shader</code> &mdash; 21,418 bytes &middot; SHA-256 <code>52f48d1fd64ece43cddb571519f94da6fcf2de0f9c3df32da8194053359068d8</code><br>
+      README: <code>README.md</code> &mdash; 9,538 bytes &middot; SHA-256 <code>70aef10c2078d505b1259961e430e66ed4ba4bbcd57fa5666608cc1a772b3da7</code></p>
+    </div>
+  </div>
+</div>
+
+<main>
+<section id="how">
+  <h2><span class="n">02</span> How it works</h2>
+  <p>Heat in a real ember bed is uneven, and the shader is built around why: some lumps glow through, others are dead charcoal under an insulating ash crust; the crust cracks as it dries and the cracks glow where the heat escapes; the gaps between lumps glow brightest deep down; and the whole bed breathes as air moves over it.</p>
+  <ul>
+    <li><strong>Lump field.</strong> Irregular rounded charcoal lumps come from <strong>domain-warped fractal noise</strong> (fbm sampled through a warped domain), so lumps are uneven, clustered and non-repeating. There is <strong>no Voronoi / cellular pattern anywhere</strong> in this shader &mdash; no cells, plates or regular structure to spot.</li>
+    <li><strong>Ash crust.</strong> Matte pale-grey ash (<code>_AshColour</code>, <code>_AshCoverage</code>) coats the cooler, higher areas &mdash; the tops of lumps &mdash; with a fine powdery grain (<code>_GrainAmount</code>) and near-zero gloss. Where the ash is thin, near-black charcoal (<code>_CharColour</code>) shows with a faint sheen.</li>
+    <li><strong>Glowing cracks.</strong> A fine network of thin lines from <strong>ridged noise</strong>, warped by the same field as the lumps so the lines wander and branch &mdash; not straight, not a grid, not cells. They run across the ash crust where heat escapes, and their glow follows the same blackbody heat as the lumps (<code>_CrackAmount</code>, <code>_CrackGlow</code>).</li>
+    <li><strong>Heat field.</strong> A large-scale heat-patch field gives each lump its own temperature: <code>_HotFraction</code> sets what fraction of lumps are hot rather than dead. Heat is boosted in the cracks and deep in the gaps between lumps (<code>_GapGlow</code>), where a real bed holds its heat longest.</li>
+    <li><strong>Blackbody colour.</strong> Glow colour is a blackbody ramp driven by heat: <strong>dull deep red</strong> at low heat, <strong>orange</strong> at medium, <strong>orange-yellow</strong> at high, <strong>near-white only at the very hottest points</strong>. Emission is the ramp times <code>_GlowStrength</code>. At <strong>Heat 0</strong> the bed is cold &mdash; no emission at all, just ash and charcoal.</li>
+    <li><strong>Breathing.</strong> The heat field is multiplied by a slow, large-scale travelling wave (<code>_Breathing</code>, <code>_BreathSpeed</code>), so the glow swells and sinks across the bed over several seconds. It is deliberately slow &mdash; a bed settling and flaring gently, never a strobe or fast flicker.</li>
+    <li><strong>Full PBR surface.</strong> Albedo is the ash/charcoal blend; the normal is a tangent-space relief normal computed from the lump height field (<code>_LumpRelief</code>, <code>_NormalStrength</code>); roughness is high on the ash; the deep gaps carry occlusion so they sit dark under the glow.</li>
+  </ul>
+</section>
+
+<section id="steps">
+  <h2><span class="n">03</span> Advanced guide &mdash; Unity 2022.3.22f1 / VRChat setup</h2>
+  <p><strong>Prerequisites (stated once):</strong> Unity <strong>2022.3.22f1</strong>, <strong>Built-in Render Pipeline</strong> (Edit &rarr; Project Settings &rarr; Graphics: Scriptable Render Pipeline Settings = <strong>None</strong>), <strong>VRChat Worlds SDK 3.10.6</strong>, build target <strong>Android</strong> for standalone Quest. This shader does <strong>not</strong> work in URP or HDRP.</p>
+  <p>The <a href="#quick">quick setup in section 01</a> is enough for most worlds. This section is the same job spelled out in full, in dropdown boxes that start closed &mdash; <strong>open only the box you need</strong>. <strong>Part 1</strong> (import) is done once, then <strong>Part 2</strong> (apply and tune), then <strong>Part 3</strong> (bake-down, optional) and <strong>Part 4</strong> (light, fog and final checks). Each part numbers its own steps from 1, and every step has a tick box; ticks are saved on this device.</p>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 1 — Import the shader (once)</span><span class="d-intro">One shader file plus a README. No textures, no scripts, no import settings to set.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part1">
+    <li>Download <code>AshEmbers.zip</code> from section 01 and unzip it. You get two files: <code>AshEmbers.shader</code> and <code>README.md</code>.</li>
+    <li>In Unity&rsquo;s Project window, make a folder <code>Assets/Shaders</code> (right-click Assets &rarr; Create &rarr; Folder). Drag <code>AshEmbers.shader</code> into it and wait for the import spinner to stop.</li>
+    <li>Right-click in the Project window &rarr; Create &rarr; Material. Name the material <code>AshEmbers</code>. Select it, and in the Inspector&rsquo;s Shader dropdown choose <strong>Quest &rarr; AshEmbers</strong>.</li>
+    <li>Check the Console (Window &rarr; General &rarr; Console) for red shader errors. None expected; if any appear, see Troubleshooting, section 08.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 2 — Apply the material and tune it</span><span class="d-intro">Drag the material onto a ground or pit mesh, pick a preset, and tune in a sensible order.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part2">
+    <li>Select your ground, fire-pit floor or ember-bed mesh and drag the <code>AshEmbers</code> material onto it (or into its Mesh Renderer &rarr; Materials &rarr; Element 0 slot).</li>
+    <li>Check the mesh UVs cover the bed: the pattern is computed from UVs, so a standard plane (UV 0&ndash;1 across the whole surface) shows one tile of bed. Raise <strong>Overall scale</strong> (<code>_Scale</code>, default <strong>1</strong>) for a denser bed on the same mesh, or set the UVs to repeat for a larger area &mdash; the pattern tiles seamlessly (see Part 4).</li>
+    <li>Pick a starting look from the presets in <a href="#presets-info">section 04</a> and copy its values onto the material exactly as listed there.</li>
+    <li>Tune in this order: <strong>Heat</strong> (<code>_Heat</code>) and <strong>Hot fraction</strong> (<code>_HotFraction</code>) for how alive the bed is; <strong>Ash coverage</strong> (<code>_AshCoverage</code>) for how buried it looks; <strong>Crack amount</strong> and <strong>Crack glow</strong> for the glowing crack network; <strong>Breathing</strong> and <strong>Breath speed</strong> for the swell-and-sink; then <strong>Lump scale</strong> and <strong>Lump relief</strong> for the bed&rsquo;s shape.</li>
+    <li>Change <strong>Pattern seed</strong> (<code>_Seed</code>, default <strong>3</strong>) on a second bed so two beds side by side do not match.</li>
+    <li>Editing the mesh later does not break the mapping &mdash; the pattern follows the UVs and sticks to the surface. If you re-unwrap the UVs, the bed layout changes with them; re-check <code>_Scale</code> afterwards. Moving objects are fine for the same reason.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 3 — Bake-down (optional: a cold or distant bed)</span><span class="d-intro">Bake the procedural look to static textures for zero per-pixel pattern cost. Read the warning in step 1 first — the bake loses the animation.</span></span></summary><div class="d-body">
+  <p><strong>What bake-down means here:</strong> the shader computes lumps, ash, cracks and heat from the UVs at runtime. A baked version makes those decisions <strong>once, offline</strong>, stores the result in albedo, normal and emission textures laid over the mesh&rsquo;s UVs, and renders with a cheap one-tap material.</p>
+  <ol class="step-checklist" data-group="part3">
+    <li><strong>Read this before baking:</strong> the bake <strong>loses the breathing and the crack-glow animation</strong> &mdash; a baked bed is a still photograph of one moment of the fire. Beds the player stands over should stay procedural. Bake only beds that are distant, pure backdrop, or cold (the Cold Ash Bed preset has nothing to animate, so it loses nothing).</li>
+    <li>Finish the bed mesh and give it a clean UV unwrap in your 3D tool (the bake is one sheet laid over the UVs).</li>
+    <li>In your texturing tool (Substance, Blender, or similar), reproduce the bed with the same property values as your material &mdash; lump scale, ash coverage and crack amount convert directly &mdash; or render the procedural result to textures from the mesh in your tool. Export an <strong>albedo</strong>, a <strong>normal</strong> map from the lump relief, and an <strong>emission</strong> map from the heat field at one chosen moment.</li>
+    <li>In Unity, put the baked textures on a simple Built-in material (emission map into the Emission slot, emission colour white, intensity matched to <strong>Glow strength</strong>), set the texture Wrap Mode to <strong>Clamp</strong>, and drag the material onto the original mesh.</li>
+    <li>Compare in headset at middle distance: the baked bed should match the procedural one in a still view. Keep the procedural material in the project &mdash; if you retune the fire, the bake is stale and must be redone, while the procedural material just works.</li>
+  </ol>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 4 — Light, fog, tiling and final checks (every bed)</span><span class="d-intro">Sun, fog, the seamless-tiling check, and the headset check. Do this part either way.</span></span></summary><div class="d-body">
+  <ol class="step-checklist" data-group="part4">
+    <li>Make sure the scene has <strong>one directional light</strong>. The material reads it directly; point and spot lights do not light this shader (the glow is emission, so the bed still lights itself visually in a dark scene). A low sun angle shows the lump relief best.</li>
+    <li>Set scene fog (Window &rarr; Rendering &rarr; Lighting &rarr; Environment) to a dark warm colour close to your fire area&rsquo;s surroundings, so a large bed fades into the scene instead of ending in a hard edge.</li>
+    <li><strong>Animation note:</strong> the shader animates from Unity&rsquo;s built-in time (<code>_Time</code>). There is no script and nothing to enable &mdash; in VRChat the breathing runs continuously while the world is loaded. <strong>Breathing 0</strong> gives a steady bed; the default 0.55 swells and sinks over roughly ten seconds.</li>
+    <li><strong>Tiling check:</strong> to cover a larger floor, set the mesh UVs to repeat (or tile several bed meshes edge to edge). Every noise lattice in the shader wraps on an integer period, so repeats meet without a seam &mdash; the 2&times;2 tiling-check toggle with the preview above shows the same repeat. If a seam shows in Unity, the UVs are not repeating in whole tiles.</li>
+    <li>Build for Quest standalone and check in headset: lump scale against a player avatar, glow brightness in a dark scene (emission can look stronger in a headset than on a monitor), breathing speed, and frame time with the bed filling the view. Unity compile, VRChat upload, Quest frame time and both-eyes behaviour are <strong>not yet verified</strong> &mdash; this step is that check.</li>
+  </ol>
+  </div></details>
+</section>
+
+<section id="presets-info">
+  <h2><span class="n">04</span> Presets</h2>
+  <p>Each preset starts from the defaults, then applies the values listed &mdash; anything not listed keeps its default. Presets set the <strong>preview</strong> controls only; to use one in Unity, click it here, then copy the values onto your material. The property names, ranges and defaults are the same as the shader file.</p>
+  <table class="spec">
+    <tr><th>Ember Bed (default)</th><td>Heat <strong>0.62</strong> &middot; Glow strength <strong>1.6</strong> &middot; Hot fraction <strong>0.55</strong> &middot; Ash coverage <strong>0.55</strong> &middot; Crack amount <strong>0.6</strong> &middot; Crack glow <strong>1.2</strong> &middot; Breathing <strong>0.55</strong> &middot; Breath speed <strong>0.5</strong> &middot; Gap glow <strong>0.8</strong>. The general smouldering bed: ash and charcoal in balance, orange-red glow in cracks and gaps.</td></tr>
+    <tr><th>Dying Fire</th><td>Heat <strong>0.34</strong> &middot; Glow strength <strong>1.1</strong> &middot; Hot fraction <strong>0.3</strong> &middot; Ash coverage <strong>0.8</strong> &middot; Breathing <strong>0.3</strong> &middot; Crack amount <strong>0.45</strong> &middot; Crack glow <strong>0.9</strong>. Mostly ash, a few lumps still holding a dull red heat, slow faint breathing.</td></tr>
+    <tr><th>Forge Heart</th><td>Heat <strong>0.92</strong> &middot; Glow strength <strong>2.4</strong> &middot; Hot fraction <strong>0.85</strong> &middot; Ash coverage <strong>0.3</strong> &middot; Breathing <strong>0.75</strong> &middot; Breath speed <strong>0.8</strong> &middot; Crack glow <strong>1.6</strong> &middot; Gap glow <strong>1.3</strong>. A working forge bed: most lumps hot, orange-yellow glow, strong breathing.</td></tr>
+    <tr><th>Ash-Covered Pit</th><td>Heat <strong>0.4</strong> &middot; Glow strength <strong>0.9</strong> &middot; Hot fraction <strong>0.25</strong> &middot; Ash coverage <strong>0.92</strong> &middot; Crack amount <strong>0.7</strong> &middot; Crack glow <strong>1.0</strong> &middot; Breathing <strong>0.25</strong>. A pale ash blanket with the heat showing almost only through the cracks.</td></tr>
+    <tr><th>Campfire Remains</th><td>Heat <strong>0.52</strong> &middot; Glow strength <strong>1.35</strong> &middot; Hot fraction <strong>0.45</strong> &middot; Ash coverage <strong>0.65</strong> &middot; Lump scale <strong>1.4</strong> &middot; Breathing <strong>0.45</strong>. The morning after: bigger lumps, moderate ash, a steady mid-red glow.</td></tr>
+    <tr><th>Cold Ash Bed</th><td>Heat <strong>0</strong> &middot; Glow strength <strong>0</strong> &middot; Ash coverage <strong>0.7</strong> &middot; Crack amount <strong>0.3</strong>. No glow anywhere &mdash; ash and charcoal only. The right starting point for a baked backdrop bed (Part 3), because there is no animation to lose.</td></tr>
+  </table>
+</section>
+
+<section id="controls-list">
+  <h2><span class="n">05</span> All 18 Inspector controls</h2>
+  <p>Every property on the material, with its range and default &mdash; the same list as the preview controls above, generated from the same definitions so the two cannot drift apart.</p>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Open the full list of 18 controls</span><span class="d-intro">Reference only — names, ranges and defaults exactly as in the shader file, with what each gate switches off.</span></span></summary><div class="d-body">
+  <table class="spec" id="spec-table"></table>
+  </div></details>
+</section>
+
+<section id="cost">
+  <h2><span class="n">06</span> Quest cost — read this</h2>
+  <div class="callout"><span class="tag">Where the cost actually is</span>
+  <p>This material samples <strong>no textures at all</strong> &mdash; its cost is arithmetic: wrapped value-noise evaluations for the lump field, the heat patch, the crack network and the grain, plus extra field evaluations for the relief normal. The other multiplier is coverage: an ember bed usually fills only part of the view, but a pit the player stands in can fill much of both eyes, so per-pixel cost is paid over a large area, twice for stereo. <strong>No frame-time figure is claimed</strong> &mdash; Unity compile, VRChat upload, Quest frame time and both-eyes behaviour are unverified; measure with the bed filling the view (Part 4, step 5).</p></div>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">What is free when switched off — the gated features</span><span class="d-intro">Each feature sits behind a uniform branch on a material value, so at 0 every pixel skips it. No keyword variants are used for gates. Closed by default.</span></span></summary><div class="d-body">
+  <ul>
+    <li><strong>Heat 0 or Glow strength 0</strong> &mdash; no emission is computed; the bed renders as cold ash and charcoal.</li>
+    <li><strong>Crack amount 0</strong> &mdash; skips both ridged-noise crack evaluations. <strong>Crack glow 0</strong> skips the crack emission term. <strong>Gap glow 0</strong> skips the gap boost.</li>
+    <li><strong>Grain amount 0</strong> &mdash; skips the fine grain noise in colour and height.</li>
+    <li><strong>Normal strength 0 or Lump relief 0</strong> &mdash; skips the two extra field evaluations for the relief normal; the bed shades with the mesh normal.</li>
+    <li><strong>Breathing 0</strong> &mdash; the breathing factor is exactly 1; the wave maths is skipped (the bed is steady, which also makes it the cheapest animated state).</li>
+    <li><strong>Roughness 1</strong> &mdash; the specular term is exactly zero and skipped.</li>
+    <li><strong>Always paid:</strong> the base lump field and heat patch, one directional light, SH ambient, shadow attenuation and fog. One ForwardBase pass, opaque, no GrabPass, no depth texture, no tessellation. All maths is full float precision &mdash; no half precision is used anywhere in this shader.</li>
+    <li><strong>Cheapest big lever:</strong> the bake-down route (Part 3) for a cold or distant bed &mdash; but it loses the breathing, so keep beds the player stands over procedural.</li>
+  </ul>
+  </div></details>
+</section>
+
+<section id="limits">
+  <h2><span class="n">07</span> Limits</h2>
+  <ul>
+    <li><strong>One directional light.</strong> Point and spot lights do not affect this shader; ambient comes from spherical harmonics / light probes. The bed&rsquo;s own glow is emission &mdash; it does not light nearby objects (use a real light, kept dim and warm, if you need spill).</li>
+    <li><strong>Relief is shading, not silhouette.</strong> The lump relief tilts the lighting normal; the mesh outline does not change. For silhouette lumps, model them in the mesh.</li>
+    <li><strong>The pattern follows the mesh UVs.</strong> Stretched UVs stretch the bed. A mesh with no UVs cannot show the pattern.</li>
+    <li><strong>Procedural, not photographic texture.</strong> The bed reads as ash and embers at world-building distances; it is not a photogrammetry scan.</li>
+    <li><strong>Built-in RP only.</strong> Not a drop-in URP/HDRP material.</li>
+    <li><strong>Not yet verified:</strong> Unity 2022.3.22f1 compile, VRChat upload, Quest frame time and both-eyes behaviour have not been run. The preview and downloads are checked; the headset check is Part 4, step 5.</li>
+  </ul>
+</section>
+
+<section id="troubleshooting">
+  <h2><span class="n">08</span> Troubleshooting</h2>
+  <p>Something looks wrong? Open the box and find the symptom that matches.</p>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Open troubleshooting</span><span class="d-intro">Magenta material, no glow, glow everywhere, no breathing, flat lumps, seams, and more.</span></span></summary><div class="d-body">
+  <dl>
+    <dt>The material is magenta / pink</dt>
+    <dd>The shader failed to compile or is missing. Check <code>AshEmbers.shader</code> is inside Assets, read the red errors in the Console, and confirm the project is Unity 2022.3 Built-in RP &mdash; it will not compile in URP/HDRP. Re-pick the shader on the material: Inspector &rarr; Shader dropdown &rarr; <strong>Quest &rarr; AshEmbers</strong>.</dd>
+    <dt>No glow at all</dt>
+    <dd>Check <strong>Heat</strong> (<code>_Heat</code>) and <strong>Glow strength</strong> (<code>_GlowStrength</code>) &mdash; either one at 0 switches all emission off by design (that is the Cold Ash Bed state). Also raise <strong>Hot fraction</strong>: at a low value most lumps are dead and only the cracks show heat.</dd>
+    <dt>The whole bed glows evenly, no dead lumps</dt>
+    <dd>Lower <strong>Hot fraction</strong> (<code>_HotFraction</code>) &mdash; at 1 nearly every lump is hot. The contrast between hot and dead lumps is what makes a bed read as real.</dd>
+    <dt>I can&rsquo;t see any breathing</dt>
+    <dd>Raise <strong>Breathing</strong> (<code>_Breathing</code>) and watch for a full ten seconds &mdash; the wave is deliberately slow, roughly one swell every ten seconds at the defaults. Breathing multiplies the glow, so it is most visible on a hot bed; a nearly cold bed has little glow to swell. The shader animates from Unity&rsquo;s built-in time with no script, so if the glow is steady at Breathing 1, check you are looking at the material and not a baked copy.</dd>
+    <dt>The bed looks flat, no lump relief</dt>
+    <dd>Raise <strong>Lump relief</strong> (<code>_LumpRelief</code>) and <strong>Normal strength</strong> (<code>_NormalStrength</code>), and check the sun angle: relief is a lighting effect and needs the directional light at a slant. A light directly overhead flattens it.</dd>
+    <dt>The ash looks too white / too dark</dt>
+    <dd>Adjust <strong>Ash colour</strong> (<code>_AshColour</code>) &mdash; the default #a9a49b is a mid warm grey. In a dark scene ash lit only by ambient can look bright against the charcoal; lowering the colour slightly settles it.</dd>
+    <dt>Cracks look like a regular pattern</dt>
+    <dd>They should not: the crack network is ridged noise warped by the lump field. If it reads as regular, the bed is probably scaled very large &mdash; lower <strong>Overall scale</strong> or raise <strong>Lump scale</strong> slightly, and change <strong>Pattern seed</strong> for a different network.</dd>
+    <dt>A visible seam where the pattern repeats</dt>
+    <dd>The shader tiles seamlessly in whole UV tiles. A seam means the UV repeat is not a whole number of tiles, or two meshes meet with mismatched UV scales &mdash; make both sides repeat the same whole number of tiles.</dd>
+    <dt>The glow strobes or flickers fast</dt>
+    <dd>It should not &mdash; the only time term is the slow breathing wave. Lower <strong>Breath speed</strong> (<code>_BreathSpeed</code>) toward 0.3 if the swell feels quick in headset. Fast flicker usually means a different animated material or light is in the scene.</dd>
+    <dt>A shiny sheen on the ash</dt>
+    <dd>Ash should stay matte: raise <strong>Roughness</strong> toward 1. The faint sheen is meant for bare charcoal only and disappears as ash coverage rises.</dd>
+  </dl>
+  </div></details>
+</section>
+
+<section id="research">
+  <h2><span class="n">09</span> Research &amp; sources</h2>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Why the bed looks this way</span><span class="d-intro">Blackbody colour, ash as an insulating crust, breathing heat waves, and why the gaps glow deepest. Background reading — not needed to use the shader.</span></span></summary><div class="d-body">
+  <h3>Blackbody colour vs temperature</h3>
+  <p>A hot solid glows with a colour set by its temperature alone (blackbody radiation): below visible heat it gives off nothing the eye can see, then dull deep red (roughly 500&ndash;600&nbsp;&deg;C), cherry red, orange (around 900&ndash;1000&nbsp;&deg;C), orange-yellow, and only at the highest temperatures a near-white. That ordering is why the shader&rsquo;s ramp runs deep red &rarr; orange &rarr; orange-yellow &rarr; near-white and why near-white appears only at the very hottest points: in a real bed, almost nothing is white-hot. The ramp is the standard Planckian locus progression described in any physics reference on blackbody radiation (for example the &ldquo;Black body&rdquo; and &ldquo;Planck&rsquo;s law&rdquo; entries on Wikipedia).</p>
+  <h3>Ash as an insulating crust that cracks</h3>
+  <p>Wood ash is a poor heat conductor, so as a fire dies down the ash that forms on top of the charcoal insulates the heat underneath &mdash; which is why a grey, cold-looking bed can still be hot enough to relight hours later. As the crust dries and cools it shrinks and splits, and the cracks are where the trapped heat escapes and shows. The shader follows that directly: ash coverage sits on the high, cool areas, heat burns it back where a lump glows through, and the crack network carries glow of its own. Fire-safety guidance about disposing of ash (it can stay hot for days under the crust) is the everyday evidence of the same insulation effect.</p>
+  <h3>Breathing heat waves</h3>
+  <p>An ember bed&rsquo;s glow is not steady: convection and passing air feed oxygen unevenly across the bed, so patches flare up and settle down in slow waves &mdash; anyone who has watched a fire die has seen one corner brighten while another dims. The breathing wave in the shader is a slow, large-scale travelling modulation of the heat field (period of roughly ten seconds at the defaults), not a flicker: real flame flicker is fast and small; ember breathing is slow and broad.</p>
+  <h3>Why the gaps glow deepest</h3>
+  <p>The tops of lumps are exposed to the air and cool first, forming ash. Down between lumps, hot surfaces face each other, radiate heat back and forth, and are sheltered from cooling air &mdash; so the last and strongest glow in a dying bed sits deep in the gaps and cracks, not on the tops. That is why <code>_GapGlow</code> boosts emission where the height field is lowest, and why the lump tops carry the ash.</p>
+  </div></details>
+</section>
+
+<p class="verify"><strong>Verification status:</strong> page, preview and download files checked on this page&rsquo;s build (preview controls exercised against the shader properties &mdash; 18 of 18 matched, zero mismatches; every gate checked at 0; breathing compared across screenshots seconds apart; 2&times;2 tiling checked; zip contents and SHA-256 hashes listed behind the Verify button in section 01). <strong>Not verified:</strong> Unity 2022.3.22f1 compile, VRChat upload, Quest frame time and both-eyes behaviour &mdash; those need the Part 4 headset check.</p>
+</main>
+
+<div id="dl-modal" role="dialog" aria-modal="true" aria-labelledby="dl-title">
+  <div class="box">
+    <h3 id="dl-title">Download</h3>
+    <p>Are you sure you wish to download <strong id="dl-name">this file</strong>?</p>
+    <div class="row-btns">
+      <button type="button" id="dl-confirm">Download</button>
+      <button type="button" id="dl-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- Step checklists: tick boxes + progress, saved on this device ---------- */
+(function(){
+  var KEY="ash-embers-steps-v1", saved={};
+  try{ var raw=window.localStorage.getItem(KEY); if(raw){ var parsed=JSON.parse(raw); if(parsed&&typeof parsed==="object") saved=parsed; } }catch(e){ saved={}; }
+  function persist(){ try{ window.localStorage.setItem(KEY,JSON.stringify(saved)); }catch(e){ /* storage unavailable: ticks still work for this visit */ } }
+  document.querySelectorAll("ol.step-checklist").forEach(function(ol){
+    var group=ol.getAttribute("data-group")||"steps";
+    if(!Array.isArray(saved[group])) saved[group]=[];
+    var items=[];
+    Array.prototype.slice.call(ol.children).forEach(function(li,i){
+      var body=document.createElement("span"); body.className="step-body"; body.innerHTML=li.innerHTML;
+      li.innerHTML=""; li.className="step-item";
+      var num=document.createElement("span"); num.className="step-num"; num.textContent=(i+1)+".";
+      var tick=document.createElement("label"); tick.className="step-tick"; tick.setAttribute("aria-label","Mark step "+(i+1)+" done");
+      var cb=document.createElement("input"); cb.type="checkbox"; cb.checked=!!saved[group][i];
+      tick.appendChild(cb); li.appendChild(num); li.appendChild(tick); li.appendChild(body);
+      items.push({li:li,cb:cb});
+    });
+    var bar=document.createElement("div"); bar.className="step-progress";
+    bar.innerHTML='<span class="count"></span><span class="track"><span class="fill" style="display:block"></span></span><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are saved on this device and stay after reloading the page.</span>';
+    ol.parentNode.insertBefore(bar,ol);
+    var count=bar.querySelector(".count"), fill=bar.querySelector(".fill");
+    function upd(){ var d=0; items.forEach(function(x,ix){ if(x.cb.checked) d++; saved[group][ix]=x.cb.checked; x.li.classList.toggle("done",x.cb.checked); });
+      count.textContent=d+" / "+items.length+" done"; fill.style.width=(items.length?100*d/items.length:0)+"%"; persist(); }
+    items.forEach(function(x){ x.cb.addEventListener("change",upd); });
+    bar.querySelector(".step-reset").addEventListener("click",function(){ items.forEach(function(x){x.cb.checked=false;}); upd(); });
+    upd();
+  });
+})();
+
+/* ---------- Verify / file details toggle ---------- */
+(function(){
+  var btn=document.getElementById("verify-btn"), box=document.getElementById("verify-box");
+  btn.addEventListener("click",function(){
+    var open=box.classList.toggle("open");
+    btn.setAttribute("aria-expanded",open?"true":"false");
+  });
+})();
+
+/* ---------- Download confirmation: nothing downloads on one tap ---------- */
+(function(){
+  var modal=document.getElementById("dl-modal"), nameEl=document.getElementById("dl-name");
+  var pending=null;
+  document.querySelectorAll("[data-dl]").forEach(function(el){
+    el.addEventListener("click",function(){
+      pending={href:el.getAttribute("data-dl"), name:el.getAttribute("data-name")};
+      nameEl.textContent=pending.name;
+      modal.classList.add("open");
+    });
+  });
+  document.getElementById("dl-cancel").addEventListener("click",function(){ modal.classList.remove("open"); pending=null; });
+  modal.addEventListener("click",function(e){ if(e.target===modal){ modal.classList.remove("open"); pending=null; } });
+  document.getElementById("dl-confirm").addEventListener("click",function(){
+    if(!pending) return;
+    var a=document.createElement("a"); a.href=pending.href; a.download=pending.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    modal.classList.remove("open"); pending=null;
+  });
+})();
+
+/* ---------- Control definitions: names / ranges / defaults match the .shader file ---------- */
+var GROUPS=[
+ ["Heat & glow",true],["Ash, charcoal & cracks",true],["Lumps & surface",false],["Viewer only (not in Unity)",false]
+];
+var PROPS=[
+ {n:"_Heat",label:"Heat (overall temperature)",g:0,t:"range",min:0,max:1,step:0.01,def:0.62,desc:"Overall temperature. At 0 the bed is cold: no emission at all, just ash and charcoal."},
+ {n:"_GlowStrength",label:"Glow strength (emission intensity)",g:0,t:"range",min:0,max:4,step:0.05,def:1.6,desc:"Emission intensity multiplier. At 0 nothing glows."},
+ {n:"_HotFraction",label:"Hot fraction (hot lumps vs dead)",g:0,t:"range",min:0,max:1,step:0.01,def:0.55,desc:"Fraction of lumps that are hot rather than dead charcoal."},
+ {n:"_Breathing",label:"Breathing amount",g:0,t:"range",min:0,max:1,step:0.01,def:0.55,desc:"Depth of the slow breathing wave. At 0 the heat is steady and the wave maths is skipped."},
+ {n:"_BreathSpeed",label:"Breath speed",g:0,t:"range",min:0.1,max:2,step:0.05,def:0.5,desc:"Speed of the breathing wave. Keep it slow — a bed settles and flares over seconds, it does not flicker."},
+ {n:"_GapGlow",label:"Gap glow (deep between lumps)",g:0,t:"range",min:0,max:2,step:0.05,def:0.8,desc:"Extra glow deep in the gaps between lumps, where a real bed holds its heat longest. Free at 0."},
+ {n:"_AshCoverage",label:"Ash coverage",g:1,t:"range",min:0,max:1,step:0.01,def:0.55,desc:"How much of the bed the pale ash crust covers. Ash sits on the higher, cooler lump tops."},
+ {n:"_AshColour",label:"Ash colour",g:1,t:"color",def:"#a9a49b",desc:"The pale grey ash. Matte, near-zero gloss."},
+ {n:"_CharColour",label:"Charcoal colour",g:1,t:"color",def:"#17130f",desc:"The near-black charcoal that shows where the ash is thin, with a faint sheen."},
+ {n:"_CrackAmount",label:"Crack amount",g:1,t:"range",min:0,max:1,step:0.01,def:0.6,desc:"How much of the glowing crack network shows across the crust. At 0 there are no cracks and the crack maths is skipped."},
+ {n:"_CrackGlow",label:"Crack glow",g:1,t:"range",min:0,max:2,step:0.05,def:1.2,desc:"How strongly the cracks glow, on the same blackbody heat as the lumps. Free at 0."},
+ {n:"_GrainAmount",label:"Ash grain amount",g:1,t:"range",min:0,max:1,step:0.01,def:0.5,desc:"Fine powdery grain in the ash, in colour and height. Free at 0."},
+ {n:"_Seed",label:"Pattern seed",g:2,t:"range",min:0,max:100,step:1,def:3,desc:"Offsets the procedural noises so two beds do not match."},
+ {n:"_Scale",label:"Overall scale (pattern tiles)",g:2,t:"range",min:0.25,max:4,step:0.05,def:1,desc:"Overall pattern scale across the mesh UVs. Higher = denser bed on the same mesh."},
+ {n:"_LumpScale",label:"Lump scale",g:2,t:"range",min:0.5,max:2.5,step:0.05,def:1.15,desc:"Lump size. Higher = bigger lumps."},
+ {n:"_LumpRelief",label:"Lump relief (height)",g:2,t:"range",min:0,max:2,step:0.05,def:1,desc:"Lump height in the relief field. At 0 (or Normal strength 0) the relief normal is skipped and the bed shades flat."},
+ {n:"_NormalStrength",label:"Normal strength",g:2,t:"range",min:0,max:3,step:0.05,def:1.2,desc:"Strength of the tangent-space relief normal from the lump height field. Free at 0."},
+ {n:"_Roughness",label:"Roughness",g:2,t:"range",min:0,max:1,step:0.01,def:0.96,desc:"Surface roughness. Ash is matte — keep this high; at 1 the specular term is exactly zero."},
+ {n:"tile2x",label:"2×2 tiling check (viewer only)",g:3,t:"toggle",def:0,desc:"Viewer only — repeats the surface 2×2 so you can check the pattern tiles seamlessly. In Unity this is your mesh UV repeat."},
+ {n:"autoRot",label:"Auto-orbit (viewer only)",g:3,t:"toggle",def:1,desc:"Viewer only — slowly orbits until you drag."}
+];
+var state={};
+PROPS.forEach(function(p){ state[p.n]=p.t==="color"?p.def:(+p.def); });
+
+var PRESETS=[
+ {name:"Ember Bed",set:{}},
+ {name:"Dying Fire",set:{_Heat:0.34,_GlowStrength:1.1,_HotFraction:0.3,_AshCoverage:0.8,_Breathing:0.3,_CrackAmount:0.45,_CrackGlow:0.9}},
+ {name:"Forge Heart",set:{_Heat:0.92,_GlowStrength:2.4,_HotFraction:0.85,_AshCoverage:0.3,_Breathing:0.75,_BreathSpeed:0.8,_CrackGlow:1.6,_GapGlow:1.3}},
+ {name:"Ash-Covered Pit",set:{_Heat:0.4,_GlowStrength:0.9,_HotFraction:0.25,_AshCoverage:0.92,_CrackAmount:0.7,_CrackGlow:1.0,_Breathing:0.25}},
+ {name:"Campfire Remains",set:{_Heat:0.52,_GlowStrength:1.35,_HotFraction:0.45,_AshCoverage:0.65,_LumpScale:1.4,_Breathing:0.45}},
+ {name:"Cold Ash Bed",set:{_Heat:0,_GlowStrength:0,_AshCoverage:0.7,_CrackAmount:0.3}}
+];
+
+/* ---------- Build controls + spec table ---------- */
+var controlsEl=document.getElementById("controls");
+var inputs={};
+GROUPS.forEach(function(gd,gi){
+  var det=document.createElement("details"); if(gd[1]) det.open=true;
+  var sum=document.createElement("summary"); sum.textContent=gd[0]; det.appendChild(sum);
+  PROPS.filter(function(p){return p.g===gi;}).forEach(function(p){
+    var row=document.createElement("div"); row.className="row";
+    var lab=document.createElement("label"); lab.htmlFor="ctl-"+p.n;
+    lab.appendChild(document.createTextNode(p.label));
+    var prop=document.createElement("span"); prop.className="prop"; prop.textContent=p.n; lab.appendChild(prop);
+    row.appendChild(lab);
+    var inp;
+    if(p.t==="color"){ inp=document.createElement("input"); inp.type="color"; inp.value=p.def; }
+    else if(p.t==="toggle"){ inp=document.createElement("input"); inp.type="checkbox"; inp.className="ctl"; inp.checked=!!p.def; }
+    else { inp=document.createElement("input"); inp.type="range"; inp.min=p.min; inp.max=p.max; inp.step=p.step; inp.value=p.def; }
+    inp.id="ctl-"+p.n; row.appendChild(inp);
+    var val=document.createElement("span"); val.className="val"; row.appendChild(val);
+    inputs[p.n]={inp:inp,val:val,p:p};
+    function show(){ val.textContent = p.t==="color" ? inp.value : (p.t==="toggle" ? (inp.checked?"on":"off") : (+inp.value).toString()); }
+    inp.addEventListener("input",function(){
+      state[p.n]= p.t==="color"? inp.value : (p.t==="toggle" ? (inp.checked?1:0) : +inp.value);
+      show(); clearPresets();
+    });
+    show(); det.appendChild(row);
+  });
+  controlsEl.appendChild(det);
+});
+function syncControls(){ PROPS.forEach(function(p){ var c=inputs[p.n]; if(!c) return;
+  if(p.t==="color") c.inp.value=state[p.n]; else if(p.t==="toggle") c.inp.checked=!!state[p.n]; else c.inp.value=state[p.n];
+  c.val.textContent = p.t==="color" ? c.inp.value : (p.t==="toggle" ? (state[p.n]?"on":"off") : (+state[p.n]).toString()); }); }
+var spec=document.getElementById("spec-table");
+PROPS.filter(function(p){return p.g<3;}).forEach(function(p){
+  var tr=document.createElement("tr");
+  var th=document.createElement("th"); var code=document.createElement("code"); code.textContent=p.n; th.appendChild(code);
+  var td=document.createElement("td");
+  var rangeTxt = p.t==="color" ? "Colour" : ("Range "+p.min+"–"+p.max);
+  td.textContent=p.label+" — "+rangeTxt+", default "+p.def+". "+p.desc;
+  tr.appendChild(th); tr.appendChild(td); spec.appendChild(tr);
+});
+var presetsEl=document.getElementById("presets"), presetBtns=[];
+function clearPresets(){ presetBtns.forEach(function(b){b.classList.remove("on");}); }
+PRESETS.forEach(function(pr,ix){
+  var b=document.createElement("button"); b.type="button"; b.textContent=pr.name;
+  if(ix===0) b.classList.add("on");
+  b.addEventListener("click",function(){
+    PROPS.forEach(function(p){ if(p.g<3) state[p.n]= p.t==="color"? p.def : +p.def; });
+    Object.keys(pr.set).forEach(function(k){ state[k]=pr.set[k]; });
+    syncControls(); clearPresets(); b.classList.add("on");
+  });
+  presetBtns.push(b); presetsEl.appendChild(b);
+});
+document.getElementById("reset-controls").addEventListener("click",function(){
+  PROPS.forEach(function(p){ state[p.n]= p.t==="color"? p.def : +p.def; });
+  syncControls(); clearPresets(); if(presetBtns[0]) presetBtns[0].classList.add("on");
+});
+</script>
+
+<script>
+"use strict";
+/* ---------- WebGL preview: ember bed, same procedural maths as the shader ---------- */
+(function(){
+  var canvas=document.getElementById("gl");
+  var gl=canvas.getContext("webgl2",{antialias:true});
+  if(!gl){ document.getElementById("fallback").style.display="block"; canvas.style.display="none"; document.getElementById("hint").style.display="none"; return; }
+  var loseExt=gl.getExtension("WEBGL_lose_context");
+
+  var NOISE=`
+float hash21p(vec2 i, float per){ i = i - per*floor(i/per); return fract(sin(dot(i, vec2(127.1,311.7)))*43758.5453123); }
+float vnoiseP(vec2 p, float per){ vec2 i=floor(p); vec2 f=fract(p); vec2 u=f*f*(3.0-2.0*f);
+  float a=hash21p(i,per); float b=hash21p(i+vec2(1.0,0.0),per); float c=hash21p(i+vec2(0.0,1.0),per); float d=hash21p(i+vec2(1.0,1.0),per);
+  return mix(mix(a,b,u.x),mix(c,d,u.x),u.y); }
+float fbmP(vec2 p, float per){ float v=0.5*vnoiseP(p,per);
+  v+=0.25*vnoiseP(p*2.0+11.31, per*2.0); v+=0.125*vnoiseP(p*4.0+27.93, per*4.0); v+=0.0625*vnoiseP(p*8.0+43.17, per*8.0);
+  return v/0.9375; }
+`;
+  var FIELD=`
+uniform float uSeed,uScale,uCrackAmt,uGrain,uLumpScale,uLumpRelief;
+float lumpPeriod(){ return clamp(floor(6.0*uScale*uLumpScale+0.5), 1.0, 24.0); }
+void emberField(vec2 uvT, out float h, out float hp, out float crack, out float grain){
+  float per=lumpPeriod();
+  vec2 seedOff=vec2(uSeed*13.73, uSeed*7.91);
+  vec2 p=uvT*per;
+  vec2 w=vec2(fbmP(p+seedOff, per), fbmP(p+seedOff+31.7, per));
+  vec2 pw=p+(w-0.5)*1.7;
+  h=fbmP(pw+seedOff*0.37, per);
+  h=clamp(h+(fbmP(pw*3.0+7.7, per*3.0)-0.5)*0.22, 0.0, 1.0);
+  h=smoothstep(0.26, 0.86, h);
+  float hpPer=max(2.0, floor(per*0.75));
+  hp=fbmP(uvT*hpPer + seedOff*1.71 + 53.13, hpPer);
+  crack=0.0;
+  if(uCrackAmt>0.001){
+    float cPer=per*2.0;
+    vec2 cp=uvT*cPer + (w-0.5)*2.0 + seedOff;
+    float r1=1.0-abs(2.0*vnoiseP(cp, cPer)-1.0);
+    float r2=1.0-abs(2.0*vnoiseP(cp*2.0+19.19, cPer*2.0)-1.0);
+    float r=max(r1, r2*0.92);
+    crack=smoothstep(0.97-0.07*uCrackAmt, 0.995, r);
+  }
+  grain=0.5;
+  if(uGrain>0.001){ float gPer=per*12.0; grain=vnoiseP(uvT*gPer + seedOff*2.3, gPer); }
+}
+float emberHeight(vec2 uvT){ float h,hp,ck,gr; emberField(uvT,h,hp,ck,gr);
+  float H=h*uLumpRelief - ck*0.18*uLumpRelief;
+  if(uGrain>0.001) H+=(gr-0.5)*0.09*uGrain;
+  return H; }
+`;
+  var VS="#version 300 es\nlayout(location=0) in vec3 p; layout(location=1) in vec2 uvA;\nuniform mat4 mvp; uniform float uTileF;\nout vec2 vUv; out vec2 vUvT; out vec3 wp;\n"
+    + NOISE + FIELD +
+    "void main(){ vUv=uvA; vec2 uvT=fract(uvA*uTileF); vUvT=uvT; float H=emberHeight(uvT); vec3 pos=p; pos.y += (H-0.5*uLumpRelief)*1.7; wp=pos; gl_Position=mvp*vec4(pos,1.0); }";
+  var FS="#version 300 es\nprecision highp float;\nin vec2 vUv; in vec2 vUvT; in vec3 wp; out vec4 outC;\n"
+    + "uniform vec3 camPos, sunDir;\nuniform float uTime,uHeat,uGlow,uHotF,uAshCov,uCrackGlow,uBreathing,uBreathSpeed,uGapGlow,uRough,uNormStr;\nuniform vec3 uAshCol,uCharCol;\n"
+    + NOISE + FIELD +
+    `vec3 blackbody(float t){ t=clamp(t,0.0,1.2); vec3 col=vec3(0.0);
+  col=mix(col, vec3(0.45,0.03,0.00), smoothstep(0.0,0.18,t));
+  col=mix(col, vec3(0.95,0.16,0.01), smoothstep(0.18,0.42,t));
+  col=mix(col, vec3(1.00,0.48,0.06), smoothstep(0.42,0.68,t));
+  col=mix(col, vec3(1.00,0.78,0.30), smoothstep(0.68,0.90,t));
+  col=mix(col, vec3(1.00,0.96,0.88), smoothstep(0.90,1.15,t));
+  return col*(0.25+t*1.35); }
+void main(){
+  vec2 uvT=vUvT;
+  float h,hp,crack,grain;
+  emberField(uvT,h,hp,crack,grain);
+  float per=lumpPeriod();
+  float heatVar=0.45+0.55*fbmP(uvT*per + uSeed*39.7, per);
+  float hot=smoothstep(1.0-uHotF-0.13, 1.0-uHotF+0.13, hp*0.62+heatVar*0.23+(1.0-h)*0.15);
+  float breathF=1.0;
+  if(uBreathing>0.001){
+    float wave=0.5+0.5*sin(uTime*uBreathSpeed*1.4 + hp*4.5 + (uvT.x+uvT.y)*2.2);
+    breathF=mix(1.0, 0.22+0.80*wave, uBreathing);
+  }
+  float heatBase=uHeat*breathF;
+  float ashNoise=vnoiseP(uvT*(per*3.0)+uSeed*5.77, per*3.0);
+  float ash=smoothstep(1.0-uAshCov-0.34, 1.0-uAshCov+0.06, h*1.06+ashNoise*0.10);
+  ash*=1.0-hot*heatBase*0.25;
+  ash*=1.0-crack*0.8;
+  ash=clamp(ash,0.0,1.0);
+  float lumpShade=vnoiseP(uvT*per + uSeed*31.7, per);
+  vec3 charTone=uCharCol*(0.70+0.55*grain)*(0.78+0.44*lumpShade);
+  vec3 ashTone=uAshCol*(0.78+0.30*grain);
+  vec3 albedo=mix(charTone, ashTone, ash);
+  if(uGrain>0.001) albedo*=1.0+(grain-0.5)*0.30*uGrain;
+  float micro=vnoiseP(uvT*(per*24.0)+uSeed*7.3, per*24.0);
+  if(uGrain>0.001) albedo*=1.0+(micro-0.5)*0.44*uGrain;
+  if(uGrain>0.001) albedo*=1.0+(micro-0.5)*0.38*ash*uGrain;
+  vec3 n=vec3(0.0,1.0,0.0);
+  if(uNormStr>0.001 && uLumpRelief>0.001){
+    float e=0.0035;
+    float H0=h*uLumpRelief - crack*0.18*uLumpRelief;
+    if(uGrain>0.001) H0+=(grain-0.5)*0.09*uGrain;
+    float hx,hpx,crx,grx; emberField(fract(uvT+vec2(e,0.0)),hx,hpx,crx,grx);
+    float Hx=hx*uLumpRelief - crx*0.18*uLumpRelief; if(uGrain>0.001) Hx+=(grx-0.5)*0.09*uGrain;
+    float hy,hpy,cry,gry; emberField(fract(uvT+vec2(0.0,e)),hy,hpy,cry,gry);
+    float Hy=hy*uLumpRelief - cry*0.18*uLumpRelief; if(uGrain>0.001) Hy+=(gry-0.5)*0.09*uGrain;
+    vec2 grad=vec2(Hx-H0, Hy-H0)/e;
+    n=normalize(vec3(-grad.x, 1.0, -grad.y) * vec3(uNormStr*0.16*(6.0/per), 1.0, uNormStr*0.16*(6.0/per)));
+  }
+  n=normalize(mix(n, vec3(0.0,1.0,0.0), ash*0.55));
+  float ao=mix(1.0, 0.55+0.45*smoothstep(0.0,0.7,h), 0.55);
+  ao*=1.0-crack*0.15;
+  vec3 emission=vec3(0.0);
+  if(uHeat>0.001 && uGlow>0.001){
+    float ashDim=1.0-ash*0.55;
+    float lumpHeat=hot*0.34*(0.05+0.95*pow(1.0-h,3.0))*heatVar*ashDim;
+    float gap=smoothstep(0.13,0.01,h);
+    float hv2=vnoiseP(uvT*(per*2.0)+uSeed*17.3, per*2.0);
+    float gapPatch=smoothstep(0.62,0.90,hv2); gapPatch*=gapPatch*gapPatch;
+    float seam=gap*gap*gap*gap*gapPatch;
+    float gapHeat=0.0; if(uGapGlow>0.001) gapHeat=seam*hot*uGapGlow*0.55*heatVar*ashDim;
+    float crackHeat=0.0; if(uCrackGlow>0.001) crackHeat=crack*uCrackGlow*(0.30+0.70*hp);
+    float raw=heatBase*(lumpHeat+gapHeat+crackHeat)*0.85;
+    float heat=pow(smoothstep(0.14,0.74,raw),1.40)*1.15;
+    emission=blackbody(heat)*uGlow;
+  }
+  vec3 viewDir=normalize(camPos-wp);
+  float dist=length(camPos-wp);
+  float ndl=max(dot(n,sunDir),0.0);
+  vec3 amb=mix(vec3(0.26,0.25,0.24), vec3(0.52,0.50,0.48), n.y*0.5+0.5);
+  vec3 col=albedo*(vec3(0.88,0.85,0.80)*ndl + amb)*ao;
+  float roughF=mix(uRough*0.85, 1.0, ash);
+  float specAmt=(1.0-roughF)*(1.0-roughF)*(1.0-ash);
+  if(specAmt>0.001){ vec3 hv=normalize(sunDir+viewDir);
+    col+=vec3(1.2,1.1,0.98)*pow(max(dot(n,hv),0.0),24.0)*specAmt*0.08*(1.0-smoothstep(0.0,0.12,ash)); }
+  col+=emission;
+  vec3 bg=vec3(0.055,0.042,0.034);
+  float fogF=smoothstep(55.0,120.0,dist)*0.45; col=mix(col,bg,fogF);
+  float edge=smoothstep(0.36,0.5,length(vUv-0.5)); col=mix(col,bg,edge*0.85);
+  outC=vec4(col,1.0);
+}`;
+  var prog=null, vao=null, U={}, idx=[];
+  var contextLost=false, glReady=false;
+  function initGL(){
+    function sh(t,src){ var s=gl.createShader(t); gl.shaderSource(s,src); gl.compileShader(s);
+      if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; }
+    prog=gl.createProgram(); gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS)); gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));
+    gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){ console.error(gl.getProgramInfoLog(prog)); document.getElementById("fallback").style.display="block"; canvas.style.display="none"; return false; }
+    gl.useProgram(prog);
+
+    var SEG=170, SIZE=30, verts=[], uvs=[]; idx=[];
+    for(var j=0;j<=SEG;j++) for(var i=0;i<=SEG;i++){
+      var x=-SIZE/2+SIZE*i/SEG, z=-SIZE/2+SIZE*j/SEG;
+      verts.push(x,0,z); uvs.push(i/SEG, j/SEG);
+    }
+    for(var j2=0;j2<SEG;j2++) for(var i2=0;i2<SEG;i2++){
+      var a=j2*(SEG+1)+i2, b=a+1, c=a+SEG+1, d=c+1; idx.push(a,b,c, b,d,c);
+    }
+    vao=gl.createVertexArray(); gl.bindVertexArray(vao);
+    function buf(loc,data,size){ var b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0); }
+    buf(0,verts,3); buf(1,uvs,2);
+    var ib=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(idx),gl.STATIC_DRAW);
+    U={}; ["mvp","camPos","sunDir","uTime","uTileF","uSeed","uScale","uHeat","uGlow","uHotF","uAshCov","uAshCol","uCharCol","uCrackAmt","uCrackGlow","uLumpScale","uLumpRelief","uBreathing","uBreathSpeed","uGapGlow","uGrain","uRough","uNormStr"].forEach(function(k){ U[k]=gl.getUniformLocation(prog,k); });
+    glReady=true;
+    return true;
+  }
+  if(!initGL()) return;
+  function hex(hx){ return [parseInt(hx.slice(1,3),16)/255,parseInt(hx.slice(3,5),16)/255,parseInt(hx.slice(5,7),16)/255]; }
+  var yaw=0.55, pitch=0.60, radius=25, dragging=false, lx=0, ly=0, userMoved=false;
+  canvas.addEventListener("pointerdown",function(e){ dragging=true; lx=e.clientX; ly=e.clientY; userMoved=true; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove",function(e){ if(!dragging) return;
+    yaw+=(e.clientX-lx)*0.005; pitch=Math.max(0.12,Math.min(1.35,pitch+(e.clientY-ly)*0.005)); lx=e.clientX; ly=e.clientY; });
+  canvas.addEventListener("pointerup",function(){ dragging=false; });
+  canvas.addEventListener("wheel",function(e){ e.preventDefault(); radius=Math.max(13,Math.min(60,radius+e.deltaY*0.03)); },{passive:false});
+  function m4persp(fov,asp,nn,ff){ var f=1/Math.tan(fov/2), o=new Float32Array(16);
+    o[0]=f/asp; o[5]=f; o[10]=(ff+nn)/(nn-ff); o[11]=-1; o[14]=2*ff*nn/(nn-ff); return o; }
+  function m4look(eye,ctr,up){ var z=norm3(sub(eye,ctr)), x=norm3(cross(up,z)), y=cross(z,x);
+    return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,eye),-dot(y,eye),-dot(z,eye),1]); }
+  function sub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];} function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+  function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];} function norm3(a){var l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];}
+  function mul(a,b){ var o=new Float32Array(16); for(var c=0;c<4;c++) for(var r=0;r<4;r++){ var s=0; for(var k=0;k<4;k++) s+=a[k*4+r]*b[c*4+k]; o[c*4+r]=s; } return o; }
+  var sun=norm3([-0.45,0.78,0.35]);
+  var canvasVisible=true;
+  if("IntersectionObserver" in window){ new IntersectionObserver(function(es){ canvasVisible=es[0].isIntersecting; },{rootMargin:"80px"}).observe(canvas); }
+  var renderScale=(canvas.clientWidth>900?0.6:1), frameEMA=16, frameCount=0;
+  var rafId=null, loopRunning=false;
+  function startLoop(){ if(loopRunning||contextLost||!glReady) return; loopRunning=true; rafId=requestAnimationFrame(frame); }
+  function stopLoop(){ loopRunning=false; if(rafId!==null){ cancelAnimationFrame(rafId); rafId=null; } }
+  function frame(now){
+    if(contextLost){ loopRunning=false; rafId=null; return; }
+    if(!canvasVisible){ rafId=requestAnimationFrame(frame); return; }
+    if(now){ var dt=now-(frame.last||now); frame.last=now; if(dt>0&&dt<250){ frameEMA=frameEMA*0.92+dt*0.08; frameCount++;
+      if(frameCount>=10){ frameCount=0; if(frameEMA>34&&renderScale>0.45) renderScale*=0.85; else if(frameEMA<14&&renderScale<1) renderScale=Math.min(1,renderScale*1.06); } } }
+    var w=canvas.clientWidth, hgt=canvas.clientHeight, dpr=Math.min(window.devicePixelRatio||1,1.75);
+    dpr=Math.min(dpr, Math.max(0.6, Math.sqrt(1200000/Math.max(1,w*hgt))));
+    dpr*=renderScale;
+    if(canvas.width!==Math.round(w*dpr)){ canvas.width=Math.round(w*dpr); canvas.height=Math.round(hgt*dpr); }
+    gl.viewport(0,0,canvas.width,canvas.height);
+    gl.enable(gl.DEPTH_TEST); gl.clearColor(0.055,0.042,0.034,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    if(state.autoRot && !dragging && !userMoved) yaw+=0.0016;
+    var eye=[Math.sin(yaw)*Math.cos(pitch)*radius, Math.sin(pitch)*radius, Math.cos(yaw)*Math.cos(pitch)*radius];
+    var view=m4look(eye,[0,-0.3,0],[0,1,0]);
+    var mvp=mul(m4persp(0.78,canvas.width/canvas.height,0.1,300),view);
+    gl.uniformMatrix4fv(U.mvp,false,mvp);
+    gl.uniform3fv(U.camPos,eye);
+    gl.uniform3fv(U.sunDir,sun);
+    gl.uniform1f(U.uTime, performance.now()/1000);
+    gl.uniform1f(U.uTileF, state.tile2x?2:1);
+    gl.uniform1f(U.uSeed,state._Seed); gl.uniform1f(U.uScale,state._Scale);
+    gl.uniform1f(U.uHeat,state._Heat); gl.uniform1f(U.uGlow,state._GlowStrength);
+    gl.uniform1f(U.uHotF,state._HotFraction); gl.uniform1f(U.uAshCov,state._AshCoverage);
+    gl.uniform3fv(U.uAshCol,hex(state._AshColour)); gl.uniform3fv(U.uCharCol,hex(state._CharColour));
+    gl.uniform1f(U.uCrackAmt,state._CrackAmount); gl.uniform1f(U.uCrackGlow,state._CrackGlow);
+    gl.uniform1f(U.uLumpScale,state._LumpScale); gl.uniform1f(U.uLumpRelief,state._LumpRelief);
+    gl.uniform1f(U.uBreathing,state._Breathing); gl.uniform1f(U.uBreathSpeed,state._BreathSpeed);
+    gl.uniform1f(U.uGapGlow,state._GapGlow); gl.uniform1f(U.uGrain,state._GrainAmount);
+    gl.uniform1f(U.uRough,state._Roughness); gl.uniform1f(U.uNormStr,state._NormalStrength);
+    gl.drawElements(gl.TRIANGLES,idx.length,gl.UNSIGNED_INT,0);
+    rafId=requestAnimationFrame(frame);
+  }
+  /* ---------- GPU release rule: stop when hidden, release the context when left, restore cleanly on return ---------- */
+  canvas.addEventListener("webglcontextlost",function(e){ e.preventDefault(); contextLost=true; stopLoop(); });
+  canvas.addEventListener("webglcontextrestored",function(){ contextLost=false; glReady=false; if(initGL()&&!document.hidden) startLoop(); });
+  document.addEventListener("visibilitychange",function(){ if(document.hidden) stopLoop(); else startLoop(); });
+  window.addEventListener("pagehide",function(){ stopLoop(); if(loseExt) loseExt.loseContext(); });
+  window.addEventListener("pageshow",function(e){ if(e.persisted){ if(contextLost){ if(loseExt&&loseExt.restoreContext) loseExt.restoreContext(); else if(loseExt&&loseExt.forceContextRestore) loseExt.forceContextRestore(); } else startLoop(); } });
+  startLoop();
+})();
+</script>
+</body>
+</html>

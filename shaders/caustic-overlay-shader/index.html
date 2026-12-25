@@ -1,0 +1,1119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Caustic Overlay Shader</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0a0a0b; --panel:#131314; --panel2:#17181a; --diagram:#101114;
+  --line:#2c2c2f; --line-strong:#3d3d41;
+  --ink:#f2f2f0; --ink-dim:#a9a9a6; --ink-faint:#747471;
+  --accent:#57c8dd; --accent-bright:#a6e6ff; --amber:#e8b34b;
+  --bottom-padding:0px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.site-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.site-nav a{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:10px 14px;
+  background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;
+  letter-spacing:.06em;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.site-nav a .back-label{color:var(--ink-dim);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.site-nav a:active{background:#22303a;border-color:var(--accent)}
+.site-nav a:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:66ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#12303c;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none;background:#12303c}
+@media(min-width:760px){canvas{height:60vh}}
+.hint{position:static;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:10px;letter-spacing:.1em;color:#d7e6ea;background:#0d222b;padding:7px 12px;text-align:center}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+#fallback img{display:block;width:100%;max-width:390px;height:auto;margin:10px auto 2px;border:1px solid var(--line-strong)}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;
+  padding:9px 14px;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button:active{background:#22303a;border-color:var(--accent)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls h2{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+  border-top:1px solid #26272a;padding:12px 0 2px;margin:10px 0 0}
+#controls .grid{display:grid;grid-template-columns:1fr;gap:2px 18px}
+@media(min-width:700px){#controls .grid{grid-template-columns:1fr 1fr}}
+.ctl{display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0;min-height:36px}
+.ctl label{flex:0 0 46%;color:#c9c6bd;line-height:1.35}
+.ctl input[type=range]{flex:1;min-width:0;accent-color:var(--accent);min-height:32px}
+.ctl input[type=color]{width:44px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+.ctl .val{flex:0 0 38px;text-align:right;color:var(--ink-dim);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.diagram-wrap{max-width:640px;margin:0 auto;padding:10px 16px 4px}
+.diagram-wrap svg{width:100%;height:auto;display:block;border:1px solid var(--line)}
+.diagram-cap{font-size:13px;color:var(--ink-dim);line-height:1.55;margin:10px 0 0}
+.diagram-cap b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+  background:var(--accent);color:#08222b;font-weight:700;font-size:15px;text-decoration:none;
+  padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn.secondary{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);margin-top:10px}
+.download-btn:active{filter:brightness(.9)}
+.download-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);
+  border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}
+li::marker{color:var(--accent)}
+code{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:.92em;
+  background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:44%}
+table.spec td{color:var(--ink-dim)}
+dl{margin:0 0 12px}
+dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d8d5cf;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+/* --- step tick boxes (section 02): small visual box, full-size tap area --- */
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;
+  font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(87,200,221,.08)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-body strong{color:var(--ink-dim)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;
+  padding:8px 14px;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.step-reset:active{background:#22303a;border-color:var(--accent)}
+.step-reset:focus-visible,.step-tick input[type=checkbox]:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+.route-note{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.route-note p:last-child{margin-bottom:0}
+.route-note .tag{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+
+/* --- clarity pass: start-here box, help notes, collapsible extra sections --- */
+.start-here{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:14px 16px;margin:14px 0 2px}
+.start-here .tag{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:8px}
+.start-here ol{margin:0 0 10px;padding-left:22px}
+.start-here p{font-size:13.5px;color:var(--ink-dim);margin:0 0 12px}
+.start-here .jump{display:flex;gap:8px;flex-wrap:wrap}
+.start-here .jump a{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;font-size:13.5px;font-weight:600;text-decoration:none}
+.start-here .jump a:active{background:#22303a;border-color:var(--accent)}
+.start-here .jump a:focus-visible,.presets button:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+.help-note{max-width:880px;margin:0 auto;padding:6px 16px 2px;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.help-note b{color:var(--ink);font-weight:600}
+details.fold{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 14px}
+details.fold>summary{list-style:none;cursor:pointer;padding:14px 44px 14px 16px;position:relative;min-height:44px;-webkit-tap-highlight-color:transparent}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:"\25B8";position:absolute;right:16px;top:14px;font-size:18px;color:var(--accent);line-height:1}
+details.fold[open]>summary::after{content:"\25BE"}
+details.fold>summary:focus-visible{outline:2px solid var(--accent-bright);outline-offset:-2px}
+.fold-title{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);display:block}
+.fold-title .n{color:var(--accent)}
+.fold-intro{display:block;font-size:13.5px;color:var(--ink-dim);line-height:1.55;margin-top:6px}
+.fold-body{padding:2px 16px 14px;border-top:1px solid var(--line)}
+.fold-body>h3:first-child{margin-top:12px}
+details.fold .diagram-wrap{padding-left:0;padding-right:0}
+main>details.fold{margin-top:26px}
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="Site"><a href="../../quest-shaders/index.html">&larr; Quest Shaders <span class="back-label">Back to main page</span></a></nav>
+<header>
+  <h1>Caustic Overlay Shader</h1>
+  <div class="sub">#13 &middot; UNITY 2022.3.22f1 &middot; BUILT-IN RP (BIRP) &middot; VRCHAT WORLDS SDK 3.10.6 &middot; STANDALONE QUEST &middot; <b>NOT URP / HDRP</b></div>
+  <p class="lede">Animated water-caustic light <strong>added on top of any already-textured object</strong>. You duplicate the mesh, put this shader on the duplicate, and the moving caustic web plays over the original texture &mdash; the base material is <strong>never read, replaced or changed</strong>. The default look is <strong>Subtle overlay</strong>: soft intensity, gentle RGB fringing, vertex displacement off. <strong>Drag the preview</strong> to orbit, and try the <strong>Top only</strong>, <strong>Wall XY only</strong> and <strong>Chromatic</strong> presets first.</p>
+  <div class="start-here">
+    <span class="tag">Start here &mdash; quick apply</span>
+    <ol>
+      <li><strong>Download</strong> <code>CausticOverlayQuest.shader</code> (section 01).</li>
+      <li><strong>Part A, once per project:</strong> import the shader and make one <code>CausticOverlay</code> material.</li>
+      <li><strong>Route A, once per object:</strong> duplicate the mesh, remove its colliders and scripts, and put that material in <strong>every</strong> material slot on the duplicate.</li>
+    </ol>
+    <p>Tick the small box beside each step as you finish it &mdash; progress is counted for you and ticks are saved on this device. Everything extra (how it works, all 39 controls, performance, limits, troubleshooting, AI notes) is in closed dropdown boxes below the steps, so the quick route stays uncluttered. The preview below is a <strong>WebGL approximation in your browser, not a Quest render</strong>; Unity compile and Quest frame time are <strong>unverified</strong> (see the note at the bottom of this page). <strong>Optimisation pass:</strong> the default look and behaviour are intended unchanged and the baseline test of the previous version is still pending, so the two <strong>Performance</strong> tick-boxes are <strong>off by default</strong> &mdash; leave them off until the default look has been baseline-tested in Unity and on Quest (section 05).</p>
+    <div class="jump"><a href="#download">Go to download &darr;</a><a href="#quick-apply">Go to quick-apply steps &darr;</a></div>
+  </div>
+</header>
+<div id="wrap"><canvas id="gl"></canvas><div class="hint">LIVE PREVIEW (WEBGL APPROXIMATION, NOT A QUEST RENDER) &middot; DRAG TO ORBIT &middot; MOUSE WHEEL TO ZOOM ON DESKTOP</div></div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live caustic preview can&rsquo;t run here. The still below is cropped from a real phone screenshot of this preview&rsquo;s scene. You can still download the Unity shader below and use it in Unity 2022.3.22f1 &mdash; download in section 01, setup steps in section 02.<img src="assets/caustic-preview.png" alt="Phone screenshot of the caustic overlay scene: glowing cyan caustic web over grey boulders, a checker crate, a striped drum and a sandy pool floor" width="390" height="360"></p>
+<div class="section-label">Preview presets &mdash; tap one to load its values into the sliders below</div>
+<p class="help-note">Tapping a preset <b>resets every slider to the Subtle overlay defaults first</b>, then applies that preset &mdash; so any slider you moved by hand is overwritten. <b>Colour presets</b> (Shallow pool, Deep lagoon, River shallows, Moonlit, Golden hour, Fantasy colours, Chromatic) change only the two colours, <b>except</b> Deep lagoon, Moonlit and Golden hour, which also change the preview-only <b>Base brightness</b> slider. Shallow pool uses the default colours, so it looks the same as Subtle overlay. <b>Chromatic</b> is a colour preset only &mdash; it does <b>not</b> raise Chromatic aberration, which stays at the default 0.15; raise that slider yourself for stronger RGB fringing. <b>Top only / Wall XY only / Wall ZY only</b> change only the three projection-direction sliders; they do <b>not</b> change Up-facing bias in this preview, but for a wall-only setup in Unity you should also set <b>Up-facing bias to 0</b> (section 02, Route A step 10). Presets are <b>not a Unity file</b>: pick one, read the slider values, and copy them into your Unity material by hand.</p>
+<div class="presets" id="presets"></div>
+<div class="section-label">Preview controls &mdash; sliders change this preview only</div>
+<p class="help-note">Moving a slider or colour picker changes <b>only the preview above</b> &mdash; nothing is saved to Unity and the downloaded shader file is not changed. To use a look in Unity, copy the values into your <code>CausticOverlay</code> material&rsquo;s Inspector by hand. There are <b>38 sliders and 2 colour pickers</b> in total: 37 sliders plus the 2 colour pickers are the shader&rsquo;s <b>39 Unity properties</b> (the original 37, plus the two opt-in <b>Performance</b> tick-boxes shown here as 0/1 sliders, both default 0 = off), and the remaining slider, <b>Base brightness</b> under &ldquo;Preview scene&rdquo;, is preview-only with no Unity property. The Performance sliders change this preview only, like every other slider &mdash; in Unity they are tick-boxes under the Performance header (section 05). Ranges and defaults match the Inspector <b>except</b> that preview-only slider and one flagged case: <b>Water surface Y</b> is limited to &minus;1 to 8&nbsp;m in this preview, while in Unity it is an unbounded Float (default 3.0 in both). Some preview labels are shortened and the two colour pickers are grouped at the end here rather than in their Inspector positions &mdash; section 04 lists the exact Inspector name and property code for every control. The preview colour pickers are sRGB hex approximations with no alpha channel, converted for the WebGL preview, so preview tint can differ slightly from the Unity <strong>Color</strong> values in section 04.</p>
+<div id="controls"></div>
+<p class="viewer-note"><b>Preview notes:</b> this is a <b>WebGL approximation</b> of the Unity shader&rsquo;s maths running in your browser &mdash; <b>not a render from a Quest headset</b>, and Unity 2022.3.22f1 compile, VRChat upload and Quest frame time are <b>unverified</b>. The same demo geometry is drawn twice, once with its own base materials and once as the additive caustic pass. All presets share the identical Subtle overlay pattern (Intensity 0.45, Filament sharpness 2.2, Contrast 0.9, Up-facing bias 0.8, Chromatic aberration 0.15, Vertex displacement 0) and differ only as described above the preset buttons. The demo crate, drum and floor are subdivided in the preview so <b>vertex displacement</b> can show if you raise its slider from 0; in Unity the same applies &mdash; displacement is per-vertex, so your overlay mesh needs the vertices (section 02, Route A step 12).</p>
+
+<div class="download-wrap" id="download">
+  <div class="download-card">
+    <h2><span class="n">01</span> Download &mdash; get the shader file</h2>
+    <p><strong>You need the first file:</strong> <code>CausticOverlayQuest.shader</code> is the Unity shader itself. The second file, <code>README.md</code>, is optional &mdash; a condensed version of the setup steps as a plain text file to keep beside the project. Downloading does not install anything; section 02 walks through putting the shader into Unity.</p>
+    <a class="download-btn" href="assets/CausticOverlayQuest.shader" download="CausticOverlayQuest.shader">Download CausticOverlayQuest.shader</a>
+    <a class="download-btn secondary" href="assets/README.md" download="README.md">Download README.md — condensed steps, as a text file</a>
+    <p class="download-meta"><code>CausticOverlayQuest.shader</code> &mdash; 25,884 bytes &middot; SHA-256 <code>dbda23161b0e2e05e7631b2af693a51d10748cc1b9db44725b4cbafc19bbb875</code> &middot; Shader name in Unity: <code>Quest/CausticOverlay</code> &middot; 39 Inspector properties (original 37 plus two opt-in Performance tick-boxes, off by default &mdash; section 05) &middot; no textures, no scripts. <code>README.md</code> &mdash; 11,623 bytes &middot; SHA-256 <code>0be88998eb6b70da0c20a508d24f54706fbf27fa2ce68839d7cf0ec58c94b367</code>. Next: section 02, Part A puts <code>CausticOverlayQuest.shader</code> into your Unity 2022.3.22f1 project&rsquo;s Assets folder, step by step.</p>
+  </div>
+</div>
+<main>
+<section id="quick-apply">
+  <h2><span class="n">02</span> Quick apply &mdash; step-by-step (Unity 2022.3.22f1 / VRChat)</h2>
+  <p>This is the whole setup, in order. <strong>Part A</strong> is done <strong>once per project</strong> (import the shader once, create the material once). <strong>Route A</strong> is then repeated for <strong>each object</strong> you add caustics to &mdash; its numbering restarts at step 1 for every object, and every overlay shares the one material from Part A, so never repeat Part A per object. Route A (duplicate mesh) is the only route this package implements. Menu names are exactly as they appear in Unity 2022.3.22f1. <strong>Tick the small box beside each step</strong> as you finish it; each part shows its own progress count and a Reset ticks button, and ticks are saved on this device.</p>
+
+  <h3>Part A · Do once — check the project, import the shader, make the material</h3>
+  <div class="step-progress" data-progress-for="common"></div>
+  <ol class="tick-list" data-group="common">
+    <li><strong>Check the project first.</strong> Unity <strong>2022.3.22f1</strong>, <strong>Built-in Render Pipeline (BIRP)</strong>, a VRChat world project for standalone Quest. This shader is <strong>not a URP or HDRP drop-in</strong> &mdash; in a URP/HDRP project the material will not work (it renders pink or errors). If your project is URP/HDRP, stop here: use a BIRP VRChat project instead. Do not try to convert the shader as part of these steps.</li>
+    <li>Download <code>CausticOverlayQuest.shader</code> from the button in section 01 above, and note where the browser saved it (often the Downloads folder, unless it asked for a location).</li>
+    <li>In Unity, look at the <strong>Project</strong> window (usually at the bottom of the screen; if you can&rsquo;t see it, menu <strong>Window &rarr; General &rarr; Project</strong>).</li>
+    <li>Right-click <strong>Assets</strong> in the Project window &rarr; <strong>Create &rarr; Folder</strong>. Name the folder <code>Shaders</code>. If a Shaders folder already exists, skip the rest of this step.</li>
+    <li>Drag <code>CausticOverlayQuest.shader</code> from where the browser saved it into <code>Assets/Shaders</code> in the Project window. Unity imports it automatically &mdash; wait until the import indicator stops, then check the <strong>Console</strong> (menu <strong>Window &rarr; General &rarr; Console</strong>): no errors should appear.</li>
+    <li>Right-click in the Project window &rarr; <strong>Create &rarr; Material</strong>. Name it <code>CausticOverlay</code>. You create this material <strong>once</strong> &mdash; every overlay object in the world shares it.</li>
+    <li>Click the new material once to select it. In the <strong>Inspector</strong> (usually on the right), click the <strong>Shader</strong> dropdown at the very top (it says <strong>Standard</strong>) &rarr; hover <strong>Quest</strong> &rarr; click <strong>CausticOverlay</strong>.</li>
+    <li>Confirm the Inspector now shows the 39 caustic controls, grouped under the Caustic pattern / Colour / Motion / Projection directions / Fades / Performance opt-in default off headings &mdash; all listed in section 04. The two <strong>Performance</strong> tick-boxes at the bottom should be <strong>unticked</strong>; leave them unticked until the default look has been baseline-tested in Unity and on Quest (section 05). If <strong>Quest &rarr; CausticOverlay</strong> is <em>not</em> in the dropdown, the shader did not import or compile &mdash; see section 07. Part A is done; do not repeat it for the next object.</li>
+  </ol>
+
+  <h3>Route A · Duplicate-mesh overlay — the implemented route (restart at step 1 for each object)</h3>
+  <div class="step-progress" data-progress-for="routea"></div>
+  <ol class="tick-list" data-group="routea">
+    <li>In the <strong>Hierarchy</strong> window (the list of objects, usually on the left), click the object that should receive caustics &mdash; a rock, floor, wall, prop, whatever it is textured with. Press <strong>Ctrl+D</strong> (Mac: <strong>Cmd+D</strong>) to duplicate it. The original is untouched from here on; the duplicate is the overlay shell.</li>
+    <li><strong>Do not move, rotate or scale the duplicate.</strong> Its Transform must stay <strong>identical</strong> to the original&rsquo;s &mdash; that is what keeps the projected pattern registered with the surface.</li>
+    <li>With the duplicate selected, remove every <strong>Collider</strong> component: in the Inspector, click the gear / three-dot menu at the component&rsquo;s top-right &rarr; <strong>Remove Component</strong>. A second collider on the duplicate breaks physics and pickups.</li>
+    <li>Remove any <strong>scripts and Udon behaviours</strong> from the duplicate the same way. For a static mesh, what should remain is only: <strong>Transform + Mesh Filter + Mesh Renderer</strong>. For a skinned mesh, keep its <strong>SkinnedMeshRenderer</strong> instead (same bones and Root Bone as the original &mdash; step 13).</li>
+    <li><strong>One material slot:</strong> on the duplicate&rsquo;s <strong>renderer</strong> (Mesh Renderer, or SkinnedMeshRenderer for a skinned mesh), open the <strong>Materials</strong> section and drag the <code>CausticOverlay</code> material from Part A onto <strong>Element 0</strong> &mdash; or drag it onto the duplicate in the Scene view.</li>
+    <li><strong>Several slots (multi-submesh mesh):</strong> keep the Materials <strong>Size</strong> number exactly as it is and put the <code>CausticOverlay</code> material in <strong>each</strong> Element. <strong>Do not set Size to 1</strong> &mdash; only submesh 0 would draw and the overlay would have holes in it.</li>
+    <li>Still on the duplicate&rsquo;s renderer, set: <strong>Cast Shadows = Off</strong>, <strong>Receive Shadows = Off</strong>, <strong>Light Probes = Off</strong>, <strong>Reflection Probes = Off</strong>.</li>
+    <li><strong>Do not scale the duplicate up</strong> to avoid flicker. The shader offsets every vertex along its world normal &mdash; <strong>Normal offset</strong> (default 0.01&nbsp;m = 1&nbsp;cm) is the even anti-z-fighting separation. Raise it to 0.02&ndash;0.03 if flicker remains at long distances; lower it to 0.003&ndash;0.005 for small props.</li>
+    <li>Select the <code>CausticOverlay</code> material (the one from Part A). Set <strong>Water surface Y</strong> to your water level &mdash; world Y in metres. The pattern is full at that height, fades to zero <strong>Depth fade</strong> metres below it and <strong>Fade above surface</strong> metres above it. If your objects sit far outside that band, you will see nothing &mdash; this is the first thing to check (section 07).</li>
+    <li>Choose the projection directions (section 03 has the recipes): all three at 1 for full triplanar; <strong>Project top XZ = 1 with X and Z at 0</strong> for a floor or pool bottom; <strong>Project Z wall = 1 only</strong> for a wall facing &plusmn;Z, or <strong>Project X faces = 1 only</strong> for a side wall facing &plusmn;X. For a wall-only setup, also set <strong>Up-facing bias</strong> to <strong>0</strong>, so the pattern is not suppressed on vertical faces. All three at 0 = no pattern at all.</li>
+    <li>Press Play, or build to Quest, and look. Tune <strong>Intensity</strong> and <strong>Pattern scale</strong> first (default 2.2 cells/m &asymp; 0.45&nbsp;m cells). To start from a look: pick a preset in the preview at the top of this page, read the slider values, and copy them into the material by hand. Presets are viewer-side starting values, not a Unity file.</li>
+    <li><strong>Displacement needs vertices.</strong> <strong>Vertex displacement</strong> is per-vertex and off by default (0); 0.10&ndash;0.25&nbsp;m is the heavy range. A plain cube has too few vertices and will look flat no matter what you set. Subdivide the <strong>overlay duplicate&rsquo;s mesh</strong> (in Blender: Subdivision Surface or a remesh, aiming for vertices every few centimetres where the ripple should read) and use that denser mesh on the duplicate only &mdash; the original mesh and its material are never displaced. Cracks at heavy displacement: hard edges and split normals can pull apart &mdash; lower the amount, or give the overlay mesh smooth normals.</li>
+    <li><strong>More objects:</strong> go back to Route A step 1 for the next object &mdash; do <strong>not</strong> redo Part A. All overlays share the one <code>CausticOverlay</code> material. Where practical, <strong>merge static overlay duplicates</strong> that share the material, to save draw calls (section 05). Moving (non-skinned) object? Parent the duplicate to the same moving object so the transforms stay identical; the world-space pattern will appear to swim through the object as it moves &mdash; correct for projected light. Skinned meshes: the duplicate must share the same bones and <strong>Root Bone</strong> as the original; static geometry is the intended use.</li>
+  </ol>
+
+  <details class="fold">
+    <summary><span class="fold-title">Extra &mdash; Route B integrated route: not implemented</span><span class="fold-intro">There is no integrated-route file and there are no steps for it. Open this only if you were expecting to merge caustics into a base shader instead of using a duplicate mesh.</span></summary>
+    <div class="fold-body"><div class="route-note">
+    <span class="tag">Not implemented — no steps</span>
+    <p>Merging the caustic pattern directly into a base shader (for example, editing Rock + Moss so it draws caustics itself) is <strong>not implemented in this package</strong>. There is no integrated-route file to download and no steps to follow &mdash; do not edit a base shader expecting this package to support it. It would save the extra draw call and overdraw, but every base shader would need its own edited copy. <strong>Use Route A above</strong> &mdash; it works over any base material without changing it.</p>
+  </div></div>
+  </details>
+</section>
+<details class="fold" id="how-it-works">
+  <summary><span class="fold-title"><span class="n">03</span> How it works</span><span class="fold-intro">Extra detail, not needed to apply the shader: the diagram, projection-direction recipes (top only, one wall only, full triplanar), chromatic aberration, vertex displacement and the fades.</span></summary>
+  <div class="fold-body"><h3>Diagram &mdash; how the overlay works</h3>
+<div class="diagram-wrap">
+<svg viewBox="0 0 640 1080" role="img" aria-label="Diagram in four panels: A, the duplicate-mesh overlay — the original object keeps its material, a duplicate with the caustic material sits offset along its normals and can be vertex-displaced. B, selectable world projection planes X (ZY), top XZ and Z wall (XY), each a 0 to 1 slider, blended by surface normal, with animated line distortion strongest on top. C, the pattern: two warped voronoi layers with thin, per-cell varied, breathing filament widths plus a sine ripple layer and chromatic aberration offsets. D, colour variation between two tints, emission and shimmer, and the fades from the water surface height.">
+  <rect x="0" y="0" width="640" height="1080" fill="#101114"/>
+  <text x="16" y="26" fill="#57c8dd" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" letter-spacing="2">A — DUPLICATE-MESH OVERLAY (THE ROUTE THIS PACKAGE USES)</text>
+  <path d="M170 92 Q 240 58 306 92 Q 340 136 316 182 Q 272 214 214 202 Q 168 188 162 138 Q 162 108 170 92 Z" fill="#55524b" stroke="#3d3d41"/>
+  <path d="M182 84 Q 248 52 310 84 Q 342 126 322 172" fill="none" stroke="#57c8dd" stroke-width="2.5"/>
+  <path d="M196 128 L 268 104 M 214 168 L 292 140 M 240 84 L 252 150" stroke="#57c8dd" stroke-width="1.5" fill="none"/>
+  <text x="420" y="96" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">ORIGINAL — keeps its own</text>
+  <text x="420" y="114" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">material (ORM PBR, Standard,</text>
+  <text x="420" y="132" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">RockMoss, plain colour…)</text>
+  <text x="420" y="162" fill="#57c8dd" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">DUPLICATE — caustic material</text>
+  <text x="420" y="180" fill="#57c8dd" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">in EVERY slot, no collider,</text>
+  <text x="420" y="198" fill="#57c8dd" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">offset + displaced on normals</text>
+  <text x="16" y="238" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">Additive blending (Blend One One, ZWrite Off, Queue Transparent+10): the overlay only</text>
+  <text x="16" y="254" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">ADDS the light pattern. It never reads or changes the base — ORM-packed or not.</text>
+
+  <text x="16" y="296" fill="#57c8dd" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" letter-spacing="2">B — SELECTABLE PROJECTION DIRECTIONS (METRES, NO UVS)</text>
+  <rect x="36" y="330" width="86" height="86" fill="none" stroke="#57c8dd" stroke-width="1.5"/>
+  <text x="79" y="318" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" text-anchor="middle">X (ZY) = _ProjX</text>
+  <path d="M250 344 Q 320 312 386 344 Q 424 390 398 438 Q 356 474 292 466 Q 238 452 232 398 Q 234 364 250 344 Z" fill="#55524b" stroke="#3d3d41"/>
+  <line x1="122" y1="373" x2="228" y2="373" stroke="#57c8dd" stroke-width="1.5"/>
+  <rect x="500" y="330" width="86" height="86" fill="none" stroke="#57c8dd" stroke-width="1.5"/>
+  <text x="543" y="318" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" text-anchor="middle">Z (XY) = _ProjZ</text>
+  <line x1="428" y1="373" x2="500" y2="373" stroke="#57c8dd" stroke-width="1.5"/>
+  <rect x="277" y="456" width="86" height="40" fill="none" stroke="#57c8dd" stroke-width="1.5"/>
+  <text x="320" y="514" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" text-anchor="middle">TOP (XZ) = _ProjY — FROM ABOVE</text>
+  <text x="16" y="542" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">Each plane is its own 0–1 slider. Weights = pow(abs(worldNormal), blend sharpness)</text>
+  <text x="16" y="558" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">× the slider, normalised. All 1 = full triplanar. TOP ONLY: X=0, Y=1, Z=0.</text>
+  <text x="16" y="574" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">WALL ONLY: Z=1 (or X=1 for a side wall), the rest 0. Pattern scale stays in</text>
+  <text x="16" y="590" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">CELLS PER METRE on every enabled face. _LineDistortion adds travelling line-</text>
+  <text x="16" y="606" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">stretch as it animates — full strength on the top plane, weaker on walls.</text>
+
+  <text x="16" y="648" fill="#57c8dd" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" letter-spacing="2">C — PATTERN: THIN, UNEVEN, BREATHING FILAMENTS + CHROMA</text>
+  <path d="M60 700 L 150 682 L 210 724 L 168 786 L 84 792 L 48 742 Z" fill="none" stroke="#57c8dd" stroke-width="1.5"/>
+  <path d="M150 682 L 168 786 M 210 724 L 84 792 M 150 682 L 84 792" stroke="#57c8dd" stroke-width="1" fill="none"/>
+  <path d="M300 690 L 396 676 L 452 720 L 410 788 L 322 790 L 282 736 Z" fill="none" stroke="#e86a5e" stroke-width="1.5"/>
+  <path d="M396 676 L 410 788 M 452 720 L 322 790" stroke="#5e8fe8" stroke-width="1" fill="none"/>
+  <text x="505" y="724" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">R / B COPIES OFFSET</text>
+  <text x="505" y="742" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11">= RGB FRINGES</text>
+  <text x="16" y="822" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">Two DOMAIN-WARPED voronoi layers. Filament width is PER-CELL randomised</text>
+  <text x="16" y="838" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">(_WidthVariation) and BREATHES over time (_WidthAnimSpeed); default width 0.65</text>
+  <text x="16" y="854" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">is thinner than a plain web. A SINE RIPPLE layer blends in; CHROMA offsets cheap</text>
+  <text x="16" y="870" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">single-layer red/blue fringe copies along the flow direction (green = full pattern).</text>
+
+  <text x="16" y="912" fill="#57c8dd" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" letter-spacing="2">D — COLOUR DRIFT, EMISSION, AND THE FADES</text>
+  <line x1="60" y1="952" x2="580" y2="952" stroke="#57c8dd" stroke-width="2"/>
+  <text x="320" y="942" fill="#f2f2f0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" text-anchor="middle">WATER SURFACE — _SurfaceY (WORLD Y, METRES)</text>
+  <text x="60" y="982" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">FULL AT SURFACE</text>
+  <text x="580" y="982" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" text-anchor="end">ZERO _DepthFade BELOW · _AboveFade ABOVE</text>
+  <text x="16" y="1014" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">Tint drifts between _Color and _Color2 through moving world noise</text>
+  <text x="16" y="1030" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">(_ColorVariation / scale / speed). _EmissionIntensity boosts bright filaments;</text>
+  <text x="16" y="1046" fill="#d8d5cf" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">_ShimmerAmount adds sparkle. Plus _UpBias, _DistanceFade and _GrazingFade.</text>
+</svg>
+<p class="diagram-cap"><b>How to read this:</b> panel A is the whole trick &mdash; <b>two copies of the same mesh</b>: the original, untouched, and a duplicate carrying only the caustic material, pushed off the surface along its normals by the shader itself, and optionally <b>rippled by vertex displacement</b>. Panel B is the projection controlled per direction: <b>three world planes, three sliders</b>, so the light can pour from the top only, hit one wall orientation only, or wrap everything triplanar-style. Panel C is the pattern &mdash; thinner and less uniform than a plain voronoi web, with the <b>chromatic split</b> applied as cheap single-layer red/blue fringe copies offset along the flow direction (the green channel keeps the full pattern). Panel D is the colour drift, the emission boost, and the fades that keep it reading as light from a water surface above.</p>
+</div>
+
+
+  <p><strong>An overlay, not a material replacement.</strong> Most shaders answer &ldquo;what does this surface look like?&rdquo; This one answers a different question: &ldquo;what light is falling on it?&rdquo; So it does not need to know anything about the surface underneath. ORM-packed PBR (occlusion / roughness / metalness packed into one texture), a Standard material, a procedural shader like Rock + Moss, vertex colours, a hand-painted texture with terrible UVs &mdash; all irrelevant. The caustic pattern is computed from <strong>world position and world normal only</strong>, and added on top. That is also why the setup route is a <strong>duplicate mesh</strong>: the original keeps its material, the duplicate carries the light.</p>
+  <p><strong>Selectable projection directions.</strong> The pattern is projected from three world planes, and each plane has its own <strong>0&ndash;1 slider</strong>: <code>_ProjX</code> samples world <strong>ZY</strong> onto X-facing surfaces, <code>_ProjY</code> samples world <strong>XZ</strong> top-down onto tops and floors, and <code>_ProjZ</code> samples world <strong>XY</strong> onto Z-facing walls. The blend weight for each plane is <code>pow(abs(worldNormal), _TriSharpness)</code> multiplied by its slider, then normalised &mdash; so partial values mix projections instead of switching them. The recipes:</p>
+  <ul>
+    <li><strong>Full triplanar (default):</strong> X = 1, Y = 1, Z = 1. Same metre scale on every face, no UV stretching anywhere. <code>_PatternScale</code> is in <strong>cells per metre</strong> (default 2.2, about 0.45&nbsp;m cells) on any object, whatever its UVs.</li>
+    <li><strong>Top only:</strong> X = 0, Y = 1, Z = 0 (the <strong>&ldquo;Top only&rdquo; preset</strong>). Only the top-down XZ projection runs. Lower <strong>Projection blend sharpness</strong> toward 1 and that single projection <strong>spills and stretches onto neighbouring faces</strong>; raise it to confine the pattern to upward faces. The top projection also carries the travelling line-stretch from <strong>Animated line distortion</strong> at full strength as it moves &mdash; strongest on the top plane by design (full strength on XZ, 0.35&times; on the wall planes). The preset itself changes nothing but the three direction sliders.</li>
+    <li><strong>One wall only:</strong> Z = 1, X = 0, Y = 0 for a wall facing &plusmn;Z (<strong>&ldquo;Wall XY only&rdquo;</strong>), or X = 1 only for a side wall facing &plusmn;X (<strong>&ldquo;Wall ZY only&rdquo;</strong>). Those presets change only the three direction sliders &mdash; every other value, including <code>_UpBias</code>, stays at the Subtle overlay defaults. And the overlay still only exists where you placed a duplicate &mdash; direction sliders choose the angle, duplicates choose the objects.</li>
+    <li><strong>All zero = no pattern.</strong> If everything vanishes, check these three sliders first.</li>
+  </ul>
+  <p><strong>Thinner, uneven, breathing filaments.</strong> The web is two domain-warped voronoi edge layers, not a uniform net. <code>_FilamentWidth</code> (default 0.65) is thinner than a plain voronoi web; each cell&rsquo;s width is then randomised by its cell hash (<code>_WidthVariation</code>, default 0.75) and <strong>breathes over time</strong> at <code>_WidthAnimSpeed</code>, so neighbouring filaments are different thicknesses and keep changing. A <strong>sine-interference ripple layer</strong> (<code>_RippleMix</code> / <code>_RippleScale</code>) blends in over the top, breaking the crack-web regularity, and <code>_LineDistortion</code> wobbles the sampling coordinates with travelling sine waves along and across the flow.</p>
+  <p><strong>Chromatic aberration.</strong> With <code>_ChromaAmount</code> above 0.001 (default 0.15, gentle), the green channel uses the full pattern at the true position, while the red and blue fringes use the <strong>cheap single-layer filament pattern</strong>, offset along the flow direction by <code>&plusmn;_ChromaSpread</code> (spread is in pattern cells, default 0.07). &ldquo;Cheap&rdquo; means one filament layer instead of the full pattern &mdash; but each copy still runs <strong>once per enabled projection plane</strong> (up to three), so on a fully triplanar surface chroma adds up to six filament evaluations, nearly as much again as the main pattern (section 05 counts this properly). The copies are mixed by the amount, so filament edges fringe into RGB instead of staying one flat colour. At 0.001 or below the extra evaluations are skipped entirely. The <strong>&ldquo;Chromatic&rdquo; preset</strong> is a colour variant (pale blue toward mint) that keeps the aberration at the default 0.15 &mdash; like every preset, it changes colours only; raise the amount slider yourself if you want stronger fringing.</p>
+  <p><strong>Colour variation, emission, shimmer.</strong> The tint is not fixed: moving world noise mixes <code>_Color</code> toward the <strong>Variation colour</strong> (<code>_Color2</code>) by <code>_ColorVariation</code>, at <code>_ColorVarScale</code> and <code>_ColorVarSpeed</code> &mdash; the web drifts between two tints as it animates (cyan toward mint-green at defaults). <code>_EmissionIntensity</code> multiplies bright filaments by up to <code>1 + amount &times; pattern</code>, so the hottest lines glow harder, and <code>_ShimmerAmount</code> adds an animated sparkle term on the brightest peaks. Both are <strong>additive only</strong>: this &ldquo;emission&rdquo; brightens the overlay itself &mdash; it does not light neighbouring objects or change baked lighting.</p>
+  <p><strong>Vertex displacement.</strong> The overlay shell does not have to sit flat. In the vertex shader a cheap version of the pattern (filaments only, no ripple or second layer) is evaluated per vertex, and the vertex lift becomes <code>_NormalOffset + (pattern &minus; 0.35) &times; _DisplacementAmount</code>. Default is <strong>0 &mdash; off</strong>; raise it and the shell visibly ripples as the pattern moves, with <strong>0.10&ndash;0.25&nbsp;m the heavy range</strong> (opt-in only &mdash; no preset sets it). Two warnings, both real: it is <strong>per-vertex</strong>, so a plain cube cannot show it &mdash; the overlay mesh needs vertices every few centimetres where the ripple should read (subdivide it; the base mesh is never displaced, only the duplicate). And <strong>hard edges / split normals can crack open</strong> under heavy values &mdash; lower the amount or use smooth normals on the overlay mesh.</p>
+  <p><strong>The fades are the realism.</strong> The pattern is full at <code>_SurfaceY</code> (the water level, world metres), fades linearly to zero <code>_DepthFade</code> metres below it and <code>_AboveFade</code> metres above it, favours up-facing surfaces by <code>_UpBias</code>, fades out by camera distance, and fades at grazing view angles. Additive blending (<code>Blend One One</code>, <code>ZWrite Off</code>, queue Transparent+10) means it can only <strong>add</strong> light: it cannot darken, cast or receive shadows, or alter baked lighting. Over a near-white base it washes out &mdash; lower <code>_Intensity</code>.</p>
+</div>
+</details>
+<details class="fold" id="all-controls">
+  <summary><span class="fold-title"><span class="n">04</span> All 39 Inspector controls</span><span class="fold-intro">Reference table: every Unity property with its exact Inspector name, range and default, grouped as the Inspector groups them. Open this when a preview slider label is shortened or you need a range.</span></summary>
+  <div class="fold-body">
+  <p>Every property in the shader, grouped exactly as the Inspector headers group them, with ranges and defaults taken from the shader code: the original 37, unchanged in name, range and default, plus the two opt-in Performance tick-boxes (both off by default). The web preview exposes all 39, plus one viewer-only slider (Base brightness) that is not a Unity property. <strong>Preview-vs-Unity mismatches:</strong> Water surface Y is limited to &minus;1 to 8&nbsp;m in the preview, but in Unity <code>_SurfaceY</code> is an unbounded Float (default 3.0 in both); the preview colour pickers are sRGB hex approximations with no alpha, converted for WebGL, while Unity colours are the <strong>Color</strong> values below; and the preview-only <strong>Base brightness</strong> slider has no Unity property. Every other preview range and default matches the Inspector, and the preview Performance sliders snap to 0 or 1 to match the Unity tick-boxes.</p>
+
+  <h3>Caustic pattern — 14</h3>
+  <table class="spec">
+    <tr><th><code>_Intensity</code> — Intensity</th><td>Range 0&ndash;4, default 0.45. Overall brightness of the added pattern. Lower it over bright or near-white bases, where additive light washes out.</td></tr>
+    <tr><th><code>_Color</code> — Caustic colour</th><td>Colour, default RGB (0.65, 0.9, 1.0) &mdash; pale cyan. The main tint; the variation system drifts from here toward <code>_Color2</code>.</td></tr>
+    <tr><th><code>_PatternScale</code> — Pattern scale (cells per metre)</th><td>Range 0.2&ndash;8, default 2.2. Caustic cells per metre of world space &mdash; about 0.45&nbsp;m cells at default, on any object, whatever its UVs.</td></tr>
+    <tr><th><code>_Sharpness</code> — Filament sharpness</th><td>Range 0.5&ndash;8, default 2.2. Exponent on the filament field: higher = crisper filaments; lower = softer, broader glow.</td></tr>
+    <tr><th><code>_Contrast</code> — Contrast</th><td>Range 0&ndash;3, default 0.9. Final exponent on the combined pattern.</td></tr>
+    <tr><th><code>_Distortion</code> — Distortion (warp)</th><td>Range 0&ndash;2, default 0.55. Domain-warp strength. 0 = rigid voronoi net; higher bends the filaments like refracted light.</td></tr>
+    <tr><th><code>_LayerMix</code> — Second layer mix</th><td>Range 0&ndash;1, default 0.65. How much the second, counter-animated layer contributes where it exceeds the first.</td></tr>
+    <tr><th><code>_LayerScale</code> — Second layer scale</th><td>Range 0.5&ndash;4, default 1.7. Scale of the second layer relative to the first.</td></tr>
+    <tr><th><code>_FilamentWidth</code> — Filament width</th><td>Range 0.15&ndash;2, default 0.65. Base filament thickness &mdash; the default is deliberately thinner than a plain voronoi web. Lower = hairline filaments; higher = fat bands.</td></tr>
+    <tr><th><code>_WidthVariation</code> — Filament width variation</th><td>Range 0&ndash;1, default 0.75. Per-cell random width factor (at 1, each cell&rsquo;s hash scales its width between roughly 0.35&times; and 1.65&times;; at the 0.75 default the range is narrower) and the depth of the breathing animation. 0 = uniform widths.</td></tr>
+    <tr><th><code>_WidthAnimSpeed</code> — Width animation speed</th><td>Range 0&ndash;3, default 0.8. How fast the per-cell widths breathe in and out over time. 0 freezes the breathing (variation between cells remains).</td></tr>
+    <tr><th><code>_RippleMix</code> — Sine ripple layer mix</th><td>Range 0&ndash;1, default 0.45. How much the sine-interference ripple layer is blended over the voronoi web (applied at 0.7&times; this value). 0 = pure voronoi.</td></tr>
+    <tr><th><code>_RippleScale</code> — Sine ripple scale</th><td>Range 0.5&ndash;6, default 2.4. Frequency of the sine ripple layer, in pattern space.</td></tr>
+    <tr><th><code>_LineDistortion</code> — Animated line distortion</th><td>Range 0&ndash;2, default 0.7. Travelling sine line-stretch applied to the sampling coordinates &mdash; full strength on the top XZ plane, 0.35&times; on the wall planes. This is what makes a top-only projection distort as it animates.</td></tr>
+  </table>
+
+  <h3>Colour — 8</h3>
+  <table class="spec">
+    <tr><th><code>_ChromaAmount</code> — Chromatic aberration amount</th><td>Range 0&ndash;1, default 0.15. Mix between the plain pattern (0) and the RGB-split pattern (1). Above 0.001 the red/blue fringes each add a cheap single-layer evaluation <strong>per enabled projection plane</strong> (up to six filament evaluations in total) &mdash; see the cost count in section 05.</td></tr>
+    <tr><th><code>_ChromaSpread</code> — Chromatic aberration spread (cells)</th><td>Range 0&ndash;0.3, default 0.07. How far the red and blue copies are offset along the flow direction, in pattern cells. Bigger = wider fringes.</td></tr>
+    <tr><th><code>_Color2</code> — Variation colour</th><td>Colour, default RGB (0.35, 1.0, 0.85) &mdash; mint green. The second tint the colour-variation noise drifts toward.</td></tr>
+    <tr><th><code>_ColorVariation</code> — Colour variation amount</th><td>Range 0&ndash;1, default 0.35. How far the tint mixes from <code>_Color</code> toward <code>_Color2</code> through the moving noise field. 0 = one fixed colour.</td></tr>
+    <tr><th><code>_ColorVarScale</code> — Colour variation scale</th><td>Range 0.1&ndash;4, default 0.7. Spatial frequency of the colour-variation noise over world XZ and Y. Higher = smaller, faster-changing tint patches.</td></tr>
+    <tr><th><code>_ColorVarSpeed</code> — Colour variation speed</th><td>Range 0&ndash;2, default 0.25. How fast the tint field drifts over time.</td></tr>
+    <tr><th><code>_EmissionIntensity</code> — Emission intensity</th><td>Range 0&ndash;3, default 0.6. Bright-filament boost: output is multiplied by <code>1 + amount &times; pattern</code>. Additive glow within the overlay only &mdash; it does not light neighbours.</td></tr>
+    <tr><th><code>_ShimmerAmount</code> — Shimmer amount</th><td>Range 0&ndash;1, default 0.35. Animated sparkle added on the brightest pattern peaks (<code>pattern&sup3;</code>), pulsing with time and the variation noise.</td></tr>
+  </table>
+
+  <h3>Motion — 3</h3>
+  <table class="spec">
+    <tr><th><code>_Speed</code> — Animation speed</th><td>Range 0&ndash;3, default 0.7. Multiplies time for the pattern, the flow, the breathing and the displacement.</td></tr>
+    <tr><th><code>_FlowAngle</code> — Flow direction (degrees)</th><td>Range 0&ndash;360, default 35. Direction the pattern drifts &mdash; and the axis the chromatic offsets and line distortion run along.</td></tr>
+    <tr><th><code>_FlowSpeed</code> — Flow drift speed</th><td>Range &minus;2&ndash;2, default 0.12. Drift rate along the flow direction. Negative reverses it.</td></tr>
+  </table>
+
+  <h3>Projection directions — 6</h3>
+  <table class="spec">
+    <tr><th><code>_ProjX</code> — Project X faces (world ZY)</th><td>Range 0&ndash;1, default 1. Amount of the ZY projection onto X-facing surfaces (side walls facing &plusmn;X). 1 alone = side-wall-only projection.</td></tr>
+    <tr><th><code>_ProjY</code> — Project top XZ</th><td>Range 0&ndash;1, default 1. Amount of the top-down XZ projection onto tops and floors. 1 alone (X and Z at 0) = top-only projection.</td></tr>
+    <tr><th><code>_ProjZ</code> — Project Z wall (world XY)</th><td>Range 0&ndash;1, default 1. Amount of the XY projection onto Z-facing walls. 1 alone = wall-only projection.</td></tr>
+    <tr><th><code>_TriSharpness</code> — Projection blend sharpness</th><td>Range 1&ndash;16, default 5. Exponent on the normal blend weights. Low (toward 1) = wide blends, a single enabled projection spills/stretches onto neighbouring faces; high = pattern confined to faces along the enabled axes, and fewer planes sampled.</td></tr>
+    <tr><th><code>_NormalOffset</code> — Normal offset (metres)</th><td>Range 0&ndash;0.06, default 0.01. Base lift of the overlay shell along its world normals &mdash; the anti-z-fighting separation. Raise to 0.02&ndash;0.03 if flicker remains at long distances; lower to 0.003&ndash;0.005 for small props.</td></tr>
+    <tr><th><code>_DisplacementAmount</code> — Vertex displacement (metres)</th><td>Range 0&ndash;0.25, default 0 (off). Pattern-driven ripple of the overlay shell along its normals: lift = Normal offset + (pattern &minus; 0.35) &times; this. 0 = flat overlay (safest; values up to 0.0001&nbsp;m also skip the vertex pattern cost). 0.10&ndash;0.25 = heavy, opt-in only. Per-vertex &mdash; needs a subdivided overlay mesh; hard edges can crack (section 02, Route A step 12).</td></tr>
+  </table>
+
+  <h3>Fades — 6</h3>
+  <table class="spec">
+    <tr><th><code>_UpBias</code> — Up-facing bias</th><td>Range 0&ndash;1, default 0.8. 0 = all faces equal, including walls and undersides; 1 = only exactly up-facing faces get the full factor (side faces still get about 0.29, down faces 0).</td></tr>
+    <tr><th><code>_SurfaceY</code> — Water surface Y (metres)</th><td>Float, default 3.0. The water level in world Y. The pattern is full at this height.</td></tr>
+    <tr><th><code>_DepthFade</code> — Depth fade below surface (metres)</th><td>Range 0.5&ndash;40, default 9. Distance below the surface over which the pattern fades linearly to zero.</td></tr>
+    <tr><th><code>_AboveFade</code> — Fade above surface (metres)</th><td>Range 0.05&ndash;10, default 0.6. Distance above the surface over which the pattern fades to zero.</td></tr>
+    <tr><th><code>_DistanceFade</code> — Camera distance fade (metres)</th><td>Range 3&ndash;80, default 35. Fading starts at 55% of this distance and is complete at this distance. Also a cost control.</td></tr>
+    <tr><th><code>_GrazingFade</code> — Grazing angle fade</th><td>Range 0&ndash;1, default 0.35. How strongly the pattern fades at grazing view angles, where a projection would smear.</td></tr>
+  </table>
+
+  <h3>Performance opt-in default off — 2</h3>
+  <table class="spec">
+    <tr><th><code>_PerfSingleAxis</code> — Performance: single-axis projection (opt-in)</th><td>Tick-box, default <strong>off</strong>. On: only the dominant projection plane is evaluated instead of blending up to three. Trade-off: the pattern can show a <strong>seam where the dominant axis flips</strong> on angled geometry; flat tops and flat walls are unaffected. Leave off until the default look has been baseline-tested (section 05).</td></tr>
+    <tr><th><code>_PerfSingleLayer</code> — Performance: single filament layer (opt-in)</th><td>Tick-box, default <strong>off</strong>. On: the second filament layer and the sine ripple layer are skipped on every plane, leaving a plainer single web; <strong>Second layer mix</strong> and <strong>Sine ripple mix</strong> have no effect while it is on. Leave off until the default look has been baseline-tested (section 05).</td></tr>
+  </table>
+</div>
+</details>
+<details class="fold" id="performance">
+  <summary><span class="fold-title"><span class="n">05</span> Performance &mdash; optimisation findings and opt-in toggles</span><span class="fold-intro">What this costs on standalone Quest, what the optimisation pass changed (identical-output exact-zero gates and reuse only), what it deliberately did not change, and the two opt-in Performance tick-boxes. <b>Baseline test still pending:</b> the previous version had not been tested in Unity or on Quest, so the default look is intended unchanged and every quality-affecting option is <b>off by default</b>. No frame-time gain is claimed &mdash; none was measured.</span></summary>
+  <div class="fold-body">
+  <h3>Snapshot &mdash; taken before the optimisation pass</h3>
+  <p>Before any change: <code>CausticOverlayQuest.shader</code> <strong>18,839 bytes</strong>, SHA-256 <code>ff274162d8638dfc57663238f3666d9cc3b44b3f0088116ef8efb27d73998597</code>; <code>README.md</code> <strong>8,020 bytes</strong>, SHA-256 <code>8a45cfb020de32e631ac9ee0531736c9d819d9834b568166016cc356685e3f2b</code>; this page&rsquo;s <code>index.html</code> 98,391 bytes, SHA-256 <code>da8557555ef46aeee235f44301be6cd41bee390289aa1051d7162e99ea2b0697</code>. A snapshot copy was saved before editing. The current download sizes and hashes are in section 01 &mdash; a shader copy hashing to the first value above is the pre-optimisation version. All 37 original properties keep their names, ranges and defaults, so materials saved with the earlier version keep their settings; the two Performance properties default to off, including on such materials.</p>
+  <h3>Where the cost is &mdash; counted from the code</h3>
+  <p>There are <strong>no textures</strong> at all; everything is procedural maths per fragment, dominated by the sin-based hash inside the value noise and voronoi. One <strong>filament</strong> evaluation is 2 warp-noise samples (8 sin-hashes) plus a 3&times;3 voronoi search (18 sin-hashes) = <strong>26 sin-hashes</strong>. Counts below are per fragment at the defaults, before the early-outs described below:</p>
+  <ul>
+    <li><strong>Main pattern:</strong> each enabled projection plane runs <strong>2 filament layers + the sine ripple</strong> = <strong>56 sin-hashes per plane</strong>. Planes whose blend weight is 0.01 or less are skipped, so a flat pool floor pays for one plane, while a diagonal rock face at the default blend sharpness pays for two to three (up to 168).</li>
+    <li><strong>Chromatic aberration is the hidden multiplier.</strong> The red and blue fringes use the &ldquo;cheap&rdquo; single-layer pattern, but each copy runs <strong>once per enabled plane</strong> &mdash; up to 3 filaments per copy, <strong>6 filaments (156 sin-hashes)</strong> in total on a triplanar surface. At defaults (chroma 0.15, all planes on) the worst case is about <strong>324 sin-hashes per fragment</strong> plus the colour-variation noise; chroma is nearly half of it. Setting chroma to 0 remains the single biggest lever.</li>
+    <li><strong>Overdraw:</strong> one <strong>extra draw call per overlay object</strong> (per material slot on a multi-submesh mesh), transparent additive (<code>Blend One One</code>, <code>ZWrite Off</code>, <code>Cull Back</code>, queue Transparent+10), shading every fragment its silhouette covers &mdash; including where the fades make it invisible, which is what the fade early-out below addresses. Overlapping overlays all shade; nothing depth-rejects them against each other.</li>
+    <li><strong>Up-facing bias does not save the undersides at defaults:</strong> at 0.8 the fade factor on a fully down-facing fragment is still 0.2, never zero, so undersides pay the full pattern. Only Up-facing bias 1 makes down faces exactly zero (and skipped by the early-out). Changing the default would change the look, so it was not changed.</li>
+    <li><strong>Vertex displacement</strong> is off by default and its pattern evaluation is skipped at 0.0001&nbsp;m or below; when on, it costs up to 3 filaments (78 sin-hashes) <strong>per vertex</strong>, so it scales with how subdivided the overlay mesh is.</li>
+    <li><strong>Variants:</strong> only Unity&rsquo;s standard <code>multi_compile_fog</code> fog variants. The optimisation pass added <strong>no keywords and no variants</strong>; the Performance toggles are float uniform branches. Precision is float throughout except the pre-existing <code>fixed4</code> colours &mdash; <strong>no half precision was added</strong> and existing precision is untouched.</li>
+  </ul>
+  <h3>What changed &mdash; identical output only</h3>
+  <p>Every always-on change skips work whose contribution was <strong>exactly zero</strong>, or reuses a value already computed from identical inputs, so the output is unchanged by construction. Gates test <code>!= 0</code>, so any non-zero value, however small, runs the original maths:</p>
+  <ul>
+    <li><strong>Fade early-out.</strong> The fades are computed first; if the combined fade is exactly 0 &mdash; Intensity 0, beyond the <strong>Camera distance fade</strong>, outside the depth/above-surface band, Up-facing bias 1 on a down face, or Grazing fade 1 at exactly grazing &mdash; the fragment returns black before any pattern work. Additive black changes nothing. The same applies when all three projection sliders are 0. This still rasterises and blends (no <code>discard</code>, deliberately &mdash; discard behaviour on tile-based GPUs is less predictable), so it saves fragment maths, not coverage.</li>
+    <li><strong>Zero means skipped:</strong> <strong>Second layer mix 0</strong> skips the second filament layer, <strong>Sine ripple mix 0</strong> skips the ripple, <strong>Distortion 0</strong> skips the warp noise in every filament, <strong>Animated line distortion 0</strong> skips the line sines, <strong>Width variation 0</strong> skips the per-cell width randomise/breathe, <strong>Up-facing bias 0</strong> and <strong>Grazing fade 0</strong> skip their <code>pow</code>, <strong>Shimmer amount 0</strong> skips the shimmer term, and the colour-variation noise is skipped when <strong>both</strong> Colour variation and Shimmer amount are 0 (shimmer also reads that noise, so one alone still needs it). In each case the term was multiplied by zero or blended with a zero factor.</li>
+    <li><strong>Reuse:</strong> projection weights were computed three times per fragment in the pre-optimisation version (main pattern + both chroma copies); they are computed once and passed in. With <strong>Chroma spread 0</strong>, the blue fringe inputs are identical to the red, so the red result is reused instead of re-evaluated.</li>
+    <li>The web preview&rsquo;s GLSL mirrors the same gates, reuse and toggles, so the preview stays matched to the shader maths; its default look is unchanged.</li>
+  </ul>
+  <h3>Opt-in toggles &mdash; quality trade-offs, off by default</h3>
+  <ul>
+    <li><strong>Performance: single-axis projection</strong> (<code>_PerfSingleAxis</code>): only the dominant projection plane is evaluated. On angled geometry that cuts the main pattern and both chroma copies from two&ndash;three planes to one. Trade-off: a <strong>seam where the dominant axis flips</strong>, and no blended transitions. Flat tops/walls gain nothing and look the same.</li>
+    <li><strong>Performance: single filament layer</strong> (<code>_PerfSingleLayer</code>): skips the second filament layer and the sine ripple on every plane &mdash; the per-plane cost drops from 56 to 26 sin-hashes. Trade-off: a plainer, more regular web, and <strong>Second layer mix / Sine ripple mix are inert</strong> while it is on. (Setting those two sliders to 0 by hand does the same thing; the tick-box is the one-switch version.)</li>
+    <li>Existing sliders remain quality levers in cheapest-first order: <strong>Chromatic aberration 0</strong>, <strong>unused projection planes 0</strong> (a top-only overlay should have X and Z at 0 for cost, not just looks), fewer/smaller overlay objects, shorter <strong>Camera distance fade</strong>, merge static overlay duplicates sharing one material, and avoid huge full-screen overlay geometry &mdash; transparent overdraw is the real cost.</li>
+    <li><strong>Low-end phone tuning:</strong> the live preview at the top of this page uses the same pattern maths. In testing on a Samsung Galaxy A52 it struggled at the default settings; dropping <strong>Pattern scale</strong> down toward its minimum, <strong>0.2 cells/m</strong>. The defaults stay at the Subtle overlay values (2.2 cells/m); for a low-end target device, budget for the lower scale and test on the device itself rather than trusting a desktop preview.</li>
+  </ul>
+  <h3>What was not changed, and why</h3>
+  <ul>
+    <li><strong>No half precision.</strong> Blanket half precision can damage quality in shaders such as skyboxes; none was added here, and the existing <code>fixed4</code> colours are untouched.</li>
+    <li><strong>No keyword conversion.</strong> Turning toggles or existing controls into <code>shader_feature</code> keywords would store their state separately from the saved float values, so an existing material could silently flip behaviour until re-edited. Runtime uniform branches avoid breaking saved materials, at the cost of keeping both paths in one program.</li>
+    <li><strong>Pattern maths, hash and defaults unchanged</strong> &mdash; a cheaper hash or fewer voronoi cells would change the web itself, which is a look change, not an optimisation, and the baseline comparison is still pending.</li>
+    <li><strong>Pre-existing approximate gates preserved as-is:</strong> planes with weight &le; 0.01 are skipped without renormalising (up to ~1% brightness), chroma is skipped at amount &le; 0.001, displacement at &le; 0.0001&nbsp;m. Tightening or loosening any of them would change output, so they stay until the baseline comparison has been done.</li>
+    <li><strong>No distance-based quality scaling added</strong> (for example dropping chroma or planes with distance): it would change the distant look and needs headset tuning.</li>
+  </ul>
+  <h3>Baseline test &mdash; do this before enabling any opt-in</h3>
+  <p>Tick each step as it is done; ticks are saved on this device. Steps that mention the pre-optimisation version apply only where a copy of that version is available to compare against &mdash; on a first install, tick those steps once that has been confirmed, leave both Performance tick-boxes unticked, and profile the default look.</p>
+  <div class="step-progress" data-progress-for="perfbaseline"></div>
+  <ol class="tick-list" data-group="perfbaseline">
+    <li>Where a copy of the pre-optimisation <code>CausticOverlayQuest.shader</code> is available (18,839 bytes, hash in the snapshot above), keep it so the two versions can be swapped and compared. On a first install there is no earlier copy to keep.</li>
+    <li>Import <code>CausticOverlayQuest.shader</code> into Unity 2022.3.22f1 (Built-in RP, VRChat Worlds SDK 3.10.6, standalone Quest target) and check the Console has <strong>no red shader errors</strong> and <strong>Quest &rarr; CausticOverlay</strong> is in the Shader dropdown.</li>
+    <li>Select the <code>CausticOverlay</code> material. On a material created with the earlier version, confirm every setting is preserved; on a new material, confirm the section 04 defaults. Either way, both <strong>Performance</strong> tick-boxes must be <strong>unticked</strong>.</li>
+    <li>Where the pre-optimisation version is available, compare the default look against it from the same viewpoint &mdash; pattern, fringing, colour drift, fades and displacement (where displacement is in use) should match. A difference would be a defect in the optimisation pass, not a setting to tune around.</li>
+    <li>Optionally check the zero-gates one at a time: Second layer mix 0, Sine ripple mix 0, Distortion 0, Chromatic aberration 0, and walking beyond the Camera distance fade. Each should look exactly like that feature being off.</li>
+    <li>Only after the default look has been checked (and matched against the earlier version, where available), try <strong>one</strong> Performance tick-box at a time: single-axis on angled geometry (look for seams where faces turn past 45&deg;), single layer anywhere (look for the plainer web). Untick either if the trade-off is not acceptable for the world.</li>
+    <li>Test frame time in the headset with as much overlay coverage on screen as the finished world will show. No saving is claimed until that measurement exists.</li>
+  </ol>
+  </div>
+</details>
+<details class="fold" id="limits">
+  <summary><span class="fold-title"><span class="n">06</span> Limits &mdash; what this shader is not</span><span class="fold-intro">Plain limits: additive only, no shadows or darkening, displacement needs mesh vertices, Built-in RP only, and the integrated route is not implemented.</span></summary>
+  <div class="fold-body">
+  <ul>
+    <li><strong>Additive only.</strong> It only adds light-coloured pattern. It cannot darken, cast or receive shadows, light neighbouring objects, or alter baked lighting &mdash; the &ldquo;emission&rdquo; control brightens the overlay&rsquo;s own filaments, nothing else. Over a near-white base it washes out &mdash; lower <code>_Intensity</code>.</li>
+    <li><strong>Not refraction, and no water mesh needed.</strong> It fakes the light a water surface would cast; pair it with a separate water surface above if the scene wants one.</li>
+    <li><strong>Displacement is only as fine as your mesh.</strong> Per-vertex means exactly that: no vertices, no ripple, and split normals can crack at heavy amounts. The base mesh is never displaced &mdash; subdivide a copy for the duplicate.</li>
+    <li><strong>Chromatic aberration is a pattern offset, not a screen effect.</strong> It splits the caustic pattern&rsquo;s own red/blue copies along the flow direction; it does not fringe the base texture or the rest of the scene.</li>
+    <li><strong>Built-in Render Pipeline only.</strong> Unity 2022.3.22f1, BIRP, VRChat Worlds SDK 3.10.6, standalone Quest. It is not a URP/HDRP drop-in.</li>
+    <li><strong>Integrated route — not implemented.</strong> Merging caustics into a base shader (for example editing Rock + Moss to add this pattern before its lighting) would save the extra draw and the overdraw, but every base shader would need its own edited copy. This package deliberately does not do that; use the duplicate-mesh route in section 02.</li>
+    <li><strong>Moving objects swim.</strong> The pattern is anchored to the world, which is correct for projected light &mdash; a moving object travels through it. Static environment geometry is the intended use.</li>
+  </ul>
+</div>
+</details>
+<details class="fold" id="troubleshooting">
+  <summary><span class="fold-title"><span class="n">07</span> Troubleshooting</span><span class="fold-intro">Symptom-by-symptom fixes: pink material, missing Shader dropdown entry, no pattern, wrong faces, flicker, holes, displacement problems and slow performance.</span></summary>
+  <div class="fold-body">
+  <dl>
+    <dt>Material is bright PINK</dt>
+    <dd>The shader failed to compile, or the project is on the wrong pipeline. Check: (1) <code>CausticOverlayQuest.shader</code> is inside your project&rsquo;s <strong>Assets</strong> folder; (2) read the errors in the <strong>Console</strong> (menu <strong>Window &rarr; General &rarr; Console</strong>); (3) the project is <strong>Unity 2022.3.22f1, Built-in Render Pipeline</strong> &mdash; this shader will not work in URP/HDRP; (4) if the file may be corrupted, download it again from section 01.</dd>
+    <dt>Quest/CausticOverlay is missing from the Shader dropdown</dt>
+    <dd>The shader file was not imported into Assets, or it has an import error. Right-click the file in the Project window &rarr; <strong>Reimport</strong>, and check the Console.</dd>
+    <dt>No pattern at all</dt>
+    <dd>Check in this order: the three <strong>projection sliders</strong> are not all at 0; <strong>Water surface Y</strong> and <strong>Depth fade</strong> &mdash; the object may be outside the fade band; <strong>Intensity</strong> is above 0; and the caustic material really is on the <strong>duplicate</strong>, in every material slot.</dd>
+    <dt>Pattern on the wrong faces</dt>
+    <dd>Adjust <strong>Project X / top XZ / Z wall</strong> and <strong>Projection blend sharpness</strong>: raise sharpness to confine the pattern to faces along the enabled axes, lower it to let a projection spill onto neighbours. For walls, also set <strong>Up-facing bias</strong> to 0.</dd>
+    <dt>Flickering / z-fighting</dt>
+    <dd>Raise <strong>Normal offset</strong> to 0.02&ndash;0.03, and confirm the duplicate&rsquo;s Transform matches the original exactly &mdash; no manual scaling.</dd>
+    <dt>Holes in the overlay</dt>
+    <dd>The mesh has several submeshes and the Materials <strong>Size</strong> was shrunk to 1. Restore the original slot count and put the caustic material in every slot (section 02, Route A step 6).</dd>
+    <dt>Displacement invisible</dt>
+    <dd>The overlay mesh is too low-poly &mdash; displacement is per-vertex. Subdivide the overlay mesh (vertices every few centimetres where it should read). A plain cube will never show it.</dd>
+    <dt>Displacement cracks the shell</dt>
+    <dd>Hard edges / split normals pulling apart under a heavy amount. Lower <strong>Vertex displacement</strong>, or use smooth normals on the overlay mesh.</dd>
+    <dt>Too strong / washed out</dt>
+    <dd>Lower <strong>Intensity</strong> and <strong>Emission intensity</strong>. Additive light over a bright base saturates to white.</dd>
+    <dt>Physics or pickups broke after duplicating</dt>
+    <dd>The duplicate still has a <strong>Collider</strong>. Remove every Collider and script from the duplicate (section 02, Route A steps 3&ndash;4).</dd>
+    <dt>Skinned-mesh overlay lags behind the animation</dt>
+    <dd>The duplicate must share the same bones and <strong>Root Bone</strong> as the original. Static geometry is the intended use.</dd>
+    <dt>Slow on Quest</dt>
+    <dd>See section 05: Chromatic aberration to 0, unused projection planes off, fewer/smaller overlay objects, shorter distance fade, merge static duplicates.</dd>
+    <dt>Live preview stutters on a low-end phone</dt>
+    <dd>Expected on older hardware &mdash; on a Samsung Galaxy A52 the preview struggles at the default Pattern scale (2.2 cells/m). Lower <strong>Pattern scale</strong> toward 0.2 cells/m; that is what made it run acceptably on that phone. The shader defaults are unchanged &mdash; tune per target device and test on the device.</dd>
+  </dl>
+</div>
+</details>
+<details class="fold" id="ai-notes">
+  <summary><span class="fold-title"><span class="n">08</span> AI Implementation Notes</span><span class="fold-intro">For an AI assistant working in the Unity project: target versions, the duplicate-mesh route, pattern maths, fades and cost, mirroring the header of CausticOverlayQuest.shader, including the optimisation pass.</span></summary>
+  <div class="fold-body">
+  <p>For an AI assistant working in the Unity project with this file. These notes mirror the header of <code>CausticOverlayQuest.shader</code>, which is authoritative. Every property name, range and default below is taken from that file; the full grouped reference is section 04.</p>
+  <h3>Target</h3>
+  <ul>
+    <li>Unity <strong>2022.3.22f1</strong>, <strong>Built-in Render Pipeline (BIRP) only</strong>, VRChat Worlds SDK <strong>3.10.6</strong>, standalone Quest. <strong>Not URP/HDRP drop-in.</strong> No GrabPass, no depth texture, no textures at all, no CPU scripts, no particles.</li>
+    <li>Shader name <code>Quest/CausticOverlay</code>, file <code>CausticOverlayQuest.shader</code>. Tags: RenderType Transparent, Queue Transparent+10, IgnoreProjector True, DisableBatching True. One pass: <code>Blend One One</code> (additive), <code>ZWrite Off</code>, <code>ZTest LEqual</code>, <code>Cull Back</code>, fog applied toward black, <code>#pragma target 3.0</code>.</li>
+  </ul>
+  <h3>Primary route — duplicate mesh overlay (the implemented route)</h3>
+  <ul>
+    <li>The original object keeps its own material(s) untouched &mdash; ORM-packed PBR, Standard, <code>Quest/RockMoss</code>, vertex colours, plain colour; the base is never read or modified, and <strong>never displaced</strong>.</li>
+    <li>Duplicate the object (Ctrl/Cmd+D). On the duplicate: <strong>delete its Collider(s) and any scripts / Udon behaviours</strong>; keep Transform + Mesh Filter + Mesh Renderer only.</li>
+    <li>Assign a <code>Quest/CausticOverlay</code> material to the duplicate. On a multi-submesh mesh, <strong>keep the slot count and put the caustic material in EVERY slot</strong>; do not shrink Materials Size to 1 (holes).</li>
+    <li>Duplicate Mesh Renderer: <strong>Cast Shadows Off, Receive Shadows Off, Light Probes Off, Reflection Probes Off</strong>. Keep the duplicate Transform <strong>identical</strong> to the original; do not scale it up &mdash; <code>_NormalOffset</code> is the separation.</li>
+  </ul>
+  <h3>Coordinates / scale / projection directions</h3>
+  <ul>
+    <li>Unity left-handed, Y-up: +X right, +Y up, +Z forward. <strong>1 unit = 1 metre.</strong> <code>_PatternScale</code> = cells per metre (default 2.2 &asymp; 0.45&nbsp;m cells), independent of UVs/textures.</li>
+    <li>Projection weights: <code>pow(abs(worldNormal), _TriSharpness) * float3(_ProjX, _ProjY, _ProjZ)</code>, normalised (zero vector if the sum is ~0). Planes: X-facing &rarr; world <strong>ZY</strong>; tops/floors &rarr; world <strong>XZ</strong>; Z-facing walls &rarr; world <strong>XY</strong>. Planes with weight &le; 0.01 are skipped. All sliders 1 = full triplanar; <code>_ProjY</code> only = top only; <code>_ProjZ</code> only = XY wall; <code>_ProjX</code> only = ZY side wall; all zero = no pattern.</li>
+    <li><code>_LineDistortion</code>: sampling coordinates are wobbled by two travelling sines (along-flow and across-flow), scaled 0.09 / 0.05 &times; the control &times; a per-plane factor &mdash; <strong>1.0 on the top XZ plane, 0.35 on both wall planes</strong>.</li>
+  </ul>
+  <h3>Pattern maths</h3>
+  <ul>
+    <li>Voronoi returns <code>(F2&minus;F1 edge distance, nearest cell hash)</code> over a 3&times;3 search; cell points drift on circular paths (<code>0.5 + 0.38&middot;sin(t + 2&pi;&middot;hash)</code>). Domain warp first: two value-noise samples at 0.65&times; frequency, scaled by <code>_Distortion</code>.</li>
+    <li>Filament width factor per cell: <code>wf = lerp(1, 0.35 + 1.3&middot;hash, _WidthVariation)</code>, breathing: <code>wf *= 1 + 0.35&middot;_WidthVariation&middot;sin(t&middot;_WidthAnimSpeed&middot;2 + hash&middot;2&pi;)</code>. Filament = <code>pow(saturate(1 &minus; edge&middot;3.2 / max(_FilamentWidth&middot;wf, 0.02)), _Sharpness)</code>.</li>
+    <li>Second layer: coordinates rotated by (0.8, &minus;0.6 / 0.6, 0.8), scaled by <code>_LayerScale</code>, offset +13.1, time &minus;0.83&times; + 4.7; combined <code>lerp(a, max(a, b&middot;0.9), _LayerMix)</code>. Sine ripple layer (three multiplied sines warped by noise, cubed) blended as <code>lerp(c, max(c, ripple), _RippleMix&middot;0.7)</code>. Then <code>pow(saturate(c), _Contrast)</code>. Each plane evaluated at time offsets +0 / +2.3 / +4.1.</li>
+  </ul>
+  <h3>Colour</h3>
+  <ul>
+    <li>Chromatic aberration (frag): green = full pattern at offset 0; red and blue = the <strong>cheap single-layer pattern</strong> (<code>cheapPattern</code>, filament only) at world positions offset by <code>&plusmn;flowDir&middot;_ChromaSpread / _PatternScale</code>; <code>lerp(grey, RGB, _ChromaAmount)</code>. Skipped when amount &le; 0.001 &mdash; when on, each copy runs one filament <strong>per enabled plane</strong> (up to 6 filaments total), not two full patterns. Default amount 0.15.</li>
+    <li>Tint: <code>lerp(_Color, _Color2, vnoise(worldXZ&middot;_ColorVarScale + worldY&middot;_ColorVarScale&middot;0.7 + t&middot;_ColorVarSpeed) &middot; _ColorVariation)</code>.</li>
+    <li>Emission: output multiplied by <code>1 + _EmissionIntensity &middot; g</code> (g = un-split pattern value). Shimmer adds <code>tint &middot; pow(g,3) &middot; _ShimmerAmount &middot; (0.5 + 0.5&middot;sin(t&middot;6 + varNoise&middot;25)) &middot; fade</code>. Additive only &mdash; no neighbour lighting, no baked-lighting change.</li>
+  </ul>
+  <h3>Vertex displacement</h3>
+  <ul>
+    <li>Vertex stage: <code>lift = _NormalOffset</code>; if <code>_DisplacementAmount</code> &gt; 0.0001, a cheap pattern (filament-only, projection-weighted, same plane time offsets) is evaluated at the undisplaced world position and <code>lift += (cheapPattern &minus; 0.35) &middot; _DisplacementAmount</code>; vertices move along the <strong>world normal</strong> by lift.</li>
+    <li><code>_DisplacementAmount</code> range 0&ndash;0.25&nbsp;m, default 0 (off). 0 = flat/safest and skips the vertex pattern evaluation; 0.10&ndash;0.25 = heavy, opt-in only. <strong>Mesh density matters:</strong> per-vertex &mdash; subdivide the overlay mesh (vertices every few cm where it should read). Hard edges / split normals can crack under heavy values.</li>
+  </ul>
+  <h3>Fades and cost</h3>
+  <ul>
+    <li>Fades (multiplicative): up-bias <code>lerp(1, pow(saturate(N.y&middot;0.5+0.5), 1.8), _UpBias)</code>; depth relative to <code>_SurfaceY</code> with <code>_DepthFade</code> below / <code>_AboveFade</code> above; distance <code>1 &minus; smoothstep(0.55&middot;_DistanceFade, _DistanceFade, camDist)</code>; grazing <code>lerp(1, pow(abs(dot(N,V)), 1.5), _GrazingFade)</code>; all &times; <code>_Intensity</code>.</li>
+    <li>Cost: one extra draw + transparent overdraw per overlay object/submesh. Per enabled plane the main pattern is 2 filaments + ripple (56 sin-hashes); chroma R/B each run one filament <strong>per enabled plane</strong> (up to 6 filaments, 156 sin-hashes) &mdash; worst case ~324 sin-hashes/fragment at defaults. Displacement evaluates a cheap pattern per vertex (skipped at the default 0). Reduce in order: <code>_ChromaAmount</code> = 0; fewer projection planes; smaller/fewer objects; shorter <code>_DistanceFade</code>. Avoid huge full-screen geometry. Merge static overlay duplicates sharing one material where practical.</li>
+    <li><strong>Optimisation pass (baseline pending):</strong> always-on changes are identical-output exact-zero gates (<code>!= 0</code> tests: fade == 0 or all projection sliders 0 returns black before pattern work; <code>_LayerMix</code>/<code>_RippleMix</code>/<code>_Distortion</code>/<code>_LineDistortion</code>/<code>_WidthVariation</code>/<code>_UpBias</code>/<code>_GrazingFade</code>/<code>_ShimmerAmount</code> at 0 skip their terms; variation noise skipped only when <code>_ColorVariation</code> and <code>_ShimmerAmount</code> are both 0) plus reuse (projection weights computed once and passed to <code>causticAt</code>/<code>cheapPattern</code>; <code>_ChromaSpread</code> 0 reuses red for blue). Two opt-in float toggles, default off, <strong>not keywords</strong> (no new variants; only <code>multi_compile_fog</code>): <code>_PerfSingleAxis</code> (dominant plane only, seam risk) and <code>_PerfSingleLayer</code> (skip layer 2 + ripple; those mix sliders inert while on). <strong>No half precision added</strong>; existing <code>fixed4</code> colours untouched. Pre-existing approximate gates preserved (plane weight &le; 0.01 skip, chroma &le; 0.001, displacement &le; 0.0001). Pre-pass snapshot hashes and the baseline test are in section 05 and the shader header.</li>
+    <li><strong>Integrated route is NOT implemented</strong> &mdash; duplicate-mesh route only. Skinned duplicates must share bones/Root Bone; static geometry is the intended use.</li>
+  </ul>
+  <p class="verify">The downloads above serve the exact source files: <code>CausticOverlayQuest.shader</code>, 25,884 bytes, SHA-256 <code>dbda23161b0e2e05e7631b2af693a51d10748cc1b9db44725b4cbafc19bbb875</code>, and <code>README.md</code>, 11,623 bytes, SHA-256 <code>0be88998eb6b70da0c20a508d24f54706fbf27fa2ce68839d7cf0ec58c94b367</code>. <strong>Baseline test pending:</strong> the pre-optimisation version (snapshot hashes in section 05) had not been tested in Unity or on Quest, so the default look is intended unchanged but unproven until compared. <strong>Not verified: Unity 2022.3.22f1 compile, VRChat Worlds SDK 3.10.6 upload, and standalone Quest frame time.</strong> The preview on this page is a WebGL approximation, not a Quest render. Check the Console on import and profile in headset before shipping a world with it.</p>
+</div>
+</details>
+</main>
+<script>
+(function(){try{var c=document.createElement('canvas');if(!c.getContext('webgl2')){document.getElementById('fallback').style.display='block';}}catch(e){document.getElementById('fallback').style.display='block';}})();
+</script>
+<script>
+"use strict";
+const canvas=document.getElementById('gl');
+const gl=canvas.getContext('webgl2',{antialias:true});
+if(!gl){document.body.insertAdjacentHTML('beforeend','<p class="note">WebGL2 unavailable.</p>');throw new Error('no webgl2');}
+const loseExt=gl.getExtension('WEBGL_lose_context');
+let prog=null,vao=null,rafId=null,contextLost=false,contextReleased=false;
+
+// ---------- geometry: boulders + textured crate + striped drum + ground ----------
+function icosphere(sub){
+  const t=(1+Math.sqrt(5))/2;
+  let verts=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]]
+    .map(v=>{const l=Math.hypot(...v);return v.map(x=>x/l);});
+  let faces=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+  for(let s=0;s<sub;s++){
+    const cache=new Map(),nf=[];
+    const mid=(a,b)=>{const k=a<b?a+'_'+b:b+'_'+a;
+      if(cache.has(k))return cache.get(k);
+      const m=verts[a].map((x,i)=>(x+verts[b][i])/2),l=Math.hypot(...m);
+      verts.push(m.map(x=>x/l));cache.set(k,verts.length-1);return verts.length-1;};
+    for(const[a,b,c]of faces){const ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);
+      nf.push([a,ab,ca],[b,bc,ab],[c,ca,bc],[ab,bc,ca]);}
+    faces=nf;
+  }
+  return{verts,faces};
+}
+function hash3(x,y,z){const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s);}
+function noise3(x,y,z){
+  const xi=Math.floor(x),yi=Math.floor(y),zi=Math.floor(z);
+  let xf=x-xi,yf=y-yi,zf=z-zi;
+  xf=xf*xf*(3-2*xf);yf=yf*yf*(3-2*yf);zf=zf*zf*(3-2*zf);
+  const L=(a,b,t)=>a+(b-a)*t;
+  return L(L(L(hash3(xi,yi,zi),hash3(xi+1,yi,zi),xf),L(hash3(xi,yi+1,zi),hash3(xi+1,yi+1,zi),xf),yf),
+           L(L(hash3(xi,yi,zi+1),hash3(xi+1,yi,zi+1),xf),L(hash3(xi,yi+1,zi+1),hash3(xi+1,yi+1,zi+1),xf),yf),zf);
+}
+const pos=[],nor=[],uv=[],draws=[];
+function pushTri(a,b,c,n,ua,ub,uc){
+  pos.push(...a,...b,...c);
+  nor.push(...n,...n,...n);
+  uv.push(...ua,...ub,...uc);
+}
+const boulders=[
+  [[0,0.5,-0.4],[1.5,1.1,1.25],3.1], [[-2.05,0.2,0.35],[0.9,0.68,0.8],7.7],
+  [[2.0,0.3,-0.7],[1.05,0.82,0.9],12.3], [[-1.2,0.0,1.85],[0.58,0.42,0.55],5.9],
+  [[0.45,0.05,-2.15],[0.8,0.58,0.75],15.1]];
+{
+  const start=pos.length/3;
+  const{verts,faces}=icosphere(3);
+  for(const[bp,bs,seed]of boulders){
+    const disp=verts.map(v=>{
+      let d=1+(noise3(v[0]*1.6+seed,v[1]*1.6,v[2]*1.6)-0.5)*0.52
+             +(noise3(v[0]*4.2,v[1]*4.2+seed,v[2]*4.2)-0.5)*0.20
+             +(noise3(v[0]*9.0,v[1]*9.0,v[2]*9.0+seed)-0.5)*0.07;
+      return[bp[0]+v[0]*bs[0]*d, bp[1]+v[1]*bs[1]*d, bp[2]+v[2]*bs[2]*d];
+    });
+    const nrm=verts.map(()=>[0,0,0]);
+    for(const[a,b,c]of faces){
+      const A=disp[a],B=disp[b],C=disp[c];
+      const u=B.map((x,i)=>x-A[i]),w=C.map((x,i)=>x-A[i]);
+      const n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
+      for(const idx of[a,b,c]){nrm[idx][0]+=n[0];nrm[idx][1]+=n[1];nrm[idx][2]+=n[2];}
+    }
+    for(const f of faces)for(const idx of f){
+      pos.push(...disp[idx]);
+      const n=nrm[idx],l=Math.hypot(...n)||1;nor.push(n[0]/l,n[1]/l,n[2]/l);
+      uv.push(disp[idx][0],disp[idx][2]);
+    }
+  }
+  draws.push({start,count:pos.length/3-start,shape:0});
+}
+{ // checker crate: UV-textured box, proves overlay ignores base UVs
+  const start=pos.length/3;
+  const c=[-1.95,0.05,1.7],s=0.55,rot=0.5;
+  const R=(x,y,z)=>[c[0]+x*Math.cos(rot)+z*Math.sin(rot),c[1]+y,c[2]-x*Math.sin(rot)+z*Math.cos(rot)];
+  const RN=(x,y,z)=>[x*Math.cos(rot)+z*Math.sin(rot),y,-x*Math.sin(rot)+z*Math.cos(rot)];
+  const facesDef=[
+    {n:[0,0,1],q:[[-s,-s,s],[s,-s,s],[s,s,s],[-s,s,s]]},
+    {n:[0,0,-1],q:[[s,-s,-s],[-s,-s,-s],[-s,s,-s],[s,s,-s]]},
+    {n:[1,0,0],q:[[s,-s,s],[s,-s,-s],[s,s,-s],[s,s,s]]},
+    {n:[-1,0,0],q:[[-s,-s,-s],[-s,-s,s],[-s,s,s],[-s,s,-s]]},
+    {n:[0,1,0],q:[[-s,s,s],[s,s,s],[s,s,-s],[-s,s,-s]]}];
+  // subdivided faces (12x12) so vertex displacement can show
+  for(const f of facesDef){
+    const q=f.q.map(p=>R(...p)),n=RN(...f.n),SEG=12;
+    const P=(u,v)=>{const a=q[0].map((x,i)=>x+(q[1][i]-x)*u),b=q[3].map((x,i)=>x+(q[2][i]-x)*u);
+      return a.map((x,i)=>x+(b[i]-x)*v);};
+    for(let j=0;j<SEG;j++)for(let i=0;i<SEG;i++){
+      const u0=i/SEG,u1=(i+1)/SEG,v0=j/SEG,v1=(j+1)/SEG;
+      pushTri(P(u0,v0),P(u1,v0),P(u1,v1),n,[u0,v0],[u1,v0],[u1,v1]);
+      pushTri(P(u0,v0),P(u1,v1),P(u0,v1),n,[u0,v0],[u1,v1],[u0,v1]);
+    }
+  }
+  draws.push({start,count:pos.length/3-start,shape:2});
+}
+{ // striped drum: cylinder with banded UV texture
+  const start=pos.length/3;
+  const c=[2.15,0.15,1.45],r=0.52,h=1.35,seg=48,hseg=14;
+  for(let i=0;i<seg;i++){
+    const a1=i/seg*Math.PI*2,a2=(i+1)/seg*Math.PI*2;
+    const p=(a,y)=>[c[0]+Math.cos(a)*r,c[1]+y,c[2]+Math.sin(a)*r];
+    const n1=[Math.cos(a1),0,Math.sin(a1)],n2=[Math.cos(a2),0,Math.sin(a2)];
+    const u1=i/seg,u2=(i+1)/seg;
+    for(let j=0;j<hseg;j++){const y0=-h/2+h*j/hseg,y1=-h/2+h*(j+1)/hseg,v0=j/hseg,v1=(j+1)/hseg;
+      pos.push(...p(a1,y0),...p(a2,y0),...p(a2,y1));
+      nor.push(...n1,...n2,...n2); uv.push(u1,v0,u2,v0,u2,v1);
+      pos.push(...p(a1,y0),...p(a2,y1),...p(a1,y1));
+      nor.push(...n1,...n2,...n1); uv.push(u1,v0,u2,v1,u1,v1);}
+    // top cap
+    pushTri([c[0],c[1]+h/2,c[2]],p(a2,h/2),p(a1,h/2),[0,1,0],[0.5,0.5],[u2,1],[u1,1]);
+  }
+  draws.push({start,count:pos.length/3-start,shape:3});
+}
+{ // sandy ground: subdivided grid so displacement shows on floor
+  const start=pos.length/3;
+  const R=16,SEG=72;
+  for(let j=0;j<SEG;j++)for(let i=0;i<SEG;i++){
+    const x0=-R+2*R*i/SEG,x1=-R+2*R*(i+1)/SEG,z0=-R+2*R*j/SEG,z1=-R+2*R*(j+1)/SEG;
+    pos.push(x0,-0.55,z0, x1,-0.55,z0, x1,-0.55,z1);
+    pos.push(x0,-0.55,z0, x1,-0.55,z1, x0,-0.55,z1);
+    for(let k=0;k<6;k++)nor.push(0,1,0);
+    uv.push(x0,z0,x1,z0,x1,z1,x0,z0,x1,z1,x0,z1);
+  }
+  draws.push({start,count:pos.length/3-start,shape:1});
+}
+const geo={pos:new Float32Array(pos),nor:new Float32Array(nor),uv:new Float32Array(uv)};
+
+// ---------- shaders (base pass + additive overlay pass, same geometry) ----------
+
+const PATTERN_GLSL=`
+uniform float uPatternScale,uSharpness,uDistortion,uFilamentWidth,uWidthVariation,uWidthAnimSpeed;
+uniform float uRippleScale,uSpeed,uFlowAngle,uFlowSpeed,uProjX,uProjY,uProjZ,uTriSharpness;
+uniform float uPerfSingleAxis,uPerfSingleLayer;
+float hash21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+  return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);}
+vec2 voroEdge(vec2 p,float t){
+  vec2 ip=floor(p),fp=fract(p);float f1=8.0,f2=8.0,id=0.0;
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j));
+    vec2 h=vec2(hash21(ip+g),hash21(ip+g+31.7));
+    vec2 o=0.5+0.38*sin(t+6.28318*h);
+    vec2 r=g+o-fp;float d=dot(r,r);
+    if(d<f1){f2=f1;f1=d;id=h.x;}else if(d<f2){f2=d;}}
+  return vec2(sqrt(f2)-sqrt(f1),id);}
+float filament(vec2 p,float t){
+  if(uDistortion!=0.0){
+    vec2 warp=vec2(vnoise(p*0.65+t*0.11),vnoise(p*0.65+19.7-t*0.09))-0.5;
+    p+=warp*uDistortion;}
+  vec2 e=voroEdge(p,t);
+  float wf=1.0;
+  if(uWidthVariation!=0.0){
+    wf=mix(1.0,0.35+1.3*e.y,uWidthVariation);
+    wf*=1.0+0.35*uWidthVariation*sin(t*uWidthAnimSpeed*2.0+e.y*6.28318);}
+  float line=clamp(1.0-e.x*3.2/max(uFilamentWidth*wf,0.02),0.0,1.0);
+  return pow(line,uSharpness);}
+float ripple(vec2 p,float t){
+  float w=vnoise(p*0.8-t*0.07)*2.4;
+  float a=sin(p.x*uRippleScale+w+t*1.3);
+  float b=sin(p.y*uRippleScale*0.83-w-t*1.1);
+  float c=sin((p.x+p.y)*uRippleScale*0.55+t*0.7);
+  return pow(clamp((a*b+c*0.6)*0.5+0.5,0.0,1.0),3.0);}
+vec3 projWeights(vec3 N){
+  vec3 w=pow(abs(N),vec3(uTriSharpness))*vec3(uProjX,uProjY,uProjZ);
+  float sm=w.x+w.y+w.z;
+  if(sm<=1e-4)return vec3(0.0);
+  w/=sm;
+  if(uPerfSingleAxis>0.5){
+    if(w.x>=w.y&&w.x>=w.z)w=vec3(1.0,0.0,0.0);
+    else if(w.y>=w.z)w=vec3(0.0,1.0,0.0);
+    else w=vec3(0.0,0.0,1.0);}
+  return w;
+}
+`;
+const VS=`#version 300 es
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec2 aUV;
+uniform mat4 uMVP; uniform float uOffset; uniform float uTime; uniform float uDisplace;
+${PATTERN_GLSL}
+out vec3 vWP; out vec3 vN; out vec2 vUV;
+void main(){
+  float lift=uOffset;
+  if(uDisplace>0.0001){
+    float t=uTime*uSpeed;
+    float ang=radians(uFlowAngle);
+    vec2 flowDir=vec2(cos(ang),sin(ang));
+    vec3 w=projWeights(aNor);
+    float pat=0.0;
+    if(w.x>0.01)pat+=w.x*filament(aPos.zy*uPatternScale+flowDir*(t*uFlowSpeed),t);
+    if(w.y>0.01)pat+=w.y*filament(aPos.xz*uPatternScale+flowDir*(t*uFlowSpeed),t+2.3);
+    if(w.z>0.01)pat+=w.z*filament(aPos.xy*uPatternScale+flowDir*(t*uFlowSpeed),t+4.1);
+    lift+=(pat-0.35)*uDisplace;
+  }
+  vec3 wp=aPos+aNor*lift;
+  vWP=wp; vN=aNor; vUV=aUV;
+  gl_Position=uMVP*vec4(wp,1.0);
+}`;
+const FS=`#version 300 es
+precision highp float;
+in vec3 vWP; in vec3 vN; in vec2 vUV; out vec4 outCol;
+uniform vec3 uCam; uniform float uTime; uniform float uPass; uniform float uShape;
+uniform float uBaseDim;
+uniform vec3 uColor; uniform vec3 uColor2;
+uniform float uIntensity,uContrast,uLayerMix,uLayerScale;
+uniform float uRippleMix,uLineDistortion;
+uniform float uChromaAmount,uChromaSpread,uColorVariation,uColorVarScale,uColorVarSpeed;
+uniform float uEmissionIntensity,uShimmerAmount;
+uniform float uUpBias,uSurfaceY,uDepthFade,uAboveFade,uDistanceFade,uGrazingFade;
+${PATTERN_GLSL}
+float fbm(vec2 p){float a=0.5,s=0.0;
+  for(int i=0;i<3;i++){s+=a*vnoise(p);p=p*2.03+vec2(17.3,9.1);a*=0.5;}return s/0.875;}
+float causticPlane(vec2 planeMetres,float t,vec2 flowDir,vec2 cellOffset,float lineFactor){
+  vec2 p=planeMetres*uPatternScale+flowDir*(t*uFlowSpeed)+cellOffset;
+  if(uLineDistortion!=0.0){
+    vec2 perp=vec2(-flowDir.y,flowDir.x);
+    p+=perp*sin(dot(p,flowDir)*2.2-t*2.4)*0.09*uLineDistortion*lineFactor;
+    p+=flowDir*sin(dot(p,perp)*1.7+t*1.9)*0.05*uLineDistortion*lineFactor;}
+  float a=filament(p,t);
+  float c=a;
+  if(uPerfSingleLayer<0.5){
+    if(uLayerMix!=0.0){
+      vec2 q=vec2(p.x*0.8-p.y*0.6,p.x*0.6+p.y*0.8)*uLayerScale+13.1;
+      float b=filament(q,-t*0.83+4.7);
+      c=mix(a,max(a,b*0.9),uLayerMix);}
+    if(uRippleMix!=0.0)c=mix(c,max(c,ripple(p,t)),uRippleMix*0.7);}
+  return pow(clamp(c,0.0,1.0),uContrast);}
+float causticAt(vec3 wp,vec3 w,float t,vec2 flowDir,vec2 cellOffset){
+  float c=0.0;
+  if(w.x>0.01)c+=w.x*causticPlane(wp.zy,t,flowDir,cellOffset,0.35);
+  if(w.y>0.01)c+=w.y*causticPlane(wp.xz,t+2.3,flowDir,cellOffset,1.0);
+  if(w.z>0.01)c+=w.z*causticPlane(wp.xy,t+4.1,flowDir,cellOffset,0.35);
+  return c;}
+vec3 baseAlbedo(vec3 N){
+  if(uShape<0.5){ // boulders: grey-brown rock, mossy tops
+    float g=fbm(vWP.xz*2.1+vWP.y*1.3);
+    vec3 rock=mix(vec3(0.30,0.28,0.25),vec3(0.48,0.45,0.40),g);
+    rock*=0.85+0.3*vnoise(vWP.xz*14.0+vWP.y*9.0);
+    float moss=smoothstep(0.55,0.85,fbm(vWP.xz*0.9+7.0))*clamp(N.y,0.0,1.0);
+    return mix(rock,vec3(0.20,0.32,0.14),moss*0.7);
+  }
+  if(uShape<1.5){ // sandy pool floor
+    float d=length(vWP.xz);
+    vec3 sand=mix(vec3(0.55,0.50,0.38),vec3(0.16,0.30,0.34),smoothstep(5.0,24.0,d));
+    return sand*(0.9+0.2*vnoise(vWP.xz*6.0));
+  }
+  if(uShape<2.5){ // checker crate (UV texture)
+    vec2 g=floor(vUV*4.0);
+    float chk=mod(g.x+g.y,2.0);
+    return mix(vec3(0.62,0.30,0.16),vec3(0.85,0.80,0.70),chk);
+  }
+  // striped drum (UV texture)
+  float band=step(0.5,fract(vUV.y*5.0));
+  float rust=fbm(vUV*vec2(9.0,4.0));
+  return mix(vec3(0.16,0.34,0.42),vec3(0.72,0.68,0.60),band)*(0.8+0.35*rust);
+}
+void main(){
+  vec3 N=normalize(vN);
+  if(uPass<0.5){
+    vec3 sunDir=normalize(vec3(-0.45,0.75,0.55));
+    float ndl=max(dot(N,sunDir),0.0);
+    vec3 ambient=mix(vec3(0.16,0.22,0.26),vec3(0.34,0.44,0.50),N.y*0.5+0.5);
+    vec3 col=baseAlbedo(N)*(ambient+vec3(0.95,1.0,0.98)*ndl*0.85)*uBaseDim;
+    // underwater blue-green attenuation with depth below surface
+    float depth=max(uSurfaceY-vWP.y,0.0);
+    col=mix(col,col*vec3(0.55,0.85,0.95),clamp(depth*0.10,0.0,0.55));
+    outCol=vec4(pow(col,vec3(0.9)),1.0);
+    return;
+  }
+  // ---- additive caustic overlay (mirrors Unity frag) ----
+  float t=uTime*uSpeed;
+  float ang=radians(uFlowAngle);
+  vec2 flowDir=vec2(cos(ang),sin(ang));
+  float upFactor=1.0;
+  if(uUpBias!=0.0){
+    float up=clamp(N.y*0.5+0.5,0.0,1.0);
+    upFactor=mix(1.0,pow(up,1.8),uUpBias);}
+  float depth=uSurfaceY-vWP.y;
+  float depthFactor=depth>=0.0
+    ? clamp(1.0-depth/max(uDepthFade,0.01),0.0,1.0)
+    : clamp(1.0+depth/max(uAboveFade,0.01),0.0,1.0);
+  vec3 V=normalize(uCam-vWP);
+  float camDist=distance(uCam,vWP);
+  float distFactor=1.0-smoothstep(uDistanceFade*0.55,uDistanceFade,camDist);
+  float grazingFactor=1.0;
+  if(uGrazingFade!=0.0)
+    grazingFactor=mix(1.0,pow(abs(dot(N,V)),1.5),uGrazingFade);
+  float fade=upFactor*depthFactor*distFactor*grazingFactor*uIntensity;
+  vec3 w=projWeights(N);
+  if(fade==0.0||(w.x+w.y+w.z)==0.0){outCol=vec4(0.0,0.0,0.0,1.0);return;}
+  float g=causticAt(vWP,w,t,flowDir,vec2(0.0));
+  vec3 causticRGB=vec3(g);
+  if(uChromaAmount>0.001){
+    vec2 off=flowDir*uChromaSpread;
+    float r=0.0,b=0.0;
+    vec3 wpR=vWP+vec3(off.x,0.0,off.y)/max(uPatternScale,0.01);
+    vec3 wpB=vWP-vec3(off.x,0.0,off.y)/max(uPatternScale,0.01);
+    if(w.x>0.01){r+=w.x*filament(wpR.zy*uPatternScale+flowDir*(t*uFlowSpeed),t);
+                  if(uChromaSpread!=0.0)b+=w.x*filament(wpB.zy*uPatternScale+flowDir*(t*uFlowSpeed),t);}
+    if(w.y>0.01){r+=w.y*filament(wpR.xz*uPatternScale+flowDir*(t*uFlowSpeed),t+2.3);
+                  if(uChromaSpread!=0.0)b+=w.y*filament(wpB.xz*uPatternScale+flowDir*(t*uFlowSpeed),t+2.3);}
+    if(w.z>0.01){r+=w.z*filament(wpR.xy*uPatternScale+flowDir*(t*uFlowSpeed),t+4.1);
+                  if(uChromaSpread!=0.0)b+=w.z*filament(wpB.xy*uPatternScale+flowDir*(t*uFlowSpeed),t+4.1);}
+    if(uChromaSpread==0.0)b=r;
+    causticRGB=mix(vec3(g),vec3(r,g,b),uChromaAmount);
+  }
+  float varNoise=0.0;
+  if(uColorVariation!=0.0||uShimmerAmount!=0.0)
+    varNoise=vnoise(vWP.xz*uColorVarScale+vWP.y*uColorVarScale*0.7+t*uColorVarSpeed);
+  vec3 tint=uColorVariation==0.0?uColor:mix(uColor,uColor2,varNoise*uColorVariation);
+  float emission=1.0+uEmissionIntensity*g;
+  float shimmer=0.0;
+  if(uShimmerAmount!=0.0)
+    shimmer=pow(g,3.0)*uShimmerAmount*(0.5+0.5*sin(t*6.0+varNoise*25.0));
+  outCol=vec4(tint*causticRGB*fade*emission+tint*shimmer*fade,1.0);
+}`;
+function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+function initGL(){
+prog=gl.createProgram();
+gl.attachShader(prog,compile(gl.VERTEX_SHADER,VS));
+gl.attachShader(prog,compile(gl.FRAGMENT_SHADER,FS));
+gl.linkProgram(prog);
+if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getShaderInfoLog(prog));
+gl.useProgram(prog);
+vao=gl.createVertexArray();gl.bindVertexArray(vao);
+for(const[loc,data,size]of[[0,geo.pos,3],[1,geo.nor,3],[2,geo.uv,2]]){
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+  gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0);
+}
+}
+initGL();
+const U=n=>gl.getUniformLocation(prog,n);
+
+// ---------- parameters / controls (mirror Unity properties) ----------
+const SLIDERS=[
+ ['Caustic pattern',[
+  ['intensity','Intensity',0,4,0.45],['patternScale','Pattern scale (cells/m)',0.2,8,2.2],
+  ['sharpness','Filament sharpness',0.5,8,2.2],['contrast','Contrast',0,3,0.9],
+  ['distortion','Distortion (warp)',0,2,0.55],['layerMix','Second layer mix',0,1,0.65],
+  ['layerScale','Second layer scale',0.5,4,1.7],
+  ['filamentWidth','Filament width',0.15,2,0.65],
+  ['widthVariation','Width variation',0,1,0.75],
+  ['widthAnimSpeed','Width animation speed',0,3,0.8],
+  ['rippleMix','Sine ripple mix',0,1,0.45],['rippleScale','Sine ripple scale',0.5,6,2.4],
+  ['lineDistortion','Animated line distortion',0,2,0.7]]],
+ ['Colour',[
+  ['chromaAmount','Chromatic aberration',0,1,0.15],
+  ['chromaSpread','Chroma spread (cells)',0,0.3,0.07],
+  ['colorVariation','Colour variation',0,1,0.35],
+  ['colorVarScale','Colour var. scale',0.1,4,0.7],
+  ['colorVarSpeed','Colour var. speed',0,2,0.25],
+  ['emissionIntensity','Emission intensity',0,3,0.6],
+  ['shimmerAmount','Shimmer amount',0,1,0.35]]],
+ ['Motion',[
+  ['speed','Animation speed',0,3,0.7],['flowAngle','Flow direction °',0,360,35],
+  ['flowSpeed','Flow drift speed',-2,2,0.12]]],
+ ['Projection directions',[
+  ['projX','Project X faces (ZY)',0,1,1],
+  ['projY','Project top (XZ)',0,1,1],
+  ['projZ','Project Z wall (XY)',0,1,1],
+  ['triSharpness','Blend sharpness',1,16,5],
+  ['normalOffset','Normal offset (m)',0,0.06,0.01],
+  ['displacement','Vertex displacement (m)',0,0.25,0]]],
+ ['Fades',[
+  ['upBias','Up-facing bias',0,1,0.8],['surfaceY','Water surface Y (m)',-1,8,3],
+  ['depthFade','Depth fade (m)',0.5,40,9],['aboveFade','Fade above surface (m)',0.05,10,0.6],
+  ['distanceFade','Distance fade (m)',3,80,35],['grazingFade','Grazing fade',0,1,0.35]]],
+ ['Performance (opt-in, default off)',[
+  ['perfSingleAxis','Single-axis projection (0=off, 1=on)',0,1,0],
+  ['perfSingleLayer','Single filament layer (0=off, 1=on)',0,1,0]]],
+ ['Preview scene',[
+  ['baseDim','Base brightness',0.2,1.6,1]]]];
+const COLORS=[['color','Caustic colour','#a6e6ff'],['color2','Variation colour','#59ffda']];
+const state={},inputs={};
+const controlsEl=document.getElementById('controls');
+for(const[group,items]of SLIDERS){
+  const h=document.createElement('h2');h.textContent=group;controlsEl.appendChild(h);
+  const grid=document.createElement('div');grid.className='grid';controlsEl.appendChild(grid);
+  for(const[key,label,min,max,def]of items){
+    state[key]=def;
+    const row=document.createElement('div');row.className='ctl';
+    row.innerHTML=`<label>${label}</label>`;
+    const inp=document.createElement('input');inp.type='range';
+    inp.min=min;inp.max=max;inp.step=key.indexOf('perf')===0?1:(max-min)/200;inp.value=def;
+    const val=document.createElement('span');val.className='val';val.textContent=def;
+    inp.addEventListener('input',()=>{state[key]=parseFloat(inp.value);
+      val.textContent=(+inp.value).toFixed(2).replace(/0+$/,'').replace(/\.$/,'');});
+    row.append(inp,val);grid.appendChild(row);inputs[key]={inp,val};
+  }
+}
+{ const h=document.createElement('h2');h.textContent='Colours';controlsEl.appendChild(h);
+  const grid=document.createElement('div');grid.className='grid';controlsEl.appendChild(grid);
+  for(const[key,label,def]of COLORS){
+    state[key]=def;
+    const row=document.createElement('div');row.className='ctl';
+    row.innerHTML=`<label>${label}</label>`;
+    const inp=document.createElement('input');inp.type='color';inp.value=def;
+    inp.addEventListener('input',()=>state[key]=inp.value);
+    row.appendChild(inp);grid.appendChild(row);inputs[key]={inp};
+  }
+}
+const PRESETS={
+ 'Subtle overlay':{},
+ 'Shallow pool':{color:'#a6e6ff',color2:'#59ffda'},
+ 'Deep lagoon':{color:'#5fd4e8',color2:'#2b8fd4',baseDim:0.8},
+ 'River shallows':{color:'#c8f2ff',color2:'#8fe8c8'},
+ 'Moonlit':{color:'#8fb4ff',color2:'#c9d8ff',baseDim:0.55},
+ 'Golden hour':{color:'#ffd9a0',color2:'#ff9a5c',baseDim:1.05},
+ 'Fantasy colours':{color:'#c99aff',color2:'#5ff2ff'},
+ 'Chromatic':{color:'#bfe9ff',color2:'#7dffd4'},
+ 'Top only':{projX:0,projY:1,projZ:0},
+ 'Wall XY only':{projX:0,projY:0,projZ:1},
+ 'Wall ZY only':{projX:1,projY:0,projZ:0}};
+const defaults=JSON.parse(JSON.stringify(state));
+const presetsEl=document.getElementById('presets');
+for(const name of Object.keys(PRESETS)){
+  const b=document.createElement('button');b.textContent=name;
+  b.addEventListener('click',()=>{
+    Object.assign(state,JSON.parse(JSON.stringify(defaults)),PRESETS[name]);
+    for(const k in inputs){inputs[k].inp.value=state[k];
+      if(inputs[k].val)inputs[k].val.textContent=state[k];}
+  });
+  presetsEl.appendChild(b);
+}
+function hexRGB(h){return[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255]
+  .map(v=>Math.pow(v,2.2));}
+
+// ---------- camera / render ----------
+let yaw=0.55,pitch=0.34,dist=8.1,dragging=false,lx=0,ly=0;
+canvas.addEventListener('pointerdown',e=>{dragging=true;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{if(!dragging)return;
+  yaw-=(e.clientX-lx)*0.008;pitch=Math.max(-0.1,Math.min(1.2,pitch+(e.clientY-ly)*0.006));
+  lx=e.clientX;ly=e.clientY;});
+canvas.addEventListener('pointerup',()=>dragging=false);
+canvas.addEventListener('wheel',e=>{e.preventDefault();
+  dist=Math.max(4,Math.min(14,dist+e.deltaY*0.01));},{passive:false});
+function mat4MVP(aspect,cam){
+  const f=1/Math.tan(0.42),near=0.1,far=80;
+  const P=[f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0];
+  const target=[0,0.3,0];
+  let z=cam.map((v,i)=>v-target[i]);const zl=Math.hypot(...z);z=z.map(v=>v/zl);
+  let x=[z[2],0,-z[0]];const xl=Math.hypot(...x)||1;x=x.map(v=>v/xl);
+  const y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
+  const V=[x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+    -(x[0]*cam[0]+x[1]*cam[1]+x[2]*cam[2]),
+    -(y[0]*cam[0]+y[1]*cam[1]+y[2]*cam[2]),
+    -(z[0]*cam[0]+z[1]*cam[1]+z[2]*cam[2]),1];
+  const M=new Float32Array(16);
+  for(let c=0;c<4;c++)for(let r=0;r<4;r++){
+    let s=0;for(let k=0;k<4;k++)s+=P[k*4+r]*V[c*4+k];M[c*4+r]=s;}
+  return M;
+}
+const UNI={intensity:'uIntensity',patternScale:'uPatternScale',sharpness:'uSharpness',
+ contrast:'uContrast',distortion:'uDistortion',layerMix:'uLayerMix',layerScale:'uLayerScale',
+ filamentWidth:'uFilamentWidth',widthVariation:'uWidthVariation',widthAnimSpeed:'uWidthAnimSpeed',
+ rippleMix:'uRippleMix',rippleScale:'uRippleScale',lineDistortion:'uLineDistortion',
+ chromaAmount:'uChromaAmount',chromaSpread:'uChromaSpread',colorVariation:'uColorVariation',
+ colorVarScale:'uColorVarScale',colorVarSpeed:'uColorVarSpeed',
+ emissionIntensity:'uEmissionIntensity',shimmerAmount:'uShimmerAmount',
+ speed:'uSpeed',flowAngle:'uFlowAngle',flowSpeed:'uFlowSpeed',
+ projX:'uProjX',projY:'uProjY',projZ:'uProjZ',triSharpness:'uTriSharpness',
+ upBias:'uUpBias',surfaceY:'uSurfaceY',depthFade:'uDepthFade',
+ perfSingleAxis:'uPerfSingleAxis',perfSingleLayer:'uPerfSingleLayer',
+ aboveFade:'uAboveFade',distanceFade:'uDistanceFade',grazingFade:'uGrazingFade',baseDim:'uBaseDim'};
+function resize(){
+  const dpr=Math.min(devicePixelRatio||1,2);
+  canvas.width=canvas.clientWidth*dpr;canvas.height=canvas.clientHeight*dpr;
+  gl.viewport(0,0,canvas.width,canvas.height);
+}
+addEventListener('resize',resize);resize();
+const t0=performance.now();
+function frame(){
+  rafId=null;
+  if(contextLost||document.hidden)return;
+  const cam=[Math.sin(yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist+0.3,Math.cos(yaw)*Math.cos(pitch)*dist];
+  gl.clearColor(0.07,0.19,0.24,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+  gl.uniformMatrix4fv(U('uMVP'),false,mat4MVP(canvas.width/canvas.height,cam));
+  gl.uniform3fv(U('uCam'),cam);
+  gl.uniform1f(U('uTime'),(performance.now()-t0)/1000);
+  for(const k in UNI)gl.uniform1f(U(UNI[k]),state[k]);
+  gl.uniform3fv(U('uColor'),hexRGB(state.color));
+  gl.uniform3fv(U('uColor2'),hexRGB(state.color2));
+  // pass 0: base materials (rock / sand / checker / stripes)
+  gl.disable(gl.BLEND);gl.depthMask(true);
+  gl.uniform1f(U('uPass'),0);gl.uniform1f(U('uOffset'),0);gl.uniform1f(U('uDisplace'),0);
+  for(const d of draws){gl.uniform1f(U('uShape'),d.shape);gl.drawArrays(gl.TRIANGLES,d.start,d.count);}
+  // pass 1: additive caustic overlay, same geometry offset along normals
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
+  gl.uniform1f(U('uPass'),1);gl.uniform1f(U('uOffset'),state.normalOffset);gl.uniform1f(U('uDisplace'),state.displacement);
+  for(const d of draws){gl.uniform1f(U('uShape'),d.shape);gl.drawArrays(gl.TRIANGLES,d.start,d.count);}
+  gl.depthMask(true);
+  rafId=requestAnimationFrame(frame);
+}
+function startLoop(){if(rafId!==null||contextLost||document.hidden)return;rafId=requestAnimationFrame(frame);}
+function stopLoop(){if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;stopLoop();});
+canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;contextReleased=false;initGL();resize();startLoop();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLoop();else startLoop();});
+addEventListener('pagehide',()=>{stopLoop();if(loseExt){contextReleased=true;loseExt.loseContext();}});
+addEventListener('pageshow',e=>{if(!e.persisted)return;if(contextReleased&&loseExt){if(typeof loseExt.restoreContext==='function')loseExt.restoreContext();else if(typeof loseExt.forceContextRestore==='function')loseExt.forceContextRestore();}else startLoop();});
+startLoop();
+</script>
+<script>
+(function(){
+  "use strict";
+  var KEY="caustic-overlay-steps-v1";
+  var saved={};
+  try{
+    var raw=window.localStorage.getItem(KEY);
+    if(raw){saved=JSON.parse(raw)||{};}
+  }catch(e){saved={};}
+  function persist(){
+    try{window.localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){/* storage unavailable: ticks still work for this visit */}
+  }
+  document.querySelectorAll("ol.tick-list").forEach(function(ol){
+    var group=ol.getAttribute("data-group");
+    if(!saved[group])saved[group]=[];
+    ol.classList.add("step-checklist");
+    var boxes=[];
+    var items=ol.querySelectorAll(":scope > li");
+    items.forEach(function(li,idx){
+      var n=idx+1;
+      var id=group+"-"+n;
+      li.classList.add("step-item");
+      var num=document.createElement("span");
+      num.className="step-num";
+      num.textContent=n+".";
+      num.setAttribute("aria-hidden","true");
+      var label=document.createElement("label");
+      label.className="step-tick";
+      label.title="Mark this step done";
+      var box=document.createElement("input");
+      box.type="checkbox";
+      box.setAttribute("aria-label","Mark step "+n+" done");
+      if(saved[group].indexOf(id)!==-1){box.checked=true;li.classList.add("done");}
+      label.appendChild(box);
+      var body=document.createElement("span");
+      body.className="step-body";
+      while(li.firstChild){body.appendChild(li.firstChild);}
+      li.appendChild(num);
+      li.appendChild(label);
+      li.appendChild(body);
+      boxes.push(box);
+      box.addEventListener("change",function(){
+        li.classList.toggle("done",box.checked);
+        var arr=[];
+        boxes.forEach(function(b,i){if(b.checked)arr.push(group+"-"+(i+1));});
+        saved[group]=arr;
+        persist();
+        update();
+      });
+    });
+    // Per-part progress + reset bar for this group.
+    var bar=document.querySelector('.step-progress[data-progress-for="'+group+'"]');
+    var countEl=null,fillEl=null;
+    if(bar){
+      bar.innerHTML='<span class="count"></span>'
+        +'<span class="track" aria-hidden="true"><span class="fill" style="display:block"></span></span>'
+        +'<button type="button" class="step-reset">Reset ticks</button>'
+        +'<span class="saved">Tap the small box beside a step when you have done it. Ticks are saved on this device.</span>';
+      countEl=bar.querySelector(".count");
+      fillEl=bar.querySelector(".fill");
+      bar.querySelector(".step-reset").addEventListener("click",function(){
+        boxes.forEach(function(b){
+          b.checked=false;
+          var li=b.closest("li");
+          if(li)li.classList.remove("done");
+        });
+        saved[group]=[];
+        persist();
+        update();
+      });
+    }
+    function update(){
+      if(!countEl)return;
+      var done=0;
+      boxes.forEach(function(b){if(b.checked)done++;});
+      countEl.textContent=done+" of "+boxes.length+" steps done";
+      fillEl.style.width=(boxes.length?Math.round(done/boxes.length*100):0)+"%";
+    }
+    update();
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Dirt Path &amp; Ground Blend Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#07090d;--panel:#0e1219;--panel2:#151b26;--line:#1f2735;--line-strong:#37445c;
+--ink:#eef3fa;--ink-dim:#b9c4d4;--ink-faint:#7e8ba0;--accent:#2e7fff;--accent-bright:#6db3ff;--amber:#ffb03a;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--accent-bright);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em}
+.back-nav a:active{border-color:var(--accent);color:var(--accent-bright)}
+header{max-width:880px;margin:0 auto;padding:12px 16px 8px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:8px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#05070a;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:44vh;min-height:300px;touch-action:none;background:#05070a}
+@media(min-width:760px){canvas{height:58vh}}
+#hint{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;letter-spacing:.1em;color:#e6eefb;padding:7px 10px;background:#0d1119;border-top:1px solid var(--line)}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#dbe6f5}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent-bright)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #18202e;padding:2px 0}
+#controls summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--accent-bright);min-height:40px;display:flex;align-items:center;list-style:none}
+#controls summary::-webkit-details-marker{display:none}
+#controls summary::after{content:"\25B8";margin-left:auto;flex:0 0 auto;color:var(--ink-dim);transition:transform .15s}
+#controls details[open]>summary::after{transform:rotate(90deg)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+input[type=range]{width:110px;accent-color:var(--accent);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+input[type=checkbox].ctl{width:22px;height:22px;accent-color:var(--accent);cursor:pointer;justify-self:start}
+input[type=text]{width:110px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);padding:6px 8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+select.ctl-sel{width:110px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);padding:6px;font-size:13px}
+button.mini-btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;cursor:pointer;min-height:36px;width:110px}
+@media(min-width:760px){.row{grid-template-columns:300px 220px 50px}input[type=range]{width:220px}input[type=color]{width:220px}input[type=text]{width:220px}select.ctl-sel{width:220px}button.mini-btn{width:220px}}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#02122e;font-weight:700;font-size:15px;padding:14px 16px;min-height:52px;border-radius:2px;border:0;cursor:pointer;font:inherit;font-weight:700;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.dl-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dl-row button{flex:1 1 160px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;border-radius:2px;text-align:center;cursor:pointer}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#dde6f2;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#dde6f2;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+a{color:var(--accent-bright)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:44%}
+table.spec td{color:var(--ink-dim)}
+dl{margin:0 0 12px}dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#dde6f2;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(46,127,255,.10)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.jump-nav{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:12px 16px 0}
+.jump-nav a{display:inline-flex;align-items:center;min-height:40px;padding:8px 12px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--accent-bright);text-decoration:none;font-size:13px}
+.preview-label{max-width:880px;margin:0 auto;padding:6px 16px 8px;font-size:13px;color:var(--ink-dim);line-height:1.55}
+.preview-label b{color:var(--ink)}
+.controls-head{max-width:880px;margin:0 auto;padding:16px 16px 0}
+.controls-head h2{border-top:1px solid var(--line-strong);padding-top:16px}
+.controls-note{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:0 0 6px}
+.controls-note b{color:var(--ink)}
+.preset-note{max-width:880px;margin:0 auto;padding:2px 16px 0;font-size:13px;color:var(--ink-dim)}
+.reset-btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.row label .prop{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;color:var(--ink-faint);margin-top:1px}
+.dropdown{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 12px}
+.dropdown>summary{list-style:none;cursor:pointer;padding:14px 16px;min-height:44px;display:flex;gap:12px;align-items:flex-start}
+.dropdown>summary::-webkit-details-marker{display:none}
+.dropdown>summary .arrow{flex:0 0 auto;color:var(--accent);font-size:15px;line-height:1.5;transition:transform .15s}
+.dropdown[open]>summary .arrow{transform:rotate(90deg)}
+.dropdown>summary .d-title{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.dropdown>summary .d-intro{display:block;font-size:13.5px;color:var(--ink-dim);line-height:1.55;margin-top:4px}
+.dropdown .d-body{padding:2px 16px 10px;border-top:1px solid var(--line)}
+.dropdown .d-body h3:first-child{margin-top:12px}
+.quick-intro{font-size:14.5px;color:#dde6f2;line-height:1.65;margin:0 0 12px}
+.dl-label{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);margin:16px 0 2px}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.verify-btn{background:none;border:1px solid var(--line);color:var(--ink-dim);border-radius:2px;padding:7px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;cursor:pointer;min-height:36px;margin-top:14px}
+.verify-box{display:none;margin-top:10px;font-size:12.5px;color:var(--ink-dim);line-height:1.65;border-top:1px solid var(--line);padding-top:10px}
+.verify-box.open{display:block}
+.verify-box code{font-size:11px;overflow-wrap:anywhere}
+#dl-modal{display:none;position:fixed;inset:0;background:rgba(3,5,9,.72);z-index:50;align-items:center;justify-content:center;padding:20px}
+#dl-modal.open{display:flex}
+#dl-modal .box{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:20px;max-width:420px;width:100%}
+#dl-modal h3{margin:0 0 8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+#dl-modal p{font-size:14px}
+#dl-modal .row-btns{display:flex;gap:8px;margin-top:14px}
+#dl-modal .row-btns button{flex:1;min-height:48px;border-radius:2px;cursor:pointer;font:inherit;font-size:14px}
+#dl-confirm{background:var(--accent);color:#02122e;font-weight:700;border:0}
+#dl-cancel{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong)}
+.stage{max-width:880px;margin:0 auto}
+@media(min-width:1100px){
+.stage{max-width:1380px;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(360px,1fr);gap:22px;padding:0 16px;align-items:start}
+.stage-view{position:sticky;top:12px}
+.stage-view .preview-label,.stage-view .jump-nav{max-width:none;padding-left:0;padding-right:0}
+.stage-side .controls-head,.stage-side .section-label,.stage-side .presets,.stage-side .preset-note,.stage-side #controls,.stage-side .viewer-note{max-width:none;margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+.stage-side .controls-head{padding-top:0}
+.stage-side .controls-head h2{border-top:0;padding-top:2px}
+.stage canvas{height:56vh}
+.stage-side .row{grid-template-columns:minmax(0,1fr) 150px 44px}
+.stage-side input[type=range],.stage-side input[type=color],.stage-side input[type=text],.stage-side select.ctl-sel,.stage-side button.mini-btn{width:150px}
+}
+@media(prefers-reduced-motion:reduce){#controls summary::after,.dropdown>summary .arrow{transition:none}}
+</style>
+</head>
+<body>
+<nav class="back-nav"><a href="../../quest-shaders/index.html" aria-label="Back to main page">&#8592; Quest Shaders &mdash; Back to main page</a></nav>
+<header>
+  <h1>39 &middot; Dirt Path &amp; Ground Blend Shader</h1>
+  <div class="sub">VRCHAT &middot; UNITY 2022.3.22f1 &middot; BUILT-IN RP &middot; WORLDS SDK 3.10.6 &middot; STANDALONE QUEST</div>
+  <p class="lede">One small <strong>opaque</strong> shader with two modes that share the same texture sets. <strong>Ribbon mode</strong> for long paths: a generated ribbon mesh conformed to the ground, dirt sampled from generated UVs &mdash; <strong>U across, V along the length</strong> &mdash; so ruts, the worn centre, the grassy centre ridge and the feathered edges are all functions of U, with <strong>no mask to paint</strong>. <strong>Ground mode</strong> for sculpted patches with no UVs: two materials sampled <strong>top-down planar</strong> from world XZ (not triplanar) and blended by a mask <strong>auto-baked from the same splines</strong>. Both modes blend by <strong>height</strong>, never by transparent alpha, and mud is a <strong>state of the dirt</strong> &mdash; darkened and smoothed in the lows &mdash; not a third material.</p>
+</header>
+<div class="stage">
+<div class="stage-view">
+<p class="preview-label"><b>Preview</b> &mdash; both modes live in one scene. The <b>ribbon path</b> (Route A) curves across a sculpted ground patch: twin ruts, a grassy centre ridge, edges height-blended into the grass. The ground underneath carries the <b>baked coverage mask</b> (Route B) from the same spline &mdash; switch the ribbon off in the viewer controls and the baked path is still there, softer, with no rut direction. That difference is the one real trade-off between the routes. This is a <b>WebGL approximation, not a Quest render</b>: it runs the same blend maths, properties, defaults and presets as the downloadable shader, on procedural stand-in textures. <b>Unity compilation, VRChat upload, Quest frame time and both-eyes behaviour have NOT been verified.</b></p>
+<div id="wrap"><canvas id="gl"></canvas><div id="hint">DRAG TO LOOK AROUND &mdash; PRESETS &amp; CONTROLS SIT WITH THE PREVIEW &mdash; TRY MUDDY HOLLOW, THEN SWITCH THE RIBBON OFF IN VIEWER CONTROLS</div></div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live preview can&rsquo;t run here. You can still download the shader and tools below and use them in Unity 2022.3.22f1 &mdash; see the setup steps.</p>
+<nav class="jump-nav" aria-label="On this page">
+  <a href="#quick">Quick setup &amp; download</a>
+  <a href="#preview-controls">Preview controls</a>
+  <a href="#steps">Advanced guide</a>
+  <a href="#properties">All properties</a>
+  <a href="#cost">Quest cost</a>
+  <a href="#research">Research &amp; sources</a>
+</nav>
+</div>
+<div class="stage-side">
+<div class="controls-head" id="preview-controls">
+  <h2>Preview presets &amp; controls</h2>
+  <p class="controls-note">Every slider below is a property of the downloadable shader with the same name, range and default. <b>Blend</b> and <b>Damp</b> controls affect both modes; <b>Ribbon path</b> controls shape the ribbon only &mdash; the baked ground path under it keeps its baked shape, exactly as in Unity.</p>
+</div>
+<div class="section-label">Presets &mdash; one tap sets the preview sliders</div>
+<div class="presets" id="presets"></div>
+<p class="preset-note" id="preset-note"></p>
+<div class="section-label">Controls &mdash; grouped; tap a group heading to open or close it</div>
+<div id="controls"></div>
+<div class="presets"><button type="button" class="reset-btn" id="reset-controls">Reset all preview controls to their defaults</button></div>
+<p class="viewer-note"><b>Reading the preview:</b> drag <b>Height Blend Depth</b> down towards 0.01 and the path edge goes crisp &mdash; pebbles poke through the grass one by one. Push it towards 1 and the blend softens back towards a plain cross-fade. That one slider is the difference between a height blend and a sticker.</p>
+</div>
+</div>
+
+<div class="download-wrap" id="quick">
+  <div class="download-card">
+    <h2><span class="n">01</span> Start here &mdash; quick setup &amp; download</h2>
+    <p class="quick-intro">The fast route: one ground patch, one path, both modes working. Tick each step off as you go. The full detail &mdash; texture packing, the ribbon profiles, the bake settings, mud and scatter &mdash; is in the Advanced Guide (section 03), and every route there restarts at its own Step 1.</p>
+    <div class="checklist-block">
+      <div class="step-progress"><span class="count">0 / 7 done</span><div class="track"><div class="fill"></div></div><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are just a guide for this visit &mdash; they are not saved.</span></div>
+      <ol class="step-checklist">
+        <li class="step-item"><span class="step-num">1</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 1"></label><div class="step-body"><strong>Download and unzip the package</strong> (button below) anywhere inside your Unity <strong>2022.3.22f1</strong> project&rsquo;s <code>Assets</code> folder. You get four files: <code>DirtPathGroundBlend.shader</code>, <code>PathRibbonGenerator.cs</code>, <code>PathCoverageBaker.cs</code>, <code>README.md</code>. The project must already have the <strong>VRChat Worlds SDK 3.10.6</strong> and use the <strong>Built-in Render Pipeline</strong> &mdash; this shader is not a URP shader.</div></li>
+        <li class="step-item"><span class="step-num">2</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 2"></label><div class="step-body"><strong>Make the ground material.</strong> Create a Material, set its shader to <code>QuestShaders/Dirt Path &amp; Ground Blend</code>, leave <strong>Mode = Ground</strong>. Put your ground texture set in the <strong>Ground</strong> slots and your dirt/path set in the <strong>Dirt</strong> slots (packing rules are in Part 1 of the guide). Assign the material to your sculpted ground patch &mdash; no UVs needed, it samples from world position.</div></li>
+        <li class="step-item"><span class="step-num">3</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 3"></label><div class="step-body"><strong>Mark the path.</strong> Create an empty GameObject where the path starts, add the <code>PathRibbon</code> component (from <code>PathRibbonGenerator.cs</code>), then create empty child GameObjects along the route and drag them into <strong>Control Points</strong> in walking order. Set <strong>Width</strong> (default 3 m) and <strong>Profile</strong> (Cart Track or Footpath).</div></li>
+        <li class="step-item"><span class="step-num">4</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 4"></label><div class="step-body"><strong>Generate the ribbon.</strong> Click <strong>Generate Ribbon Mesh</strong> in the PathRibbon Inspector. Give the ribbon a second material with the same shader, <strong>Mode = Ribbon</strong>, the dirt set in the Dirt slots, the ground set in the Ground slots, and <strong>Path Width</strong> set to the same number as the ribbon&rsquo;s Width.</div></li>
+        <li class="step-item"><span class="step-num">5</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 5"></label><div class="step-body"><strong>Bake the ground mask.</strong> Open <code>Tools &gt; Quest Shaders &gt; Bake Path Coverage</code>, drag in the ground patch&rsquo;s MeshRenderer, the PathRibbon object, and the ground material, then click <strong>Bake Coverage Texture</strong>. The baker fills in <code>_CoverageTex</code>, <code>_PatchOrigin</code>, <code>_PatchSize</code> and <code>_MaskMode</code> on the material for you.</div></li>
+        <li class="step-item"><span class="step-num">6</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 6"></label><div class="step-body"><strong>Set texture imports.</strong> Every tiling texture: <strong>Max Size 1024</strong>, <strong>Generate Mip Maps ON</strong> (never off &mdash; it wrecks performance on ground at grazing angles), Android override format <strong>ASTC</strong>. The coverage texture and the macro texture: <strong>sRGB OFF</strong>.</div></li>
+        <li class="step-item"><span class="step-num">7</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 7"></label><div class="step-body"><strong>Profile on the headset before you ship.</strong> Build for Android and walk the path in VRChat on the Quest with a few avatars present. No frame-time figure is quoted for this shader anywhere on this page, because none has been measured &mdash; your profiling is the measurement (Part 6 of the guide).</div></li>
+      </ol>
+    </div>
+    <div class="dl-label">Full package &mdash; shader + both tools + README (.zip)</div>
+    <button type="button" class="download-btn" data-dl="assets/DirtPathGroundBlend.zip" data-name="DirtPathGroundBlend.zip (the full package)">&#8681;&nbsp; Download the full package (.zip)</button>
+    <div class="dl-label">Individual files</div>
+    <div class="dl-row">
+      <button type="button" data-dl="assets/DirtPathGroundBlend.shader" data-name="DirtPathGroundBlend.shader">DirtPathGroundBlend.shader</button>
+      <button type="button" data-dl="assets/PathRibbonGenerator.cs" data-name="PathRibbonGenerator.cs">PathRibbonGenerator.cs</button>
+      <button type="button" data-dl="assets/PathCoverageBaker.cs" data-name="PathCoverageBaker.cs">PathCoverageBaker.cs</button>
+      <button type="button" data-dl="assets/README.md" data-name="README.md">README.md</button>
+    </div>
+    <p class="download-meta">The .zip is 13 KB and contains exactly the four files above &mdash; nothing else. The two <code>.cs</code> files are Editor tools: they run in the Unity Editor only and add no runtime cost to your world. Every download asks for confirmation first, so a stray tap never starts a file you didn&rsquo;t want.</p>
+    <button type="button" class="verify-btn" id="verify-btn" aria-expanded="false">Verify / file details</button>
+    <div class="verify-box" id="verify-box">
+      <p><strong>What this is:</strong> a SHA-256 fingerprint is a short code computed from a file&rsquo;s exact contents. If you download a file and its fingerprint matches the one printed here, the file arrived complete and unchanged. Any file-checking tool (for example <code>sha256sum</code>, or PowerShell&rsquo;s <code>Get-FileHash</code>) can compute one. If a fingerprint does not match, delete the file and download it again.</p>
+      <p><code>DirtPathGroundBlend.zip</code> &mdash; 13,242 bytes<br><code>8f4489eb43b1d62ce862ecf884ab3deed57f61af9603c0875d1b49d74ee60ead</code></p>
+      <p><code>DirtPathGroundBlend.shader</code> &mdash; 12,723 bytes<br><code>f3f39554904ee0f2a879ef7d2969acc173e5e36bdd23efa5ec4c8edcbe520669</code></p>
+      <p><code>PathRibbonGenerator.cs</code> &mdash; 9,385 bytes<br><code>6c02a277919bb07b247c8a17afb4274f28841f6749016d6f227426e88d8d17ef</code></p>
+      <p><code>PathCoverageBaker.cs</code> &mdash; 10,541 bytes<br><code>41b4e19d073073e1cb79628d1c59db45200691a42278a02d510b363e111598eb</code></p>
+      <p><code>README.md</code> &mdash; 2,260 bytes<br><code>b9da5e046d1c8201197ecf38a043760b5c20df5b65fe759f46652e479a993cb7</code></p>
+    </div>
+  </div>
+</div>
+
+<main>
+<section id="how">
+  <h2><span class="n">02</span> How it works</h2>
+  <p><strong>Two modes, one shader, one texture packing.</strong> Ground and Ribbon materials use the same two texture sets (a ground set and a dirt set), so a path and the field it crosses always match in hue and feature scale. The dirt material <em>is</em> an earth material with traffic applied &mdash; packed finer, lighter in the worn bands, pebbles pressed in rather than sitting on top. If the two sets don&rsquo;t share a hue family and a physical scale, no blend maths will hide the seam.</p>
+  <h3>The height blend (both modes)</h3>
+  <p>A plain cross-fade (<code>lerp(A, B, mask)</code>) shows both materials at half strength along every edge: grass ghosts through dirt, normals average to mush, and the path looks like a semi-transparent sticker. This shader instead gives every pixel of each material a <strong>height</strong> (packed into the albedo&rsquo;s alpha channel, so it costs no extra sample) and runs the masked-depth blend published by InnoGames:</p>
+  <ul>
+    <li><code>strength = maskWeight &times; Priority &times; height</code> for each material;</li>
+    <li><code>threshold = max(strengths) &minus; _HeightBlendDepth</code> (default 0.2, range 0.01&ndash;1);</li>
+    <li><code>weight = max(strength &minus; threshold, 0)</code> for each, then normalise.</li>
+  </ul>
+  <p>The mask only sets the <em>tendency</em>. Inside the feather band, the height comparison does the detail work per pixel: pebbles and grass tufts from the ground survive into the path until the dirt&rsquo;s height actually overtakes them, and damp dirt fills the low parts &mdash; ruts and cracks &mdash; first. That is what lets a coarse baked mask produce a fine-looking edge. Small <code>_HeightBlendDepth</code> = crisp, winner-takes-most; large = falls back towards a plain lerp. Per-material <code>_GroundPriority</code> / <code>_DirtPriority</code> (0.01&ndash;2, default 1) bias who wins.</p>
+  <h3>Where the mask comes from (no hand-painting)</h3>
+  <ul>
+    <li><strong>Ribbon mode:</strong> the mask <em>is</em> the ribbon&rsquo;s U coordinate. It falls 1 &rarr; 0 over <code>_FeatherWidth</code> metres from each edge (converted using <code>_PathWidth</code>). Ruts dip the dirt height at <code>_RutPositionA</code> / <code>_RutPositionB</code> (defaults U 0.28 / 0.72); the worn centre lightens by <code>_WornCentreLighten</code>; near U = 0.5 the mask bends back towards the ground material by <code>_CentreRidgeGrass</code>, noise-shaped so the ridge reads grown, not painted.</li>
+    <li><strong>Ground mode:</strong> the mask is baked once in the Editor from the same splines &mdash; distance-to-nearest-path written into a coverage texture addressed by world XZ (<code>_PatchOrigin</code>, <code>_PatchSize</code>), or, as the budget fallback, into vertex colour R. World-space noise (<code>_NoiseBreakup</code>, default 0.25) perturbs the mask so the edge is irregular; noise alone can never define a path, so it is only ever a perturbation.</li>
+  </ul>
+  <h3>Mud is a state, not a material</h3>
+  <p>Where the blended height is low and the dirt weight is high &mdash; ruts, hollows, the worn line &mdash; the shader darkens the albedo towards <code>_DampDarken</code> (default 0.7, 1 = off) and raises smoothness by <code>_DampSmoothnessBoost</code> (default 0.35). Wet ground is dark ground: that one rule, plus &ldquo;history collects in the low places&rdquo;, is most of what makes mud read as mud. A third blended material per pixel would be a cost step-change on Quest, so a muddy area is done as a local material swap (a patch mesh whose Dirt slots point at a mud set), never as a third blend layer.</p>
+  <h3>Anti-tiling, in cost order</h3>
+  <ol>
+    <li><strong>Macro variation (in the shader, +1 shared sample).</strong> One shared noise/colour texture (<code>_MacroTex</code>, <code>_MacroScale</code> default 0.05 = a 20 m tile) lightens, darkens and greens the ground at large scale. Far-field repetition &mdash; where tiling is actually noticed in VR, looking along a path &mdash; dies here.</li>
+    <li><strong>Per-span U mirroring (in the generator, zero cost).</strong> The ribbon generator mirrors U on alternate spline spans, so the same pebble does not recur every tile along the path.</li>
+    <li><strong>Dual-scale sampling (documented, not shipped).</strong> Sampling the far field at a coarser rotated scale is the next step up, at &times;2 samples for the affected material &mdash; a PC-build or hero-area option. Hex/stochastic tiling (3 taps per material) is not a Quest option at all. Neither is in this shader.</li>
+  </ol>
+</section>
+
+<section id="steps">
+  <h2><span class="n">03</span> Advanced guide &mdash; Unity 2022.3.22f1 / VRChat setup</h2>
+  <p>Work through the parts in order the first time. After that, each route (Parts 2, 3 and 4) is self-contained and restarts at its own Step 1. Every property name, menu path and default below is taken from the downloadable files themselves.</p>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 1 — Import the files and pack the textures (once)</span><span class="d-intro">One shader, two editor tools, and a texture packing rule every material in this system follows: Albedo RGB + Height A, plus a normal map. No packed mask map.</span></span></summary><div class="d-body">
+  <div class="checklist-block">
+    <div class="step-progress"><span class="count">0 / 6 done</span><div class="track"><div class="fill"></div></div><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are just a guide for this visit &mdash; they are not saved.</span></div>
+    <ol class="step-checklist">
+      <li class="step-item"><span class="step-num">1</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 1"></label><div class="step-body">Unzip the package into your project&rsquo;s <code>Assets</code> folder. Confirm the project is <strong>Unity 2022.3.22f1</strong>, <strong>Built-in Render Pipeline</strong>, with the <strong>VRChat Worlds SDK 3.10.6</strong> imported. The two <code>.cs</code> files are Editor-only tools; they compile into the Editor assembly and ship nothing in your world.</div></li>
+      <li class="step-item"><span class="step-num">2</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 2"></label><div class="step-body"><strong>Pack each material set the same way:</strong> one texture with <strong>albedo in RGB and height in Alpha</strong> (pebbles and clods high, around 0.8&ndash;1.0; packed and damp earth low, around 0.2&ndash;0.4), and one <strong>tangent-space normal map</strong> (Texture Type = Normal Map, OpenGL/Y+). Height rides in a channel you already sample, which is why the height blend costs no extra texture sample. Sources for sets: Poly Haven and ambientCG publish CC0 ground/dirt/mud PBR sets &mdash; download at 1K and repack; a set authored as a path (ruts along U, 3 m tile) is listed in section 09.</div></li>
+      <li class="step-item"><span class="step-num">3</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 3"></label><div class="step-body"><strong>Do not make a packed mask map.</strong> Dirt, grass and mud are all non-metal and near-fully rough when dry, so this shader uses scalar <code>_GroundSmoothness</code> / <code>_DirtSmoothness</code> and derives wet gloss from height instead. Skipping the mask map saves one sample per material &mdash; two per pixel. Bake ambient occlusion into the albedo if you want it.</div></li>
+      <li class="step-item"><span class="step-num">4</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 4"></label><div class="step-body"><strong>Import settings for tiling textures:</strong> Wrap Mode <strong>Repeat</strong>, <strong>Max Size 1024</strong>, <strong>Generate Mip Maps ON</strong>, Android platform override <strong>ASTC</strong>, Aniso Level 1&ndash;2. Never disable mipmaps on ground textures &mdash; at grazing VR angles the cache misses cost more than the texture does. Crunch compression shrinks the download only, not memory.</div></li>
+      <li class="step-item"><span class="step-num">5</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 5"></label><div class="step-body"><strong>Import settings for data textures:</strong> the coverage texture and the macro texture are data, not colour &mdash; set <strong>sRGB OFF</strong> on both. The coverage texture&rsquo;s Wrap Mode is <strong>Clamp</strong> (the baker sets this for you on import). The albedo+height texture keeps sRGB ON for its RGB; author the height so the alpha channel reads correctly in your painting tool, and check it on import.</div></li>
+      <li class="step-item"><span class="step-num">6</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 6"></label><div class="step-body"><strong>Fix your physical scales and write them down.</strong> Path tile = <strong>3 m</strong> (the generator&rsquo;s Tile Length default). Ground tile = 3 m at the default <code>_GroundScale</code> 0.3333 tiles per metre. Tile sizes may differ between sets, but <em>feature</em> sizes &mdash; pebble diameter, crack width &mdash; must match, or the blend seam shows. One shared macro texture (512 or 1024, sRGB off) serves every ground material in the world.</div></li>
+    </ol>
+  </div>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 2 — Route A: the ribbon path (long paths and roads)</span><span class="d-intro">The recommended route for anything long and defined. The ribbon knows the path&rsquo;s direction, so ruts, the worn centre and the centre ridge all follow the curve. Starts at Step 1.</span></span></summary><div class="d-body">
+  <div class="checklist-block">
+    <div class="step-progress"><span class="count">0 / 8 done</span><div class="track"><div class="fill"></div></div><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are just a guide for this visit &mdash; they are not saved.</span></div>
+    <ol class="step-checklist">
+      <li class="step-item"><span class="step-num">1</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 1"></label><div class="step-body"><strong>Give the ground a collider.</strong> The generator conforms the ribbon by raycasting down onto ground colliders. Add a <strong>MeshCollider</strong> to each ground patch the path crosses (a build-time aid; remove it later if the patch needs no collision) and make sure its layer is included in the ribbon&rsquo;s <strong>Ground Layers</strong> mask. Where no collider is hit, the generator falls back to the control points&rsquo; heights.</div></li>
+      <li class="step-item"><span class="step-num">2</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 2"></label><div class="step-body"><strong>Create the path object.</strong> Empty GameObject at the path start; add component <code>PathRibbon</code>. Create empty child GameObjects along the route &mdash; one every few metres, closer on bends &mdash; and drag them into <strong>Control Points</strong> in walking order.</div></li>
+      <li class="step-item"><span class="step-num">3</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 3"></label><div class="step-body"><strong>Set the generator values.</strong> <strong>Width</strong> 3 m (cart track) or about 1.2 m (footpath). <strong>Profile</strong>: Cart Track = 7 points across with geometry ruts at U 0.28 / 0.72 (&minus;0.035 m) and a raised centre ridge (+0.012 m); Footpath = 5 points across, gentle dish, no ruts. <strong>Steps Per Span</strong> 10 (8&ndash;16 is plenty). <strong>Lift</strong> 0.02 m (keep within 0.01&ndash;0.03). <strong>Tile Length</strong> 3 m.</div></li>
+      <li class="step-item"><span class="step-num">4</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 4"></label><div class="step-body"><strong>Click Generate Ribbon Mesh.</strong> The mesh is saved to <code>Assets/GeneratedRibbons/</code> and assigned to the object&rsquo;s MeshFilter. UVs come out as U = 0..1 across, V = length &divide; Tile Length, with U mirrored on alternate spans to break tiling. Re-click Generate after moving any control point.</div></li>
+      <li class="step-item"><span class="step-num">5</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 5"></label><div class="step-body"><strong>Make the ribbon material.</strong> Same shader, <strong>Mode = Ribbon</strong>. Dirt set in the <strong>Dirt</strong> slots (sampled from the ribbon UVs &mdash; <code>_DirtScale</code> is unused in this mode). Ground set in the <strong>Ground</strong> slots (sampled planar, used only in the edge blend &mdash; the ribbon must sample the ground it sits on, or its edges have nothing true to blend into). Set <strong>Path Width</strong> to exactly the ribbon&rsquo;s Width, and <strong>Feather Width</strong> to 0.6 m to start.</div></li>
+      <li class="step-item"><span class="step-num">6</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 6"></label><div class="step-body"><strong>Check the ruts line up.</strong> The Cart Track profile&rsquo;s geometry ruts sit at U 0.28 / 0.72, the same values as the shader defaults <code>_RutPositionA</code> / <code>_RutPositionB</code>, so geometry and texture ruts reinforce each other. If you move the shader&rsquo;s rut positions, the geometry ruts stay where they are &mdash; either keep the defaults, or use the Footpath profile and let the shader&rsquo;s ruts work alone in the height map.</div></li>
+      <li class="step-item"><span class="step-num">7</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 7"></label><div class="step-body"><strong>Junctions, honestly:</strong> a ribbon generator cannot make a seamless T-junction. Overlap the two ribbons and give the later one <strong>0.005 m more Lift</strong>; the shader&rsquo;s polygon offset and the height blend hide the overlap in practice. For a fork or a worn plaza where ribbons fight, switch that area to Route B (Part 3) instead.</div></li>
+      <li class="step-item"><span class="step-num">8</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 8"></label><div class="step-body"><strong>After any route change:</strong> regenerate the ribbon (Step 4), then re-run the coverage bake in Part 3 &mdash; the ground mask under the path comes from these same splines, and a stale bake leaves a ghost path in the ground where the old route ran.</div></li>
+    </ol>
+  </div>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 3 — Route B: ground patches with the baked coverage mask</span><span class="d-intro">One ground mesh, one material, the path mask baked from the splines into a world-space coverage texture. For patches, plazas, forks and worn areas &mdash; and the fallback if you skip ribbons entirely. Starts at Step 1.</span></span></summary><div class="d-body">
+  <div class="checklist-block">
+    <div class="step-progress"><span class="count">0 / 7 done</span><div class="track"><div class="fill"></div></div><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are just a guide for this visit &mdash; they are not saved.</span></div>
+    <ol class="step-checklist">
+      <li class="step-item"><span class="step-num">1</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 1"></label><div class="step-body"><strong>Make the ground material</strong> as in Quick Setup Step 2: shader <code>QuestShaders/Dirt Path &amp; Ground Blend</code>, <strong>Mode = Ground</strong>, ground set in the Ground slots, dirt set in the Dirt slots, assigned to the sculpted patch. The patch needs no UVs &mdash; both sets are sampled top-down from world XZ at <code>_GroundScale</code> / <code>_DirtScale</code>.</div></li>
+      <li class="step-item"><span class="step-num">2</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 2"></label><div class="step-body"><strong>Author the splines anyway.</strong> Even with no ribbons, create the PathRibbon objects and control points from Part 2, Steps 2&ndash;3. The bake needs the centreline data; the ribbon meshes themselves are optional in this route. This is the one authoring step &mdash; everything after it is automatic.</div></li>
+      <li class="step-item"><span class="step-num">3</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 3"></label><div class="step-body"><strong>Open the baker:</strong> <code>Tools &gt; Quest Shaders &gt; Bake Path Coverage</code>. Drag the patch&rsquo;s <strong>MeshRenderer</strong> into Ground Patch, every PathRibbon crossing the patch into Paths, and the ground material into Ground Material (optional, but it lets the baker set the material values for you).</div></li>
+      <li class="step-item"><span class="step-num">4</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 4"></label><div class="step-body"><strong>Choose the resolution by patch size.</strong> 1024 over a 50 m patch &asymp; 4.9 cm per texel; 1024 over 20 m &asymp; 2 cm per texel; 512 halves both. There is <strong>one coverage texture per patch</strong> &mdash; count your patches before choosing 1024 everywhere. The height blend sharpens the edge per-pixel, so 512 is often enough.</div></li>
+      <li class="step-item"><span class="step-num">5</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 5"></label><div class="step-body"><strong>Set Path Half Width and Feather Distance.</strong> Half Width = half the path&rsquo;s width (1.5 for a 3 m path): coverage is 1 inside it. Feather Distance (start 1.2 m) is how far beyond that the coverage falls to 0. Then click <strong>Bake Coverage Texture</strong>.</div></li>
+      <li class="step-item"><span class="step-num">6</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 6"></label><div class="step-body"><strong>Check what the baker set.</strong> With the material assigned it writes <code>_CoverageTex</code> (the PNG in <code>Assets/BakedCoverage/</code>), <code>_MaskMode</code> = Coverage Texture, <code>_PatchOrigin</code> = the world XZ of the patch bounds&rsquo; minimum corner (stored in the vector&rsquo;s XY), and <code>_PatchSize</code> = the square bounds size in metres. If you skipped the material, the baker window prints those exact values &mdash; copy them in by hand. A path that appears shifted or scaled in-game means these values are stale: re-bake, don&rsquo;t nudge.</div></li>
+      <li class="step-item"><span class="step-num">7</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 7"></label><div class="step-body"><strong>Know this route&rsquo;s limit.</strong> The baked mask has no direction field, so ruts and a centre ridge cannot follow a curve &mdash; dirt detail aligns to world axes. On a curving path that is the visible difference from Route A (the preview shows it: ribbon off = this route). Use Route B for patches, plazas, forks and short connectors; use Route A for the long path itself.</div></li>
+    </ol>
+  </div>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 4 — Route C: the vertex-colour budget fallback</span><span class="d-intro">The same bake, written into vertex colour R instead of a texture. Zero texture memory, zero extra samples &mdash; edge resolution limited by your sculpt&rsquo;s vertex spacing. Starts at Step 1.</span></span></summary><div class="d-body">
+  <div class="checklist-block">
+    <div class="step-progress"><span class="count">0 / 5 done</span><div class="track"><div class="fill"></div></div><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are just a guide for this visit &mdash; they are not saved.</span></div>
+    <ol class="step-checklist">
+      <li class="step-item"><span class="step-num">1</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 1"></label><div class="step-body"><strong>Set up exactly as Part 3, Steps 1&ndash;3</strong> (ground material in Mode = Ground, splines authored, baker window open with patch, paths and material assigned).</div></li>
+      <li class="step-item"><span class="step-num">2</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 2"></label><div class="step-body"><strong>Click Bake Into Vertex Colours</strong> instead. The baker writes the same distance-to-path coverage into <strong>vertex colour R</strong> of a <em>copy</em> of the patch mesh (saved in <code>Assets/BakedCoverage/</code>), assigns the copy to the patch, and sets the material&rsquo;s <code>_MaskMode</code> = Vertex Colour R if you assigned it. Your original sculpt mesh is not modified.</div></li>
+      <li class="step-item"><span class="step-num">3</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 3"></label><div class="step-body"><strong>Understand the resolution you just chose.</strong> Each vertex stores exactly one colour, so a mask edge can only change across a triangle &mdash; on a low-poly sculpt that is centimetres to metres of fade. The shader&rsquo;s noise breakup and height blend sharpen that per-pixel (pebbles still poke through first), but they cannot invent detail the vertices don&rsquo;t have. If an edge must be crisp, add edge loops <em>along the path edges</em> before baking &mdash; and remember those triangles come out of the same ~250,000 world triangle budget.</div></li>
+      <li class="step-item"><span class="step-num">4</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 4"></label><div class="step-body"><strong>What you save:</strong> the coverage texture&rsquo;s memory and its one texture sample per pixel &mdash; the Ground pixel drops from 6 samples to 5. What it costs: 4 bytes per vertex and the crispness above. This is the right trade for stylised low-poly worlds and tight texture budgets.</div></li>
+      <li class="step-item"><span class="step-num">5</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 5"></label><div class="step-body"><strong>Hand-painting is the override, not the system.</strong> If one spot needs art direction, paint vertex colour R over the bake with Polybrush (<code>Tools &gt; Polybrush &gt; Polybrush Window</code>, Paint Vertex Colors mode, R channel only) in Unity 2022.3 &mdash; note Polybrush is deprecated from Unity 6.3, which does not affect this project. Settle the topology first: remeshing or decimating after painting softens or destroys the paint.</div></li>
+    </ol>
+  </div>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 5 — Mud, puddles and scatter (states and dressing)</span><span class="d-intro">Mud is a state of the dirt material, puddles are small separate patches, and pebbles bigger than a few centimetres are instanced meshes. No third blend layer, ever. Starts at Step 1.</span></span></summary><div class="d-body">
+  <div class="checklist-block">
+    <div class="step-progress"><span class="count">0 / 5 done</span><div class="track"><div class="fill"></div></div><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are just a guide for this visit &mdash; they are not saved.</span></div>
+    <ol class="step-checklist">
+      <li class="step-item"><span class="step-num">1</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 1"></label><div class="step-body"><strong>Make a muddy stretch by tuning state, not by adding a material.</strong> Duplicate the ribbon (or patch) material for the muddy area and lower <code>_DampDarken</code> towards 0.45 and raise <code>_DampSmoothnessBoost</code> towards 0.85. The darkening still lands in the lows &mdash; ruts and hollows first &mdash; because it is driven by height. The preview&rsquo;s Muddy Hollow preset is exactly these values.</div></li>
+      <li class="step-item"><span class="step-num">2</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 2"></label><div class="step-body"><strong>Hollows must be geometry.</strong> A shader cannot make a flat surface collect anything. Sculpt the dip into the ground patch, or deepen the ribbon profile&rsquo;s rut values, and the damp rule does the rest. A separate mud patch (a local material swap, dirt slots pointing at a mud set) is for a bog or a gateway churn &mdash; a whole area that is mud, not a blend.</div></li>
+      <li class="step-item"><span class="step-num">3</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 3"></label><div class="step-body"><strong>Puddles are small separate glossy patches</strong> placed at known hollows &mdash; a shallow disc with a smooth, dark material &mdash; never a whole-path effect. Keep them opaque or near it; a path&rsquo;s worth of transparency is the fill-rate cost this whole design exists to avoid.</div></li>
+      <li class="step-item"><span class="step-num">4</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 4"></label><div class="step-body"><strong>Scatter the big pebbles as instanced meshes.</strong> Texture pebbles flatten at VR grazing angles; stones of about 2&ndash;3 cm and up should be low-poly instanced meshes with <strong>GPU Instancing</strong> enabled on their material. Drive their density from the same distance-to-path data: denser at the path edges, sparse in the worn centre, none in the ruts. Grass tufts follow the same rule in reverse &mdash; suppressed on the path, returning at the edges.</div></li>
+      <li class="step-item"><span class="step-num">5</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 5"></label><div class="step-body"><strong>Footprints: sparse hero decals only.</strong> A tiling footprint pattern reads as wallpaper. Place individual prints as small conformed meshes near spawn or a point of interest, and accept their transparency cost only there &mdash; a handful in a whole world, not a trail.</div></li>
+    </ol>
+  </div>
+  </div></details>
+
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Part 6 — Final checks (including the headset check)</span><span class="d-intro">The checks that decide whether the path is done. Unity compile, SDK upload and Quest frame time are verified here, by you, on the device &mdash; they were not verified when this page was published.</span></span></summary><div class="d-body">
+  <div class="checklist-block">
+    <div class="step-progress"><span class="count">0 / 6 done</span><div class="track"><div class="fill"></div></div><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks are just a guide for this visit &mdash; they are not saved.</span></div>
+    <ol class="step-checklist">
+      <li class="step-item"><span class="step-num">1</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 1"></label><div class="step-body"><strong>Compile check.</strong> Let Unity 2022.3.22f1 import everything and read the Console: zero shader errors, zero script errors. A magenta ribbon or patch means a compile error or a missing texture &mdash; fix that before judging any visuals.</div></li>
+      <li class="step-item"><span class="step-num">2</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 2"></label><div class="step-body"><strong>Alignment check in the Editor.</strong> The baked path in the ground must sit exactly under the ribbon. If it is shifted, rotated or the wrong size, <code>_PatchOrigin</code> / <code>_PatchSize</code> are stale &mdash; re-run the bake (Part 3, Step 6). Never fix alignment by moving the mesh; the shader addresses the texture in world space.</div></li>
+      <li class="step-item"><span class="step-num">3</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 3"></label><div class="step-body"><strong>Edge check at a grazing angle.</strong> Get low and look along the path: edges should break up into pebbles and tufts, not a smooth gradient line, and there should be no shimmering crawl on the dirt detail. Shimmer usually means mipmaps off or a texture over 1024 doing nothing for you &mdash; check Part 1, Step 4.</div></li>
+      <li class="step-item"><span class="step-num">4</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 4"></label><div class="step-body"><strong>Budget check against VRChat&rsquo;s published Quest limits:</strong> world &le; 100 MB after compression, roughly 250,000 triangles total for the world (avatars need room), textures at 1024 maximum, lighting baked, occlusion culling baked. One material for all ground patches and one per path type keeps draw calls down.</div></li>
+      <li class="step-item"><span class="step-num">5</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 5"></label><div class="step-body"><strong>Upload and profile on the device.</strong> Upload the Android build through the VRChat SDK 3.10.6, then walk the path on the Quest with a few avatars in the world. VRChat&rsquo;s own guidance is blunt: the profiler on a powerful PC will not represent how the Android build runs. Frame targets are 72 Hz (13.9 ms) and 90 Hz (11.1 ms). No millisecond figure for this shader is quoted on this page because none has been measured &mdash; this step is the measurement.</div></li>
+      <li class="step-item"><span class="step-num">6</span><label class="step-tick"><input type="checkbox" aria-label="Tick step 6"></label><div class="step-body"><strong>If frame time fails, cut in this order:</strong> coverage textures 1024 &rarr; 512; fewer or smaller ground patches under the blend shader (the blend cost is paid on every pixel the ground material covers); texture sets confirmed at 1024, not 2048; world triangle count. Do not reach for transparency, POM or a third material to fix anything &mdash; they are the costs this design removed.</div></li>
+    </ol>
+  </div>
+  </div></details>
+</section>
+
+<section id="presets-info">
+  <h2><span class="n">04</span> Presets</h2>
+  <p>Five material presets, all reachable with the one shader &mdash; a preset is just a set of property values, saved as a separate material in Unity. The preview buttons above apply these exact values to the preview sliders.</p>
+  <dl>
+    <dt>Cart Track (default)</dt>
+    <dd>The reference look: twin ruts at U 0.28 / 0.72 with geometry to match, a grassy centre ridge at 0.6, a 0.6 m feather, height blend depth 0.2. A farm track or lane that carts and feet share.</dd>
+    <dt>Footpath</dt>
+    <dd>Rut Depth down to 0.15, Centre Ridge Grass 0 (a single worn line instead of twin ruts), feather narrowed to 0.35 m, Worn Centre Lighten up to 0.22. One person wide in feel even on a wider ribbon &mdash; narrow the ribbon itself to about 1.2 m for the full effect.</dd>
+    <dt>Muddy Hollow</dt>
+    <dd>Damp Darken 0.45, Damp Smoothness Boost 0.85, Rut Depth 0.8, Dirt Priority 1.3. The lows go dark and glossy; this is the mud state pushed hard, for a gateway, a ford approach, a hollow that never dries. Sculpt the dip first (Part 5, Step 2).</dd>
+    <dt>Fresh-Cut Path</dt>
+    <dd>Feather 0.25 m, Noise Breakup 0.08, Height Blend Depth 0.12, Centre Ridge Grass 0.85, damp nearly off. A newly made path: crisp edges, the grass ridge still standing, little wear. It should look slightly too neat &mdash; that is the point of it.</dd>
+    <dt>Worn Village Lane</dt>
+    <dd>Feather widened to 1.4 m, Noise Breakup 0.5, Height Blend Depth 0.45, Dirt Priority 0.85. Years of feet: the path dissolves into the ground at the edges and the dirt gives ground back in patches. The softest, oldest look of the five.</dd>
+  </dl>
+</section>
+
+<section id="properties">
+  <h2><span class="n">05</span> All 30 Inspector properties</h2>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Open the full list of 30 properties</span><span class="d-intro">Reference only &mdash; names, ranges and defaults exactly as in the shader file, with what each gate switches off. Every feature is a uniform value: there are no shader keywords and no variant explosion.</span></span></summary><div class="d-body">
+  <table class="spec" id="spec-table"></table>
+  </div></details>
+</section>
+
+<section id="cost">
+  <h2><span class="n">06</span> Quest cost &mdash; read this</h2>
+  <p><strong>Texture samples per pixel are the budget that matters</strong>, and the configuration is chosen to sit on the lean line:</p>
+  <table class="spec">
+    <tr><th>Ribbon pixel (Route A)</th><td><strong>5 samples</strong> &mdash; dirt set 2 (albedo+height, normal) + ground set 2 + shared macro 1. The mask is the ribbon&rsquo;s U: free.</td></tr>
+    <tr><th>Ground pixel, coverage texture (Route B)</th><td><strong>6 samples</strong> &mdash; the same 5 + 1 coverage sample.</td></tr>
+    <tr><th>Ground pixel, vertex colour (Route C)</th><td><strong>5 samples</strong> &mdash; the mask is interpolated vertex colour: free.</td></tr>
+    <tr><th>What was refused, and its cost</th><td>Packed mask map per material: +2 (kept only if wet-mud gloss ever becomes a hero feature). Triplanar instead of planar: &times;3 &mdash; 12&ndash;13 samples for ground that is near-flat. Dual-scale on both materials: 8&ndash;10. POM: +8&ndash;32 <em>iterative</em> height samples. Hex/stochastic tiling: 3 taps per material. Transparent feathering: few samples but the worst per-pixel cost on a tile-based GPU &mdash; overdraw, no early-Z, per-pixel sorting.</td></tr>
+  </table>
+  <p><strong>Why planar and not triplanar:</strong> ground is near-horizontal, so the top-down projection is the correct one almost everywhere; two of triplanar&rsquo;s three taps are wasted on flat ground. The accepted cost is that tangent-space normals are treated as if UV tangents were world X/Z &mdash; valid while the surface faces up, softening on steep slopes. Keep sculpted ground gentle, or accept triplanar on a separate cliff mesh, not on the ground shader.</p>
+  <p><strong>The rest of the discipline:</strong> opaque, one pass, Queue <code>Geometry+1</code> with polygon offset so the expensive ground shading is z-tested after the world around it; ZWrite on; depth and offset &mdash; never alpha &mdash; settle the ribbon/ground overlap; mipmaps on every tiling texture; ASTC on Android; 1024 maximum per texture; one material for all ground patches, one per path type; planar UVs are computed from world position in the vertex stage and passed as varyings, which is both a precision and a fragment-ALU saving. Lighting is expected baked (lightmaps + probes), per VRChat&rsquo;s Quest guidance.</p>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">What is free when switched off — the gated features</span><span class="d-intro">Features sit behind uniform values, not shader keywords, so there are no variant explosions and a feature at its off value costs a uniform branch and ~nothing. Closed by default.</span></span></summary><div class="d-body">
+  <ul>
+    <li><code>_NoiseBreakup</code> at 0 skips the mask perturbation entirely (the macro texture is still sampled once for colour variation &mdash; that sample is the anti-tiling, not the breakup).</li>
+    <li><code>_CentreRidgeGrass</code> at 0 removes the centre-ridge mask bend (footpaths).</li>
+    <li><code>_RutDepth</code> at 0 leaves the dirt height unmodified by ruts (texture ruts still show in the normal map).</li>
+    <li><code>_DampDarken</code> at 1 and <code>_DampSmoothnessBoost</code> at 0 switch the damp state off completely.</li>
+    <li><code>_WornCentreLighten</code> at 0 leaves the centre band&rsquo;s albedo untouched.</li>
+    <li>Nothing here is a compile-time keyword: switching a feature off never recompiles a variant, and a material at its off values costs the same draw call as any other.</li>
+  </ul>
+  </div></details>
+</section>
+
+<section id="limits">
+  <h2><span class="n">07</span> Limits &amp; open questions</h2>
+  <ul>
+    <li><strong>Not yet verified on device.</strong> Unity compilation, VRChat SDK upload, Quest frame time and both-eyes behaviour have not been run for this shader or these tools. Part 6 of the guide is where they get verified.</li>
+    <li><strong>No Quest-proven example exists in the research.</strong> No shipped VRChat Quest world, case study or profiled sample of a height-blended path shader on Quest 3 was found. The design follows VRChat&rsquo;s official budgets and techniques proven on desktop and non-VR mobile; the Quest cost guidance is extrapolation and is labelled as such wherever it appears.</li>
+    <li><strong>No frame-time figure is quoted</strong> for this blend on Quest 3, because no source measures one and inventing one would be worse than useless. Profiling on device (Part 6, Step 5) is a required step, not an optional one.</li>
+    <li><strong>Junctions are the known hard case.</strong> Overlapping ribbons with a small lift difference is the documented workaround; seamless T-junctions are not promised by the generator.</li>
+    <li><strong>Steep slopes soften.</strong> Planar sampling + the tangent approximation is a flat-ground technique. Banks and cliff sides want their own material.</li>
+    <li><strong>Open in the research:</strong> total ground area and patch count (drives coverage-texture memory), path count and junction frequency (drives generator requirements), and whether a PC build must look identical (decides whether per-platform materials may diverge) were not specified. The Route A + B architecture holds under all of them; texture and bake resolutions are the values that move.</li>
+  </ul>
+</section>
+
+<section id="troubleshooting">
+  <h2><span class="n">08</span> Troubleshooting</h2>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Open troubleshooting</span><span class="d-intro">Magenta meshes, shifted paths, sticker edges, z-fighting ribbons, shimmer, and a centre ridge that will not go away.</span></span></summary><div class="d-body">
+  <dl>
+    <dt>Ribbon or patch renders magenta</dt>
+    <dd>The shader failed to compile or a texture slot is empty in a way the shader cannot use. Read the Console error first; confirm the shader file is the one from this package and that both Albedo+Height slots are filled. In the Editor, also confirm the material&rsquo;s shader really is <code>QuestShaders/Dirt Path &amp; Ground Blend</code> &mdash; a material that lost its shader falls back to magenta.</dd>
+    <dt>The baked path in the ground is shifted, rotated or the wrong size under the ribbon</dt>
+    <dd><code>_PatchOrigin</code> / <code>_PatchSize</code> are stale or were edited. Re-run the bake with the ground material assigned so the baker sets them (Part 3, Step 6). Do not move the patch mesh to compensate &mdash; the coverage texture is addressed in world space, so moving the mesh moves the ground out from under its own mask.</dd>
+    <dt>The path edge looks like a smooth sticker / cross-fade</dt>
+    <dd>Three usual causes: <code>_HeightBlendDepth</code> too high (lower it towards 0.1); the height channel is flat (check the alpha of your albedo+height textures actually varies &mdash; a constant alpha makes height blend degenerate into a lerp); or <code>_NoiseBreakup</code> at 0 with a very smooth mask (raise it towards 0.25).</dd>
+    <dt>The ribbon z-fights or sinks into the ground</dt>
+    <dd>Lift below 0.01 m, or the ground has no collider so conforming fell back to control-point heights (Part 2, Step 1). Raise Lift within 0.01&ndash;0.03 m and regenerate. The shader&rsquo;s polygon offset assumes the ribbon is also physically above the ground; offset alone cannot fix a ribbon generated <em>through</em> a bump.</dd>
+    <dt>Dirt detail crawls or shimmers at a distance</dt>
+    <dd>Mipmaps off on a tiling texture, or Aniso at 0. Set Generate Mip Maps ON and Aniso 1&ndash;2 (Part 1, Step 4). Also confirm the texture is not imported above 1024 &mdash; oversize buys nothing on Quest and costs memory bandwidth.</dd>
+    <dt>The centre ridge is grassy on a footpath</dt>
+    <dd><code>_CentreRidgeGrass</code> is still at its cart-track default of 0.6. Set it to 0 for footpaths &mdash; the Footpath preset does exactly this.</dd>
+    <dt>Ruts appear twice, offset from each other</dt>
+    <dd>Geometry ruts (Cart Track profile) and shader ruts are at different U positions. Either keep <code>_RutPositionA</code> / <code>_RutPositionB</code> at 0.28 / 0.72 to match the profile, or switch the profile to Footpath and use shader ruts alone (Part 2, Step 6).</dd>
+    <dt>The whole patch looks like dirt (or like grass) with no path at all</dt>
+    <dd>The mask is constant. In Ground mode check <code>_MaskMode</code> matches the bake you ran (Coverage Texture vs Vertex Colour R) and that the coverage texture&rsquo;s sRGB is OFF &mdash; sRGB on a mask corrupts its mid-values. In Ribbon mode check the ribbon mesh actually has UVs (regenerate it) and that the material&rsquo;s Mode is Ribbon, not Ground.</dd>
+    <dt>Everything is far too dark or glossy in the ruts</dt>
+    <dd>The damp state is doing its job too hard for your texture set: if your dirt height runs low overall, <code>damp</code> saturates. Raise <code>_DampDarken</code> towards 0.85, lower <code>_DampSmoothnessBoost</code>, or lift the dirt set&rsquo;s height range when you repack it.</dd>
+  </dl>
+  </div></details>
+</section>
+
+<section id="research">
+  <h2><span class="n">09</span> Research &amp; sources</h2>
+  <details class="dropdown"><summary><span class="arrow" aria-hidden="true">&#9656;</span><span><span class="d-title">Why the path is built this way</span><span class="d-intro">The route comparison, the blend maths&rsquo; provenance, the Quest budget evidence, and what else is on the Asset Store &mdash; with the extrapolations labelled. Background reading — not needed to use the shader.</span></span></summary><div class="d-body">
+  <h3>The recommendation</h3>
+  <p>Do not build one uber-shader that does everything everywhere. Long paths want a <strong>spline ribbon</strong> (true direction, generated UVs, ruts and ridge as functions of U, opaque with a small lift and polygon offset); open ground wants <strong>planar two-material height blending</strong> driven by a mask baked from the same splines. Every fully automatic mask signal (noise, slope, height) fails the &ldquo;is it a path&rdquo; test, and every fully manual one (painted vertex colours, painted splats) fails the &ldquo;no hand-painting&rdquo; test &mdash; the bake is the only option that passes both. Transparent feather decals were rejected on fill-rate grounds, triplanar on sample count, POM on iterative cost.</p>
+  <h3>The blend maths</h3>
+  <p>The masked-depth form (strength = weight &times; priority &times; height; threshold = max &minus; depth; normalise the remainders) is InnoGames&rsquo; published production terrain shader for Built-in RP, including the property conventions <code>_Depth</code> (0.01&ndash;1, example 0.2) and per-material priorities (0.01&ndash;2). The smoothed vertex-colour form (mask &times; height difference through a smoothstep) is Shaderic&rsquo;s heightmap-blending write-up. Unity&rsquo;s own height blend (Terrain Lit, height from the mask map&rsquo;s blue channel) exists only in URP/HDRP &mdash; Unity&rsquo;s feature comparison lists the terrain PBR shader as not available in Built-in &mdash; which is why the blend is implemented in this custom shader at all.</p>
+  <h3>The Quest budget evidence</h3>
+  <p>VRChat&rsquo;s official Android content-optimisation doc (read live 2026-12-19) sets the frame: worlds &le; 100 MB after compression, roughly 250,000 triangles, textures aimed at 1024 maximum (&ldquo;the primary culprit of high memory usage&rdquo; above that), baked lighting, GPU Instancing, and &ldquo;avoid needing transparency completely &mdash; alpha fill rate is a significant performance sink for mobile GPUs&rdquo;. Custom world shaders are allowed on Android; avatar shader restrictions do not apply to worlds. Quest GPUs are tile-based: transparency disables early-Z rejection for affected tiles and forces read-modify-write blending, which is why the feather lives in the height blend instead of an alpha channel. The often-quoted POM figure (a scene dropping from 72 fps to ~40&ndash;50 fps) is a single Unreal/Quest 2 forum anecdote &mdash; direction only, not a measurement of this shader.</p>
+  <h3>What makes a path read as a path</h3>
+  <p>The look targets come from a path-texture generator&rsquo;s parameter list and mud-texture practice: two worn wheel ruts with damp earth gathering in them, a lighter packed centre, pebbles pressed into the earth (more showing at edges, where height blend lets them poke through first), dry cracks, and the rule that wet means dark and history collects in the low ground. In this build: ruts and wear live in the texture set + U-shaping, the ridge lives in mask logic, damp lives in the height-driven state, big pebbles live in instanced geometry, and footprints are sparse hero decals only.</p>
+  <h3>Comparable products (prices as listed 2026-12-19 — re-check before buying)</h3>
+  <ul>
+    <li><strong>EasyRoads3D Pro v3</strong> — $45. Spline road/path networks with terrain conforming, grass/tree removal and road-shape baking into the terrain splat map. The strongest off-the-shelf match for ribbon generation; expect to replace its road materials with this shader. A free version exists (no side objects, road types not editable), and a $15 HD Roads add-on.</li>
+    <li><strong>MicroSplat</strong> — Core free; Terrain Blending module $20 (Blend Distance, Normal Distance, Blend Contrast, Blend Curve, Slope Filter properties); Anti-Tiling module $20; Trax $35; the 11-module Terrain Collection $89. Built around Unity Terrain, not sculpted meshes &mdash; relevant if a project ever re-bases onto Terrain (Route D).</li>
+    <li><strong>Polyhart — Stylized Dirt Path: Material + Generator</strong> — $3.74 on the live itch.io page when read (a search listing showed $4.99; sale pricing moves). A texture set + Blender generator: 31 parameters (rut depth/width, clods, dry cracks, pebble count/size, earth colours, grass tufts), ruts along U, one tile = 3 &times; 3 m, 1024 + 2048 sets, URP Lit and Built-in Standard materials. Stylised, not photoreal &mdash; but exactly the right tiling convention for the ribbon route.</li>
+    <li><strong>Unity Polybrush</strong> — free. Mesh sculpting + vertex-colour painting; the hand-painting fallback in Part 4. Deprecated from Unity 6.3; current and relevant in 2022.3.</li>
+    <li><strong>Free texture sets</strong> — Poly Haven (CC0) and ambientCG publish ground/dirt/mud PBR sets; download at 1K and repack per Part 1.</li>
+  </ul>
+  <h3>Sources</h3>
+  <ul>
+    <li>VRChat — Android Content Optimization (verified live 2026-12-19): <a href="https://creators.vrchat.com/platforms/android/quest-content-optimization">creators.vrchat.com/platforms/android/quest-content-optimization</a></li>
+    <li>InnoGames — Terrain Shader in Unity (splat + masked depth blend, full BiRP shader): <a href="https://blog.innogames.com/terrain-shader-in-unity/">blog.innogames.com/terrain-shader-in-unity</a></li>
+    <li>Shaderic — Heightmap Blending (verified live): <a href="https://www.shaderic.com/projects/heightmap_blending/">shaderic.com/projects/heightmap_blending</a></li>
+    <li>Polyhart — Stylized Dirt Path Material + Generator (verified live): <a href="https://polyhart.itch.io/stylized-dirt-path-material-generator">polyhart.itch.io/stylized-dirt-path-material-generator</a></li>
+    <li>Unturned — LevelRoads system (spline ribbon construction): <a href="https://docs.57studios.net/sdk/level-roads-system">docs.57studios.net/sdk/level-roads-system</a></li>
+    <li>EasyRoads3D Pro v3 — Unity Asset Store: <a href="https://assetstore.unity.com/packages/tools/terrain/easyroads3d-pro-v3-469">assetstore.unity.com/packages/tools/terrain/easyroads3d-pro-v3-469</a></li>
+    <li>MicroSplat Terrain Collection — Unity Asset Store: <a href="https://assetstore.unity.com/packages/package/135693">assetstore.unity.com/packages/package/135693</a></li>
+    <li>Unity — render pipeline feature comparison (Terrain PBR and Decals not in Built-in): <a href="https://docs.unity.com/en-us/engine/6000.0/manual/render-pipelines/choose-a-render-pipeline/feature-comparison">docs.unity.com feature comparison</a></li>
+    <li>Unity — Polybrush manual: <a href="https://docs.unity3d.com/Packages/com.unity.polybrush@1.2/manual/index.html">docs.unity3d.com/Packages/com.unity.polybrush</a></li>
+  </ul>
+  </div></details>
+</section>
+</main>
+
+<div id="dl-modal" role="dialog" aria-modal="true" aria-labelledby="dl-title">
+  <div class="box">
+    <h3 id="dl-title">Download</h3>
+    <p>Are you sure you wish to download <strong id="dl-name">this file</strong>?</p>
+    <div class="row-btns">
+      <button type="button" id="dl-confirm">Download</button>
+      <button type="button" id="dl-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- Preview controls: names, ranges and defaults mirror the shader file ---------- */
+var CTL_GROUPS=[
+ {name:"Blend",open:true,ctls:[
+  {id:"HeightBlendDepth",label:"Height Blend Depth",prop:"_HeightBlendDepth",min:0.01,max:1,step:0.01,def:0.2},
+  {id:"GroundPriority",label:"Ground Priority",prop:"_GroundPriority",min:0.01,max:2,step:0.01,def:1},
+  {id:"DirtPriority",label:"Dirt Priority",prop:"_DirtPriority",min:0.01,max:2,step:0.01,def:1},
+  {id:"NoiseBreakup",label:"Noise Breakup",prop:"_NoiseBreakup",min:0,max:1,step:0.01,def:0.25}]},
+ {name:"Ribbon path",open:true,ctls:[
+  {id:"FeatherWidth",label:"Feather Width (m)",prop:"_FeatherWidth",min:0.05,max:2,step:0.05,def:0.6},
+  {id:"RutDepth",label:"Rut Depth",prop:"_RutDepth",min:0,max:1,step:0.01,def:0.5},
+  {id:"RutPositionA",label:"Rut Position A (U)",prop:"_RutPositionA",min:0.05,max:0.5,step:0.01,def:0.28},
+  {id:"RutPositionB",label:"Rut Position B (U)",prop:"_RutPositionB",min:0.5,max:0.95,step:0.01,def:0.72},
+  {id:"CentreRidgeGrass",label:"Centre Ridge Grass",prop:"_CentreRidgeGrass",min:0,max:1,step:0.01,def:0.6},
+  {id:"WornCentreLighten",label:"Worn Centre Lighten",prop:"_WornCentreLighten",min:0,max:0.5,step:0.01,def:0.15}]},
+ {name:"Damp — mud as a state",open:true,ctls:[
+  {id:"DampDarken",label:"Damp Darken (1 = off)",prop:"_DampDarken",min:0.3,max:1,step:0.01,def:0.7},
+  {id:"DampSmoothnessBoost",label:"Damp Smoothness Boost",prop:"_DampSmoothnessBoost",min:0,max:1,step:0.01,def:0.35}]},
+ {name:"Viewer",open:true,ctls:[
+  {id:"showRibbon",label:"Show the ribbon (Route A) — off shows the baked ground path alone (Route B)",type:"check",def:true},
+  {id:"showStones",label:"Show scattered edge stones (instanced meshes)",type:"check",def:true},
+  {id:"autoOrbit",label:"Slow auto-orbit",type:"check",def:true}]}
+];
+var P={};
+CTL_GROUPS.forEach(function(g){g.ctls.forEach(function(c){P[c.id]=c.def;});});
+var ctlEls={};
+function fmt(c,v){return c.type==="check"?(v?"on":"off"):Number(v).toFixed(2);}
+function buildControls(){
+  var host=document.getElementById("controls");
+  CTL_GROUPS.forEach(function(g){
+    var det=document.createElement("details"); if(g.open)det.open=true;
+    var sum=document.createElement("summary"); sum.textContent=g.name; det.appendChild(sum);
+    g.ctls.forEach(function(c){
+      var row=document.createElement("div"); row.className="row";
+      var lab=document.createElement("label"); lab.htmlFor="ctl-"+c.id;
+      lab.innerHTML=c.label+(c.prop?'<span class="prop">'+c.prop+"</span>":"");
+      row.appendChild(lab);
+      var inp, valEl;
+      if(c.type==="check"){
+        inp=document.createElement("input"); inp.type="checkbox"; inp.className="ctl"; inp.checked=!!c.def;
+        inp.addEventListener("change",function(){P[c.id]=inp.checked; valEl.textContent=fmt(c,P[c.id]); markPresetCustom();});
+      }else{
+        inp=document.createElement("input"); inp.type="range";
+        inp.min=c.min; inp.max=c.max; inp.step=c.step; inp.value=c.def;
+        inp.addEventListener("input",function(){P[c.id]=parseFloat(inp.value); valEl.textContent=fmt(c,P[c.id]); markPresetCustom();});
+      }
+      inp.id="ctl-"+c.id; row.appendChild(inp);
+      valEl=document.createElement("span"); valEl.className="val"; valEl.textContent=fmt(c,P[c.id]);
+      row.appendChild(valEl);
+      ctlEls[c.id]={inp:inp,val:valEl,ctl:c};
+      det.appendChild(row);
+    });
+    host.appendChild(det);
+  });
+}
+function applyState(){
+  Object.keys(ctlEls).forEach(function(id){
+    var e=ctlEls[id];
+    if(e.ctl.type==="check"){e.inp.checked=!!P[id];}
+    else{e.inp.value=P[id];}
+    e.val.textContent=fmt(e.ctl,P[id]);
+  });
+}
+/* ---------- Presets ---------- */
+var PRESETS=[
+ {id:"cart",name:"Cart Track",note:"The default material values: twin ruts, grassy centre ridge, 0.6 m feather, height blend depth 0.2.",
+  v:{HeightBlendDepth:0.2,GroundPriority:1,DirtPriority:1,NoiseBreakup:0.25,FeatherWidth:0.6,RutDepth:0.5,RutPositionA:0.28,RutPositionB:0.72,CentreRidgeGrass:0.6,WornCentreLighten:0.15,DampDarken:0.7,DampSmoothnessBoost:0.35}},
+ {id:"footpath",name:"Footpath",note:"Rut Depth 0.15, Centre Ridge Grass 0 (one worn line, no twin ruts), feather 0.35 m, centre lighten 0.22, damp mostly off.",
+  v:{HeightBlendDepth:0.2,GroundPriority:1,DirtPriority:1,NoiseBreakup:0.3,FeatherWidth:0.35,RutDepth:0.15,RutPositionA:0.28,RutPositionB:0.72,CentreRidgeGrass:0,WornCentreLighten:0.22,DampDarken:0.85,DampSmoothnessBoost:0.15}},
+ {id:"muddy",name:"Muddy Hollow",note:"Damp Darken 0.45, Damp Smoothness Boost 0.85, Rut Depth 0.8, Dirt Priority 1.3 — the mud state pushed hard; the lows go dark and glossy.",
+  v:{HeightBlendDepth:0.3,GroundPriority:1,DirtPriority:1.3,NoiseBreakup:0.25,FeatherWidth:0.6,RutDepth:0.8,RutPositionA:0.28,RutPositionB:0.72,CentreRidgeGrass:0.2,WornCentreLighten:0.05,DampDarken:0.45,DampSmoothnessBoost:0.85}},
+ {id:"fresh",name:"Fresh-Cut Path",note:"Feather 0.25 m, Noise Breakup 0.08, Height Blend Depth 0.12, Centre Ridge Grass 0.85 — crisp edges, grass ridge still standing, almost no wear.",
+  v:{HeightBlendDepth:0.12,GroundPriority:1,DirtPriority:1,NoiseBreakup:0.08,FeatherWidth:0.25,RutDepth:0.35,RutPositionA:0.28,RutPositionB:0.72,CentreRidgeGrass:0.85,WornCentreLighten:0.1,DampDarken:0.9,DampSmoothnessBoost:0.05}},
+ {id:"lane",name:"Worn Village Lane",note:"Feather 1.4 m, Noise Breakup 0.5, Height Blend Depth 0.45, Dirt Priority 0.85 — the path dissolves into the ground at the edges.",
+  v:{HeightBlendDepth:0.45,GroundPriority:1,DirtPriority:0.85,NoiseBreakup:0.5,FeatherWidth:1.4,RutDepth:0.3,RutPositionA:0.28,RutPositionB:0.72,CentreRidgeGrass:0.35,WornCentreLighten:0.2,DampDarken:0.75,DampSmoothnessBoost:0.25}}
+];
+var activePreset="cart";
+function markPresetCustom(){
+  if(activePreset==="custom")return;
+  activePreset="custom";
+  document.querySelectorAll("#presets button").forEach(function(b){b.classList.remove("on");});
+  document.getElementById("preset-note").textContent="Custom — you have moved a slider away from the preset values. Tap a preset to return to a known set.";
+}
+function buildPresets(){
+  var host=document.getElementById("presets");
+  PRESETS.forEach(function(pr){
+    var b=document.createElement("button"); b.type="button"; b.textContent=pr.name; b.dataset.preset=pr.id;
+    if(pr.id===activePreset)b.classList.add("on");
+    b.addEventListener("click",function(){
+      Object.keys(pr.v).forEach(function(k){P[k]=pr.v[k];});
+      activePreset=pr.id; applyState();
+      document.querySelectorAll("#presets button").forEach(function(x){x.classList.toggle("on",x.dataset.preset===pr.id);});
+      document.getElementById("preset-note").textContent=pr.note;
+    });
+    host.appendChild(b);
+  });
+  document.getElementById("preset-note").textContent=PRESETS[0].note;
+  document.getElementById("reset-controls").addEventListener("click",function(){
+    CTL_GROUPS.forEach(function(g){g.ctls.forEach(function(c){P[c.id]=c.def;});});
+    activePreset="cart"; applyState();
+    document.querySelectorAll("#presets button").forEach(function(x){x.classList.toggle("on",x.dataset.preset==="cart");});
+    document.getElementById("preset-note").textContent=PRESETS[0].note;
+  });
+}
+/* ---------- Property spec table ---------- */
+var SPEC=[
+ ["_Mode","Enum: Ground 0 / Ribbon 1 · default 0 (Ground)","Which of the two material modes this material runs. Set per material; both modes share the texture sets below."],
+ ["_GroundAlbedoHeight","Texture (sRGB on) · —","Ground set, part 1: RGB = albedo, A = height (pebbles/clods high, packed earth low). Height in alpha is what makes the height blend free."],
+ ["_GroundNormal","Texture (Normal Map) · —","Ground set, part 2: tangent-space normal. Sampled planar; treated as if UV tangents were world X/Z — valid while the surface faces up."],
+ ["_GroundScale","Float · default 0.3333","Ground sampling scale in tiles per metre, planar from world XZ. 0.3333 = one tile per 3 m."],
+ ["_GroundTint","Colour · default white","Overall tint multiplier for the ground set."],
+ ["_GroundSmoothness","Range 0–1 · default 0.05","Dry smoothness of the ground material (scalar — there is no packed mask map)."],
+ ["_GroundPriority","Range 0.01–2 · default 1","Height-blend priority of the ground material (InnoGames _Prio convention). Higher = wins more of the edge."],
+ ["_DirtAlbedoHeight","Texture (sRGB on) · —","Dirt set, part 1: RGB = albedo, A = height. In Ribbon mode sampled from the ribbon UVs; in Ground mode planar from world XZ."],
+ ["_DirtNormal","Texture (Normal Map) · —","Dirt set, part 2: tangent-space normal (rut walls, pebbles, cracks)."],
+ ["_DirtScale","Float · default 0.3333","Ground mode only: dirt sampling scale in tiles per metre. Unused in Ribbon mode — the ribbon UVs carry the scale."],
+ ["_DirtTint","Colour · default white","Overall tint multiplier for the dirt set."],
+ ["_DirtSmoothness","Range 0–1 · default 0.1","Dry smoothness of the dirt material (scalar)."],
+ ["_DirtPriority","Range 0.01–2 · default 1","Height-blend priority of the dirt material. Higher = the path pushes further into the ground at edges."],
+ ["_MaskMode","Enum: Vertex Colour R 0 / Coverage Texture 1 / Ribbon U 2 · default 1","Ground mode: where the mask comes from. Ribbon mode always uses Ribbon U. Vertex Colour R is the budget fallback (Route C)."],
+ ["_CoverageTex","Texture (sRGB OFF) · default black","The baked distance-to-path coverage texture; R channel is the mask. One per ground patch. Written by PathCoverageBaker."],
+ ["_PatchOrigin","Vector · default (0,0,0,0)","World XZ of the coverage patch's minimum corner, stored in the vector's XY. Set by the baker; keep in sync or the path shifts."],
+ ["_PatchSize","Float · default 50","Size of the square coverage patch in metres. Set by the baker from the patch bounds."],
+ ["_HeightBlendDepth","Range 0.01–1 · default 0.2","The masked-depth threshold (InnoGames _Depth). Small = crisp, winner-takes-most edges; large = falls back towards a plain cross-fade."],
+ ["_NoiseBreakup","Range 0–1 · default 0.25","How far world-space noise perturbs the mask before blending. Breaks the edge up; never defines the path. At 0 the perturbation is skipped."],
+ ["_MacroTex","Texture (sRGB OFF) · default white","One shared macro/noise texture for the whole world: R = large-scale colour variation, G = mask breakup noise. The anti-tiling sample."],
+ ["_MacroScale","Float · default 0.05","Macro sampling scale in tiles per metre. 0.05 = one tile per 20 m."],
+ ["_FeatherWidth","Float (metres) · default 0.6","Ribbon mode: distance from each ribbon edge over which the U-mask falls 1 → 0. Converted with _PathWidth."],
+ ["_PathWidth","Float (metres) · default 3","Ribbon mode: the ribbon's width in metres. Must match the generator's Width value for the feather maths to be in metres."],
+ ["_RutPositionA","Range 0.05–0.5 · default 0.28","Ribbon mode: U position of the first wheel rut. Matches the Cart Track geometry profile's rut at U 0.28."],
+ ["_RutPositionB","Range 0.5–0.95 · default 0.72","Ribbon mode: U position of the second wheel rut. Matches the Cart Track geometry profile's rut at U 0.72."],
+ ["_RutDepth","Range 0–1 · default 0.5","Ribbon mode: how deep the ruts cut into the dirt height (and darken). Ruts sit low, so they collect damp automatically. At 0, texture ruts still show in the normal map."],
+ ["_CentreRidgeGrass","Range 0–1 · default 0.6","Ribbon mode: how strongly the centre band blends back towards the ground material — the grassy ridge between wheel ruts. 0 for footpaths."],
+ ["_WornCentreLighten","Range 0–0.5 · default 0.15","Ribbon mode: how much traffic lightens the worn centre band of the dirt albedo."],
+ ["_DampDarken","Range 0.3–1 · default 0.7","Both modes: albedo multiplier in damp areas (low height × high dirt weight). 1 = damp state off. Wet ground is dark ground."],
+ ["_DampSmoothnessBoost","Range 0–1 · default 0.35","Both modes: smoothness added in damp areas. Together with _DampDarken this is the whole mud state — there is no third material."]
+];
+function buildSpec(){
+  var t=document.getElementById("spec-table");
+  var html="<tr><th>Property</th><th>Type · range · default — and what it does</th></tr>";
+  SPEC.forEach(function(r){html+="<tr><th><code>"+r[0]+"</code></th><td><strong>"+r[1]+"</strong><br>"+r[2]+"</td></tr>";});
+  t.innerHTML=html;
+}
+/* ---------- Step checklists (session-only ticks) ---------- */
+function wireChecklists(){
+  document.querySelectorAll(".checklist-block").forEach(function(block){
+    var boxes=block.querySelectorAll('input[type="checkbox"]');
+    var count=block.querySelector(".step-progress .count");
+    var fill=block.querySelector(".step-progress .fill");
+    function update(){
+      var done=0; boxes.forEach(function(b){ if(b.checked)done++; b.closest(".step-item").classList.toggle("done",b.checked); });
+      count.textContent=done+" / "+boxes.length+" done";
+      fill.style.width=(boxes.length?100*done/boxes.length:0)+"%";
+    }
+    boxes.forEach(function(b){b.addEventListener("change",update);});
+    var reset=block.querySelector(".step-reset");
+    if(reset)reset.addEventListener("click",function(){boxes.forEach(function(b){b.checked=false;});update();});
+    update();
+  });
+}
+/* ---------- Download confirmation + verify ---------- */
+function wireDownloads(){
+  var modal=document.getElementById("dl-modal");
+  var nameEl=document.getElementById("dl-name");
+  var pending=null;
+  document.querySelectorAll("[data-dl]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      pending=btn.getAttribute("data-dl");
+      nameEl.textContent=btn.getAttribute("data-name")||"this file";
+      modal.classList.add("open");
+    });
+  });
+  document.getElementById("dl-cancel").addEventListener("click",function(){modal.classList.remove("open");pending=null;});
+  modal.addEventListener("click",function(e){if(e.target===modal){modal.classList.remove("open");pending=null;}});
+  document.getElementById("dl-confirm").addEventListener("click",function(){
+    if(pending){
+      var a=document.createElement("a"); a.href=pending; a.download=pending.split("/").pop();
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+    modal.classList.remove("open"); pending=null;
+  });
+  var vb=document.getElementById("verify-btn"), vbox=document.getElementById("verify-box");
+  vb.addEventListener("click",function(){
+    var open=vbox.classList.toggle("open");
+    vb.setAttribute("aria-expanded",open?"true":"false");
+  });
+}
+buildControls(); buildPresets(); buildSpec(); wireChecklists(); wireDownloads();
+</script>
+
+<script>
+"use strict";
+/* ================= WebGL preview — same maths, properties and presets as the download ================= */
+(function(){
+var canvas=document.getElementById("gl");
+var gl=canvas.getContext("webgl2",{antialias:true,alpha:false});
+if(!gl){document.getElementById("fallback").style.display="block";canvas.style.display="none";return;}
+var loseExt=gl.getExtension("WEBGL_lose_context");
+
+/* ---- deterministic noise ---- */
+function hash2(x,y){var s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s);}
+function vnoise(x,y){
+  var xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;
+  var u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+  return hash2(xi,yi)*(1-u)*(1-v)+hash2(xi+1,yi)*u*(1-v)+hash2(xi,yi+1)*(1-u)*v+hash2(xi+1,yi+1)*u*v;
+}
+function fbm(x,y,oct){var a=0.5,f=1,s=0,n=0;for(var i=0;i<oct;i++){s+=a*vnoise(x*f,y*f);n+=a;a*=0.5;f*=2.03;}return s/n;}
+var seed=7; function rnd(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646;}
+
+/* ---- the path spline (same control route for ribbon, coverage bake and stones) ---- */
+var CTRL=[[-26,-20],[-16,-8],[-7,-13],[1,-2],[6,9],[14,7],[20,17],[26,24]];
+function catmull(pts,t){
+  var n=pts.length, scaled=t*(n-1), i=Math.min(Math.floor(scaled),n-2), f=scaled-i;
+  var p0=pts[Math.max(i-1,0)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(i+2,n-1)];
+  function cr(a,b,c,d){return 0.5*((2*b)+(-a+c)*f+(2*a-5*b+4*c-d)*f*f+(-a+3*b-3*c+d)*f*f*f);}
+  return [cr(p0[0],p1[0],p2[0],p3[0]), cr(p0[1],p1[1],p2[1],p3[1])];
+}
+var SPLINE=[]; for(var si=0;si<=400;si++)SPLINE.push(catmull(CTRL,si/400));
+var HOLLOW=catmull(CTRL,0.55);
+
+/* ---- terrain height ---- */
+function groundH(x,z){
+  var h=0.55*Math.sin(x*0.10+1.3)*Math.cos(z*0.085-0.5)
+       +0.85*(fbm(x*0.045+7.3,z*0.045+3.1,3)-0.5)
+       +0.18*(fbm(x*0.35,z*0.35,2)-0.5);
+  var dx=x-HOLLOW[0],dz=z-HOLLOW[1];
+  h-=0.5*Math.exp(-(dx*dx+dz*dz)/11.0); /* the muddy hollow */
+  return h;
+}
+
+/* ---- texture set generation (stand-ins with the same packing: albedo RGB + height A) ---- */
+function makeTexData(size,fn){
+  var alb=new Uint8Array(size*size*4), hgt=new Float32Array(size*size);
+  for(var y=0;y<size;y++)for(var x=0;x<size;x++){
+    var r=fn(x/size,y/size,x,y); var idx=(y*size+x)*4;
+    alb[idx]=r[0];alb[idx+1]=r[1];alb[idx+2]=r[2];alb[idx+3]=Math.round(r[3]*255);
+    hgt[y*size+x]=r[3];
+  }
+  return {alb:alb,hgt:hgt,size:size};
+}
+function normalFromHeight(h,size,strength){
+  var out=new Uint8Array(size*size*4);
+  function H(x,y){return h[((y+size)%size)*size+((x+size)%size)];}
+  for(var y=0;y<size;y++)for(var x=0;x<size;x++){
+    var dx=(H(x+1,y)-H(x-1,y))*strength, dy=(H(x,y+1)-H(x,y-1))*strength;
+    var inv=1/Math.sqrt(dx*dx+dy*dy+1);
+    var idx=(y*size+x)*4;
+    out[idx]=Math.round((-dx*inv*0.5+0.5)*255);
+    out[idx+1]=Math.round((-dy*inv*0.5+0.5)*255);
+    out[idx+2]=Math.round((inv*0.5+0.5)*255);
+    out[idx+3]=255;
+  }
+  return out;
+}
+/* pebbles shared by dirt albedo + height so they sit in both */
+var PEBBLES=[]; for(var pi=0;pi<700;pi++)PEBBLES.push([rnd(),rnd(),0.004+rnd()*0.011,0.55+rnd()*0.45]);
+var seedBeforeStones=seed;
+function pebbleAt(u,v){
+  var best=0;
+  for(var i=0;i<PEBBLES.length;i++){
+    var p=PEBBLES[i],du=u-p[0],dv=v-p[1];
+    du-=Math.round(du); dv-=Math.round(dv);
+    var d=Math.sqrt(du*du+dv*dv);
+    if(d<p[2]){var t=1-d/p[2]; if(t*p[3]>best)best=t*p[3];}
+  }
+  return best;
+}
+var TS=512;
+var groundSet=makeTexData(TS,function(u,v){
+  var patch=fbm(u*5+11,v*5+4,3);
+  var blade=fbm(u*46,v*46,2);
+  var grass=[86,104,44], earth=[116,94,58];
+  var m=Math.min(1,Math.max(0,(patch-0.32)*2.6));
+  var r=grass[0]*(1-m)+earth[0]*m, g=grass[1]*(1-m)+earth[1]*m, b=grass[2]*(1-m)+earth[2]*m;
+  var sp=(blade-0.5)*36;
+  var hgt=0.62+ (patch-0.5)*0.35 + (blade-0.5)*0.3;
+  return [r+sp,g+sp*0.9,b+sp*0.4, Math.min(1,Math.max(0.05,hgt))];
+});
+var dirtSet=makeTexData(TS,function(u,v){
+  var base=fbm(u*6+2,v*6+9,3), fine=fbm(u*30+5,v*30+1,2);
+  var r=128+(base-0.5)*44+(fine-0.5)*22, g=98+(base-0.5)*36+(fine-0.5)*16, b=64+(base-0.5)*24+(fine-0.5)*10;
+  var peb=pebbleAt(u,v);
+  if(peb>0){var sh=0.75+peb*0.5; r=118*sh; g=108*sh; b=96*sh;}
+  var crack=Math.max(0,1-Math.abs(fbm(u*9+21,v*9+13,2)-0.5)*14)*0.35;
+  r*=1-crack; g*=1-crack; b*=1-crack;
+  var hgt=0.42+(base-0.5)*0.25+peb*0.55-crack*0.3;
+  return [r,g,b, Math.min(1,Math.max(0.03,hgt))];
+});
+var groundN=normalFromHeight(groundSet.hgt,TS,2.2);
+var dirtN=normalFromHeight(dirtSet.hgt,TS,2.6);
+var macroData=new Uint8Array(256*256*4);
+for(var my=0;my<256;my++)for(var mx=0;mx<256;mx++){
+  var mi=(my*256+mx)*4;
+  macroData[mi]=Math.round(fbm(mx/256*4,my/256*4,3)*255);
+  macroData[mi+1]=Math.round(fbm(mx/256*13+9,my/256*13+4,3)*255);
+  macroData[mi+2]=128; macroData[mi+3]=255;
+}
+/* coverage bake: distance to the spline, bucketed — the same bake the Unity tool runs */
+var COV=512, WORLD=56, ORIGIN=-28;
+var covData=new Uint8Array(COV*COV*4);
+(function(){
+  var cell=4, grid={};
+  SPLINE.forEach(function(p,idx){
+    var k=Math.floor((p[0]-ORIGIN)/cell)+":"+Math.floor((p[1]-ORIGIN)/cell);
+    (grid[k]=grid[k]||[]).push(p);
+  });
+  function covAt(wx,wz){
+    var cx=Math.floor((wx-ORIGIN)/cell), cz=Math.floor((wz-ORIGIN)/cell), best=1e9;
+    for(var a=-1;a<=1;a++)for(var b=-1;b<=1;b++){
+      var arr=grid[(cx+a)+":"+(cz+b)]; if(!arr)continue;
+      for(var i=0;i<arr.length;i++){var dx=wx-arr[i][0],dz=wz-arr[i][1],d=dx*dx+dz*dz; if(d<best)best=d;}
+    }
+    var dist=Math.sqrt(best);
+    if(dist<=1.5)return 1; if(dist>=2.7)return 0; return 1-(dist-1.5)/1.2;
+  }
+  for(var y=0;y<COV;y++)for(var x=0;x<COV;x++){
+    var c=Math.round(covAt(ORIGIN+(x+0.5)/COV*WORLD, ORIGIN+(y+0.5)/COV*WORLD)*255);
+    var idx=(y*COV+x)*4; covData[idx]=c;covData[idx+1]=c;covData[idx+2]=c;covData[idx+3]=255;
+  }
+})();
+
+/* ---- GL helpers ---- */
+function tex(data,w,h,wrap){
+  var t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  return t;
+}
+function shader(type,src){
+  var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function program(vs,fs){
+  var p=gl.createProgram();
+  gl.attachShader(p,shader(gl.VERTEX_SHADER,vs)); gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+var VS="#version 300 es\n"+
+"layout(location=0) in vec3 aPos; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUV;"+
+"layout(location=3) in vec3 aSide; layout(location=4) in vec3 aTan;"+
+"uniform mat4 uMVP; out vec3 vWP; out vec3 vN; out vec2 vUV; out vec3 vSide; out vec3 vTan;"+
+"void main(){vWP=aPos;vN=aN;vUV=aUV;vSide=aSide;vTan=aTan;gl_Position=uMVP*vec4(aPos,1.0);}";
+var FS="#version 300 es\n"+
+"precision highp float;"+
+"uniform sampler2D uGroundAH,uGroundN,uDirtAH,uDirtN,uMacro,uCoverage;"+
+"uniform float uMode,uDepth,uGPrio,uDPrio,uNoise,uFeather,uRutA,uRutB,uRutDepth,uRidge,uWorn,uDampDark,uDampBoost;"+
+"uniform vec3 uCam;"+
+"in vec3 vWP; in vec3 vN; in vec2 vUV; in vec3 vSide; in vec3 vTan; out vec4 frag;"+
+"void main(){"+
+" vec4 macro=texture(uMacro,vWP.xz*0.05);"+
+" float brk=texture(uMacro,vWP.xz*0.3).g;"+
+" float mask; vec2 dirtUV; float rut=0.0;"+
+" if(uMode>0.5){"+
+"   dirtUV=vUV; float u=vUV.x;"+
+"   float edgeDist=(0.5-abs(u-0.5))*3.0;"+
+"   mask=clamp(edgeDist/max(uFeather,0.01),0.0,1.0);"+
+"   float gA=exp(-pow((u-uRutA)/0.055,2.0));"+
+"   float gB=exp(-pow((u-uRutB)/0.055,2.0));"+
+"   rut=clamp(gA+gB,0.0,1.0)*uRutDepth;"+
+"   float ridgeBand=1.0-clamp(abs(u-0.5)/0.14,0.0,1.0);"+
+"   float ridge=ridgeBand*uRidge*(0.35+0.65*brk);"+
+"   mask=clamp(mask-ridge*mask,0.0,1.0);"+
+" } else {"+
+"   dirtUV=vWP.xz/3.0;"+
+"   mask=texture(uCoverage,(vWP.xz-vec2(-28.0))/56.0).r;"+
+" }"+
+" if(uNoise>0.001) mask=clamp(mask+(brk-0.5)*uNoise,0.0,1.0);"+
+" vec4 gAH=texture(uGroundAH,vWP.xz/3.0);"+
+" vec4 dAH;"+
+" if(uMode>0.5){"+
+"   dAH=texture(uDirtAH,dirtUV);"+
+"   dAH.a=clamp(dAH.a-rut*0.5,0.0,1.0);"+
+"   dAH.rgb*=(1.0-rut*0.25);"+
+"   float centre=1.0-clamp(abs(dirtUV.x-0.5)/0.28,0.0,1.0);"+
+"   dAH.rgb+=centre*uWorn*(1.0-rut);"+
+" } else { dAH=texture(uDirtAH,dirtUV); }"+
+" vec3 gN=texture(uGroundN,vWP.xz/3.0).rgb*2.0-1.0;"+
+" vec3 dN=texture(uDirtN,dirtUV).rgb*2.0-1.0;"+
+" float sG=(1.0-mask)*uGPrio*gAH.a;"+
+" float sD=mask*uDPrio*dAH.a;"+
+" float thr=max(sG,sD)-uDepth;"+
+" float wG=max(sG-thr,0.0); float wD=max(sD-thr,0.0);"+
+" float sum=max(wG+wD,0.0001); wG/=sum; wD/=sum;"+
+" vec3 alb=gAH.rgb*wG+dAH.rgb*wD;"+
+" float hgt=gAH.a*wG+dAH.a*wD;"+
+" alb*=(0.85+0.30*macro.r);"+
+" float damp=wD*(1.0-hgt);"+
+" if(uMode>0.5) damp=clamp(damp+rut*wD*0.5,0.0,1.0);"+
+" alb*=mix(1.0,uDampDark,damp);"+
+" vec3 tn=normalize(gN*wG+dN*wD+vec3(0.0,0.0,0.001));"+
+" vec3 N=normalize(vSide*tn.x+vTan*tn.y+vN*tn.z);"+
+" vec3 L=normalize(vec3(-0.45,0.8,0.35));"+
+" float diff=max(dot(N,L),0.0);"+
+" vec3 V=normalize(uCam-vWP);"+
+" vec3 H=normalize(L+V);"+
+" float smth=0.05*wG+0.1*wD+uDampBoost*damp;"+
+" float spec=pow(max(dot(N,H),0.0),30.0)*smth*0.6;"+
+" vec3 col=alb*(0.34+0.78*diff)+spec;"+
+" float dist=length(uCam-vWP);"+
+" col=mix(col,vec3(0.055,0.07,0.09),smoothstep(34.0,80.0,dist));"+
+" frag=vec4(col,1.0);"+
+"}";
+/* GL objects are declared here in the shared scope and only ASSIGNED inside
+   initGL() below, so a context restore can rebuild them without trapping
+   any name the render loop or handlers use. */
+var prog=null, U={}, texGroundAH=null, texGroundN=null, texDirtAH=null, texDirtN=null, texMacro=null, texCov=null;
+
+/* ---- geometry ---- */
+function upload(pos,nor,uv,side,tan,idx){
+  var vao=gl.createVertexArray(); gl.bindVertexArray(vao);
+  function buf(loc,data,sz){var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,sz,gl.FLOAT,false,0,0);}
+  buf(0,pos,3); buf(1,nor,3); buf(2,uv,2); buf(3,side,3); buf(4,tan,3);
+  var ib=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(idx),gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return {vao:vao,count:idx.length};
+}
+function terrainMesh(){
+  var SEG=120, pos=[],nor=[],uv=[],side=[],tan=[],idx=[];
+  for(var j=0;j<=SEG;j++)for(var i=0;i<=SEG;i++){
+    var x=ORIGIN+i/SEG*WORLD, z=ORIGIN+j/SEG*WORLD, y=groundH(x,z);
+    pos.push(x,y,z);
+    var e=0.35, dx=groundH(x+e,z)-groundH(x-e,z), dz=groundH(x,z+e)-groundH(x,z-e);
+    var inv=1/Math.sqrt(dx*dx+4*e*e+dz*dz);
+    nor.push(-dx*inv,2*e*inv,-dz*inv);
+    uv.push(0,0); side.push(1,0,0); tan.push(0,0,1);
+  }
+  for(var j2=0;j2<SEG;j2++)for(var i2=0;i2<SEG;i2++){
+    var a=j2*(SEG+1)+i2,b=a+1,c=a+SEG+1,d=c+1; idx.push(a,c,b,b,c,d);
+  }
+  return upload(pos,nor,uv,side,tan,idx);
+}
+function ribbonMesh(){
+  var PROF_U=[0,0.17,0.28,0.5,0.72,0.83,1], PROF_Y=[0.015,0,-0.035,0.012,-0.035,0,0.015];
+  var ROWS=220, ACROSS=7, pos=[],nor=[],uv=[],side=[],tan=[],idx=[];
+  var cum=0, prev=null;
+  for(var r=0;r<=ROWS;r++){
+    var t=r/ROWS, c=catmull(CTRL,t), c2=catmull(CTRL,Math.min(1,t+0.004));
+    var tx=c2[0]-c[0], tz=c2[1]-c[1], tl=Math.sqrt(tx*tx+tz*tz)||1; tx/=tl; tz/=tl;
+    var sx=-tz, sz=tx;
+    if(prev)cum+=Math.sqrt((c[0]-prev[0])*(c[0]-prev[0])+(c[1]-prev[1])*(c[1]-prev[1]));
+    prev=c;
+    var span=Math.min(Math.floor(t*(CTRL.length-1)),CTRL.length-2), mirror=(span%2)===1;
+    for(var k=0;k<ACROSS;k++){
+      var px=c[0]+sx*(PROF_U[k]-0.5)*3, pz=c[1]+sz*(PROF_U[k]-0.5)*3;
+      var py=groundH(px,pz)+0.03+PROF_Y[k];
+      pos.push(px,py,pz); nor.push(0,1,0);
+      uv.push(mirror?1-PROF_U[k]:PROF_U[k], cum/3);
+      side.push(sx,0,sz); tan.push(tx,0,tz);
+    }
+  }
+  for(var r2=0;r2<ROWS;r2++)for(var k2=0;k2<ACROSS-1;k2++){
+    var a=r2*ACROSS+k2,b=a+1,cc=a+ACROSS,d=cc+1; idx.push(a,b,cc,b,d,cc);
+  }
+  /* smooth normals from faces */
+  var nrm=new Float32Array(pos.length);
+  for(var f=0;f<idx.length;f+=3){
+    var i0=idx[f]*3,i1=idx[f+1]*3,i2=idx[f+2]*3;
+    var ax=pos[i1]-pos[i0],ay=pos[i1+1]-pos[i0+1],az=pos[i1+2]-pos[i0+2];
+    var bx=pos[i2]-pos[i0],by=pos[i2+1]-pos[i0+1],bz=pos[i2+2]-pos[i0+2];
+    var nx=ay*bz-az*by, ny=az*bx-ax*bz, nz=ax*by-ay*bx;
+    [i0,i1,i2].forEach(function(ii){nrm[ii]+=nx;nrm[ii+1]+=ny;nrm[ii+2]+=nz;});
+  }
+  for(var v=0;v<nrm.length;v+=3){var l=Math.sqrt(nrm[v]*nrm[v]+nrm[v+1]*nrm[v+1]+nrm[v+2]*nrm[v+2])||1;nrm[v]/=l;nrm[v+1]/=l;nrm[v+2]/=l;}
+  nor=Array.from(nrm);
+  return upload(pos,nor,uv,side,tan,idx);
+}
+/* stones: merged low-poly octahedra, denser at path edges */
+var stoneProg=null, stoneU={mvp:null,cam:null};
+var STONE_VS="#version 300 es\nlayout(location=0) in vec3 aPos; layout(location=1) in vec3 aN; layout(location=2) in vec3 aCol; uniform mat4 uMVP; out vec3 vN; out vec3 vCol; out vec3 vWP; void main(){vN=aN;vCol=aCol;vWP=aPos;gl_Position=uMVP*vec4(aPos,1.0);}";
+var STONE_FS="#version 300 es\nprecision highp float; in vec3 vN; in vec3 vCol; in vec3 vWP; uniform vec3 uCam; out vec4 frag; void main(){vec3 L=normalize(vec3(-0.45,0.8,0.35)); float d=max(dot(normalize(vN),L),0.0); vec3 col=vCol*(0.34+0.78*d); float dist=length(uCam-vWP); col=mix(col,vec3(0.055,0.07,0.09),smoothstep(34.0,80.0,dist)); frag=vec4(col,1.0);}";
+function stoneMesh(){
+  var OCT=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+  var FACES=[[0,2,4],[4,2,1],[1,2,5],[5,2,0],[4,3,0],[1,3,4],[5,3,1],[0,3,5]];
+  var pos=[],nor=[],col=[];
+  for(var s=0;s<110;s++){
+    var t=rnd(), c=catmull(CTRL,t), c2=catmull(CTRL,Math.min(1,t+0.004));
+    var tx=c2[0]-c[0],tz=c2[1]-c[1],tl=Math.sqrt(tx*tx+tz*tz)||1; tx/=tl;tz/=tl;
+    var sgn=rnd()<0.5?-1:1, lat=sgn*(1.35+rnd()*1.5);
+    var px=c[0]-tz*lat, pz=c[1]+tx*lat;
+    if(Math.abs(px)>27||Math.abs(pz)>27)continue;
+    var sc=0.035+rnd()*0.075, py=groundH(px,pz)+sc*0.35;
+    var rot=rnd()*Math.PI*2, cs=Math.cos(rot), sn=Math.sin(rot);
+    var shade=0.8+rnd()*0.4, base=[0.40*shade,0.37*shade,0.33*shade];
+    FACES.forEach(function(f){
+      var vs=f.map(function(vi){var o=OCT[vi];return [o[0]*cs-o[2]*sn,o[1],o[0]*sn+o[2]*cs];});
+      var ax=vs[1][0]-vs[0][0],ay=vs[1][1]-vs[0][1],az=vs[1][2]-vs[0][2];
+      var bx=vs[2][0]-vs[0][0],by=vs[2][1]-vs[0][1],bz=vs[2][2]-vs[0][2];
+      var nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,il=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
+      vs.forEach(function(v){pos.push(px+v[0]*sc,py+v[1]*sc,pz+v[2]*sc);nor.push(nx*il,ny*il,nz*il);col.push(base[0],base[1],base[2]);});
+    });
+  }
+  var vao=gl.createVertexArray(); gl.bindVertexArray(vao);
+  function buf(loc,data,sz){var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,sz,gl.FLOAT,false,0,0);}
+  buf(0,pos,3); buf(1,nor,3); buf(2,col,3);
+  gl.bindVertexArray(null);
+  return {vao:vao,count:pos.length/3};
+}
+var terrain=null, ribbon=null, stones=null;
+/* Re-runnable GL setup: builds every program, texture and buffer. Called on
+   first load and again on webglcontextrestored. It assigns only names
+   declared in the shared scope above — nothing is re-declared in here. */
+function initGL(){
+  loseExt=gl.getExtension("WEBGL_lose_context")||loseExt;
+  prog=program(VS,FS);
+  U={}; ["uMVP","uMode","uDepth","uGPrio","uDPrio","uNoise","uFeather","uRutA","uRutB","uRutDepth","uRidge","uWorn","uDampDark","uDampBoost","uCam"].forEach(function(n){U[n]=gl.getUniformLocation(prog,n);});
+  texGroundAH=tex(groundSet.alb,TS,TS,gl.REPEAT);
+  texGroundN=tex(groundN,TS,TS,gl.REPEAT);
+  texDirtAH=tex(dirtSet.alb,TS,TS,gl.REPEAT);
+  texDirtN=tex(dirtN,TS,TS,gl.REPEAT);
+  texMacro=tex(macroData,256,256,gl.REPEAT);
+  texCov=tex(covData,COV,COV,gl.CLAMP_TO_EDGE);
+  ["uGroundAH","uGroundN","uDirtAH","uDirtN","uMacro","uCoverage"].forEach(function(n,i){
+    gl.useProgram(prog); gl.uniform1i(gl.getUniformLocation(prog,n),i);
+  });
+  stoneProg=program(STONE_VS,STONE_FS);
+  stoneU={mvp:gl.getUniformLocation(stoneProg,"uMVP"),cam:gl.getUniformLocation(stoneProg,"uCam")};
+  terrain=terrainMesh(); ribbon=ribbonMesh();
+  seed=seedBeforeStones; stones=stoneMesh();
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0.055,0.07,0.09,1);
+}
+initGL();
+
+/* ---- camera + matrices ---- */
+function persp(fov,asp,n,f){var t=1/Math.tan(fov/2),d=1/(n-f);return [t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)*d,-1, 0,0,2*f*n*d,0];}
+function lookAt(e,c,up){
+  var zx=e[0]-c[0],zy=e[1]-c[1],zz=e[2]-c[2],zl=1/Math.sqrt(zx*zx+zy*zy+zz*zz); zx*=zl;zy*=zl;zz*=zl;
+  var xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx, xl=1/Math.sqrt(xx*xx+xy*xy+xz*xz); xx*=xl;xy*=xl;xz*=xl;
+  var yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+  return [xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*e[0]+xy*e[1]+xz*e[2]),-(yx*e[0]+yy*e[1]+yz*e[2]),-(zx*e[0]+zy*e[1]+zz*e[2]),1];
+}
+function mul(a,b){var o=new Array(16);for(var c=0;c<4;c++)for(var r=0;r<4;r++){var s=0;for(var k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
+var az=0.85, el=0.62, dist=30, dragging=false, lastX=0, lastY=0, lastInteract=0;
+canvas.addEventListener("pointerdown",function(e){dragging=true;lastX=e.clientX;lastY=e.clientY;lastInteract=performance.now();canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointermove",function(e){
+  if(!dragging)return;
+  az-=(e.clientX-lastX)*0.005; el+=(e.clientY-lastY)*0.004;
+  el=Math.max(0.14,Math.min(1.35,el)); lastX=e.clientX; lastY=e.clientY; lastInteract=performance.now();
+});
+canvas.addEventListener("pointerup",function(){dragging=false;lastInteract=performance.now();});
+canvas.addEventListener("wheel",function(e){e.preventDefault();dist=Math.max(10,Math.min(60,dist+e.deltaY*0.03));lastInteract=performance.now();},{passive:false});
+
+function resize(){
+  var w=canvas.clientWidth, h=canvas.clientHeight, dpr=Math.min(window.devicePixelRatio||1,2);
+  var W=Math.round(w*dpr), H=Math.round(h*dpr);
+  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
+  gl.viewport(0,0,W,H);
+}
+function bindTex(unit,t){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);}
+/* ---- GPU release rule: stop drawing while hidden, release the context on
+   pagehide, restore and rebuild on return ---- */
+var rafId=0, loopRunning=false, contextLost=false, releasedOnHide=false;
+function startLoop(){
+  if(loopRunning||contextLost||document.hidden)return;
+  loopRunning=true; rafId=requestAnimationFrame(frame);
+}
+function stopLoop(){
+  loopRunning=false;
+  if(rafId){cancelAnimationFrame(rafId); rafId=0;}
+}
+canvas.addEventListener("webglcontextlost",function(e){
+  e.preventDefault(); contextLost=true; stopLoop();
+},false);
+canvas.addEventListener("webglcontextrestored",function(){
+  contextLost=false; releasedOnHide=false; initGL(); startLoop();
+},false);
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden)stopLoop(); else startLoop();
+});
+window.addEventListener("pagehide",function(){
+  stopLoop(); releasedOnHide=true;
+  if(loseExt){try{loseExt.loseContext();}catch(err){}}
+});
+window.addEventListener("pageshow",function(e){
+  if(!e.persisted)return;
+  if(loseExt&&(contextLost||releasedOnHide)){
+    if(typeof loseExt.restoreContext==="function"){
+      try{loseExt.restoreContext();}catch(err){
+        if(typeof loseExt.forceContextRestore==="function"){try{loseExt.forceContextRestore();}catch(err2){}}
+      }
+    }else if(typeof loseExt.forceContextRestore==="function"){
+      try{loseExt.forceContextRestore();}catch(err){}
+    }
+    /* if the context turns out not to have been lost, no restored event
+       fires — resume directly so the preview never sits dead */
+    if(!contextLost)startLoop();
+  }else{
+    startLoop();
+  }
+});
+function frame(now){
+  if(!loopRunning)return;
+  resize();
+  if(P.autoOrbit&&!dragging&&now-lastInteract>2500)az+=0.0016;
+  var cam=[Math.sin(az)*Math.cos(el)*dist, Math.sin(el)*dist+1.5, Math.cos(az)*Math.cos(el)*dist];
+  var mvp=mul(persp(0.95,canvas.width/Math.max(canvas.height,1),0.1,220),lookAt(cam,[0,0,1],[0,1,0]));
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(prog);
+  bindTex(0,texGroundAH);bindTex(1,texGroundN);bindTex(2,texDirtAH);bindTex(3,texDirtN);bindTex(4,texMacro);bindTex(5,texCov);
+  gl.uniformMatrix4fv(U.uMVP,false,mvp);
+  gl.uniform3fv(U.uCam,cam);
+  gl.uniform1f(U.uDepth,P.HeightBlendDepth); gl.uniform1f(U.uGPrio,P.GroundPriority);
+  gl.uniform1f(U.uDPrio,P.DirtPriority); gl.uniform1f(U.uNoise,P.NoiseBreakup);
+  gl.uniform1f(U.uFeather,P.FeatherWidth); gl.uniform1f(U.uRutA,P.RutPositionA);
+  gl.uniform1f(U.uRutB,P.RutPositionB); gl.uniform1f(U.uRutDepth,P.RutDepth);
+  gl.uniform1f(U.uRidge,P.CentreRidgeGrass); gl.uniform1f(U.uWorn,P.WornCentreLighten);
+  gl.uniform1f(U.uDampDark,P.DampDarken); gl.uniform1f(U.uDampBoost,P.DampSmoothnessBoost);
+  gl.uniform1f(U.uMode,0);
+  gl.bindVertexArray(terrain.vao); gl.drawElements(gl.TRIANGLES,terrain.count,gl.UNSIGNED_INT,0);
+  if(P.showRibbon){
+    gl.uniform1f(U.uMode,1);
+    gl.bindVertexArray(ribbon.vao); gl.drawElements(gl.TRIANGLES,ribbon.count,gl.UNSIGNED_INT,0);
+  }
+  if(P.showStones){
+    gl.useProgram(stoneProg);
+    gl.uniformMatrix4fv(stoneU.mvp,false,mvp);
+    gl.uniform3fv(stoneU.cam,cam);
+    gl.bindVertexArray(stones.vao); gl.drawArrays(gl.TRIANGLES,0,stones.count);
+  }
+  gl.bindVertexArray(null);
+  rafId=requestAnimationFrame(frame);
+}
+startLoop();
+})();
+</script>
+</body>
+</html>

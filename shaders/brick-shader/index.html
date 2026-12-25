@@ -1,0 +1,1083 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Brick Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0a0b;--panel:#131314;--panel2:#17181a;--line:#2c2c2f;--line-strong:#3d3d41;
+--ink:#f2f2f0;--ink-dim:#a9a9a6;--ink-faint:#747471;--accent:#ff6a2a;--accent-bright:#ffa06e;--amber:#e8b34b;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.back-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-nav a{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:10px 14px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--ink);text-decoration:none;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em;-webkit-tap-highlight-color:transparent}
+.back-nav a:active{border-color:var(--accent);color:var(--accent)}
+.back-nav a .back-sub{color:var(--ink-dim);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px;line-height:1.7}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:linear-gradient(#8fb0c4,#c3d2d8 55%,#9aa39b);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none}
+@media(min-width:760px){canvas{height:62vh;min-height:330px}}
+#hint{margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#e8e6e1;background:rgba(16,17,20,.88);padding:8px 16px;text-align:center}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:18px 16px 0;font-weight:400;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #26272a;padding:2px 0}
+#controls summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--accent);min-height:40px;display:flex;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+input[type=range]{width:110px;accent-color:var(--accent);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+select{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:6px 8px;font:inherit;font-size:12px;width:110px}
+@media(min-width:760px){.row{grid-template-columns:300px 220px 50px}input[type=range]{width:220px}input[type=color]{width:220px}select{width:220px}}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#240f02;font-weight:700;font-size:15px;text-decoration:none;padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.dl-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dl-row a{flex:1 1 160px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;border-radius:2px;text-align:center}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+a{color:var(--accent-bright)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:34%}
+table.spec td{color:var(--ink-dim)}
+table.spec td:first-of-type{width:33%}
+@media(max-width:640px){table.spec th,table.spec td{display:block;width:auto;border-bottom:0;padding:4px 0}table.spec tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}}
+dl{margin:0 0 12px}dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d8d5cf;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(255,106,42,.09)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+
+.quick-strip{max-width:880px;margin:12px auto 0;padding:0 16px}
+.quick-strip .box{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:13px 16px}
+.quick-strip p{margin:0 0 10px;font-size:14.5px}
+.quick-strip .links{display:flex;gap:8px;flex-wrap:wrap}
+.quick-strip .links a{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--ink);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.intro-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.intro-note b{color:var(--ink);font-weight:600}
+#controls summary{list-style:none}
+#controls summary::-webkit-details-marker{display:none}
+#controls summary::after{content:"\25B8";margin-left:auto;color:var(--accent);font-size:15px;padding-left:12px}
+#controls details[open] summary::after{content:"\25BE"}
+.group-desc{font-size:13px;color:var(--ink-dim);line-height:1.55;margin:0 0 6px;max-width:64ch}
+details.advanced{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 12px}
+details.advanced>summary{cursor:pointer;list-style:none;display:flex;align-items:flex-start;gap:12px;padding:14px 16px;min-height:44px}
+details.advanced>summary::-webkit-details-marker{display:none}
+details.advanced>summary::after{content:"\25B8";margin-left:auto;flex:0 0 auto;color:var(--accent);font-size:19px;line-height:1.2}
+details.advanced[open]>summary::after{content:"\25BE"}
+.summary-text{display:block;min-width:0}
+.summary-title{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);margin:0 0 5px}
+.summary-intro{display:block;font-size:13.5px;line-height:1.55;color:var(--ink-dim)}
+.advanced-body{padding:4px 16px 14px;border-top:1px solid var(--line)}
+.advanced-body h3:first-child{margin-top:10px}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.download-contents{margin:12px 0 0}
+</style>
+</head>
+<body>
+<nav class="back-nav"><a href="../../quest-shaders/index.html">&larr; Quest Shaders <span class="back-sub">Back to main page</span></a></nav>
+<header>
+  <h1>Brick Shader</h1>
+  <div class="sub">VRCHAT SHADER 21 &middot; QUEST 3 (STANDALONE) &middot; UNITY 2022.3.22f1 &middot; BUILT-IN RP &middot; VRCHAT WORLDS SDK 3.10.6<br><b>TRIPLANAR PROCEDURAL BRICKWORK</b> &middot; 17 BRICK TYPES &middot; 5 BONDS &middot; NO TEXTURES &middot; NO UVS NEEDED</div>
+  <p class="lede">Brickwork for VRChat Quest worlds, generated entirely in the shader &mdash; <strong>no textures to import and no UVs needed</strong>. Make one material and <strong>drag it onto a wall, column or sculpted object</strong>: the courses wrap corners, curves and top faces at true brick size. Try the seventeen brick types and five bonds in the preview below, then download the package and follow the tick-by-tick Quick apply steps.</p>
+</header>
+<div class="quick-strip"><div class="box">
+  <p><strong>Quick apply &mdash; the short version:</strong> download <code>BrickQuest.zip</code> &rarr; unzip it, then drag the unzipped folder into your Unity <code>Assets</code> folder &rarr; create a material and set its shader to <strong>Quest &rarr; Brick</strong> &rarr; <strong>drag the material onto your wall or object</strong>. That is the whole default route; everything else on this page is optional fine-tuning.</p>
+  <div class="links"><a href="#download">Go to the download</a><a href="#quick-apply">Tick-by-tick steps</a></div>
+</div></div>
+<h2 class="section-label">Live preview &mdash; WebGL approximation, not a Quest render</h2>
+<p class="intro-note">A rectangular block with an arch on top, with a sphere and a column beside it, so you can judge flat faces, corners, curves and top faces. There is deliberately no ground plane: every surface is the brickwork.</p>
+<div id="wrap" style="margin-top:12px"><canvas id="gl" aria-label="Live preview: procedural brickwork on a block, arch, sphere and column"></canvas><p id="hint">Drag to orbit &middot; Pinch or scroll to zoom</p></div>
+<p class="intro-note"><b>What this preview is &mdash; and is not:</b> it runs the same procedural brick maths as the Unity shader (same bonds, per-brick variation, weathering and mortar depth) as a <b>WebGL approximation in your browser</b>. It is <b>not a render from a Quest headset</b>, and it does not cast shadows &mdash; in Unity the material receives and casts shadows from your scene lights. Two further preview-only differences: the weathering patch, rain-streak and damp scales are tightened to suit the small preview model (so patches look denser than at the same settings in Unity), and the lighting is a single preview sun, not Unity&rsquo;s Standard PBS lighting. <b>Unity compile and Quest frame time are unverified</b>; see the &ldquo;Quest standalone audit&rdquo; dropdown near the bottom.</p>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live preview can&rsquo;t run here. You can still download the shader below and use it in Unity 2022.3 &mdash; see the setup steps.</p>
+
+<h2 class="section-label">Brick presets &mdash; click one to try it in the preview</h2>
+<p class="intro-note">Seventeen ready-made brick types. Clicking one loads it into the <b>preview only</b> and resets the preview controls below to that set&rsquo;s values. In Unity, the same seventeen sets are in the <b>Preset PBR Set dropdown at the top of the material Inspector</b>. <b>One difference to know:</b> a preview preset also resets bond, rotation, seed, projection, mortar-depth (POM) and sun to defaults, while the Unity Preset PBR Set dropdown leaves bond, rotation, seed, projection and POM exactly as you set them &mdash; so re-check those in Unity after picking a preset there.</p>
+<div class="presets" id="presets"></div>
+<h2 class="section-label">Preview controls &mdash; same settings as the Unity Inspector</h2>
+<p class="intro-note">Sliders, colour pickers and dropdowns here <b>change this preview only</b> &mdash; they do not change the downloaded files or your Unity material. To use a look in Unity, copy the numbers into the same-named properties in the material Inspector. <b>Ranges and defaults match the Unity shader exactly</b> for all 37 material controls below (the 38th shader property is the Preset selector, shown as the preset buttons above); the only exception is the <b>Viewer sun</b> group at the bottom, which is preview-only (in Unity the sun is your scene&rsquo;s directional light). Tap a group heading to open or close it.</p>
+<div id="controls"></div>
+
+
+<div class="download-wrap" id="download">
+  <div class="download-card">
+    <h2><span class="n">01</span> Download &mdash; start with the zip</h2>
+    <p class="download-meta" style="margin:0 0 14px">Most people want the zip: it contains everything, including the Preset PBR Set dropdown for Unity. The two smaller buttons are single files only, for re-downloading one piece.</p>
+    <a class="download-btn" href="assets/BrickQuest.zip" download="BrickQuest.zip">Download BrickQuest.zip (shader + Preset PBR Set script + README, no textures)</a>
+    <div class="dl-row">
+      <a href="assets/BrickQuest.shader" download="BrickQuest.shader">Download BrickQuest.shader only</a>
+      <a href="assets/README.txt" download>Download README.txt only</a>
+    </div>
+    <ul class="download-contents">
+      <li><code>BrickQuest.shader</code> &mdash; the shader itself, <code>Quest/Brick</code> in Unity&rsquo;s shader menu.</li>
+      <li><code>Editor/BrickShaderGUI.cs</code> &mdash; adds the seventeen-set Preset PBR Set dropdown to the material Inspector. Keep it in an <code>Editor</code> folder inside <code>Assets</code>; the shader still works without it.</li>
+      <li><code>README.txt</code> &mdash; setup notes and every preset&rsquo;s values, for use without the dropdown.</li>
+    </ul>
+    <p class="download-meta">There are <strong>no textures to import</strong> &mdash; the brickwork is procedural, so it costs no texture memory on Quest. <strong>Built-in Render Pipeline only</strong> &mdash; not a URP/HDRP drop-in. Next: the Quick apply steps directly below.</p>
+  </div>
+</div>
+
+<main>
+<section id="quick-apply">
+  <h2><span class="n">02</span> Quick apply &mdash; start here</h2>
+  <p>Assumes <strong>Unity 2022.3.22f1</strong> is open with your VRChat project (<strong>VRChat Worlds SDK 3.10.6</strong>), <strong>Built-in Render Pipeline</strong> (not URP/HDRP), targeting <strong>standalone Quest</strong>. Do <strong>Part 1 once</strong>, then <strong>Part 2 for each wall or object</strong> &mdash; the default route is simply: <strong>make the material, drag it onto the object</strong>. Tick each step off as you do it; ticks, progress and reset are saved on this device, separately for each part. Optional and advanced material is in the closed dropdown boxes after this section &mdash; open one only if you need it.</p>
+  <h3>Part 1 &mdash; import and make the material (do once)</h3>
+  <p>Every wall and object reuses this material, so Part 1 is never repeated.</p>
+  <ol class="step-checklist" data-group="part1">
+    <li><strong>Download and unzip.</strong> Download <code>BrickQuest.zip</code> from section 01 above and unzip it. You get <code>BrickQuest.shader</code>, <code>README.txt</code> and an <code>Editor</code> folder. There are no textures.</li>
+    <li><strong>Import into Unity.</strong> Drag the unzipped folder into your Unity project&rsquo;s <code>Assets</code> folder (Project window). Wait for it to compile, then check the Console shows no shader errors.</li>
+    <li><strong>Create a material.</strong> In the Project window, right-click &rarr; <strong>Create &rarr; Material</strong>. Name it for the brick, e.g. <code>Brick_Red</code>.</li>
+    <li><strong>Set the shader.</strong> Select the material. At the top of the Inspector, click the <strong>Shader</strong> dropdown and choose <strong>Quest &rarr; Brick</strong>. The preview sphere should show red stretcher-bond brickwork straight away &mdash; no texture slots to fill.</li>
+    <li><strong>Pick a brick type.</strong> Choose a starting look from the <strong>Preset PBR Set</strong> dropdown at the top of the material Inspector &mdash; seventeen brick sets, applied instantly; tweak any value afterwards. (Keep the <code>Editor</code> folder from the zip inside <code>Assets</code>: without it the Preset field still shows but selecting a set applies nothing, so enter the values from <code>README.txt</code> instead; the shader itself works either way.) The web preview&rsquo;s controls are the same properties with the same ranges and defaults.</li>
+  </ol>
+  <h3>Part 2 &mdash; drag the material onto the wall or object (default route)</h3>
+  <p>Numbering restarts at 1. Repeat Part 2 for each extra wall or object, reusing the material from Part 1 (duplicate it first if you want a different brick type or seed per building &mdash; step 4).</p>
+  <ol class="step-checklist" data-group="part2">
+    <li><strong>Drag the material onto your wall, building, block, column or object.</strong> <strong>Triplanar is on by default</strong>: brick size is true metres from world space (215&nbsp;mm brick = 215&nbsp;mm everywhere), courses wrap corners, curves and the top face, and no UVs or tangents are needed.</li>
+    <li><strong>Keep the object static.</strong> The pattern is world-anchored, so a moving mesh swims through it. For a moving object, duplicate the material, <strong>untick Triplanar</strong>, and set <strong>UV Scale</strong> to pattern metres per UV unit (a 4&nbsp;m wall across UV 0&ndash;1 &rarr; UV Scale 4); that route needs a clean unwrap.</li>
+    <li><strong>Line the courses up (only if needed).</strong> If courses don&rsquo;t sit where you want them, nudge the mesh up/down or fit a whole number of courses to the wall height (course height = Brick Height + Mortar Width, 75&nbsp;mm by default).</li>
+    <li><strong>One material copy per building.</strong> Duplicate the material per building and change <strong>Variation Seed</strong> on each copy, so per-brick tints and weathering differ. Keep brick architecture within roughly 200&nbsp;m of the world origin (see the audit dropdown below).</li>
+  </ol>
+  <p><strong>Done?</strong> That is a working brick wall with the default mortar depth. Open a dropdown below only if you need the outside-wall-only route, deeper mortar joints, or the reference material.</p>
+</section>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Optional: outside wall only</span><span class="summary-intro">Only open this if just the outside of a wall needs brickwork and nobody can get behind it. Most walls should use the default drag-onto-the-object route in Quick apply Part 2.</span></span></summary>
+  <div class="advanced-body">
+<ol class="step-checklist" data-group="outside">
+    <li><strong>Apply the material to the outside face only.</strong> Put it on an <strong>outward-facing plane</strong>, or on the outward-facing material slot of a multi-slot mesh.</li>
+    <li><strong>Check it from behind.</strong> A single-sided plane is invisible from behind (Unity culls back faces), which is fine for a facade nobody goes behind.</li>
+    <li><strong>If players can get behind it, stop and use the default route instead</strong> &mdash; Quick apply Part 2 on a sealed object, so every face is bricked.</li>
+  </ol>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Advanced: mortar depth (POM) and Quest check</span><span class="summary-intro">Open this after Quick apply works, to tune how deep the mortar joints look (parallax occlusion mapping, POM) and to check frame time on Quest. Skip it if the defaults look right and frame time is fine.</span></span></summary>
+  <div class="advanced-body">
+<p>Numbering restarts at 1 for this part. The defaults already give recessed joints; these steps are for tuning the depth and checking Quest frame time before you ship.</p>
+  <ol class="step-checklist" data-group="part3">
+    <li>Set <strong>Mortar Recess</strong> and <strong>Edge Rounding</strong> first &mdash; they drive the normal relief and cost almost nothing.</li>
+    <li>Under <strong>Parallax Occlusion Mortar Depth</strong>, start with the default <strong>POM Steps 8</strong>, <strong>POM Depth 0.012</strong> (12&nbsp;mm) and <strong>Fade Distance 25</strong> m; raise steps to 12 only if frame time allows. Look along a wall at a grazing angle: brick edges should occlude the joints behind them.</li>
+    <li>If frame time is tight on Quest, drop POM Steps below 8, then 0 (off) &mdash; normal relief alone still reads well. POM depth fades out with distance automatically, and once the faded depth is near zero the march is skipped entirely.</li>
+    <li>Build for Quest (Android) and check in headset: course size against a doorway, joint depth at grazing angles, and frame time with the brickwork filling the view.</li>
+  </ol>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Reference: bonds, the 17 brick types and memory trade-off</span><span class="summary-intro">Open this to read what each of the five bonds is, how the seventeen brick types mix, and why seventeen procedural sets cost no texture memory compared with baked texture sets.</span></span></summary>
+  <div class="advanced-body">
+<p>Five bonds, all generated in the shader from brick length, height and mortar width in metres (UK standard brick 215 &times; 65&nbsp;mm with a 10&nbsp;mm joint is the default):</p>
+  <ul>
+    <li><strong>Stretcher</strong> &mdash; the standard modern bond, half-brick offset each course.</li>
+    <li><strong>Flemish</strong> &mdash; stretcher and header alternating in every course, headers centred over the stretchers below. Header face width is derived as (length &minus; mortar) / 2, as in real brickwork.</li>
+    <li><strong>English</strong> &mdash; alternating courses of stretchers and headers, the strong Victorian/industrial bond.</li>
+    <li><strong>Stack</strong> &mdash; aligned grid, contemporary and brutalist.</li>
+    <li><strong>Herringbone</strong> &mdash; true interlocking 2:1 units at 45&deg;, for panels, hearths, paths and feature walls. Its unit length follows height + mortar, so change Brick Height to scale it.</li>
+  </ul>
+  <p>The seventeen presets are starting points, not fixed looks: every layer mixes freely. Per-brick variation tints each brick between the base and variation colours with its own value and hue jitter; within-brick mottling, grain and pitting break up the face; handmade wobble warps the joints; edge rounding softens the arris (tumbled and reclaimed bricks live there); paint covers brick and mortar together and wears back at edges and patches; moss prefers the mortar joints and up-facing surfaces; water damage darkens and saturates low, damp patches and drops roughness so they sheen wet; dry patches pale and dust the surface back up; efflorescence salts the mortar; soot and rain streaks are world-anchored so they run down walls and over corners without seams. The <strong>anti-repeat</strong> macro layer and the variation seed mean two buildings with the same preset never read as copies &mdash; change the seed per building.</p>
+  <h3>Selectable PBR sets &amp; the memory trade-off</h3>
+  <p>The seventeen variations are <strong>selectable PBR sets</strong>: pick one from the preset buttons above, or from the <strong>Preset PBR Set dropdown at the top of the material Inspector in Unity</strong> (the download includes a small Editor script that applies the set&rsquo;s values; tweak any property afterwards and it stays tweaked). Because the sets are procedural parameter sets rather than texture sets, <strong>all seventeen together cost no texture memory</strong> and each material instance is a few hundred bytes of parameters. The trade-off against baked texture PBR sets:</p>
+  <table class="spec">
+    <tr><th></th><td><strong>Procedural sets (this shader)</strong></td><td><strong>Texture PBR sets (albedo/normal/ORM)</strong></td></tr>
+    <tr><th>Memory per set</th><td>0 MB texture memory. 17 sets selectable, still 0 MB.</td><td>2K set in ASTC &asymp; 4&ndash;7.5 MB with mips; 17 sets &asymp; 68&ndash;128 MB before anything else in the world.</td></tr>
+    <tr><th>Cost instead</th><td>Fragment maths per pixel (gated POM; UV mode cheapest).</td><td>Texture bandwidth + memory; cheaper shading.</td></tr>
+    <tr><th>Flexibility</th><td>Bond, size, mortar, colour, weathering all live; seed per building.</td><td>Fixed look per set; bond/size baked in.</td></tr>
+    <tr><th>Detail ceiling</th><td>Procedural grain/mottling; no photographic micro-detail.</td><td>Photographic detail, baked AO and wear.</td></tr>
+  </table>
+  <p>On Quest, memory is usually the tighter budget, which is why this shader spends maths instead. If a hero wall ever needs photographic detail, bake that one surface as a texture set (UV route) and keep the procedural sets everywhere else.</p>
+  <div class="callout"><span class="tag">Mortar depth</span>
+  <p>Mortar recess is shaded three ways at once: the joint colour darkens with occlusion, the <strong>normal relief</strong> catches raking light on the bevelled brick edges, and <strong>parallax occlusion mapping (POM)</strong> marches the joint heightfield so bricks genuinely occlude the mortar behind them at grazing angles. POM is gated for Quest &mdash; steps, depth and fade distance are all controls, and 0 steps turns the march off entirely. The &ldquo;Advanced: POM cost on Quest &mdash; what to turn down first&rdquo; dropdown below gives the cost guidance.</p></div>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Reference: triplanar vs UV vs using both</span><span class="summary-intro">Open this if you are deciding between the default triplanar route (static objects, no UVs) and UV mode (moving or hero objects with a clean unwrap), or using both in one world.</span></span></summary>
+  <div class="advanced-body">
+<table class="spec">
+    <tr><th></th><td><strong>Triplanar (default)</strong></td><td><strong>UV (moving / hero objects)</strong></td></tr>
+    <tr><th>Best for</th><td>Static architecture, sculpted/curved masses, anything without a usable unwrap.</td><td>Moving objects, props, hero pieces with a planned unwrap.</td></tr>
+    <tr><th>Setup cost</th><td>None: drag the material on. Real-metre brick size everywhere.</td><td>Unwrap time per mesh; UV Scale set per mesh.</td></tr>
+    <tr><th>Shading cost</th><td>Brick pattern evaluated up to 3&times; (once per axis) and blended; axes contributing under 0.4% are skipped, so a flat wall usually pays for one projection. No texture memory.</td><td>Pattern evaluated once. Cheapest.</td></tr>
+    <tr><th>What you gain</th><td>Courses flow over corners, curves and between meshes with no seams; weathering and streaks are world-anchored; seed changes per building.</td><td>Pattern sticks when the object moves; lightmap baking (meta pass) can add corner AO; cheapest shading.</td></tr>
+    <tr><th>Watch out</th><td>World-anchored: moving meshes swim. Blend zones on 45&deg; surfaces soften the pattern &mdash; raise Blend Sharpness.</td><td>Seams where islands meet; stretched UVs stretch bricks.</td></tr>
+  </table>
+  <p><strong>Using both</strong> is the practical answer for a world: triplanar dragged onto the building, UV for the moving and hero pieces, same values so they match. Because the brickwork is procedural, neither route costs texture memory &mdash; the only cost is fragment maths, which is why the POM gate matters more than texture size here.</p>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Performance: where the cost is, what changed, what to turn down</span><span class="summary-intro">Open this for the optimisation-pass findings: what actually costs frame time in this shader at defaults, the output-identical changes made, and the existing settings to lower first. No frame-time gain is claimed &mdash; no baseline frame-time test has been run yet.</span></span></summary>
+  <div class="advanced-body">
+  <p><strong>Findings first</strong> (source audit, 2026-12-17, Unity 2022.3.22f1 / Built-in RP / Worlds SDK 3.10.6 / standalone Quest). There are <strong>no texture taps at all</strong> &mdash; every &ldquo;tap&rdquo; is procedural value noise: each <code>vnoise</code> call is 4 hash evaluations, each <code>fbm</code> is 3 <code>vnoise</code>. At defaults one projection evaluated <strong>19 <code>vnoise</code> calls</strong> (handmade wobble 2, mottling 3, grain colour 1, mortar speckle 2, grain height 3, pitting 1, two weathering patch fields 6, rain streaks 1) plus 3 per-brick hashes. That noise stack, multiplied by projection count and POM, is the cost &mdash; not the bond maths.</p>
+  <ul>
+    <li><strong>Triplanar vs UV vs both.</strong> Triplanar evaluates the per-axis stack once per contributing axis: a flat wall usually pays once (axes under 0.4% weight are skipped), corners and curves pay two or three times. UV mode pays exactly once and is cheapest; using both (triplanar building, UV hero/moving pieces) is the practical split. The two macro weathering patch fields, streak noise, soot factor and dry-patch field depend only on world position, so they were identical on every axis &mdash; they are now computed <strong>once per fragment</strong> and shared (see below).</li>
+    <li><strong>POM.</strong> The march runs on the dominant plane only and evaluates the brick layout (bond maths plus, at defaults, the 2-<code>vnoise</code> wobble warp) up to <strong>POM Steps + 2</strong> times &mdash; 10 layout evaluations at the default 8 steps, before this pass. Brick-face and head-on fragments early-out after 2; grazing views into joints march furthest. Distance fade shrinks the depth until the gate skips the march; the step count itself does not shrink with distance. Steps 0, faded depth, or zero Mortar Recess skip it entirely.</li>
+    <li><strong>Bonds.</strong> All five bonds are cheap arithmetic next to the noise. Herringbone is a closed-form branch (no array indexing); Flemish/English parity is a per-row branch. The expensive part of every layout call is the wobble warp&rsquo;s noise, which is why POM samples and extra triplanar axes add up.</li>
+    <li><strong>Mortar, bevel, weathering, colour.</strong> Mortar speckle was evaluated even on brick-face interiors where the mortar factor is exactly 0 and the result is never read. Per-brick colour variation is 3 hashes and a few lerps &mdash; cheap. Mottling, grain, pitting, moss, efflorescence, streaks, damp, dry patches and paint are uniform-gated: amount 0 means the noise is never evaluated. At defaults the layers actually paying are mottling, grain, pitting, wobble, anti-repeat, soot, efflorescence and streaks.</li>
+    <li><strong>Normal / PBR.</strong> Screen-space derivative bump (mortar bevel + grain + pitting height) runs once per fragment, as does Unity&rsquo;s Standard PBS lighting &mdash; the brick maths sits on top of Standard&rsquo;s cost. Metallic is 0, occlusion is one multiply; there is no ORM texture work because there are no textures.</li>
+    <li><strong>Branches and variants.</strong> Bond, Triplanar and Preset are float uniforms, not keywords, so they add no shader variants; the gates above are uniform branches. The one new per-fragment branch (mortar speckle) is exact but divergent at joint edges, so its real saving depends on how much of the view is brick-face interior &mdash; unmeasured.</li>
+    <li><strong>Editor GUI / bake cost is separate.</strong> <code>BrickShaderGUI.cs</code> is editor-only: it runs on Inspector redraw and preset clicks, never at runtime, and is <strong>byte-identical</strong> in this pass (11,793 bytes, SHA-256 <code>397a897231ffcfefde5a766d3d1fc47b3d50a0b1bc504eded3e96e512ea9a884</code>). <code>_Preset</code> is Inspector-only &mdash; the shader never reads it. There is no bake code in the package beyond Unity&rsquo;s standard lightmap meta pass, which is editor/build time, not frame time.</li>
+  </ul>
+  <p><strong>What changed in this pass &mdash; output-identical reuse and early-outs only.</strong> World-anchored weathering fields are computed once per fragment instead of once per triplanar axis; mortar speckle is skipped where the mortar factor is exactly 0; the POM march reuses its previous height sample instead of re-evaluating it (up to 9 layout evaluations at 8 steps instead of 10); zero Mortar Recess skips the march; exact-zero Glaze/Soot skip a multiply-by-one. In source terms, a three-axis corner at defaults drops from 57 to roughly 37&ndash;43 <code>vnoise</code> evaluations depending on mortar coverage; a flat wall is unchanged apart from the mortar-speckle skip. <strong>No properties, ranges, defaults, presets or precision changed, no half precision was added, and no existing toggle was converted to a keyword</strong> &mdash; saved materials keep working. The web preview is unchanged because the maths produces the same result; its preset and Viewer-sun differences from Unity are labelled above as before.</p>
+  <p><strong>Cheaper routes already in the Inspector</strong> (quality-changing, your choice, nothing new to learn): POM Steps 8 &rarr; lower &rarr; 0 first; UV mode instead of triplanar on large flat walls; set unused layers to 0. Raising Blend Sharpness concentrates the triplanar blend so fewer corner fragments pay for a second axis, at the cost of a tighter corner transition.</p>
+  <p><strong>Snapshot and honest status.</strong> Before this pass the page and downloads were snapshotted: page 81,922 bytes, SHA-256 <code>cf9927d3a53badc7d4c58f864cf36b26a6eb3911ffabd1aa1d175bf7440b11c9</code>; <code>BrickQuest.zip</code> 13,919 bytes, <code>8769f1df324e1fc01c720c78cedb857951c9d809c6f421a19d4171c7cc311558</code>; shader 22,994 bytes, <code>37602d9db40d6188ce7f72ccfd118b3669013cdb2cda9905535e16de7307d2d2</code>; README 10,221 bytes, <code>1f1be2bcc48e20bb610ec72751d05583657a5d4ccabc06f31a4c8453bbbe3ad6</code>; Editor script as above. <strong>No baseline frame-time test has been run yet</strong>, so there is no before/after frame-time comparison and <strong>no frame-time gain is claimed</strong> &mdash; if the snapshot is lost, the old package cannot be reconstructed byte-for-byte from this page alone, which is the snapshot risk. Unity compile, editor GUI behaviour, VRChat upload and Quest frame time remain unverified until tested in Unity and in headset. A later accuracy pass (2026-12-17) aligned the shader&rsquo;s fresh-material colour defaults to the Red preset hex values used by the Editor GUI, README and preview (Base #7E3520, Variation #9C4C30, Mortar #9E9480, Paint #E8E4DA) and neutralised the baseline-test wording; no other property, range, preset or precision changed, and no half precision was added. The Editor script remains byte-identical.</p>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Advanced: POM cost on Quest &mdash; what to turn down first</span><span class="summary-intro">Open this if brickwork is costing too much frame time on Quest: what parallax occlusion mapping (POM) does, how its gates work, and the order to reduce settings in.</span></span></summary>
+  <div class="advanced-body">
+<p>Parallax occlusion mapping marches a ray through the mortar heightfield on the dominant projection plane, then re-samples the brickwork at the occluded point. It is the difference between joints that are <em>drawn</em> and joints that are <em>deep</em>, especially looking along a wall. It is also the most expensive part of the shader, so it is gated:</p>
+  <ul>
+    <li><strong>POM Steps</strong> (0&ndash;24): the march length. 0 skips the march entirely &mdash; the branch is uniform, so off really is off. 8 is the default and a good Quest starting point, 12 for more depth if frame time allows, 16&ndash;24 for PC or close-up hero walls.</li>
+    <li><strong>Head-on skip</strong>: looking straight at a wall, parallax offset is near zero, so fragments whose maximum offset would be under 0.5&nbsp;mm skip the march entirely.</li>
+    <li><strong>POM Depth</strong> (0&ndash;40&nbsp;mm): how deep the joints parallax. 10&ndash;15&nbsp;mm suits standard recessed joints; deeper reads as raked-out or eroded mortar but can swim at extreme grazing angles.</li>
+    <li><strong>POM Fade Distance</strong>: depth fades to zero by this camera distance; once the faded depth is near zero the march gate skips it entirely (the step count itself does not shrink with distance). 25&nbsp;m default.</li>
+  </ul>
+  <p>The march only evaluates the brick layout (bond maths plus the wobble warp&rsquo;s noise when Wobble is on), not the full colour/weathering stack, and only on the dominant axis &mdash; corners blend from the offset position, which is unnoticeable at mortar scale. Normal relief (Relief Strength) is always on and nearly free; if you turn POM off, raise Relief a little to compensate. Triplanar evaluates the colour stack once per contributing axis (flat walls usually one, corners and curves two or three); on a Quest world where brickwork fills most of the view, consider UV mode for large flat walls and triplanar where geometry is complex. Every optional layer &mdash; mottling, grain, pitting, moss, salt, streaks, damp, dry patches, paint &mdash; is uniform-gated: set it to 0 and its noise is never evaluated, so a plain red wall costs far less than a weathered one.</p>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Reference: every Inspector property explained</span><span class="summary-intro">Open this to look up what any single material setting does &mdash; bond, sizes, colours, weathering layers, projection and mortar depth &mdash; grouped by section like the preview controls.</span></span></summary>
+  <div class="advanced-body">
+<table class="spec">
+    <tr><th>Bond</th><td>Stretcher / Flemish / English / Stack / Herringbone.</td></tr>
+    <tr><th>Brick Length / Height</th><td>Face size in metres. Default 0.215 &times; 0.065 (UK standard). Herringbone length follows height + mortar (2:1 units).</td></tr>
+    <tr><th>Mortar Width</th><td>Joint width in metres, 0&ndash;30&nbsp;mm. Default 10&nbsp;mm.</td></tr>
+    <tr><th>Projection Rotation</th><td>Rotates the whole bond in the projection plane, &plusmn;90&deg;. Herringbone is already at 45&deg;; rotation adds on top.</td></tr>
+    <tr><th>Variation Seed</th><td>Re-rolls per-brick tints, wobble and weathering patches. Change per building.</td></tr>
+    <tr><th>Base / Variation Colour</th><td>Per-brick colour range; each brick mixes between them.</td></tr>
+    <tr><th>Per-Brick Variation</th><td>Strength of per-brick tint, value and hue jitter. Reclaimed wants it high, engineering low.</td></tr>
+    <tr><th>Within-Brick Mottling</th><td>Cloudy colour variation across each brick face.</td></tr>
+    <tr><th>Mortar Colour / Recess / Roughness</th><td>Joint colour, how deep joints sit (drives occlusion + relief), joint roughness.</td></tr>
+    <tr><th>Brick Roughness / Glaze</th><td>Face roughness; Glaze drops roughness and adds sheen for glazed/engineered bricks.</td></tr>
+    <tr><th>Relief Strength</th><td>Normal-relief strength for joints, grain and pitting.</td></tr>
+    <tr><th>Edge Rounding</th><td>Arris softness. Low = sharp new brick, high = tumbled/reclaimed.</td></tr>
+    <tr><th>Grain / Pitting / Wobble</th><td>Face grain, blowholes, and handmade joint wobble.</td></tr>
+    <tr><th>Paint Colour / Amount / Wear</th><td>Paint layer over brick + mortar; wear reveals brick at edges and patches.</td></tr>
+    <tr><th>Preset PBR Set</th><td>Seventeen selectable brick PBR sets (Editor script). Applies the set&rsquo;s appearance values; bond, projection and POM settings are left alone, and tweaks afterwards stick.</td></tr>
+    <tr><th>Moss / Soot / Efflorescence / Streaks</th><td>Weathering layers; moss prefers joints and up-facing surfaces, streaks run vertically in world space. <strong>Water Damage / Damp</strong> darkens, saturates and wets low patches; <strong>Dry Patches</strong> pale and dust the surface.</td></tr>
+    <tr><th>Weathering Patch Scale</th><td>Scale of moss/soot/salt patches. Larger = smaller, denser patches; smaller = broader patches.</td></tr>
+    <tr><th>Triplanar / Blend Sharpness</th><td>Projection route and how tight the axis blend is at corners.</td></tr>
+    <tr><th>UV Scale</th><td>UV mode only: pattern metres per UV unit.</td></tr>
+    <tr><th>Anti-Repeat</th><td>Macro tonal variation across large walls so the bond never reads as tiling.</td></tr>
+    <tr><th>POM Depth / Steps / Fade</th><td>Mortar parallax occlusion: depth in metres, march steps (0 = off), distance fade. See the POM dropdowns above.</td></tr>
+  </table>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Quest standalone audit, limits and honest status</span><span class="summary-intro">Open this for what was checked for standalone Quest (shader target, variants, gated features, known limits) and, plainly, what has not been verified in Unity or on a headset.</span></span></summary>
+  <div class="advanced-body">
+<p>The shipped shader was audited for VRChat standalone Quest (Android, Built-in RP) compile risks, gated features, variants and instructions. What was checked and changed:</p>
+  <ul>
+    <li><strong>Shader target 3.0, not 3.5.</strong> Everything used (derivatives, the POM loop) is ES3.0-safe; target 3.5 can demand ES3.1 and silently fall back to plain Diffuse on an ES3.0-only path. If your material ever shows flat colour with no brickwork, that fallback is what happened &mdash; check the Console.</li>
+    <li><strong>No custom keywords, no variant explosion.</strong> Bond, Triplanar and Preset are float uniforms, not <code>multi_compile</code>/<code>shader_feature</code> keywords, so the shader adds no variants of its own. The variants that exist are the standard surface-shader ones (directional/point/spot, lightmap, light-probe, shadow-caster, meta for lightmap baking), which Unity and the VRChat build strip down to what your scene uses. The cost of float switches is a uniform branch per fragment, which is the right trade on Quest.</li>
+    <li><strong>No <code>fullforwardshadows</code>.</strong> Directional shadows are still received and the material still casts; point/spot shadow variants, dead weight on standalone, are gone.</li>
+    <li><strong>No dynamic array indexing.</strong> Herringbone&rsquo;s 4&times;4 domino table is now a closed-form formula (verified cell-for-cell against the table), removing a local-array dynamic index that can compile badly or spill on some Adreno drivers.</li>
+    <li><strong>Gated features really gate.</strong> Mottling, grain, pitting, moss, efflorescence, rain streaks, damp, dry patches and paint are uniform-gated: amount 0 means the noise is never evaluated. The two macro patch fields are only computed if a layer that uses them is on. Triplanar axes under 0.4% weight are skipped. POM is gated by steps, distance fade and a head-on skip (see the POM dropdown above), and its default is now 8 steps.</li>
+    <li><strong>Kept deliberately:</strong> <code>appdata_full</code> (lightmap UVs need it &mdash; baked lighting in VRChat worlds depends on it), the meta pass (lightmap baking), float precision for layout/world position (half precision would break brick courses and hashing), and no GPU-instancing pragma (per-instance properties are not set up; instancing identical materials still batches by material where Unity can).</li>
+    <li><strong>Known limits:</strong> keep brick architecture within roughly 200&nbsp;m of the world origin &mdash; triplanar world-space hashing loses precision far out and per-brick variation degrades. The <code>Editor</code> folder must stay in <code>Assets</code> for the Preset PBR Set dropdown to apply values; without it the Preset field still shows but does nothing, the shader still works, and every preset&rsquo;s values are in the README. Standard (PBS) lighting is used, so the material responds to light probes, lightmaps and realtime lights like Unity&rsquo;s Standard shader &mdash; and costs like it; the brick maths is on top of that.</li>
+  </ul>
+  <p><strong>Plainly unverified:</strong> this audit is source-level. <strong>Unity 2022.3 compile and Quest 3 frame time have not been verified</strong> &mdash; no Unity or headset run sits behind these changes. Check the Console on import, confirm brickwork (not flat fallback colour) in the material preview and in a standalone build, and profile in headset with brickwork filling the view before shipping.</p>
+  <p class="verify" id="verify-note">Preview verified at phone size, running the same bond, variation and POM maths as the Unity shader, with weathering patch/streak/damp scales tightened for the preview model and single-sun preview lighting (labelled above). Downloads serve the exact files: <code>BrickQuest.zip</code>, 16,013 bytes, SHA-256 <code>dc756b871f057e84015e1e38338845f1839306f1e28574f3cb3e03bb822f97cd</code>; shader 26,023 bytes, SHA-256 <code>798536cebc16b33d9dc7aed782ca29e91994587b45324c56c89293cc0634c453</code>; README 13,462 bytes, SHA-256 <code>e75f669c44380465596511ab57385852be552cba53659bdc97a31cd93dd934ed</code>; Editor script unchanged at 11,793 bytes, SHA-256 <code>397a897231ffcfefde5a766d3d1fc47b3d50a0b1bc504eded3e96e512ea9a884</code>. See the Performance dropdown above for the optimisation-pass findings and the pre-pass snapshot. <strong>Not verified: Unity 2022.3 compile and Quest 3 frame time.</strong> Check the Console on import and profile in headset before shipping a world with it.</p>
+  </div>
+</details>
+<details class="advanced">
+  <summary><span class="summary-text"><span class="summary-title">Questions and troubleshooting</span><span class="summary-intro">Open this if the brickwork swims, courses do not line up, joints look flat or too deep, herringbone ignores Brick Length, or you are unsure about URP, UVs or texture memory.</span></span></summary>
+  <div class="advanced-body">
+<dl>
+    <dt>Does it work in URP or HDRP?</dt>
+    <dd>No. It is a Built-in Render Pipeline surface shader for Unity 2022.3.22f1 / VRChat SDK 3.10.6. Conversion is possible but it is not a drop-in.</dd>
+    <dt>Do my meshes need UVs or tangents?</dt>
+    <dd>Triplanar mode: neither. The shader projects from world position and builds its own tangent frame from the normal. UV mode needs a clean unwrap; tangents are still not required.</dd>
+    <dt>The brickwork swims when my object moves.</dt>
+    <dd>Triplanar is world-anchored. Untick Triplanar and use UV mode for anything that moves.</dd>
+    <dt>Courses don&rsquo;t line up with the top of my wall.</dt>
+    <dd>Course height is Brick Height + Mortar Width (75&nbsp;mm default). Adjust wall height or brick height so a whole number of courses fits, or shift the mesh vertically.</dd>
+    <dt>Herringbone bricks ignore Brick Length.</dt>
+    <dd>By design: herringbone units are 2:1, so length = 2 &times; (height + mortar) &minus; mortar. Scale herringbone with Brick Height.</dd>
+    <dt>Joints look flat / too deep.</dt>
+    <dd>Flat: raise Mortar Recess, Relief Strength, or POM Depth/Steps. Too deep or swimming at grazing angles: lower POM Depth first, then steps.</dd>
+    <dt>How much texture memory does it use?</dt>
+    <dd>None. The brickwork is procedural; the cost is fragment maths, gated by the POM controls.</dd>
+  </dl>
+  </div>
+</details>
+</main>
+<script>
+"use strict";
+/* ================= state, controls, presets ================= */
+var DEFAULTS={bond:0,length:0.215,height:0.065,mortarW:0.01,rotation:0,seed:7,
+base:"#7e3520",varc:"#9c4c30",perBrick:0.55,mottle:0.45,
+mortarCol:"#9e9480",recess:0.65,mortarRough:0.95,
+rough:0.82,glaze:0,relief:1,edgeRound:0.35,grain:0.5,pitting:0.15,wobble:0.1,
+paintCol:"#e8e4da",paintAmt:0,paintWear:0.5,
+moss:0,soot:0.08,salt:0.05,streaks:0.15,damp:0,dry:0,patchScale:1,
+triplanar:1,sharp:6,uvScale:1,anti:0.6,
+pomDepth:0.012,pomSteps:8,pomFade:25,sunAz:35,sunEl:42};
+var state={};
+function resetState(){for(var k in DEFAULTS)state[k]=DEFAULTS[k];}
+resetState();
+
+var GROUPS=[
+["Bond & size",[
+ ["bond","Bond","bond"],["length","Brick length (m)","range",0.1,0.4,0.005],
+ ["height","Brick height (m)","range",0.03,0.15,0.0025],["mortarW","Mortar width (m)","range",0,0.03,0.001],
+ ["rotation","Projection rotation (deg)","range",-90,90,1],["seed","Variation seed","range",0,100,1]]],
+["Brick colour",[
+ ["base","Base colour","color"],["varc","Variation colour","color"],
+ ["perBrick","Per-brick variation","range",0,1,0.01],["mottle","Within-brick mottling","range",0,1,0.01]]],
+["Mortar",[
+ ["mortarCol","Mortar colour","color"],["recess","Mortar recess","range",0,1,0.01],
+ ["mortarRough","Mortar roughness","range",0,1,0.01]]],
+["Surface",[
+ ["rough","Brick roughness","range",0,1,0.01],["glaze","Glaze / sheen","range",0,1,0.01],
+ ["relief","Relief strength (normal)","range",0,2,0.01],["edgeRound","Edge rounding","range",0,1,0.01],
+ ["grain","Surface grain","range",0,1,0.01],["pitting","Pitting / blowholes","range",0,1,0.01],
+ ["wobble","Handmade wobble","range",0,1,0.01]]],
+["Paint",[
+ ["paintCol","Paint colour","color"],["paintAmt","Paint amount","range",0,1,0.01],
+ ["paintWear","Paint wear","range",0,1,0.01]]],
+["Weathering",[
+ ["moss","Moss","range",0,1,0.01],["soot","Soot / grime","range",0,1,0.01],
+ ["salt","Efflorescence (salt)","range",0,1,0.01],["streaks","Rain streaks","range",0,1,0.01],
+ ["damp","Water damage / damp","range",0,1,0.01],["dry","Dry patches","range",0,1,0.01],
+ ["patchScale","Weathering patch scale","range",0.2,3,0.05]]],
+["Projection",[
+ ["triplanar","Triplanar (off = UV)","toggle"],["sharp","Triplanar blend sharpness","range",1,16,0.5],
+ ["uvScale","UV scale (UV mode, metres per UV unit)","range",0.1,20,0.1],["anti","Anti-repeat macro variation","range",0,1,0.01]]],
+["Mortar depth — POM (Quest gate)",[
+ ["pomDepth","POM depth (m)","range",0,0.04,0.001],["pomSteps","POM steps (0 = off)","range",0,24,1],
+ ["pomFade","POM fade distance (m)","range",2,60,1]]],
+["Viewer sun (preview only)",[
+ ["sunAz","Sun azimuth","range",-180,180,1],["sunEl","Sun elevation","range",2,85,1]]]
+];
+
+var PRESETS=[
+["Red",{}],
+["Staffordshire Blue",{base:"#2e3440",varc:"#454e5e",perBrick:0.35,mottle:0.25,mortarCol:"#8d8574",recess:0.5,rough:0.55,glaze:0.25,grain:0.25,pitting:0.05,wobble:0.03,edgeRound:0.2}],
+["London Stock",{base:"#b08d57",varc:"#c4a26b",perBrick:0.5,mottle:0.6,mortarCol:"#a99e88",soot:0.35,streaks:0.4,salt:0.1,rough:0.9,grain:0.6,pitting:0.2,wobble:0.2}],
+["Engineering",{base:"#6e2f22",varc:"#7d3a28",perBrick:0.25,mottle:0.2,mortarCol:"#7e7668",recess:0.4,rough:0.45,glaze:0.15,grain:0.2,pitting:0.02,wobble:0.02,edgeRound:0.15,soot:0.05}],
+["Reclaimed",{base:"#7c3a28",varc:"#9c5a3a",perBrick:0.9,mottle:0.7,mortarCol:"#b3a68c",recess:0.8,rough:0.95,grain:0.8,pitting:0.5,wobble:0.45,moss:0.15,soot:0.15,streaks:0.25,edgeRound:0.6,damp:0.3,dry:0.3}],
+["White Painted",{paintCol:"#e8e4da",paintAmt:0.92,paintWear:0.45,rough:0.8,grain:0.4}],
+["Black",{base:"#232323",varc:"#33302c",perBrick:0.4,mottle:0.35,mortarCol:"#4a4741",rough:0.7,glaze:0.1,soot:0.2,grain:0.4}],
+["Handmade",{base:"#9a4a30",varc:"#b46a42",perBrick:0.75,mottle:0.65,wobble:0.85,grain:0.75,pitting:0.35,edgeRound:0.55,recess:0.75,mortarCol:"#b0a28a",rough:0.92,length:0.22,height:0.07,mortarW:0.012}],
+["Tumbled",{base:"#8f4630",varc:"#a86a48",perBrick:0.65,mottle:0.55,wobble:0.5,edgeRound:0.95,grain:0.6,pitting:0.3,recess:0.7,mortarCol:"#a89a80",rough:0.9}],
+["Glazed",{base:"#1f5f5b",varc:"#2a7a72",perBrick:0.3,mottle:0.15,rough:0.18,glaze:1,grain:0.1,pitting:0.02,wobble:0.02,recess:0.45,mortarCol:"#cfc8b8",edgeRound:0.2,soot:0.02,streaks:0.05}],
+["Weathered / Mossy",{base:"#7a3c2a",varc:"#8f5a3c",perBrick:0.65,mottle:0.6,moss:0.8,streaks:0.55,salt:0.35,soot:0.25,patchScale:0.7,recess:0.8,grain:0.8,pitting:0.4,mortarCol:"#8f8672",rough:0.95,damp:0.55,dry:0.15}],
+["Soot",{base:"#5a3428",varc:"#6e4232",perBrick:0.5,mottle:0.5,soot:0.85,streaks:0.7,salt:0.05,mortarCol:"#6b6257",rough:0.95,grain:0.65,pitting:0.25,damp:0.25}],
+["Accrington Nori",{base:"#7e2f1e",varc:"#93402a",perBrick:0.3,mottle:0.2,mortarCol:"#8a8072",recess:0.45,rough:0.42,glaze:0.2,grain:0.18,pitting:0.02,wobble:0.02,edgeRound:0.12,soot:0.04}],
+["Ruabon Red",{base:"#9c4630",varc:"#b05a3c",perBrick:0.4,mottle:0.35,mortarCol:"#a79a84",rough:0.72,grain:0.35,pitting:0.06,wobble:0.05,edgeRound:0.2}],
+["Cheshire Handmade",{base:"#96452e",varc:"#b06a44",perBrick:0.8,mottle:0.65,mortarCol:"#b3a68c",recess:0.75,rough:0.92,grain:0.7,pitting:0.3,wobble:0.6,edgeRound:0.5,length:0.23,height:0.07,mortarW:0.012,dry:0.2}],
+["Red Rubber",{base:"#a04a34",varc:"#ac5a40",perBrick:0.35,mottle:0.3,mortarCol:"#c2b49a",mortarW:0.004,recess:0.3,rough:0.78,grain:0.55,pitting:0.08,wobble:0.25,edgeRound:0.3}],
+["Gault Buff",{base:"#c9b18a",varc:"#d8c49c",perBrick:0.45,mottle:0.5,mortarCol:"#b8ab90",rough:0.88,grain:0.55,pitting:0.15,wobble:0.15,soot:0.12,streaks:0.2,dry:0.25}]
+];
+
+var inputs={},controlsEl=document.getElementById("controls");
+GROUPS.forEach(function(g,gi){
+  var det=document.createElement("details"); if(gi<2)det.open=true;
+  var sum=document.createElement("summary"); sum.textContent=g[0]; det.appendChild(sum);
+  g[1].forEach(function(def){
+    var key=def[0],row=document.createElement("div"); row.className="row";
+    var lab=document.createElement("label"); lab.textContent=def[1]; lab.htmlFor="in-"+key;
+    var inp,val=document.createElement("span"); val.className="val";
+    if(def[2]==="color"){inp=document.createElement("input");inp.type="color";}
+    else if(def[2]==="bond"){inp=document.createElement("select");
+      ["Stretcher","Flemish","English","Stack","Herringbone"].forEach(function(n,i){
+        var o=document.createElement("option");o.value=i;o.textContent=n;inp.appendChild(o);});}
+    else if(def[2]==="toggle"){inp=document.createElement("select");
+      [["1","On"],["0","Off (UV)"]].forEach(function(p){var o=document.createElement("option");o.value=p[0];o.textContent=p[1];inp.appendChild(o);});}
+    else{inp=document.createElement("input");inp.type="range";inp.min=def[3];inp.max=def[4];inp.step=def[5];}
+    inp.id="in-"+key;
+    inp.addEventListener("input",function(){
+      if(def[2]==="color")state[key]=inp.value;
+      else state[key]=parseFloat(inp.value);
+      val.textContent=fmt(state[key]); markCustom();
+    });
+    row.appendChild(lab);row.appendChild(inp);row.appendChild(val);det.appendChild(row);
+    inputs[key]={inp:inp,val:val,def:def};
+  });
+  controlsEl.appendChild(det);
+});
+function fmt(v){if(typeof v!=="number")return "";return (Math.abs(v)>=100)?v.toFixed(0):(Math.abs(v)>=10)?v.toFixed(1):(Math.abs(v)>=1)?v.toFixed(2):v.toFixed(3);}
+function syncUI(){
+  for(var k in inputs){var o=inputs[k];
+    if(o.def[2]==="color"){o.inp.value=state[k];o.val.textContent="";}
+    else{o.inp.value=state[k];o.val.textContent=fmt(state[k]);}
+  }
+}
+var presetBtns=[],presetsEl=document.getElementById("presets");
+PRESETS.forEach(function(p,i){
+  var b=document.createElement("button");b.type="button";b.textContent=p[0];
+  b.addEventListener("click",function(){applyPreset(i);});
+  presetsEl.appendChild(b);presetBtns.push(b);
+});
+function applyPreset(i){
+  resetState();var vals=PRESETS[i][1];
+  for(var k in vals)state[k]=vals[k];
+  presetBtns.forEach(function(b,j){b.classList.toggle("on",j===i);});
+  syncUI();
+}
+function markCustom(){presetBtns.forEach(function(b){b.classList.remove("on");});}
+applyPreset(0);
+document.addEventListener("input",function(){if(typeof dirty!=="undefined")dirty=true;});
+document.addEventListener("click",function(){if(typeof dirty!=="undefined")dirty=true;});
+
+/* ================= step tick boxes: per-group, saved on this device ================= */
+document.querySelectorAll("ol.step-checklist").forEach(function(ol){
+  var group=ol.getAttribute("data-group"),KEY="brick-shader-ticks-"+group,
+      items=Array.prototype.slice.call(ol.children),saved=[];
+  try{saved=JSON.parse(localStorage.getItem(KEY)||"[]");}catch(e){saved=[];}
+  var prog=document.createElement("div");prog.className="step-progress";
+  prog.innerHTML='<span class="count"></span><span class="track"><span class="fill" style="display:block"></span></span><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks save on this device, separately for each part.</span>';
+  ol.parentNode.insertBefore(prog,ol);
+  var boxes=[];
+  function update(){
+    var done=boxes.filter(function(b){return b.checked;}).length;
+    prog.querySelector(".count").textContent=done+" / "+boxes.length+" done";
+    prog.querySelector(".fill").style.width=(boxes.length?done/boxes.length*100:0)+"%";
+    try{localStorage.setItem(KEY,JSON.stringify(boxes.map(function(b){return b.checked?1:0;})));}catch(e){}
+  }
+  items.forEach(function(li,idx){
+    var body=document.createElement("span");body.className="step-body";
+    while(li.firstChild)body.appendChild(li.firstChild);
+    var num=document.createElement("span");num.className="step-num";num.textContent=(idx+1)+".";
+    var tick=document.createElement("label");tick.className="step-tick";
+    tick.setAttribute("aria-label","Mark step "+(idx+1)+" done");
+    var box=document.createElement("input");box.type="checkbox";box.checked=!!saved[idx];
+    li.classList.toggle("done",box.checked);
+    box.addEventListener("change",function(){li.classList.toggle("done",box.checked);update();});
+    tick.appendChild(box);boxes.push(box);
+    li.classList.add("step-item");
+    li.appendChild(num);li.appendChild(tick);li.appendChild(body);
+  });
+  prog.querySelector(".step-reset").addEventListener("click",function(){
+    boxes.forEach(function(b){b.checked=false;});
+    items.forEach(function(li){li.classList.remove("done");});
+    update();
+  });
+  update();
+});
+
+/* ================= WebGL2 preview ================= */
+var canvas=document.getElementById("gl");
+var gl=canvas.getContext("webgl2",{antialias:false,alpha:true});
+if(!gl){document.getElementById("fallback").style.display="block";canvas.style.display="none";}
+else{
+
+/* ---- geometry: block + arch, sphere and column only ---- */
+var POS=[],NRM=[],UVM=[];
+// Small display group in true world metres (brick stays a true 215mm), framed
+// close so each brick and mortar joint covers far more screen pixels and the
+// preview stops shimmering/aliasing.
+var MODEL_SCALE=1;
+function pushTri(a,b,c,na,nb,nc){
+  [a,b,c].forEach(function(p0,i){
+    var p=[p0[0]*MODEL_SCALE,p0[1]*MODEL_SCALE,p0[2]*MODEL_SCALE];
+    POS.push(p[0],p[1],p[2]);
+    var n=[na,nb,nc][i]; NRM.push(n[0],n[1],n[2]);
+    var an=[Math.abs(n[0]),Math.abs(n[1]),Math.abs(n[2])];
+    if(an[0]>=an[1]&&an[0]>=an[2])UVM.push(p[2],p[1]);
+    else if(an[1]>=an[2])UVM.push(p[0],p[2]);
+    else UVM.push(p[0],p[1]);
+  });
+}
+function pushQuad(a,b,c,d,na,nb,nc,nd){pushTri(a,b,c,na,nb,nc);pushTri(a,c,d,na,nc,nd);}
+/* rounded (bevelled) box: subdivided cube faces projected onto rounded box */
+function roundedBox(cx,cy,cz,sx,sy,sz,r){
+  var hx=sx/2,hy=sy/2,hz=sz/2,SEG=10;
+  var faces=[
+    {n:[0,0,1],u:[1,0,0],v:[0,1,0],hu:hx,hv:hy,hn:hz},
+    {n:[0,0,-1],u:[-1,0,0],v:[0,1,0],hu:hx,hv:hy,hn:hz},
+    {n:[1,0,0],u:[0,0,-1],v:[0,1,0],hu:hz,hv:hy,hn:hx},
+    {n:[-1,0,0],u:[0,0,1],v:[0,1,0],hu:hz,hv:hy,hn:hx},
+    {n:[0,1,0],u:[1,0,0],v:[0,0,-1],hu:hx,hv:hz,hn:hy},
+    {n:[0,-1,0],u:[1,0,0],v:[0,0,1],hu:hx,hv:hz,hn:hy}];
+  function pt(f,fu,fv){
+    var p=[cx+f.n[0]*f.hn+f.u[0]*fu*f.hu+f.v[0]*fv*f.hv,
+           cy+f.n[1]*f.hn+f.u[1]*fu*f.hu+f.v[1]*fv*f.hv,
+           cz+f.n[2]*f.hn+f.u[2]*fu*f.hu+f.v[2]*fv*f.hv];
+    var q=[Math.max(cx-hx+r,Math.min(cx+hx-r,p[0])),
+           Math.max(cy-hy+r,Math.min(cy+hy-r,p[1])),
+           Math.max(cz-hz+r,Math.min(cz+hz-r,p[2]))];
+    var d=[p[0]-q[0],p[1]-q[1],p[2]-q[2]],len=Math.hypot(d[0],d[1],d[2])||1;
+    return {p:[q[0]+d[0]/len*r,q[1]+d[1]/len*r,q[2]+d[2]/len*r],n:[d[0]/len,d[1]/len,d[2]/len]};
+  }
+  faces.forEach(function(f){
+    for(var i=0;i<SEG;i++)for(var j=0;j<SEG;j++){
+      var u0=-1+2*i/SEG,u1=-1+2*(i+1)/SEG,v0=-1+2*j/SEG,v1=-1+2*(j+1)/SEG;
+      var a=pt(f,u0,v0),b=pt(f,u1,v0),c=pt(f,u1,v1),d=pt(f,u0,v1);
+      pushQuad(a.p,b.p,c.p,d.p,a.n,b.n,c.n,d.n);
+    }
+  });
+}
+function cylinder(cx,cy,cz,r,h,seg){
+  for(var i=0;i<seg;i++){
+    var a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2;
+    var n0=[Math.cos(a0),0,Math.sin(a0)],n1=[Math.cos(a1),0,Math.sin(a1)];
+    var p00=[cx+n0[0]*r,cy-h/2,cz+n0[2]*r],p10=[cx+n1[0]*r,cy-h/2,cz+n1[2]*r];
+    var p01=[cx+n0[0]*r,cy+h/2,cz+n0[2]*r],p11=[cx+n1[0]*r,cy+h/2,cz+n1[2]*r];
+    pushQuad(p00,p10,p11,p01,n0,n1,n1,n0);
+    pushTri([cx,cy+h/2,cz],p01,p11,[0,1,0],[0,1,0],[0,1,0]);
+    pushTri([cx,cy-h/2,cz],p10,p00,[0,-1,0],[0,-1,0],[0,-1,0]);
+  }
+}
+/* curved wall: annular sector, capped at both ends, top and bottom */
+function curvedWall(cx,cy,cz,rOut,thick,h,a0,a1,seg){
+  var rIn=rOut-thick;
+  function P(r,a,y){return [cx+Math.cos(a)*r,y,cz+Math.sin(a)*r];}
+  for(var i=0;i<seg;i++){
+    var t0=a0+(a1-a0)*i/seg,t1=a0+(a1-a0)*(i+1)/seg;
+    var n0=[Math.cos(t0),0,Math.sin(t0)],n1=[Math.cos(t1),0,Math.sin(t1)];
+    var yb=cy-h/2,yt=cy+h/2;
+    pushQuad(P(rOut,t0,yb),P(rOut,t1,yb),P(rOut,t1,yt),P(rOut,t0,yt),n0,n1,n1,n0);
+    pushQuad(P(rIn,t1,yb),P(rIn,t0,yb),P(rIn,t0,yt),P(rIn,t1,yt),
+      [-n1[0],0,-n1[2]],[-n0[0],0,-n0[2]],[-n0[0],0,-n0[2]],[-n1[0],0,-n1[2]]);
+    pushQuad(P(rIn,t0,yt),P(rOut,t0,yt),P(rOut,t1,yt),P(rIn,t1,yt),[0,1,0],[0,1,0],[0,1,0],[0,1,0]);
+    pushQuad(P(rIn,t1,yb),P(rOut,t1,yb),P(rOut,t0,yb),P(rIn,t0,yb),[0,-1,0],[0,-1,0],[0,-1,0],[0,-1,0]);
+  }
+  var yb=cy-h/2,yt=cy+h/2;
+  var nA=[-Math.sin(a0),0,Math.cos(a0)],nB=[Math.sin(a1),0,-Math.cos(a1)];
+  /* end caps: radial quads closing the sector at both ends */
+  pushQuad(P(rIn,a0,yb),P(rOut,a0,yb),P(rOut,a0,yt),P(rIn,a0,yt),
+    [-nA[0],0,-nA[2]],[-nA[0],0,-nA[2]],[-nA[0],0,-nA[2]],[-nA[0],0,-nA[2]]);
+  pushQuad(P(rOut,a1,yb),P(rIn,a1,yb),P(rIn,a1,yt),P(rOut,a1,yt),
+    [-nB[0],0,-nB[2]],[-nB[0],0,-nB[2]],[-nB[0],0,-nB[2]],[-nB[0],0,-nB[2]]);
+}
+function sphere(cx,cy,cz,r,seg){
+  for(var i=0;i<seg;i++)for(var j=0;j<seg/2;j++){
+    function sp(ii,jj){
+      var th=ii/seg*Math.PI*2,ph=jj/(seg/2)*Math.PI;
+      var n=[Math.sin(ph)*Math.cos(th),Math.cos(ph),Math.sin(ph)*Math.sin(th)];
+      return {p:[cx+n[0]*r,cy+n[1]*r,cz+n[2]*r],n:n};
+    }
+    var a=sp(i,j),b=sp(i+1,j),c=sp(i+1,j+1),d=sp(i,j+1);
+    pushQuad(a.p,b.p,c.p,d.p,a.n,b.n,c.n,d.n);
+  }
+}
+function torus(cx,cy,cz,R,r,a0,a1,seg,tseg){
+  for(var i=0;i<seg;i++)for(var j=0;j<tseg;j++){
+    function tp(ii,jj){
+      var a=a0+(a1-a0)*ii/seg,t=jj/tseg*Math.PI*2;
+      var n=[Math.cos(t)*Math.cos(a),Math.cos(t)*Math.sin(a),Math.sin(t)];
+      return {p:[cx+(R+r*Math.cos(t))*Math.cos(a),cy+(R+r*Math.cos(t))*Math.sin(a),cz+r*Math.sin(t)],n:n};
+    }
+    var A=tp(i,j),B=tp(i+1,j),C=tp(i+1,j+1),D=tp(i,j+1);
+    pushQuad(A.p,B.p,C.p,D.p,A.n,B.n,C.n,D.n);
+  }
+}
+function vault(cx,cy,cz,rOut,thick,depth,seg){
+  var rIn=rOut-thick,z0=cz-depth/2,z1=cz+depth/2;
+  function P(r,a,z){return [cx+Math.cos(a)*r,cy+Math.sin(a)*r,z];}
+  for(var i=0;i<seg;i++){
+    var a0=Math.PI*i/seg,a1=Math.PI*(i+1)/seg;
+    var n0=[Math.cos(a0),Math.sin(a0),0],n1=[Math.cos(a1),Math.sin(a1),0];
+    pushQuad(P(rOut,a0,z0),P(rOut,a1,z0),P(rOut,a1,z1),P(rOut,a0,z1),n0,n1,n1,n0);
+    pushQuad(P(rIn,a1,z0),P(rIn,a0,z0),P(rIn,a0,z1),P(rIn,a1,z1),
+      [-n1[0],-n1[1],0],[-n0[0],-n0[1],0],[-n0[0],-n0[1],0],[-n1[0],-n1[1],0]);
+    pushQuad(P(rIn,a0,z1),P(rOut,a0,z1),P(rOut,a1,z1),P(rIn,a1,z1),[0,0,1],[0,0,1],[0,0,1],[0,0,1]);
+    pushQuad(P(rOut,a0,z0),P(rIn,a0,z0),P(rIn,a1,z0),P(rOut,a1,z0),[0,0,-1],[0,0,-1],[0,0,-1],[0,0,-1]);
+  }
+}
+/* composition: rectangular block with an arch on top, sphere + column beside it */
+roundedBox(-0.5,0.7,0,2.2,1.4,1.3,0.06);           /* rectangular block */
+torus(-0.5,1.32,0,0.65,0.3,0,Math.PI,36,18);       /* arch on top of the block */
+sphere(1.32,0.58,0.62,0.58,40);                    /* sphere, front right */
+cylinder(1.32,1.15,-0.48,0.3,2.3,32);              /* column, back right */
+
+var VS="#version 300 es\n"+
+"layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec2 aUvM;\n"+
+"uniform mat4 uMVP; out vec3 vWp; out vec3 vN; out vec2 vUvM;\n"+
+"void main(){vWp=aPos;vN=aNrm;vUvM=aUvM;gl_Position=uMVP*vec4(aPos,1.0);}";
+
+var FS="#version 300 es\n"+
+"precision highp float;\n"+
+"in vec3 vWp; in vec3 vN; in vec2 vUvM; out vec4 oCol;\n"+
+"uniform vec3 uCam,uSunDir,uBase,uVar,uMortarCol,uPaintCol;\n"+
+"uniform float uBond,uLen,uHgt,uMortarW,uRot,uSeed,uPerBrick,uMottle;\n"+
+"uniform float uRecess,uMortarRough,uRough,uGlaze,uRelief,uEdgeRound,uGrain,uPitting,uWobble;\n"+
+"uniform float uPaintAmt,uPaintWear,uMoss,uSoot,uSalt,uStreaks,uDamp,uDry,uPatchScale;\n"+
+"uniform float uTri,uSharp,uUvScale,uAnti,uPomDepth,uPomSteps,uPomFade;\n"+
+"float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\n"+
+"float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);\n"+
+" float a=hash21(i),b=hash21(i+vec2(1,0)),c=hash21(i+vec2(0,1)),d=hash21(i+vec2(1,1));\n"+
+" return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}\n"+
+"float fbm(vec2 p){return vnoise(p)*0.6+vnoise(p*2.13+7.7)*0.28+vnoise(p*4.41+3.1)*0.12;}\n"+
+"vec2 rot2(vec2 p,float deg){float a=radians(deg),c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}\n"+
+"struct Layout{vec2 id;vec2 local;float edge;vec2 size;};\n"+
+"Layout brickLayout(vec2 p){\n"+
+" Layout L; float len=uLen,hgt=uHgt,m=uMortarW;\n"+
+" float depth=max((len-m)*0.5,0.01);\n"+
+" if(uWobble>0.001){vec2 w=vec2(vnoise(p*9.0+uSeed),vnoise(p*9.0+31.7+uSeed))-0.5;p+=w*uWobble*0.012;}\n"+
+" int bond=int(floor(uBond+0.5));\n"+
+" if(bond==4){\n"+
+"  vec2 q=vec2(0.70710678*(p.x-p.y),0.70710678*(p.x+p.y)); float unit=hgt+m;\n"+
+"  vec2 cell=floor(q/unit); vec2 f=fract(q/unit);\n"+
+"  vec2 cm=mod(cell,4.0); float d=mod(cm.x-cm.y,4.0);\n"+
+"  float orient=(d<0.5||d>2.5)?1.0:0.0; float along=d>1.5?1.0:0.0;\n"+
+"  vec2 oOff=vec2(abs(d-2.0)<0.5?-1.0:0.0,d>2.5?-1.0:0.0);\n"+
+"  float alongPos=(along+(orient<0.5?f.x:f.y))*unit;\n"+
+"  float acrossPos=(orient<0.5?f.y:f.x)*unit;\n"+
+"  float bl=2.0*unit-m; float lx=alongPos-m*0.5; float ly=acrossPos-m*0.5;\n"+
+"  L.edge=min(min(lx,bl-lx),min(ly,hgt-ly));\n"+
+"  L.local=vec2(lx/bl,ly/hgt); L.size=vec2(bl,hgt);\n"+
+"  L.id=cell+oOff+vec2(orient*57.0,0.0); return L;}\n"+
+" float rowH=hgt+m; float row=floor(p.y/rowH); float fy=p.y-row*rowH;\n"+
+" float parity=mod(row,2.0);\n"+
+" float seg,offset=0.0,brickW=len,start=0.0,sub=0.0;\n"+
+" if(bond==0){seg=len+m;offset=parity*seg*0.5;}\n"+
+" else if(bond==3){seg=len+m;}\n"+
+" else if(bond==2){if(parity<0.5){seg=len+m;brickW=len;}else{seg=depth+m;brickW=depth;offset=(len-depth)*0.5;}}\n"+
+" else{seg=len+depth+2.0*m;offset=parity*seg*0.5;}\n"+
+" float x=p.x+offset; float col=floor(x/seg); float fx=x-col*seg;\n"+
+" if(bond==1){if(fx<len+m){brickW=len;start=0.0;sub=0.0;}else{brickW=depth;start=len+m;sub=1.0;}}\n"+
+" float lx=fx-start-m*0.5; float ly=fy-m*0.5;\n"+
+" L.edge=min(min(lx,brickW-lx),min(ly,hgt-ly));\n"+
+" L.local=vec2(lx/brickW,ly/hgt); L.size=vec2(brickW,hgt);\n"+
+" L.id=vec2(col*2.0+sub,row); return L;}\n"+
+"float layoutHeight(vec2 p){Layout l=brickLayout(p);\n"+
+" float bevel=max(0.0015+uEdgeRound*0.012,length(fwidth(p))*0.6);\n"+
+" float prof=smoothstep(-bevel,bevel,l.edge);\n"+
+" return mix(1.0-uRecess,1.0,prof);}\n"+
+"struct Surf{vec3 albedo;float height;float roughness;float mortar;};\n"+
+"Surf shadeProj(vec2 p,vec3 wp,float upness,float fw){\n"+
+" Layout l=brickLayout(p);\n"+
+" float bevel=max(0.0015+uEdgeRound*0.012,length(fwidth(p))*0.6);\n"+
+" float prof=smoothstep(-bevel,bevel,l.edge); float mortar=1.0-prof;\n"+
+" float h1=hash21(l.id+uSeed*17.31);\n"+
+" float h2=hash21(l.id+43.7+uSeed*9.13);\n"+
+" float h3=hash21(l.id+91.3+uSeed*3.71);\n"+
+" float aa=clamp(1.0-fw*160.0,0.0,1.0);\n"+
+" float mottAA=clamp(1.6-fw*70.0,0.15,1.0);\n"+
+" vec3 brick=mix(uBase,uVar,h1*uPerBrick);\n"+
+" brick*=0.82+0.36*h2*uPerBrick+(1.0-uPerBrick)*0.18;\n"+
+" brick=mix(brick,brick*vec3(1.08,0.94,0.88),(h3-0.5)*uPerBrick);\n"+
+" if(uMottle>0.001)brick*=1.0+(fbm(p*26.0+h1*40.0)-0.5)*0.55*uMottle*mottAA;\n"+
+" if(uGrain>0.001)brick*=1.0+(vnoise(p*320.0)-0.5)*0.28*uGrain*aa;\n"+
+" vec3 mort=uMortarCol*(0.82+0.36*mix(0.5,vnoise(p*90.0),aa));\n"+
+" mort*=0.9+0.2*mix(0.5,vnoise(p*380.0),aa);\n"+
+" vec3 alb=mix(brick,mort,mortar);\n"+
+" float rough=mix(uRough,uMortarRough,mortar);\n"+
+" rough*=1.0-uGlaze*0.75*(1.0-mortar);\n"+
+" float height=mix(1.0-uRecess,1.0,prof);\n"+
+" if(uGrain>0.001)height+=(fbm(p*34.0+h2*20.0)-0.5)*0.10*uGrain*aa*(1.0-mortar);\n"+
+" if(uPitting>0.001){float pit=smoothstep(0.78,0.95,vnoise(p*150.0+h3*30.0))*aa;\n"+
+"  height-=pit*0.35*uPitting*(1.0-mortar); alb*=1.0-pit*0.25*uPitting;}\n"+
+" float patchN=0.5,patchM=0.5;\n"+
+" if(uAnti>0.001||uSalt>0.001)patchN=fbm(vec2(wp.x+wp.z,wp.y)*0.95*uPatchScale+uSeed);\n"+
+" if(uMoss>0.001||uSoot>0.001||uDamp>0.001)patchM=fbm(vec2(wp.z-wp.x,wp.y*1.3)*1.38*uPatchScale+13.1);\n"+
+" if(uAnti>0.001)alb*=1.0+(patchN-0.5)*0.36*uAnti;\n"+
+" if(uMoss>0.001){float mossM=smoothstep(0.55,0.8,patchM+mortar*0.18+upness*0.12)*uMoss;\n"+
+"  vec3 mossCol=mix(vec3(0.012,0.03,0.004),vec3(0.05,0.10,0.014),mix(0.5,vnoise(p*120.0),aa));\n"+
+"  alb=mix(alb,mossCol,mossM*0.85); rough=mix(rough,1.0,mossM); height+=mossM*0.05;}\n"+
+" if(uSalt>0.001){float salt=smoothstep(0.62,0.85,patchN+mortar*0.15)*uSalt;\n"+
+"  alb=mix(alb,vec3(0.65,0.65,0.60),salt*0.7);}\n"+
+" float sootM=uSoot*(0.45+0.55*patchM);\n"+
+" if(uStreaks>0.001)sootM+=uStreaks*smoothstep(0.55,0.9,vnoise(vec2((wp.x+wp.z)*12.0,wp.y*0.95)))*0.5;\n"+
+" alb*=1.0-clamp(sootM,0.0,1.0)*0.72;\n"+
+" if(uDamp>0.001){float dampM=uDamp*clamp(smoothstep(0.45,0.8,patchM)*0.7+smoothstep(1.4,0.09,wp.y)*0.55,0.0,1.0);\n"+
+"  alb=mix(alb,pow(alb,vec3(1.35))*0.55,dampM); rough*=1.0-dampM*0.45;}\n"+
+" if(uDry>0.001){float dryM=uDry*smoothstep(0.52,0.85,fbm(vec2(wp.x-wp.z,wp.y)*1.21*uPatchScale+31.7));\n"+
+"  alb=mix(alb,alb*1.28+vec3(0.07,0.06,0.045),dryM*0.75); rough=mix(rough,1.0,dryM*0.6);}\n"+
+" if(uPaintAmt>0.001){\n"+
+"  float wear=uPaintWear*(0.6*smoothstep(0.5,0.85,fbm(p*14.0+5.0))+0.7*(1.0-smoothstep(0.0,0.012,l.edge)));\n"+
+"  float paintM=clamp(uPaintAmt*(1.0-wear),0.0,1.0);\n"+
+"  vec3 paint=uPaintCol*(0.92+0.16*mix(0.5,vnoise(p*200.0),aa));\n"+
+"  alb=mix(alb,paint,paintM); rough=mix(rough,0.55,paintM*0.7); height+=paintM*0.03;}\n"+
+" Surf s; s.albedo=alb; s.height=height; s.roughness=clamp(rough,0.0,1.0); s.mortar=mortar; return s;}\n"+
+"vec3 perturbNormal(vec3 wp,vec3 n,float height,float strength){\n"+
+" vec3 dpx=dFdx(wp),dpy=dFdy(wp);\n"+
+" float dhx=dFdx(height),dhy=dFdy(height);\n"+
+" vec3 r1=cross(dpy,n),r2=cross(n,dpx);\n"+
+" float det=dot(dpx,r1);\n"+
+" vec3 grad=sign(det)*(dhx*r1+dhy*r2);\n"+
+" return normalize(abs(det)*n-strength*grad);}\n"+
+"void main(){\n"+
+" vec3 wp=vWp; vec3 n=normalize(vN);\n"+
+" vec3 viewDir=normalize(uCam-wp);\n"+
+" float camDist=length(uCam-wp);\n"+
+" float pomDepth=uPomDepth*clamp(1.0-camDist/max(uPomFade,0.01),0.0,1.0);\n"+
+" vec2 pomUV=vUvM*uUvScale;\n"+
+" if(uPomSteps>0.5&&pomDepth>0.0004){\n"+
+"  vec3 an=abs(n); vec3 axisU,axisV;\n"+
+"  if(an.x>=an.y&&an.x>=an.z){axisU=vec3(0,0,1);axisV=vec3(0,1,0);}\n"+
+"  else if(an.y>=an.z){axisU=vec3(1,0,0);axisV=vec3(0,0,1);}\n"+
+"  else{axisU=vec3(1,0,0);axisV=vec3(0,1,0);}\n"+
+"  vec2 planeUV=uTri>0.5?rot2(vec2(dot(wp,axisU),dot(wp,axisV)),uRot):vUvM*uUvScale;\n"+
+"  vec2 viewUV=vec2(dot(viewDir,axisU),dot(viewDir,axisV));\n"+
+"  if(uTri>0.5)viewUV=rot2(viewUV,uRot);\n"+
+"  float viewN=max(abs(dot(viewDir,n)),0.18);\n"+
+"  vec2 marchDir=viewUV/viewN;\n"+
+"  if(dot(marchDir,marchDir)*pomDepth*pomDepth>2.5e-7){\n"+
+"  float steps=clamp(floor(uPomSteps+0.5),1.0,24.0);\n"+
+"  float layerH=1.0/steps;\n"+
+"  vec2 delta=marchDir*pomDepth/steps;\n"+
+"  vec2 curUV=planeUV; float curLayer=1.0; float curH=layoutHeight(curUV);\n"+
+"  for(int i=0;i<24;i++){\n"+
+"   if(float(i)>=steps)break;\n"+
+"   if(curLayer<=curH)break;\n"+
+"   curUV-=delta; curLayer-=layerH; curH=layoutHeight(curUV);}\n"+
+"  vec2 prevUV=curUV+delta;\n"+
+"  float after=curH-curLayer;\n"+
+"  float before=layoutHeight(prevUV)-(curLayer+layerH);\n"+
+"  float t=after/max(after-before,0.0001);\n"+
+"  vec2 finalUV=mix(curUV,prevUV,clamp(t,0.0,1.0));\n"+
+"  vec2 off=finalUV-planeUV;\n"+
+"  if(uTri>0.5){vec2 offW=rot2(off,-uRot); wp+=axisU*offW.x+axisV*offW.y;}else{pomUV=finalUV;}}}\n"+
+" Surf s;\n"+
+" if(uTri>0.5){\n"+
+"  vec3 w=pow(abs(n),vec3(uSharp)); w/=max(w.x+w.y+w.z,0.0001);\n"+
+"  w*=step(0.004,w); w/=max(w.x+w.y+w.z,0.0001);\n"+
+"  float fwX=length(fwidth(wp.zy)),fwY=length(fwidth(wp.xz)),fwZ=length(fwidth(wp.xy));\n"+
+"  Surf sx; sx.albedo=vec3(0.0); sx.height=0.0; sx.roughness=0.0; sx.mortar=0.0;\n"+
+"  Surf sy=sx,sz=sx;\n"+
+"  if(w.x>0.0)sx=shadeProj(rot2(wp.zy,uRot),wp,0.0,fwX);\n"+
+"  if(w.y>0.0)sy=shadeProj(rot2(wp.xz,uRot),wp,clamp(n.y,0.0,1.0),fwY);\n"+
+"  if(w.z>0.0)sz=shadeProj(rot2(wp.xy,uRot),wp,0.0,fwZ);\n"+
+"  s.albedo=sx.albedo*w.x+sy.albedo*w.y+sz.albedo*w.z;\n"+
+"  s.height=sx.height*w.x+sy.height*w.y+sz.height*w.z;\n"+
+"  s.roughness=sx.roughness*w.x+sy.roughness*w.y+sz.roughness*w.z;\n"+
+"  s.mortar=sx.mortar*w.x+sy.mortar*w.y+sz.mortar*w.z;}\n"+
+" else{s=shadeProj(pomUV,wp,clamp(n.y,0.0,1.0),length(fwidth(pomUV)));}\n"+
+" float foot=length(fwidth(vWp));\n"+
+" float reliefAA=clamp(1.4-foot*55.0,0.25,1.0);\n"+
+" vec3 pn=perturbNormal(vWp,n,s.height,uRelief*0.06*reliefAA);\n"+
+" vec3 sunDir=normalize(uSunDir);\n"+
+" float ndl=max(dot(pn,sunDir),0.0);\n"+
+" vec3 hemi=mix(vec3(0.16,0.15,0.13),vec3(0.42,0.50,0.58),pn.y*0.5+0.5);\n"+
+" vec3 col=s.albedo*(hemi+vec3(1.25,1.12,0.95)*ndl);\n"+
+" col*=1.0-s.mortar*uRecess*0.35;\n"+
+" vec3 hv=normalize(sunDir+viewDir);\n"+
+" float specPow=mix(220.0,6.0,s.roughness);\n"+
+" float spec=pow(max(dot(pn,hv),0.0),specPow)*mix(0.55,0.04,s.roughness)*(0.35+uGlaze)*clamp(1.2-foot*60.0,0.2,1.0);\n"+
+" col+=vec3(1.2,1.1,0.95)*spec*ndl;\n"+
+" float fres=pow(1.0-max(dot(pn,viewDir),0.0),5.0);\n"+
+" col+=vec3(0.35,0.42,0.5)*fres*(0.04+uGlaze*0.25)*(1.0-s.roughness);\n"+
+" float fogF=clamp((camDist-18.0)/40.0,0.0,1.0)*0.55;\n"+
+" col=mix(col,vec3(0.55,0.63,0.68),fogF);\n"+
+" col=col/(col+0.55)*1.35;\n"+
+" col=pow(col,vec3(0.4545));\n"+
+" oCol=vec4(col,1.0);}\n";
+
+function compile(type,src){
+  var sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
+  if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(sh));
+  return sh;
+}
+var prog=null;
+var loseExt=gl.getExtension("WEBGL_lose_context");
+var ctxLost=false,running=false,rafId=0;
+function createMainProg(){
+  prog=gl.createProgram();
+  gl.attachShader(prog,compile(gl.VERTEX_SHADER,VS));
+  gl.attachShader(prog,compile(gl.FRAGMENT_SHADER,FS));
+  gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+}
+
+/* Supersampled render target: the scene renders above canvas resolution and
+   resolves down with a 4-tap tent filter (true SSAA, so mortar joints and
+   geometry edges both anti-alias). While orbiting, zooming or sliding it
+   drops to 1x for responsiveness, then re-renders supersampled once settled.
+   Total render pixels are budgeted so low-end phones stay safe. */
+var POST_VS="#version 300 es\n"+
+"void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.0-1.0,0.0,1.0);}";
+var POST_FS="#version 300 es\n"+
+"precision highp float; uniform sampler2D uTex; uniform vec2 uInvCanvas; uniform vec2 uStep; out vec4 o;\n"+
+"void main(){vec2 c=gl_FragCoord.xy*uInvCanvas;\n"+
+" vec4 t=texture(uTex,c+uStep)+texture(uTex,c-uStep)\n"+
+"       +texture(uTex,c+vec2(uStep.x,-uStep.y))+texture(uTex,c+vec2(-uStep.x,uStep.y));\n"+
+" o=t*0.25;}\n";
+var postProg=null,postU=null;
+function createPostProg(){
+  postProg=gl.createProgram();
+  gl.attachShader(postProg,compile(gl.VERTEX_SHADER,POST_VS));
+  gl.attachShader(postProg,compile(gl.FRAGMENT_SHADER,POST_FS));
+  gl.linkProgram(postProg);
+  if(!gl.getProgramParameter(postProg,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(postProg));
+  postU={tex:gl.getUniformLocation(postProg,"uTex"),
+         inv:gl.getUniformLocation(postProg,"uInvCanvas"),
+         step:gl.getUniformLocation(postProg,"uStep")};
+}
+var rtFbo=null,rtTex=null,rtDepth=null,rtW=0,rtH=0,rtBroken=false;
+function ensureTarget(w,h){
+  if(rtBroken)return false;
+  if(rtFbo&&rtW===w&&rtH===h)return true;
+  if(rtTex)gl.deleteTexture(rtTex);
+  if(rtDepth)gl.deleteRenderbuffer(rtDepth);
+  if(rtFbo)gl.deleteFramebuffer(rtFbo);
+  rtTex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,rtTex);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  rtDepth=gl.createRenderbuffer();
+  gl.bindRenderbuffer(gl.RENDERBUFFER,rtDepth);
+  gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);
+  rtFbo=gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,rtFbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,rtTex,0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rtDepth);
+  var ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  if(!ok){rtBroken=true;return false;}
+  rtW=w;rtH=h;return true;
+}
+var interacting=false,settleTimer=0;
+function settleSoon(){
+  clearTimeout(settleTimer);
+  settleTimer=setTimeout(function(){interacting=false;dirty=true;},180);
+}
+
+function buffer(loc,data,size){
+  var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0);
+}
+var vertCount=0;
+function createBuffers(){
+  buffer(0,POS,3);buffer(1,NRM,3);buffer(2,UVM,2);
+  vertCount=POS.length/3;
+  gl.enable(gl.DEPTH_TEST);
+}
+
+var U={};
+function collectUniforms(){
+  U={};
+  ["uMVP","uCam","uSunDir","uBase","uVar","uMortarCol","uPaintCol","uBond","uLen","uHgt","uMortarW","uRot","uSeed",
+  "uPerBrick","uMottle","uRecess","uMortarRough","uRough","uGlaze","uRelief","uEdgeRound","uGrain","uPitting","uWobble",
+  "uPaintAmt","uPaintWear","uMoss","uSoot","uSalt","uStreaks","uDamp","uDry","uPatchScale","uTri","uSharp","uUvScale","uAnti",
+  "uPomDepth","uPomSteps","uPomFade"].forEach(function(n){U[n]=gl.getUniformLocation(prog,n);});
+}
+
+function hexLin(h){
+  return [1,3,5].map(function(i){
+    var c=parseInt(h.substr(i,2),16)/255;
+    return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);
+  });
+}
+
+/* orbit */
+var az=0.62,el=0.3,dist=4.65,target=[0.1,1.1,0];
+var pointers={},lastPinch=0;
+canvas.addEventListener("pointerdown",function(e){interacting=true;clearTimeout(settleTimer);canvas.setPointerCapture(e.pointerId);pointers[e.pointerId]=[e.clientX,e.clientY];});
+canvas.addEventListener("pointerup",function(e){delete pointers[e.pointerId];lastPinch=0;if(!Object.keys(pointers).length)settleSoon();});
+canvas.addEventListener("pointercancel",function(e){delete pointers[e.pointerId];lastPinch=0;if(!Object.keys(pointers).length)settleSoon();});
+canvas.addEventListener("pointermove",function(e){dirty=true;
+  if(!pointers[e.pointerId])return;
+  var prev=pointers[e.pointerId];
+  pointers[e.pointerId]=[e.clientX,e.clientY];
+  var ids=Object.keys(pointers);
+  if(ids.length===1){
+    az-=(e.clientX-prev[0])*0.006;
+    el=Math.max(-0.15,Math.min(1.35,el+(e.clientY-prev[1])*0.005));
+  }else if(ids.length===2){
+    var a=pointers[ids[0]],b=pointers[ids[1]];
+    var d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    if(lastPinch>0)dist=Math.max(1.8,Math.min(10,dist*lastPinch/d));
+    lastPinch=d;
+  }
+});
+canvas.addEventListener("wheel",function(e){
+  e.preventDefault();interacting=true;settleSoon();
+  dist=Math.max(1.8,Math.min(10,dist*(1+Math.sign(e.deltaY)*0.08)));
+},{passive:false});
+
+function matMVP(aspect){
+  var dEff=aspect<1.05?dist*(1.05/Math.max(aspect,0.4))*0.92:dist;
+  var eye=[target[0]+dEff*Math.cos(el)*Math.sin(az),
+           target[1]+dEff*Math.sin(el),
+           target[2]+dEff*Math.cos(el)*Math.cos(az)];
+  var fwd=norm(sub(target,eye)),right=norm(cross(fwd,[0,1,0])),up=cross(right,fwd);
+  var f=1/Math.tan(0.42),near=0.1,far=80;
+  var P=[f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0];
+  var V=[right[0],up[0],-fwd[0],0, right[1],up[1],-fwd[1],0, right[2],up[2],-fwd[2],0,
+         -dot(right,eye),-dot(up,eye),dot(fwd,eye),1];
+  return {m:mul(P,V),eye:eye};
+}
+function sub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+function norm(a){var l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];}
+function mul(a,b){var o=new Array(16);
+  for(var c=0;c<4;c++)for(var r=0;r<4;r++){
+    o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];}
+  return o;}
+
+function resize(){
+  var dpr=Math.min(window.devicePixelRatio||1,2.25);
+  var w=canvas.clientWidth,h=canvas.clientHeight;
+  if(w*h*dpr*dpr>1800000)dpr=Math.sqrt(1800000/Math.max(w*h,1));
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  }
+}
+window.addEventListener("resize",function(){dirty=true;resize();});
+
+
+var dirty=true;
+function frame(){
+  if(!running)return;
+  rafId=requestAnimationFrame(frame);
+  if(ctxLost||document.hidden||!dirty)return;
+  dirty=false;
+  resize();
+  var ss=interacting?1:1.5;
+  var cw=canvas.width,ch=canvas.height;
+  if(cw*ch*ss*ss>2400000)ss=Math.max(1,Math.sqrt(2400000/Math.max(cw*ch,1)));
+  var rw=Math.max(1,Math.round(cw*ss)),rh=Math.max(1,Math.round(ch*ss));
+  var useRT=ensureTarget(rw,rh);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,useRT?rtFbo:null);
+  gl.viewport(0,0,useRT?rw:cw,useRT?rh:ch);
+  gl.useProgram(prog);
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  var aspect=canvas.width/Math.max(canvas.height,1);
+  var mv=matMVP(aspect);
+  gl.uniformMatrix4fv(U.uMVP,false,mv.m);
+  gl.uniform3fv(U.uCam,mv.eye);
+  var saz=state.sunAz*Math.PI/180,sel=state.sunEl*Math.PI/180;
+  gl.uniform3f(U.uSunDir,Math.cos(sel)*Math.sin(saz),Math.sin(sel),Math.cos(sel)*Math.cos(saz));
+  gl.uniform3fv(U.uBase,hexLin(state.base));
+  gl.uniform3fv(U.uVar,hexLin(state.varc));
+  gl.uniform3fv(U.uMortarCol,hexLin(state.mortarCol));
+  gl.uniform3fv(U.uPaintCol,hexLin(state.paintCol));
+  gl.uniform1f(U.uBond,state.bond);gl.uniform1f(U.uLen,state.length);
+  gl.uniform1f(U.uHgt,state.height);gl.uniform1f(U.uMortarW,state.mortarW);
+  gl.uniform1f(U.uRot,state.rotation);gl.uniform1f(U.uSeed,state.seed);
+  gl.uniform1f(U.uPerBrick,state.perBrick);gl.uniform1f(U.uMottle,state.mottle);
+  gl.uniform1f(U.uRecess,state.recess);gl.uniform1f(U.uMortarRough,state.mortarRough);
+  gl.uniform1f(U.uRough,state.rough);gl.uniform1f(U.uGlaze,state.glaze);
+  gl.uniform1f(U.uRelief,state.relief);gl.uniform1f(U.uEdgeRound,state.edgeRound);
+  gl.uniform1f(U.uGrain,state.grain);gl.uniform1f(U.uPitting,state.pitting);
+  gl.uniform1f(U.uWobble,state.wobble);
+  gl.uniform1f(U.uPaintAmt,state.paintAmt);gl.uniform1f(U.uPaintWear,state.paintWear);
+  gl.uniform1f(U.uMoss,state.moss);gl.uniform1f(U.uSoot,state.soot);
+  gl.uniform1f(U.uSalt,state.salt);gl.uniform1f(U.uStreaks,state.streaks);
+  gl.uniform1f(U.uDamp,state.damp);gl.uniform1f(U.uDry,state.dry);
+  gl.uniform1f(U.uPatchScale,state.patchScale);
+  gl.uniform1f(U.uTri,state.triplanar);gl.uniform1f(U.uSharp,state.sharp);
+  gl.uniform1f(U.uUvScale,state.uvScale);gl.uniform1f(U.uAnti,state.anti);
+  gl.uniform1f(U.uPomDepth,state.pomDepth);gl.uniform1f(U.uPomSteps,state.pomSteps);
+  gl.uniform1f(U.uPomFade,state.pomFade);
+  gl.drawArrays(gl.TRIANGLES,0,vertCount);
+  if(useRT){
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    gl.viewport(0,0,cw,ch);
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(postProg);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D,rtTex);
+    gl.uniform1i(postU.tex,0);
+    gl.uniform2f(postU.inv,1/cw,1/ch);
+    gl.uniform2f(postU.step,0.25*ss/rw,0.25*ss/rh);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.enable(gl.DEPTH_TEST);
+  }
+}
+document.addEventListener("input",function(){interacting=true;settleSoon();});
+
+/* ---- GPU release rule: stop the loop when the page is hidden, release
+   the WebGL context when the page is left, and rebuild cleanly on
+   return from the back/forward cache or on context restore ---- */
+function startLoop(){if(running||ctxLost)return;running=true;rafId=requestAnimationFrame(frame);}
+function stopLoop(){running=false;if(rafId)cancelAnimationFrame(rafId);rafId=0;}
+function initGL(){
+  createMainProg();createPostProg();
+  rtFbo=null;rtTex=null;rtDepth=null;rtW=0;rtH=0;rtBroken=false;
+  createBuffers();collectUniforms();
+  resize();dirty=true;
+}
+canvas.addEventListener("webglcontextlost",function(e){e.preventDefault();ctxLost=true;stopLoop();});
+canvas.addEventListener("webglcontextrestored",function(){
+  ctxLost=false;initGL();
+  if(!document.hidden)startLoop();
+});
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden)stopLoop();
+  else{dirty=true;if(!ctxLost)startLoop();}
+});
+window.addEventListener("pagehide",function(){
+  stopLoop();
+  if(loseExt)loseExt.loseContext();
+});
+window.addEventListener("pageshow",function(e){
+  if(!e.persisted)return;
+  if(loseExt&&loseExt.restoreContext)loseExt.restoreContext();
+  else if(gl.forceContextRestore)gl.forceContextRestore();
+});
+initGL();
+startLoop();
+}
+</script>
+
+<script>
+"use strict";
+/* Clarity pass: one plain-English line under each control-group heading,
+   and a spoken label on each preset button. Values are untouched. */
+(function(){
+  var DESC=[
+    "The laying pattern (bond) and the true-metre brick and mortar sizes. Herringbone length follows Brick height + Mortar width, so scale herringbone with Brick height.",
+    "The two colours each brick mixes between, plus how much bricks differ from each other and how cloudy each brick face is.",
+    "The joints between bricks: their colour, how deep they sit (recess), and how rough they are.",
+    "Face finish and detail: roughness, glaze sheen, normal-relief strength, softened edges, grain, blowholes and handmade joint wobble.",
+    "A paint layer over brick and mortar together; wear reveals the brick again at edges and patches. Paint amount 0 = no paint.",
+    "Ageing layers \u2014 moss, soot, salt, rain streaks, damp and dry patches. 0 turns a layer off. Patch scale sizes the patches: larger = smaller, denser patches; smaller = broader patches.",
+    "Triplanar on = projected from world space, no UVs needed, for static objects. Off = UV mode for moving objects. Blend sharpness tightens corners (triplanar only); UV scale applies in UV mode only; anti-repeat breaks up tiling on large walls.",
+    "Parallax occlusion mapping (POM): real mortar-joint depth at grazing angles. Steps 0 = off; 8 is the Quest starting point. Depth is in metres; fade distance switches the effect off far away.",
+    "Preview lighting only \u2014 not a Unity property. In Unity the sun is your scene\u2019s directional light."
+  ];
+  document.querySelectorAll("#controls details").forEach(function(det,i){
+    if(!DESC[i])return;
+    var d=document.createElement("p");d.className="group-desc";d.textContent=DESC[i];
+    det.insertBefore(d,det.children[1]||null);
+  });
+  document.querySelectorAll("#presets button").forEach(function(b){
+    b.setAttribute("aria-label","Load the "+b.textContent+" brick preset into the preview");
+    b.title="Load "+b.textContent+" into the preview (preview only)";
+  });
+})();
+</script>
+</body>
+</html>

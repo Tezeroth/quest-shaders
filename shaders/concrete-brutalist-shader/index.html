@@ -1,0 +1,1240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Concrete Brutalist Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0a0b;--panel:#131314;--panel2:#17181a;--line:#2c2c2f;--line-strong:#3d3d41;
+--ink:#f2f2f0;--ink-dim:#a9a9a6;--ink-faint:#747471;--accent:#ff6a2a;--accent-bright:#ffa06e;--amber:#e8b34b;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.topnav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.back-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 14px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--ink);text-decoration:none;font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em}
+.back-link:active{border-color:var(--accent);color:var(--accent)}
+.back-link .back-sub{color:var(--ink-dim);font-size:11px;letter-spacing:.04em}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px;line-height:1.7}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:#101114;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none;background:#9db4c0}
+@media(min-width:760px){canvas{height:62vh}}
+#hint{position:absolute;left:10px;bottom:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;letter-spacing:.1em;color:#e8e6e1;background:rgba(16,17,20,.62);padding:5px 8px;pointer-events:none}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px;line-height:1.55}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #26272a;padding:2px 0}
+#controls summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--accent);min-height:40px;display:flex;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:5px 0;font-size:13px;min-height:36px}
+.row .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;text-align:right;color:var(--ink-dim)}
+input[type=range]{width:110px;accent-color:var(--accent);min-height:32px}
+input[type=color]{width:110px;height:32px;border:1px solid var(--line-strong);background:var(--panel2);padding:2px;cursor:pointer}
+select{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:6px 8px;font:inherit;font-size:12px;width:110px}
+@media(min-width:760px){.row{grid-template-columns:300px 220px 50px}input[type=range]{width:220px}input[type=color]{width:220px}select{width:220px}}
+.viewer-note{max-width:880px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.viewer-note b{color:var(--ink);font-weight:600}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-card h2{margin-top:0;border-top:0;padding-top:0}
+.download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--accent);color:#240f02;font-weight:700;font-size:15px;text-decoration:none;padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.download-btn:active{filter:brightness(.9)}
+.dl-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dl-row a{flex:1 1 160px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;border-radius:2px;text-align:center}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+.download-meta code{color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px}
+main section{padding-top:26px}
+h2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:16px;margin:0 0 12px}
+h2 .n{color:var(--accent)}
+h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:18px 0 8px}
+p{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 10px}
+ul,ol{font-size:14.5px;color:#d8d5cf;line-height:1.65;margin:0 0 12px;padding-left:22px}
+li{margin-bottom:6px}li::marker{color:var(--accent)}
+a{color:var(--accent-bright)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--accent-bright);overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:14px 16px;margin:0 0 14px}
+.callout p:last-child{margin-bottom:0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:6px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+table.spec th,table.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+table.spec th{color:var(--ink);font-weight:600;width:34%}
+table.spec td{color:var(--ink-dim)}
+table.spec td:first-of-type{width:33%}
+dl{margin:0 0 12px}dt{font-size:14.5px;color:var(--ink);font-weight:600;margin-top:12px}
+dd{font-size:14.5px;color:#d8d5cf;line-height:1.6;margin:2px 0 0}
+.verify{font-size:13px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:14px;margin-top:28px;line-height:1.6}
+.tex-strip{display:grid;grid-template-columns:1fr;gap:10px;margin:12px 0}
+@media(min-width:640px){.tex-strip{grid-template-columns:repeat(3,1fr)}}
+.tex-strip figure{margin:0}
+.tex-strip img{width:100%;height:auto;display:block;border:1px solid var(--line-strong)}
+.tex-strip figcaption{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);padding-top:6px;line-height:1.5}
+ol.step-checklist{list-style:none;padding-left:0}
+ol.step-checklist>li.step-item{display:flex;align-items:flex-start;gap:0;padding:6px 8px 6px 2px;margin:0 0 4px -2px;border-radius:4px}
+ol.step-checklist>li.step-item .step-num{flex:0 0 auto;min-width:20px;text-align:right;padding:2px 2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.step-tick input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+.step-body{flex:1 1 auto;min-width:0;padding-top:1px}
+ol.step-checklist>li.step-item.done{background:rgba(255,106,42,.09)}
+ol.step-checklist>li.step-item.done .step-body{color:var(--ink-faint)}
+ol.step-checklist>li.step-item.done .step-num{color:var(--ink-faint)}
+.step-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin:0 0 16px}
+.step-progress .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+.step-progress .track{flex:1 1 110px;height:6px;background:var(--panel2);border:1px solid var(--line);min-width:80px}
+.step-progress .fill{height:100%;background:var(--accent);width:0%}
+.step-progress .saved{font-size:12px;color:var(--ink-faint);width:100%}
+.step-reset{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:8px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+
+/* clarity pass additions */
+.start-box{max-width:880px;margin:0 auto;padding:0 16px 14px}
+.start-inner{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:14px 16px}
+.start-inner h2{border-top:0;padding-top:0;margin-bottom:8px}
+.start-inner p{margin-bottom:8px}
+.start-steps{margin:0 0 12px;padding-left:22px}
+.start-steps li{margin-bottom:4px}
+.start-actions{display:flex;gap:8px;flex-wrap:wrap}
+.start-actions a{flex:1 1 200px;display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 12px;text-align:center;text-decoration:none;border-radius:2px;font-weight:700;font-size:14px}
+.start-actions .primary{background:var(--accent);color:#240f02}
+.start-actions .secondary{background:var(--panel2);border:1px solid var(--line-strong);color:var(--ink)}
+.contents{max-width:880px;margin:0 auto;padding:0 16px 14px;font-size:13.5px;color:var(--ink-dim);line-height:1.9}
+.contents b{color:var(--ink)}
+.contents a{white-space:nowrap}
+.preview-label{max-width:880px;margin:0 auto;padding:2px 16px 8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.preview-label .warn{color:var(--amber);letter-spacing:.04em;text-transform:none;font-size:12.5px}
+#hint{position:static;display:block;background:#101114;border-bottom:1px solid var(--line);padding:7px 16px;max-width:none}
+.preview-caption{max-width:880px;margin:0 auto;padding:10px 16px 2px;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.preview-caption b{color:var(--ink)}
+.help{max-width:880px;margin:0 auto;padding:8px 16px 2px;font-size:13.5px;color:var(--ink-dim);line-height:1.6}
+.help b{color:var(--ink)}
+.reset-row{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 2px}
+.reset-row button{flex:1 1 220px;background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:10px 12px;font-size:13px;cursor:pointer;min-height:44px;text-align:center}
+.reset-row button:active{border-color:var(--accent);color:var(--accent)}
+.mismatch{max-width:880px;margin:12px auto 0;padding:0 16px}
+.mismatch-inner{background:#241c0d;border:1px solid #6b5518;padding:14px 16px}
+.mismatch-inner h3{margin-top:0;color:var(--amber)}
+.mismatch-inner ul{margin-bottom:0}
+.mismatch-inner li{font-size:13.5px}
+.group-help{font-size:13px;color:var(--ink-dim);line-height:1.55;margin:0 0 8px;max-width:68ch}
+details.extra{border:1px solid var(--line-strong);background:var(--panel);margin:0 0 12px}
+details.extra>summary{list-style:none;cursor:pointer;padding:14px 16px;min-height:44px;-webkit-tap-highlight-color:transparent}
+details.extra>summary::-webkit-details-marker{display:none}
+.extra-head{display:flex;align-items:flex-start;gap:10px}
+.extra-arrow{flex:0 0 auto;color:var(--accent);font-size:16px;line-height:1.3;transition:transform .15s ease}
+details.extra[open] .extra-arrow{transform:rotate(90deg)}
+.extra-title{flex:1 1 auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);line-height:1.45}
+.extra-state{flex:0 0 auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--ink-faint);letter-spacing:.06em;padding-top:2px}
+.extra-intro{display:block;font-size:14px;color:var(--ink-dim);line-height:1.6;margin:8px 0 0 26px;max-width:68ch}
+.extra-body{padding:2px 16px 14px;border-top:1px solid var(--line)}
+.extra-body>*:first-child{margin-top:12px}
+.dl-list{margin:12px 0 0;padding-left:20px;font-size:13.5px}
+.dl-list li{margin-bottom:5px;color:var(--ink-dim)}
+.dl-list b{color:var(--ink)}
+@media(max-width:639px){
+  table.stack tr{display:block;border-bottom:1px solid var(--line-strong);padding:8px 0}
+  table.stack th,table.stack td{display:block;width:auto;border-bottom:0;padding:3px 0}
+  table.stack tr.head-row{display:none}
+  table.stack td[data-label]::before{content:attr(data-label);display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:2px}
+}
+@media(prefers-reduced-motion:reduce){.extra-arrow{transition:none}}
+</style>
+</head>
+<body>
+<nav class="topnav"><a class="back-link" href="../../quest-shaders/index.html" aria-label="Back to main page">&larr; Quest Shaders <span class="back-sub">Back to main page</span></a></nav>
+<header>
+  <h1>Concrete Brutalist Shader</h1>
+  <div class="sub">SHADER #20 &middot; VRCHAT &middot; QUEST 3 STANDALONE &middot; UNITY 2022.3.22f1 &middot; BUILT-IN RENDER PIPELINE &middot; VRCHAT WORLDS SDK 3.10.6<br><b>TRIPLANAR CONCRETE SMART MATERIAL</b> &middot; 14 VARIATIONS &middot; TILEABLE 2K TEXTURE SET &middot; NO UVS NEEDED &middot; PANEL JOINTS OPTIONAL, OFF BY DEFAULT</div>
+  <p class="lede">One drag-and-drop concrete material for brutalist worlds: smooth poured, board-formed, exposed aggregate, bush-hammered, rough cast, weathered, mossy, cracked, polished, dark basalt, white, wet, formwork tie holes and grime-streaked &mdash; mixed freely in one shader. A seamless tileable 2K set (albedo / normal / packed ORM) is projected <strong>triplanar from world space</strong>, so it goes straight onto walls, columns, steps and sculpted masses with <strong>no usable UVs and no tangents</strong>. It is <strong>not forced panelled brutalism</strong> &mdash; panel joints are an optional layer, off unless you turn them on. <strong>Built-in Render Pipeline only</strong> &mdash; not a URP or HDRP drop-in.</p>
+</header>
+
+<div class="start-box">
+  <div class="start-inner">
+    <h2><span class="n">Start here</span> &mdash; quick apply, in short</h2>
+    <p>Most people only need this route. The full tick-off steps are in <a href="#quick-apply">section 02, Quick apply</a>; everything advanced is in closed dropdown boxes further down, so you can ignore it until you need it.</p>
+    <ol class="start-steps">
+      <li>Download <code>ConcreteBrutalistQuest.zip</code> (section 01) and unzip it.</li>
+      <li>Drag the unzipped folder into your Unity project&rsquo;s <code>Assets</code> folder, set the three texture import settings exactly as listed, then make a material using shader <code>Quest/ConcreteBrutalist</code> and assign the three textures.</li>
+      <li><strong>Drag the material onto your object</strong> &mdash; wall, column, steps or whole building mass. That is the whole apply step: triplanar is on by default, so UVs don&rsquo;t matter.</li>
+      <li>Pick a variation (section 04 values, or copy a preview preset&rsquo;s sliders into the Inspector), add a reflection probe, and check it in the headset.</li>
+    </ol>
+    <div class="start-actions">
+      <a class="primary" href="#download">Go to the download (section 01)</a>
+      <a class="secondary" href="#quick-apply">Go to the quick-apply steps (section 02)</a>
+    </div>
+  </div>
+</div>
+
+<p class="contents"><b>On this page:</b> <a href="#preview">Live preview</a> &middot; <a href="#presets-heading">Preview presets</a> &middot; <a href="#controls-heading">Preview controls</a> &middot; <a href="#download">01 Download</a> &middot; <a href="#quick-apply">02 Quick apply (tick-off steps)</a> &middot; <a href="#advanced">03 Advanced options (dropdowns)</a> &middot; <a href="#variations">04 Fourteen variations</a> &middot; <a href="#spec">05 Spec, cost &amp; troubleshooting</a> &middot; <a href="#performance">Performance findings</a></p>
+
+<div class="preview-label" id="preview">Live preview &mdash; try the variations here <span class="warn">(WebGL approximation in your browser, not a Quest render)</span></div>
+<div id="wrap"><canvas id="gl"></canvas></div>
+<div id="hint">DRAG TO ORBIT &mdash; PINCH OR SCROLL TO ZOOM</div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live preview can&rsquo;t run here. The texture set itself is shown in the texture dropdown in section 03, and you can still download the material below and use it in Unity 2022.3 &mdash; see the quick-apply steps in section 02.</p>
+<p class="preview-caption"><b>What you are looking at:</b> a brutalist test structure (cantilevered blocks, facade fins, a stair tower, rounded bevelled edges, a column, a curved wall and a sphere; deliberately no ground plane, so every surface is the concrete) shaded in your browser with the <b>actual downloadable 2K textures</b> and the <b>same triplanar and variation maths as the Unity shader</b>. It is still an <b>approximation</b>: the preview casts no shadows, uses a fake sky/reflection instead of your scene&rsquo;s lights and probe, and its fog and tone differ from Unity. In Unity the material <b>receives shadows</b> from your directional light. <b>Unity compile and Quest frame time are not yet verified</b> &mdash; check the Console on import and profile in the headset.</p>
+
+<div class="section-label" id="presets-heading">Preview presets &mdash; fourteen variations, click one to preview it</div>
+<p class="help">Each button below sets the preview sliders to that variation&rsquo;s values and updates the preview above. <b>Presets change this preview only</b> &mdash; they do not change the downloaded files or any Unity material. To use a variation in Unity, set the values listed in <a href="#variations">section 04</a> (or the README in the zip) on your material, or copy the slider values by hand. The preview opens on <b>Smooth Poured</b>.</p>
+<div class="presets" id="presets"></div>
+
+<div class="section-label" id="controls-heading">Preview controls &mdash; sliders change this preview only</div>
+<p class="help">Every slider, colour picker and toggle below changes <b>only the preview on this page</b>. Nothing here edits the download or a Unity material &mdash; copy values into the Unity Inspector yourself when you like a look. Control names, ranges and defaults match the Unity Inspector properties in the download, <b>except for the mismatches flagged in the amber box under the controls</b>. Amounts at <b>0 are off</b> (and cost nothing on Quest). Click a group heading to open or close that group.</p>
+<div class="reset-row">
+  <button type="button" id="reset-preset">Reset preview to Smooth Poured (the opening preset)</button>
+  <button type="button" id="reset-unity">Reset preview to Unity material defaults (fresh material)</button>
+</div>
+<div id="controls"></div>
+
+<div class="mismatch">
+  <div class="mismatch-inner">
+    <h3>Preview vs Unity &mdash; read before copying values</h3>
+    <ul>
+      <li><b>The preview opens on the Smooth Poured preset, not on Unity defaults.</b> Opening values that differ from a fresh Unity material: Blowhole pitting 0 (Unity default 0.35), Normal strength 0.22 (1), Close-up detail 0.08 (0.35), Large colour variation 0.3 (0.4), Roughness scale 0.95 (1). Use the &ldquo;Reset preview to Unity material defaults&rdquo; button above to see the fresh-material look.</li>
+      <li><b>UV scale slider does nothing in this preview.</b> In preview UV mode (Triplanar = Off) the pattern uses metre-scaled UVs divided by Tile size, so changing UV scale changes nothing on screen. In Unity UV mode, UV scale is real: it sets how many metres one full UV unit (0&ndash;1) covers. Also, in preview UV mode board rows, tie holes and grime streaks appear only on near-vertical faces; in Unity UV mode they follow the UVs on every face.</li>
+      <li><b>The Tint colour picker cannot show preset tints.</b> White Concrete uses an HDR tint above 1 &mdash; (1.45, 1.44, 1.40) &mdash; and Dark Basalt uses (0.32, 0.33, 0.36); the picker stays white while either preset&rsquo;s tint is applied to the preview. The preset tint itself is exact; moving the picker replaces it. In Unity, type those numbers into the Tint colour field (HDR intensity for White Concrete).</li>
+      <li><b>Normal strength above 1 does nothing extra in triplanar mode</b> &mdash; in this preview and in Unity, both clamp it at 1 there. Values above 1 (Board-Formed 1.1, Bush-Hammered 1.2, Rough Cast 1.3) only take full effect in UV mode.</li>
+      <li><b>Sun azimuth and Sun elevation are viewer-only</b> &mdash; Unity has no equivalent; there the sun is your scene&rsquo;s directional light. Sun intensity, Ambient, Sun specular and Reflection probe strength exist in Unity, but the preview&rsquo;s lighting is an approximation (no cast shadows, fake sky and probe), so matching numbers will not match the picture exactly.</li>
+      <li><b>The two Performance toggles are off everywhere by default.</b> &ldquo;Performance: single-axis triplanar&rdquo; and &ldquo;Performance: cheap noise one octave&rdquo; sit in the closed Performance control group above, start Off in the preview and in Unity, and every preset button turns them back Off. They are opt-in quality changes &mdash; see the Performance dropdown in section 05 before using them.</li>
+      <li><b>Four preview presets also set Far concrete colour</b> &mdash; Mossy, Dark Basalt, White Concrete and Wet Concrete &mdash; to a colour near that variation&rsquo;s average tint. The section 04 table and the README do not list a Far colour for any variation, so a Unity material made from those values keeps the default Far concrete colour unless you set one yourself (see the tuning dropdown in section 03).</li>
+      <li>Everything else &mdash; names, ranges and defaults, including Moss colour and Far concrete colour &mdash; matches the shader&rsquo;s Inspector properties as downloaded.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="download-wrap" id="download">
+  <div class="download-card">
+    <h2><span class="n">01</span> Download</h2>
+    <p><strong>Most people need only the zip.</strong> It contains everything: the shader, all three textures and the README with every preset&rsquo;s values.</p>
+    <a class="download-btn" href="assets/ConcreteBrutalistQuest.zip" download="ConcreteBrutalistQuest.zip">Download ConcreteBrutalistQuest.zip &mdash; shader + 2K textures + README (2.5 MB)</a>
+    <p class="download-meta">Inside <code>ConcreteBrutalistQuest.zip</code> are exactly five files:</p>
+    <ul class="dl-list">
+      <li><code>ConcreteBrutalistQuest.shader</code> &mdash; the shader itself; in Unity it appears as <code>Quest/ConcreteBrutalist</code>.</li>
+      <li><code>ConcreteBrutalist_Albedo_2K.jpg</code> &mdash; colour texture (sRGB on in Unity).</li>
+      <li><code>ConcreteBrutalist_Normal_2K.jpg</code> &mdash; surface-relief texture (Texture Type = Normal map in Unity).</li>
+      <li><code>ConcreteBrutalist_ORM_2K.jpg</code> &mdash; packed data texture: red = ambient occlusion, green = roughness, blue = height (sRGB off in Unity).</li>
+      <li><code>README.txt</code> &mdash; quick start and all fourteen presets&rsquo; values.</li>
+    </ul>
+    <p class="download-meta">The four buttons below download single files instead &mdash; use them only if you need one file on its own (for example, replacing a texture). The shader on its own still needs the three textures assigned in Unity. Exact filenames:</p>
+    <div class="dl-row">
+      <a href="assets/ConcreteBrutalistQuest.shader" download="ConcreteBrutalistQuest.shader">ConcreteBrutalistQuest.shader (shader only)</a>
+      <a href="assets/ConcreteBrutalist_Albedo_2K.jpg" download>ConcreteBrutalist_Albedo_2K.jpg (albedo)</a>
+      <a href="assets/ConcreteBrutalist_Normal_2K.jpg" download>ConcreteBrutalist_Normal_2K.jpg (normal)</a>
+      <a href="assets/ConcreteBrutalist_ORM_2K.jpg" download>ConcreteBrutalist_ORM_2K.jpg (ORM)</a>
+    </div>
+    <p class="download-meta"><strong>Built-in Render Pipeline only</strong> (Unity 2022.3.22f1, VRChat Worlds SDK 3.10.6, standalone Quest) &mdash; not a URP/HDRP drop-in. Next step after downloading: <a href="#quick-apply">section 02, Quick apply</a>.</p>
+  </div>
+</div>
+
+<main>
+<section id="quick-apply">
+  <h2><span class="n">02</span> Quick apply in Unity &mdash; tick each step as you do it</h2>
+  <p>This is the default route and the only one most worlds need: import once, make one material, <strong>drag it onto your object</strong>. It assumes <strong>Unity 2022.3.22f1</strong> is open with your VRChat project (Worlds SDK 3.10.6) loaded, using the <strong>Built-in Render Pipeline</strong>. This shader does <strong>not</strong> work in URP or HDRP. Tick the small box beside each step when it is done &mdash; ticks are saved on this device, and the bar above the steps shows your progress (Reset ticks clears them). Steps are numbered from 1; do them in order.</p>
+  <ol class="step-checklist" data-group="quick">
+    <li>Download <code>ConcreteBrutalistQuest.zip</code> from section 01 and unzip it. You get five files: <code>ConcreteBrutalistQuest.shader</code>, the three <code>ConcreteBrutalist_*_2K.jpg</code> textures and <code>README.txt</code>.</li>
+    <li>Drag the unzipped folder into your project&rsquo;s <code>Assets</code> folder in Unity. Wait for import to finish and check the Console &mdash; there should be no shader errors. (If there are, note the first error line; this build has not yet been compiled in Unity &mdash; see the verification note in section 05.)</li>
+    <li>Set the albedo import settings. Click <code>ConcreteBrutalist_Albedo_2K</code> and in the Inspector set: <strong>Texture Type</strong> = Default, <strong>sRGB (Color Texture)</strong> ticked, <strong>Wrap Mode</strong> = Repeat, <strong>Filter Mode</strong> = Trilinear, <strong>Generate Mip Maps</strong> ticked, <strong>Aniso Level</strong> 4&ndash;8. Click <strong>Apply</strong>.</li>
+    <li>Set the normal import settings. Click <code>ConcreteBrutalist_Normal_2K</code> and set: <strong>Texture Type</strong> = Normal map, <strong>Wrap Mode</strong> = Repeat, <strong>Filter Mode</strong> = Trilinear, <strong>Generate Mip Maps</strong> ticked, <strong>Aniso Level</strong> 4&ndash;8. Click <strong>Apply</strong>. (Normal map type turns sRGB off for you &mdash; that is correct.)</li>
+    <li>Set the ORM import settings. Click <code>ConcreteBrutalist_ORM_2K</code> and set: <strong>Texture Type</strong> = Default, <strong>sRGB (Color Texture)</strong> <strong>unticked</strong>, <strong>Wrap Mode</strong> = Repeat, <strong>Filter Mode</strong> = Trilinear, <strong>Generate Mip Maps</strong> ticked, <strong>Aniso Level</strong> 4&ndash;8. Click <strong>Apply</strong>.</li>
+    <li>Make the material. Right-click in Assets &rarr; <strong>Create &rarr; Material</strong> and name it, for example <code>Concrete_Wall</code>. With it selected, set the Shader dropdown at the top of the Inspector to <code>Quest/ConcreteBrutalist</code>.</li>
+    <li>Assign the three textures to the material&rsquo;s <strong>Albedo</strong>, <strong>Normal</strong> and <strong>ORM</strong> slots. You should see plain poured concrete on the preview sphere.</li>
+    <li><strong>Drag the material onto your object</strong> &mdash; wall, column, steps or whole building mass. That applies it. UVs don&rsquo;t matter and no tangents are needed; the concrete is projected in world metres. Use this only on <strong>static</strong> objects: triplanar is world-anchored, so the pattern would swim across anything that moves (moving concrete needs the UV mode dropdown in section 03).</li>
+    <li>Select the material and, under <strong>Projection</strong>, confirm <strong>Triplanar</strong> is ticked. It is on by default; this step is just a check.</li>
+    <li>Set <strong>Tile size</strong> for the scale of the structure: 4&ndash;6&nbsp;m for rooms and plinths (6 is the default), 6&ndash;12&nbsp;m for big facades. Leave <strong>Anti-repeat breakup</strong> on (0.65) and the repeat stays hidden at those sizes. If holes read too strong anywhere, turn <strong>Blowhole pitting</strong> down towards 0 rather than shrinking the tile. Board rows, tie holes and grime streaks align to world height automatically. Leave <strong>Triplanar blend sharpness</strong> at 6 unless corners look smeared (raise it) or hard-edged (lower it); higher is also cheaper on Quest.</li>
+    <li>Pick a variation: set the values listed in section 04 (or the README) on your material. Everything not listed stays at amount 0, white tint, Roughness Scale 1, Normal Strength 1. Layers mix freely, and any amount at <strong>0 is skipped entirely and costs nothing</strong>. On big screen-filling surfaces keep the voronoi layers (exposed aggregate, bush-hammered, cracked) to <strong>one at a time</strong> &mdash; they are the expensive ones.</li>
+    <li>Place a <strong>Reflection Probe</strong> (GameObject &rarr; Light &rarr; Reflection Probe) covering your concrete and bake it (Window &rarr; Rendering &rarr; Lighting &rarr; Generate Lighting, or the probe&rsquo;s Bake button). Polished and wet variations read flat without one.</li>
+    <li>Check it in the headset at Quest resolution, close up and from across the world, standing where the most concrete fills the screen. Unity compile and Quest frame time for this build are <strong>not yet verified</strong> &mdash; your import and headset check are the first real test.</li>
+  </ol>
+  <p>That is the whole quick route. For a second building, duplicate the material and change <strong>Pattern seed</strong> so stains, cracks and moss don&rsquo;t repeat between structures. Everything below in section 03 is optional.</p>
+</section>
+
+<section id="advanced">
+  <h2><span class="n">03</span> Advanced options &mdash; open only what you need</h2>
+  <p>Each box below is closed by default. Read its intro line; click the box (arrow on the left) only if that situation applies to you. The quick-apply route above does not need any of them. Each box&rsquo;s steps have their own tick boxes, progress bar and reset, saved separately on this device.</p>
+
+  <details class="extra" id="texture-set">
+    <summary>
+      <span class="extra-head"><span class="extra-arrow" aria-hidden="true">&#9656;</span><span class="extra-title">The texture set in detail</span><span class="extra-state">click to open</span></span>
+      <span class="extra-intro">What the three 2K textures are, why the base set has no holes, how repetition and close-up blur are handled, and what the set costs in Quest memory. Background reading &mdash; no steps to follow.</span>
+    </summary>
+    <div class="extra-body">
+      <p>One seamless, fully tileable 2K set drives every variation: poured-concrete albedo, a matching normal map, and a packed ORM. The base set is deliberately <strong>hole-free &mdash; no baked blowholes or pin pores at all</strong>. Holes are yours to dial: <strong>Blowhole pitting</strong> (default 0.35, roughly one small hole per square metre at full amount) adds them procedurally in world metres, and <strong>Smooth Poured sets pitting to 0 with Normal Strength 0.22</strong> for a genuinely smooth finish, while the other variations keep the full bumpy stone relief. It was generated periodically, so there is <strong>no seam at any tile size</strong> &mdash; one repeat covers <strong>0.5 to 30 metres</strong> (default 6&nbsp;m, about 341&nbsp;px/m; you no longer need to shrink the tile to make holes smaller). Repetition is broken up by <strong>Anti-repeat breakup</strong> (default 0.65): a rotated, rescaled second albedo sample blended in large world-anchored patches, plus macro brightness drift at two non-tiling scales, so the repeat does not read across a facade. The variation layers (boards, pebbles, pits, cracks, tie holes&hellip;) are procedural on top, so they stay sharp and correctly scaled in metres whatever the tile size, and <strong>Close-up detail</strong> re-samples the normal at a fixed 1.8&nbsp;m repeat near the camera so a large tile never goes blurry in your face &mdash; without magnifying blowholes the way a sub-metre repeat would.</p>
+      <div class="tex-strip">
+        <figure><img src="assets/ConcreteBrutalist_Albedo_2K.jpg" alt="Tileable concrete albedo texture: mid grey poured concrete, hole-free with soft mottling" loading="lazy"><figcaption>ALBEDO (ConcreteBrutalist_Albedo_2K.jpg) &mdash; sRGB ON. Poured grey, hole-free, faint aggregate speckle.</figcaption></figure>
+        <figure><img src="assets/ConcreteBrutalist_Normal_2K.jpg" alt="Tileable concrete normal map" loading="lazy"><figcaption>NORMAL (ConcreteBrutalist_Normal_2K.jpg) &mdash; Texture Type = Normal map. Grain relief only, no baked holes; Smooth Poured flattens it via Normal Strength.</figcaption></figure>
+        <figure><img src="assets/ConcreteBrutalist_ORM_2K.jpg" alt="Packed ORM texture: red channel ambient occlusion, green roughness, blue height" loading="lazy"><figcaption>ORM (ConcreteBrutalist_ORM_2K.jpg) &mdash; sRGB OFF. R = AO, G = roughness, B = height mask (metallic is 0; concrete is not metal, so blue carries the height the wetness pooling logic reads).</figcaption></figure>
+      </div>
+      <p>Memory on Quest: Unity compresses the set to ASTC, roughly <strong>4&ndash;7.5&nbsp;MB for all three with mips</strong> depending on block size. If a world is tight, set Max Size 1024 on all three (about a quarter of that) &mdash; the material still works, close-up detail softens. One set serves every concrete surface in the world; that sharing is the triplanar route&rsquo;s biggest saving (see the choosing box below).</p>
+    </div>
+  </details>
+
+  <details class="extra" id="route-uv">
+    <summary>
+      <span class="extra-head"><span class="extra-arrow" aria-hidden="true">&#9656;</span><span class="extra-title">UV mode &mdash; for moving or cleanly unwrapped objects</span><span class="extra-state">click to open</span></span>
+      <span class="extra-intro">Open this instead of quick apply for meshes with a clean unwrap: hero props, furniture-scale concrete, anything that moves, and surfaces where you want baked occlusion or a unique painted finish. Cheapest per pixel, but you must unwrap. Do the quick-apply import steps 1&ndash;7 first, then these steps.</span>
+    </summary>
+    <div class="extra-body">
+      <ol class="step-checklist" data-group="routeB">
+        <li>Unwrap the mesh (Blender or Unity) with even texel density and as few seams as you can, ideally hidden in corners. The mesh also needs <strong>tangents</strong>: in the model import settings, Tangents = Calculate Mikktspace.</li>
+        <li>Optional but where this route earns its keep: bake your own maps for this mesh &mdash; ambient occlusion into the ORM <strong>red</strong> channel, roughness variation into <strong>green</strong>, height into <strong>blue</strong> &mdash; or paint stains and edge wear straight into a copy of the albedo. Keep the same import settings as quick-apply steps 3&ndash;5.</li>
+        <li>Duplicate the material for this mesh. Under <strong>Projection</strong>, <strong>untick Triplanar</strong>. The pattern now follows the UVs and sticks to the surface, so moving objects are fine.</li>
+        <li>Set <strong>UV scale</strong> so the concrete reads at the right size: it is how many metres one full UV unit (0&ndash;1) covers. A 4&nbsp;m wall unwrapped across the whole UV square wants UV scale 4 with Tile size 4, i.e. one texture repeat across the wall. (Reminder: the UV scale slider on this page does nothing in the preview &mdash; it works in Unity.)</li>
+        <li>Check the seams at glancing angles. Board rows, tie holes and streaks follow the UVs in this mode, so V must run up the wall or they will lie sideways &mdash; fix the unwrap, not the material.</li>
+        <li>Watch texture memory: every uniquely baked mesh carries its own texture set. A 2K set per prop adds up fast on Quest &mdash; bake at 1K or 512 for small pieces.</li>
+      </ol>
+    </div>
+  </details>
+
+  <details class="extra" id="route-hybrid">
+    <summary>
+      <span class="extra-head"><span class="extra-arrow" aria-hidden="true">&#9656;</span><span class="extra-title">Hybrid route &mdash; a whole world, plus optional bake-down</span><span class="extra-state">click to open</span></span>
+      <span class="extra-intro">Open this when building a whole world: triplanar for big static architecture, UV mode for small/moving/hero objects, and an optional Blender bake-down for a finished hero building that needs to get cheaper.</span>
+    </summary>
+    <div class="extra-body">
+      <ol class="step-checklist" data-group="routeC">
+        <li>Split your concrete into two piles: <strong>architecture</strong> (walls, masses, steps, terrain-like structures &mdash; static, large) and <strong>objects</strong> (props, furniture, moving pieces, hero details).</li>
+        <li>Architecture goes on the <strong>quick-apply triplanar route</strong> (section 02): one shared triplanar material (duplicates only for different variations or seeds). No unwrapping, no seams, one texture set for the whole world.</li>
+        <li>Objects go on <strong>UV mode</strong> (box above): baked or painted maps where they earn it, texture size matched to the object&rsquo;s screen size.</li>
+        <li>Optional bake-down for a finished hero building: in Blender, bake the triplanar concrete (albedo, normal, ORM/AO) into that building&rsquo;s UVs, then switch its material to UV mode with the baked textures assigned. You keep the exact look, drop to one projection, and gain baked occlusion in corners &mdash; at the cost of that building&rsquo;s own texture memory.</li>
+        <li>One honest limit: this shader does <strong>not sample Unity lightmaps</strong>. If your world relies on baked lighting, bake occlusion into the ORM red channel (UV mode / bake-down) and let the directional light plus reflection probe do the rest, or keep lightmapped surfaces on a different material.</li>
+        <li>Profile in headset before shipping: stand where the most concrete fills the screen with your heaviest variation layers on, and check frame time there &mdash; that view, not the editor, is the budget that counts.</li>
+      </ol>
+    </div>
+  </details>
+
+  <details class="extra" id="tuning">
+    <summary>
+      <span class="extra-head"><span class="extra-arrow" aria-hidden="true">&#9656;</span><span class="extra-title">Tuning a variation in detail</span><span class="extra-state">click to open</span></span>
+      <span class="extra-intro">Open this after quick apply when you want more than a preset: mixing layers, real-world scale checks, Quest cost rules and distance fade. Applies to every route.</span>
+    </summary>
+    <div class="extra-body">
+      <ol class="step-checklist" data-group="part3">
+        <li>Start from a preset: set the values listed in section 04 (or the README) on your material. Everything not listed stays at amount 0, white tint, Roughness Scale 1, Normal Strength 1.</li>
+        <li>Mix layers freely &mdash; board-formed plus tie holes plus grime streaks is classic formwork concrete; moss over cracked and spalled is a ruin. Any amount at <strong>0 is skipped entirely</strong> and costs nothing, so unused variations are free.</li>
+        <li>On Quest, keep the <strong>voronoi layers</strong> (exposed aggregate, bush-hammered, cracked) to <strong>one at a time</strong> on big screen-filling surfaces; they are the expensive ones. The other layers are cheap noise.</li>
+        <li>Tune scale in metres, not by eye alone: board width 0.22&nbsp;m, tie spacing 1.2&nbsp;m and panel spacing 2.4&nbsp;m are real-world sizes &mdash; change them when your building&rsquo;s formwork says so.</li>
+        <li>Set <strong>Far fade distance</strong> beyond your longest sightline and <strong>Far concrete colour</strong> near your preset&rsquo;s average tint, so tiling melts away across a big facade instead of repeating.</li>
+        <li>Check it in the headset at Quest resolution, close up and from across the world, before calling it done. Unity compile and Quest frame time for this build are <strong>not yet verified</strong> &mdash; your import is the first real test.</li>
+      </ol>
+    </div>
+  </details>
+
+  <details class="extra" id="choosing">
+    <summary>
+      <span class="extra-head"><span class="extra-arrow" aria-hidden="true">&#9656;</span><span class="extra-title">Triplanar vs UV-baked vs hybrid &mdash; choosing</span><span class="extra-state">click to open</span></span>
+      <span class="extra-intro">Open this if you are unsure which route a surface belongs on. Plain cost and memory numbers, then a short decision guide. No invented benchmarks: frame time has not been measured on Quest for this shader.</span>
+    </summary>
+    <div class="extra-body">
+      <p>Both routes run the same shader and the same variation layers; they differ in <strong>how the texture reaches the surface</strong>, and that decides cost, memory and workflow. The costs below are texture taps and memory, which you can reason about exactly.</p>
+      <table class="spec stack">
+        <tr class="head-row"><th></th><th>Triplanar (quick apply)</th><th>UV + baked ORM</th></tr>
+        <tr><th>Texture taps per pixel</th><td data-label="Triplanar (quick apply)">Per blended projection: 3 base taps (albedo+normal+ORM), +1 anti-repeat albedo tap while breakup is on (default) and +1 detail normal tap within about 14&nbsp;m while Close-up detail is on. So a flat wall near camera is <strong>5 material taps</strong> (4 beyond 14&nbsp;m), a two-projection blend 10, a three-projection blend 15 &mdash; plus the reflection-probe cubemap and shadow attenuation in Unity. Variation layers also run per blended projection.</td><td data-label="UV + baked ORM"><strong>One projection always:</strong> 3 base taps, +1 anti-repeat albedo tap while it is on, +1 detail tap near camera (5 near / 4 far at defaults), plus probe and shadow in Unity. The cheapest possible per pixel.</td></tr>
+        <tr><th>Texture memory</th><td data-label="Triplanar (quick apply)"><strong>One shared 2K set</strong> (~4&ndash;7.5&nbsp;MB ASTC with mips) for every concrete surface in the world, however many buildings.</td><td data-label="UV + baked ORM">Shared set if you reuse the tileable textures; <strong>a set per uniquely baked mesh</strong> if you bake. Ten baked 2K props can cost more memory than the whole triplanar architecture.</td></tr>
+        <tr><th>Resolution</th><td data-label="Triplanar (quick apply)">Even everywhere, set by Tile size: 6&nbsp;m tile = ~341&nbsp;px/m on every surface, close-up detail layer on top.</td><td data-label="UV + baked ORM">Set by unwrap and texture size: a 2K bake over a 20&nbsp;m facade is ~100&nbsp;px/m and blurry up close; the same 2K over a 1&nbsp;m prop is razor sharp. You choose per mesh &mdash; and pay per mesh.</td></tr>
+        <tr><th>Workflow</th><td data-label="Triplanar (quick apply)"><strong>Drag-and-drop.</strong> No unwrap, no seams, no tangents. Works on booleans, scans, sculpted masses, kitbashed geometry. Board rows and streaks align to world height for free.</td><td data-label="UV + baked ORM">Unwrap every mesh, hide seams, keep texel density even, bake maps. Slower, and seams can show where variation layers cross them.</td></tr>
+        <tr><th>What you gain</th><td data-label="Triplanar (quick apply)">Speed of building, consistent scale, variation layers (moss, cracks, stains) that flow over corners and between meshes with no seams, seed changes per building.</td><td data-label="UV + baked ORM">Baked occlusion in corners, painted wear and unique detail exactly where you want it, pattern sticks to moving objects, cheapest shading.</td></tr>
+        <tr><th>What it costs you</th><td data-label="Triplanar (quick apply)">More taps on angled/curved screen-filling surfaces; world-anchored, so no moving objects; no baked per-mesh occlusion (AO is texture-space only).</td><td data-label="UV + baked ORM">Artist time per mesh, memory per bake, resolution ceiling on big surfaces, seam management.</td></tr>
+      </table>
+      <h3>Decision guide</h3>
+      <ul>
+        <li><strong>Big static architecture, most of the screen:</strong> triplanar. Flat walls cost the same taps as UV; only angled and curved areas blend projections, and raising Triplanar Sharpness shrinks those areas. One texture set, zero unwrap time. This is the default for a brutalist world.</li>
+        <li><strong>Small, moving or hero objects:</strong> UV. A prop fills few pixels, so a 512 or 1K bake is cheap, sticks when it moves, and baked AO sells the contact shadows triplanar cannot.</li>
+        <li><strong>A whole world:</strong> hybrid (box above). Triplanar architecture + UV objects gets you building fast and spending memory only where eyes linger. Bake a hero building down to UVs only if profiling says its blended projections are actually costing you frames.</li>
+        <li><strong>Tight Quest budget:</strong> count screen coverage, not mesh count. One screen-filling curved wall with aggregate + cracked + bush-hammered stacked is the worst case in this shader &mdash; drop to one voronoi layer there before you give up triplanar. Flat triplanar walls are not your problem.</li>
+        <li><strong>Either way:</strong> amounts at 0 are free, Close-up detail fades out by 14&nbsp;m, and Far fade stops distant tiling. Profile the worst view in headset; editor frame rate proves nothing about Quest.</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<section id="variations">
+  <h2><span class="n">04</span> The fourteen variations &mdash; exact Inspector values</h2>
+  <p>Every preset is just values on the one material. To use one in Unity, set the <strong>Settings</strong> values in the Inspector; the preview preset buttons at the top of this page set the same values in the preview only. Everything not listed for a variation: amounts 0, Tint white, Roughness Scale 1, Normal Strength 1, Tile Size 6, Anti-repeat 0.65, Pitting 0.35, Wetness 0.</p>
+  <table class="spec stack">
+    <tr class="head-row"><th>Variation</th><th>Settings to set in Unity</th><th>Use it for</th></tr>
+    <tr><td data-label="Variation"><strong>Smooth Poured</strong></td><td data-label="Settings">Pitting 0, Normal 0.22, Detail 0.08, Colour Variation 0.3, Roughness 0.95</td><td data-label="Use it for">Truly smooth: no blowholes, flattened relief. Clean cast walls, columns, plinths. The other variations keep the bumpy stone normal.</td></tr>
+    <tr><td data-label="Variation"><strong>Board-Formed</strong></td><td data-label="Settings">Board-Formed 1, Board Width 0.22, Normal 1.1</td><td data-label="Use it for">Timber formwork grain and plank grooves &mdash; the classic brutalist cast finish.</td></tr>
+    <tr><td data-label="Variation"><strong>Exposed Aggregate</strong></td><td data-label="Settings">Aggregate 1, Aggregate Scale 14, Roughness 0.9</td><td data-label="Use it for">Washed pebble-dash panels and plinths; stones catch the light individually.</td></tr>
+    <tr><td data-label="Variation"><strong>Bush-Hammered</strong></td><td data-label="Settings">Bush-Hammered 0.85, Normal 1.2, Pitting 0.15</td><td data-label="Use it for">Pitted, tooled stone-like finish for feature walls and monuments.</td></tr>
+    <tr><td data-label="Variation"><strong>Rough Cast</strong></td><td data-label="Settings">Rough Cast 1, Normal 1.3, Colour Variation 0.5</td><td data-label="Use it for">Coarse, uneven cast for raw masses, retaining walls, bunker concrete.</td></tr>
+    <tr><td data-label="Variation"><strong>Weathered &amp; Stained</strong></td><td data-label="Settings">Stained 0.9, Patch Size 5.5&nbsp;m, Grime Streaks 0.5, Colour Variation 0.6</td><td data-label="Use it for">Decades of large damp patches, salt efflorescence and rain marks. Patch Size sets how big the weathered patches are (default 4&nbsp;m).</td></tr>
+    <tr><td data-label="Variation"><strong>Mossy</strong></td><td data-label="Settings">Moss 0.9, Stained 0.4, Patch Size 4.5&nbsp;m, Wetness 0.25</td><td data-label="Use it for">Green colonisation, strongest on top faces and in crevices, creeping up walls.</td></tr>
+    <tr><td data-label="Variation"><strong>Cracked &amp; Spalled</strong></td><td data-label="Settings">Cracked 0.9, Spalled 0.8, Stained 0.4</td><td data-label="Use it for">Structural cracking and burst patches showing gritty inner concrete. Ruins.</td></tr>
+    <tr><td data-label="Variation"><strong>Polished</strong></td><td data-label="Settings">Roughness Scale 0.32, Normal 0.35, Detail 0.1, Pitting 0, Reflection 1.2, Colour Variation 0.2</td><td data-label="Use it for">Honed floors, benches, gallery concrete. Needs the reflection probe.</td></tr>
+    <tr><td data-label="Variation"><strong>Dark Basalt</strong></td><td data-label="Settings">Tint (0.32, 0.33, 0.36), Roughness 0.85, Normal 1.1</td><td data-label="Use it for">Near-black volcanic concrete for contrast masses and plinths.</td></tr>
+    <tr><td data-label="Variation"><strong>White Concrete</strong></td><td data-label="Settings">Tint (1.45, 1.44, 1.40) HDR, Colour Variation 0.2, Pitting 0.1, Normal 0.7</td><td data-label="Use it for">Bright architectural white; watch exposure, it blows out fast in sun.</td></tr>
+    <tr><td data-label="Variation"><strong>Wet Concrete</strong></td><td data-label="Settings">Wetness 0.9, Wet Darkening 0.6, Reflection 1.1, Pitting 0.15, Normal 0.8</td><td data-label="Use it for">Rain-soaked: darkened, smoothed, pooling sheen on top faces.</td></tr>
+    <tr><td data-label="Variation"><strong>Formwork Tie Holes</strong></td><td data-label="Settings">Tie Holes 1, Tie Spacing 1.2, Board-Formed 0.35</td><td data-label="Use it for">The regular grid of formwork tie holes with grime drips &mdash; toggle it on any preset.</td></tr>
+    <tr><td data-label="Variation"><strong>Grime-Streaked</strong></td><td data-label="Settings">Grime Streaks 1, Stained 0.6, Patch Size 5&nbsp;m, Wetness 0.2</td><td data-label="Use it for">Vertical rain streaking under ledges and down facades.</td></tr>
+  </table>
+  <p>Optional on any of them: <strong>Panel Joints 0.8 / Panel Spacing 2.4</strong> if you do want panelled facades, and <strong>Seed</strong> to shift every pattern per building. Mixes worth trying: board-formed + tie holes + streaks (formwork wall), mossy + cracked (ruin), polished + aggregate (terrazzo-ish floor), dark basalt + wet (night plaza).</p>
+</section>
+
+<section id="spec">
+  <h2><span class="n">05</span> Spec, cost &amp; troubleshooting</h2>
+  <p>Reference material, in three closed boxes. Open the first for the performance audit of this shader &mdash; what actually costs, what was optimised, and the two opt-in Performance toggles. Open the second for target, property count, texture memory and lighting limits; open the third when something looks wrong.</p>
+
+  <details class="extra" id="performance">
+    <summary>
+      <span class="extra-head"><span class="extra-arrow" aria-hidden="true">&#9656;</span><span class="extra-title">Performance &mdash; findings, optimisations &amp; opt-in toggles</span><span class="extra-state">click to open</span></span>
+      <span class="extra-intro">Open this if Quest frame time matters. Findings from auditing this shader&rsquo;s code come first, then exactly what was changed: output-identical guards that need no action from you, and two clearly labelled opt-in Performance toggles (both default off) for cheaper-but-different quality. No frame-time gain is claimed &mdash; see the baseline warning inside.</span>
+    </summary>
+    <div class="extra-body">
+      <h3>Findings first &mdash; what actually costs</h3>
+      <ul>
+        <li><strong>At defaults, the variation layers are not the cost.</strong> Board-formed, aggregate, bush-hammered, rough cast, stained, grime, moss, cracked, spalled, tie holes, panel joints and wetness all default to 0 and are skipped by uniform (material-wide) branches. What runs by default is triplanar sampling, anti-repeat breakup (0.65), close-up detail (0.35, fading out between 4 and 14&nbsp;m), blowhole pitting (0.35) and large colour variation (0.4).</li>
+        <li><strong>Texture taps multiply per blended projection.</strong> Each projection with weight above 0.01 samples albedo + normal + ORM (3 taps), plus 1 anti-repeat albedo tap while breakup is on, plus 1 detail normal tap within about 14&nbsp;m. Flat wall near camera: <strong>5 material taps</strong>; beyond 14&nbsp;m: 4. Two-projection blend near camera: 10. Three-projection blend (corners, curves, sculpted masses) near camera: 15. On top of that, Unity adds the reflection-probe cubemap sample and shadow attenuation. UV mode is always one projection: 5 near / 4 far at defaults, plus probe and shadow. Earlier wording that quoted only &ldquo;6&ndash;9 base taps&rdquo; for blends left out the anti-repeat, detail, probe and shadow taps; the numbers here are the full count.</li>
+        <li><strong>Noise ALU is the other default driver.</strong> Anti-repeat evaluates an fbm mask per blended projection, pitting hashes per projection, and large colour variation plus macro breakup evaluate five more fbm fields per pixel globally. Each fbm is two value-noise octaves (eight hashes), so a flat wall at defaults runs roughly fifty hash evaluations per pixel before lighting, and a three-projection blend roughly seventy-five. None of that is a texture tap, but on Quest it is real fragment work, multiplied by screen coverage and stereo.</li>
+        <li><strong>Variation layers run per blended projection too.</strong> The whole pattern function is called once per projection, so on a curved surface every enabled layer runs two or three times. The voronoi layers (exposed aggregate, bush-hammered, cracked) are the expensive ones &mdash; a 9-cell loop with about eighteen hashes each, per projection &mdash; which is why stacking all three on a screen-filling angled surface is this shader&rsquo;s worst case. Board-formed, rough cast, stained, grime, spalled and moss are cheaper value-noise/fbm layers; tie holes and panel joints are cheap arithmetic; all of them still multiply by projection count. Board, grime and tie-hole work is additionally skipped on top-facing projections.</li>
+        <li><strong>Normal and PBR work is moderate and mostly fixed.</strong> Whiteout triplanar normal blending, a second detail-normal blend near camera, derivative bump shading only where procedural height is non-zero (pitting holes, grooves, cracks), SH ambient, a specular power curve, fresnel and the probe sample. One opaque ForwardBase pass: no GrabPass, no depth texture, no alpha test, no tessellation, no displacement, and no per-pixel extra lights. Because it is opaque it can early-z where the scene allows, but overlapping concrete and plain screen coverage (overdraw) still multiply the full per-pixel cost.</li>
+        <li><strong>Far fade saves nothing.</strong> Beyond the far-fade distance the shader still samples every texture and evaluates every noise field; it only blends albedo, roughness and normal towards the far colour (and only 85% of the way for albedo, so the sampling cannot be skipped exactly). Distant facades cost the same per pixel as near ones, minus the detail tap past 14&nbsp;m.</li>
+        <li><strong>Branches and program size.</strong> Amount gates are uniform, so they are coherent and cheap; axis-weight, detail-fade and procedural-height branches vary per pixel and can diverge at blend boundaries. There are no keyword variants per layer, so all layer code lives in one program whether you use it or not. Existing toggles were deliberately <strong>not</strong> converted to shader keywords in this pass, because that could break saved materials.</li>
+        <li><strong>Textures and precision.</strong> The seamless 2K set is sampled trilinear with mips and aniso 4&ndash;8, so grazing angles cost bandwidth; ASTC memory is roughly 4&ndash;7.5&nbsp;MB with mips (Max Size 1024 quarters it). The three texture downloads are byte-identical to before this pass. Existing half/fixed precision was preserved exactly as it was: <strong>no half precision was added and nothing was blanket-converted</strong>; world-space positions and hash coordinates stay full float.</li>
+      </ul>
+      <h3>What was optimised (no action needed, same look)</h3>
+      <p>Only output-identical exact-zero, early-out and reuse guards were applied at defaults: the ORM height channel is accumulated only while Wetness is on (it is read nowhere else); the detail normal is rotated only while close-up detail is active; the far-fade blend is skipped before its start distance, where it is exactly zero; specular, reflection-probe, SH ambient and shadow-attenuation work is skipped only when the corresponding strength is exactly 0; the fresnel fifth power is computed with multiplies instead of <code>pow</code>; and the board-row division is computed once and reused. Default look, behaviour, every existing property, range, default, preset and route are unchanged.</p>
+      <h3>Opt-in Performance toggles (default off, quality changes)</h3>
+      <ul>
+        <li><strong>Performance: single-axis triplanar (opt-in, harder blend transitions)</strong> &mdash; keeps only the dominant projection instead of blending two or three, so curved and angled surfaces drop to one projection&rsquo;s taps and pattern work. Blend transitions become hard-edged where the dominant axis changes. No effect in UV mode.</li>
+        <li><strong>Performance: cheap noise one octave (opt-in, coarser breakup)</strong> &mdash; every fbm field (anti-repeat mask, colour variation, macro breakup, stain, moss, crack mask, spall, rough cast) drops its second octave, roughly halving that noise work. Patterns read coarser and masks shift slightly.</li>
+      </ul>
+      <p>Both start <strong>off</strong> in Unity and in the preview&rsquo;s closed Performance control group, and no preset enables them. Try them one at a time on your heaviest screen-filling surface and judge the look in the headset; they are there for worlds that need the headroom, not as a new default.</p>
+      <h3>Baseline warning &mdash; read before trusting any comparison</h3>
+      <p><strong>A baseline test of the pre-optimisation build is still pending</strong>: that build had not been compiled in Unity or frame-time tested on Quest when this pass was made, so there is no measured &ldquo;before&rdquo; to compare against and <strong>no frame-time gain is claimed</strong>. A snapshot of the previous page and downloads was taken before editing (zip 2,537,368 bytes, SHA-256 <code>ddd3c6df141a98316c5c097f2af5dd0a574afb918630c6e4da63312a08f901b9</code>; shader 34,510 bytes, SHA-256 <code>7dbe5d7aff4c7ab934b5496c4b2c1905824bf91b2eb0b72eec0954036bd5b004</code>), but snapshot risk remains: if the look ever differs from expectation, the untested baseline means the difference cannot be attributed from measurements alone. Unity compile, VRChat upload and Quest frame time for this build are unverified &mdash; check the Console on import and profile in the headset.</p>
+    </div>
+  </details>
+
+  <details class="extra" id="spec-cost">
+    <summary>
+      <span class="extra-head"><span class="extra-arrow" aria-hidden="true">&#9656;</span><span class="extra-title">Spec &amp; cost</span><span class="extra-state">click to open</span></span>
+      <span class="extra-intro">Target versions, the 45 Inspector properties, texture memory, texture-tap cost, lighting and geometry requirements. Preview sliders map 1:1 to these properties except for the mismatches flagged under the controls.</span>
+    </summary>
+    <div class="extra-body">
+      <table class="spec" id="spec-table">
+        <tr><th>Target</th><td>Unity 2022.3.22f1, Built-in Render Pipeline, VRChat Worlds SDK 3.10.6, standalone Quest. Not URP/HDRP.</td></tr>
+        <tr><th>Inspector properties</th><td>45: 3 textures, Tile Size, Triplanar toggle + Sharpness + UV Scale + Projection Rotation (gated: free at 0) + Anti-repeat Breakup, Tint, Colour Variation + Scale, Seed, Close-up Detail + Blowhole Pitting, 17 variation controls (board, aggregate, bush-hammered, rough cast, stained + weathered patch size, grime, moss + colour, cracked, spalled, tie holes + spacing, panel joints + spacing), Wetness + Wet Darkening, Normal / Roughness / AO / Reflection / Specular / Sun / Ambient, Far Fade Distance + Colour, plus 2 opt-in Performance toggles (single-axis triplanar, cheap noise; both default off).</td></tr>
+        <tr><th>Textures</th><td>Tileable 2K albedo / normal / ORM (R=AO, G=roughness, B=height). Trilinear + mips, Repeat wrap, aniso 4&ndash;8. ~4&ndash;7.5&nbsp;MB ASTC with mips on Quest; Max Size 1024 quarters it.</td></tr>
+        <tr><th>Cost</th><td>Per blended triplanar projection: 3 base taps + 1 anti-repeat albedo tap while breakup is on + 1 detail normal tap within ~14&nbsp;m (flat wall 5 material taps near camera, three-projection blend 15), plus reflection-probe cubemap and shadow attenuation. UV mode: one projection, 5 near / 4 far at defaults, plus probe and shadow. Every variation layer gated &mdash; amount 0 is skipped and free &mdash; and layers run per blended projection. Voronoi layers (aggregate, bush-hammered, cracked) cost most when on: one at a time on screen-filling Quest surfaces. Far fade blends colour only and skips no sampling. No GrabPass, no depth texture, no alpha test, no tessellation, no displacement (relief is derivative bump shading; silhouettes don&rsquo;t move). Existing half/fixed precision preserved, no new half-precision conversion; stereo instancing macros included. Full audit in the Performance dropdown above.</td></tr>
+        <tr><th>Lighting</th><td>One directional light (ForwardBase, receives shadows) + SH ambient + reflection probe. Does not sample Unity lightmaps &mdash; bake occlusion into ORM red if you need it.</td></tr>
+        <tr><th>Geometry</th><td>Triplanar: static environment, no UVs/tangents needed, normals only. UV mode: clean unwrap + tangents, pattern sticks, moving objects OK.</td></tr>
+      </table>
+    </div>
+  </details>
+
+  <details class="extra" id="troubleshooting">
+    <summary>
+      <span class="extra-head"><span class="extra-arrow" aria-hidden="true">&#9656;</span><span class="extra-title">Troubleshooting &mdash; when it looks wrong</span><span class="extra-state">click to open</span></span>
+      <span class="extra-intro">Open this for: too many holes or visible tiling, blurry close-ups, swimming pattern on moving objects, sideways board rows, flat polished/wet concrete, washed-out colours, frame-rate drops, and tie-hole/panel scale problems.</span>
+    </summary>
+    <div class="extra-body">
+      <dl>
+        <dt>Too many holes, or the tile repeat shows</dt>
+        <dd>Turn <strong>Blowhole Pitting</strong> down (0 = none; Smooth Poured and Polished already set 0), and check you are not on Bush-Hammered or Tie Holes, which add their own pits/holes. For repetition, raise <strong>Anti-repeat Breakup</strong> towards 1 and keep Tile Size at 6&nbsp;m or larger &mdash; shrinking the tile to hide holes is what makes the repeat obvious. Changing <strong>Seed</strong> per building also stops structures matching each other.</dd>
+        <dt>Concrete looks blurry close up</dt>
+        <dd>Tile Size too large for the viewing distance, or Close-up Detail at 0. Raise Detail (default 0.35), check mip maps are on and Aniso Level is 4&ndash;8, and remember 30&nbsp;m tiles are for facades seen from across a plaza.</dd>
+        <dt>Pattern swims when the object moves</dt>
+        <dd>Triplanar is world-anchored. Untick Triplanar and use UV mode (section 03 dropdown) for anything that moves.</dd>
+        <dt>Board rows or streaks run sideways</dt>
+        <dd>In triplanar mode they align to world height automatically. In UV mode they follow the UVs &mdash; V must run up the wall; fix the unwrap.</dd>
+        <dt>Polished / wet looks flat and grey</dt>
+        <dd>No reflection probe, or it isn&rsquo;t baked. Place one over the concrete (quick-apply step 12) and rebake. Also check Reflection Strength isn&rsquo;t 0.</dd>
+        <dt>Colours look washed out or too dark</dt>
+        <dd>Import settings: Albedo sRGB ticked, ORM sRGB unticked, Normal as Normal map type. Re-check quick-apply steps 3&ndash;5, and click Apply.</dd>
+        <dt>Frame rate drops looking at one wall</dt>
+        <dd>Probably stacked voronoi layers (aggregate + bush-hammered + cracked) on a screen-filling angled surface. Drop to one, raise Triplanar Sharpness, and profile again in headset.</dd>
+        <dt>Tie holes / panel joints at the wrong scale</dt>
+        <dd>Spacing is in metres of world space (triplanar) or UV-scale metres (UV mode). If UV mode looks off, UV Scale doesn&rsquo;t match your unwrap&rsquo;s real size.</dd>
+      </dl>
+    </div>
+  </details>
+
+  <p class="verify"><strong>Verification, plainly:</strong> the preview on this page is a WebGL approximation in your browser, not a Quest render. Downloads serve the exact files: <code>ConcreteBrutalistQuest.zip</code>, 2,538,963 bytes, SHA-256 <code>681ba6b543968c38da78cb88de8a12e5e542a8ce8ee3af206b40be61988a8ee7</code>; <code>ConcreteBrutalistQuest.shader</code> 38,669 bytes, SHA-256 <code>d0b7bbb6a7df2f6a229acf53c6ea207716686b8dfbad4bf6b3e2302b976f541a</code>. The three 2K textures are byte-identical to the pre-optimisation snapshot. <strong>Not verified: Unity 2022.3 compile, VRChat upload and Quest 3 frame time; a baseline test of the previous build is still pending and no frame-time gain is claimed.</strong> Check the Console on import and profile in headset before shipping a world with it.</p>
+</section>
+</main>
+
+<script>
+"use strict";
+/* ================= controls definition (1:1 with Unity Inspector) ================= */
+var GROUPS=[
+ ["Projection & tile",[
+  ["tileSize","Tile size (metres per repeat)",0.5,30,0.1,6],
+  ["triplanar","Triplanar (static env, no UVs)","toggle",1],
+  ["sharpness","Triplanar blend sharpness",1,16,0.1,6],
+  ["uvScale","UV scale (UV mode only, metres)",0.1,200,0.5,10],
+  ["projRot","Projection rotation (degrees, triplanar)",-180,180,1,0],
+  ["antiRepeat","Anti-repeat breakup",0,1,0.01,0.65]
+ ]],
+ ["Base concrete",[
+  ["tint","Tint","color","#ffffff"],
+  ["colourVar","Large colour variation",0,1,0.01,0.4],
+  ["varScale","Variation patch scale (per metre)",0.01,1,0.01,0.12],
+  ["seed","Pattern seed",0,50,0.5,7],
+  ["detail","Close-up detail (anti-blur)",0,1,0.01,0.35],
+  ["pitting","Blowhole pitting amount",0,1,0.01,0.35]
+ ]],
+ ["Variations (0 = off and free)",[
+  ["board","Board-formed amount",0,1,0.01,0],
+  ["boardWidth","Board width (metres)",0.08,0.6,0.01,0.22],
+  ["aggregate","Exposed aggregate amount",0,1,0.01,0],
+  ["aggScale","Aggregate stones (per metre)",4,40,0.5,14],
+  ["bush","Bush-hammered amount",0,1,0.01,0],
+  ["roughCast","Rough cast amount",0,1,0.01,0],
+  ["stain","Weathered / stained amount",0,1,0.01,0],
+  ["patchScale","Weathered patch size (metres)",0.5,12,0.1,4],
+  ["grime","Grime rain streaks",0,1,0.01,0],
+  ["moss","Moss amount",0,1,0.01,0],
+  ["mossColor","Moss colour","color","#3b6124"],
+  ["crack","Cracked amount",0,1,0.01,0],
+  ["spall","Spalled amount",0,1,0.01,0],
+  ["tie","Formwork tie holes",0,1,0.01,0],
+  ["tieSpacing","Tie hole spacing (metres)",0.3,2.5,0.05,1.2],
+  ["panel","Panel joints (optional)",0,1,0.01,0],
+  ["panelSpacing","Panel spacing (metres)",0.5,6,0.1,2.4]
+ ]],
+ ["Wetness & PBR response",[
+  ["wet","Wetness",0,1,0.01,0],
+  ["wetDarken","Wet darkening",0,1,0.01,0.55],
+  ["normalStr","Normal strength",0,2.5,0.01,1],
+  ["roughScale","Roughness scale",0.2,1.6,0.01,1],
+  ["aoStr","AO strength",0,2,0.01,1],
+  ["reflect","Reflection probe strength",0,2,0.01,0.7],
+  ["specular","Sun specular",0,2,0.01,0.6],
+  ["sunI","Sun intensity",0,2,0.01,1],
+  ["ambient","Ambient (SH) strength",0,2,0.01,1],
+  ["farDist","Far fade distance (metres)",10,400,1,120],
+  ["farColor","Far concrete colour","color","#8c8c87"]
+ ]],
+ ["Performance (opt-in, default off)",[
+  ["perfSingle","Performance: single-axis triplanar (opt-in, harder blend transitions)","toggle",0],
+  ["perfCheap","Performance: cheap noise one octave (opt-in, coarser breakup)","toggle",0]
+ ]],
+ ["Viewer only",[
+  ["sunAz","Sun azimuth (viewer)",-180,180,1,35],
+  ["sunEl","Sun elevation (viewer)",5,85,1,48]
+ ]]
+];
+var DEFAULTS={},state={},tintMul=[1,1,1];
+GROUPS.forEach(function(g){g[1].forEach(function(c){
+  DEFAULTS[c[0]]=(c[2]==="toggle")?c[3]:(c[2]==="color")?c[3]:c[5];
+});});
+function resetState(){state={};for(var k in DEFAULTS)state[k]=DEFAULTS[k];tintMul=[1,1,1];}
+resetState();
+
+var PRESETS=[
+ ["Smooth Poured",{pitting:0,normalStr:0.22,detail:0.08,colourVar:0.3,roughScale:0.95}],
+ ["Board-Formed",{board:1,normalStr:1.1}],
+ ["Exposed Aggregate",{aggregate:1,roughScale:0.9}],
+ ["Bush-Hammered",{bush:0.85,normalStr:1.2,pitting:0.15}],
+ ["Rough Cast",{roughCast:1,normalStr:1.3,colourVar:0.5}],
+ ["Weathered & Stained",{stain:0.9,patchScale:5.5,grime:0.5,colourVar:0.6}],
+ ["Mossy",{moss:0.9,stain:0.4,patchScale:4.5,wet:0.25,farColor:"#6a6f5e"}],
+ ["Cracked & Spalled",{crack:0.9,spall:0.8,stain:0.4}],
+ ["Polished",{roughScale:0.32,normalStr:0.35,detail:0.1,pitting:0,reflect:1.2,colourVar:0.2}],
+ ["Dark Basalt",{tintMul:[0.32,0.33,0.36],roughScale:0.85,normalStr:1.1,farColor:"#2e2f33"}],
+ ["White Concrete",{tintMul:[1.45,1.44,1.40],colourVar:0.2,pitting:0.1,normalStr:0.7,farColor:"#d8d6d0"}],
+ ["Wet Concrete",{wet:0.9,wetDarken:0.6,reflect:1.1,pitting:0.15,normalStr:0.8,farColor:"#55534f"}],
+ ["Formwork Tie Holes",{tie:1,tieSpacing:1.2,board:0.35}],
+ ["Grime-Streaked",{grime:1,stain:0.6,patchScale:5,wet:0.2}]
+];
+
+/* ================= build controls UI ================= */
+var inputs={};
+var controlsEl=document.getElementById("controls");
+GROUPS.forEach(function(g,gi){
+  var det=document.createElement("details"); if(gi<4)det.open=true;
+  var sum=document.createElement("summary"); sum.textContent=g[0]; det.appendChild(sum);
+  g[1].forEach(function(c){
+    var row=document.createElement("div"); row.className="row";
+    var lab=document.createElement("label"); lab.textContent=c[1]; lab.htmlFor="in_"+c[0];
+    var inp,val=document.createElement("span"); val.className="val";
+    if(c[2]==="toggle"){
+      inp=document.createElement("select"); inp.id="in_"+c[0];
+      inp.innerHTML='<option value="1">On</option><option value="0">'+(c[0]==="triplanar"?"Off (UV)":"Off")+'</option>';
+      inp.addEventListener("change",function(){state[c[0]]=parseFloat(inp.value);markCustom();});
+    }else if(c[2]==="color"){
+      inp=document.createElement("input"); inp.type="color"; inp.id="in_"+c[0];
+      inp.addEventListener("input",function(){state[c[0]]=inp.value;
+        if(c[0]==="tint"){var rgb=hexRgb(inp.value);tintMul=rgb;}
+        markCustom();});
+    }else{
+      inp=document.createElement("input"); inp.type="range"; inp.id="in_"+c[0];
+      inp.min=c[2]; inp.max=c[3]; inp.step=c[4];
+      inp.addEventListener("input",function(){state[c[0]]=parseFloat(inp.value);
+        val.textContent=fmt(state[c[0]]); markCustom();});
+    }
+    inputs[c[0]]={inp:inp,val:val,def:c};
+    row.appendChild(lab); row.appendChild(inp); row.appendChild(val);
+    det.appendChild(row);
+  });
+  controlsEl.appendChild(det);
+});
+function fmt(v){return (Math.abs(v)>=100)?v.toFixed(0):(Math.abs(v)>=10)?v.toFixed(1):v.toFixed(2);}
+function hexRgb(h){return [parseInt(h.substr(1,2),16)/255,parseInt(h.substr(3,2),16)/255,parseInt(h.substr(5,2),16)/255];}
+function syncUI(){
+  for(var k in inputs){var o=inputs[k];
+    if(o.def[2]==="color"){o.inp.value=state[k];}
+    else if(o.def[2]==="toggle"){o.inp.value=String(state[k]);}
+    else{o.inp.value=state[k];o.val.textContent=fmt(state[k]);}
+  }
+}
+var presetBtns=[];
+var presetsEl=document.getElementById("presets");
+PRESETS.forEach(function(p,i){
+  var b=document.createElement("button"); b.type="button"; b.textContent=p[0];
+  b.addEventListener("click",function(){applyPreset(i);});
+  presetsEl.appendChild(b); presetBtns.push(b);
+});
+function applyPreset(i){
+  resetState();
+  var vals=PRESETS[i][1];
+  for(var k in vals){ if(k==="tintMul"){tintMul=vals[k].slice();} else state[k]=vals[k]; }
+  presetBtns.forEach(function(b,j){b.classList.toggle("on",j===i);});
+  syncUI();
+}
+function markCustom(){presetBtns.forEach(function(b){b.classList.remove("on");});}
+applyPreset(0); /* open on truly-smooth Smooth Poured */
+
+/* ================= step tick boxes: per-group, saved on this device ================= */
+document.querySelectorAll("ol.step-checklist").forEach(function(ol){
+  var group=ol.getAttribute("data-group"),KEY="concrete-brutalist-ticks-"+group,
+      items=Array.prototype.slice.call(ol.children),saved=[];
+  try{saved=JSON.parse(localStorage.getItem(KEY)||"[]");}catch(e){saved=[];}
+  var prog=document.createElement("div"); prog.className="step-progress";
+  prog.innerHTML='<span class="count"></span><span class="track"><span class="fill" style="display:block"></span></span><button type="button" class="step-reset">Reset ticks</button><span class="saved">Ticks save on this device, separately for each part.</span>';
+  ol.parentNode.insertBefore(prog,ol);
+  var boxes=[];
+  function update(){
+    var done=boxes.filter(function(b){return b.checked;}).length;
+    prog.querySelector(".count").textContent=done+" / "+boxes.length+" done";
+    prog.querySelector(".fill").style.width=(boxes.length?done/boxes.length*100:0)+"%";
+    try{localStorage.setItem(KEY,JSON.stringify(boxes.map(function(b){return b.checked?1:0;})));}catch(e){}
+  }
+  items.forEach(function(li,idx){
+    var body=document.createElement("span"); body.className="step-body";
+    while(li.firstChild)body.appendChild(li.firstChild);
+    var num=document.createElement("span"); num.className="step-num"; num.textContent=(idx+1)+".";
+    var tick=document.createElement("label"); tick.className="step-tick";
+    tick.setAttribute("aria-label","Mark step "+(idx+1)+" done");
+    var box=document.createElement("input"); box.type="checkbox"; box.checked=!!saved[idx];
+    li.classList.toggle("done",box.checked);
+    box.addEventListener("change",function(){li.classList.toggle("done",box.checked);update();});
+    tick.appendChild(box); boxes.push(box);
+    li.classList.add("step-item");
+    li.appendChild(num); li.appendChild(tick); li.appendChild(body);
+  });
+  prog.querySelector(".step-reset").addEventListener("click",function(){
+    boxes.forEach(function(b){b.checked=false;});
+    items.forEach(function(li){li.classList.remove("done");});
+    update();
+  });
+  update();
+});
+
+/* ================= WebGL2 preview ================= */
+var canvas=document.getElementById("gl");
+var gl=canvas.getContext("webgl2",{antialias:true});
+if(!gl){document.getElementById("fallback").style.display="block";canvas.style.display="none";}
+else{
+var loseExt=gl.getExtension("WEBGL_lose_context");
+var contextLost=false;
+var rafId=null;
+
+var VS="#version 300 es\n"+
+"layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm;\n"+
+"layout(location=2) in vec2 aUvM; layout(location=3) in vec3 aTan;\n"+
+"uniform mat4 uMVP; out vec3 vWp; out vec3 vN; out vec2 vUvM; out vec3 vTan;\n"+
+"void main(){vWp=aPos;vN=aNrm;vUvM=aUvM;vTan=aTan;gl_Position=uMVP*vec4(aPos,1.0);}";
+
+var FS="#version 300 es\n"+
+"precision highp float;\n"+
+"in vec3 vWp; in vec3 vN; in vec2 vUvM; in vec3 vTan; out vec4 oCol;\n"+
+"uniform sampler2D uAlb,uNrm,uOrm;\n"+
+"uniform vec3 uCam,uSunDir,uTint,uMossColor,uFarColor;\n"+
+"uniform float uTile,uTri,uSharp,uUvScale,uProjRot,uAnti,uColourVar,uVarScale,uSeed,uDetail,uPitting;\n"+
+"uniform float uBoard,uBoardW,uAgg,uAggScale,uBush,uRoughCast,uStain,uGrime;\n"+
+"uniform float uMoss,uCrack,uSpall,uTie,uTieSpacing,uPanel,uPanelSpacing,uPatchScale;\n"+
+"uniform float uWet,uWetDarken,uNormalStr,uRoughScale,uAoStr,uReflect,uSpec;\n"+
+"uniform float uSunI,uAmbient,uFarDist,uPerfSingle,uPerfCheap;\n"+
+"float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\n"+
+"float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);\n"+
+" float a=hash21(i),b=hash21(i+vec2(1,0)),c=hash21(i+vec2(0,1)),d=hash21(i+vec2(1,1));\n"+
+" return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}\n"+
+"float fbm2(vec2 p){if(uPerfCheap>0.5)return vnoise(p);return vnoise(p)*0.65+vnoise(p*2.13+17.0)*0.35;}\n"+
+"vec3 voronoi(vec2 p){vec2 ip=floor(p),fp=fract(p);float f1=8.0,f2=8.0,id=0.0;\n"+
+" for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j));vec2 cell=ip+g;\n"+
+" vec2 o=vec2(hash21(cell),hash21(cell+19.19));vec2 r=g+o-fp;float d=dot(r,r);\n"+
+" if(d<f1){f2=f1;f1=d;id=hash21(cell+7.7);}else if(d<f2){f2=d;}}\n"+
+" return vec3(sqrt(f1),sqrt(f2),id);}\n"+
+"float patternPlane(vec2 p,float vert,inout vec3 albedo,inout float rough,inout float ao,out float mossMask){\n"+
+" float h=0.0;mossMask=0.0;vec2 sp=p+uSeed*3.71;\n"+
+" if(uPitting>0.001){float cell=0.55;vec2 id=floor(sp/cell);\n"+
+"  float on=step(0.62,hash21(id+5.3));\n"+
+"  vec2 centre=(id+0.25+0.5*vec2(hash21(id+3.1),hash21(id+9.7)))*cell;\n"+
+"  float rad=mix(0.008,0.030,hash21(id+7.9));\n"+
+"  float hole=(1.0-smoothstep(rad*0.55,rad,length(sp-centre)))*on*uPitting;\n"+
+"  albedo*=1.0-hole*0.38;h-=hole*0.004;ao*=1.0-hole*0.30;}\n"+
+" if(uBoard>0.001&&vert>0.001){float amt=uBoard*vert;\n"+
+"  float row=floor(p.y/uBoardW);float f=fract(p.y/uBoardW);\n"+
+"  float dG=min(f,1.0-f)*uBoardW;float groove=1.0-smoothstep(0.0,0.014,dG);\n"+
+"  float grain=vnoise(vec2(p.x*2.2,p.y*110.0));\n"+
+"  float grain2=vnoise(vec2(p.x*0.7+row*13.1,p.y*34.0));\n"+
+"  float plank=hash21(vec2(row,uSeed));\n"+
+"  albedo*=1.0-amt*(groove*0.5+(grain-0.5)*0.20+(grain2-0.5)*0.14+(plank-0.5)*0.13);\n"+
+"  h-=groove*0.007*amt;rough=clamp(rough+amt*0.04,0.0,1.0);}\n"+
+" if(uAgg>0.001){vec3 v=voronoi(sp*uAggScale);\n"+
+"  float edge=smoothstep(0.015,0.11,v.y-v.x);\n"+
+"  vec3 peb=mix(vec3(0.36,0.33,0.30),vec3(0.78,0.73,0.66),v.z);\n"+
+"  peb=mix(peb,vec3(0.55,0.42,0.33),step(0.78,v.z)*0.7);\n"+
+"  peb=mix(peb,vec3(0.22,0.22,0.24),step(v.z,0.16)*0.8);\n"+
+"  peb*=0.85+0.3*vnoise(sp*uAggScale*3.0);\n"+
+"  albedo=mix(albedo,mix(albedo*0.72,peb,edge),uAgg);\n"+
+"  h+=(edge-0.45)*0.005*uAgg;rough=mix(rough,mix(0.95,0.55,edge),uAgg*0.8);\n"+
+"  ao*=1.0-(1.0-edge)*0.35*uAgg;}\n"+
+" if(uBush>0.001){vec3 v=voronoi(sp*34.0);float pit=smoothstep(0.36,0.05,v.x);\n"+
+"  float chip=vnoise(sp*120.0);\n"+
+"  albedo*=1.0-uBush*(pit*0.27+(chip-0.5)*0.18);h-=pit*0.0035*uBush;\n"+
+"  rough=clamp(rough+uBush*0.05,0.0,1.0);ao*=1.0-pit*0.3*uBush;}\n"+
+" if(uRoughCast>0.001){float coarse=fbm2(sp*16.0);float finer=vnoise(sp*90.0);\n"+
+"  albedo*=1.0+uRoughCast*((coarse-0.5)*0.30+(finer-0.5)*0.16);\n"+
+"  h+=(coarse-0.5)*0.009*uRoughCast;rough=clamp(rough+uRoughCast*0.04,0.0,1.0);}\n"+
+" if(uStain>0.001){float pf=2.0/max(uPatchScale,0.1);float blotch=fbm2(sp*0.55*pf);float damp=smoothstep(0.52,0.85,blotch);\n"+
+"  float salt=smoothstep(0.72,0.92,fbm2(sp*1.4*pf+31.0));\n"+
+"  albedo=mix(albedo,albedo*vec3(0.62,0.58,0.52),damp*uStain);\n"+
+"  albedo=mix(albedo,vec3(0.88,0.87,0.83),salt*uStain*0.55);\n"+
+"  rough=mix(rough,0.98,damp*uStain*0.6);}\n"+
+" if(uGrime>0.001&&vert>0.001){float n=vnoise(vec2(sp.x*13.0,p.y*0.32))*vnoise(vec2(sp.x*3.2,p.y*0.10));\n"+
+"  float streak=smoothstep(0.16,0.42,n)*uGrime*vert;\n"+
+"  albedo*=1.0-streak*0.42;rough=mix(rough,0.45,streak*0.5);}\n"+
+" if(uCrack>0.001){vec3 v=voronoi(sp*1.55);\n"+
+"  float mask=smoothstep(0.42,0.72,fbm2(sp*0.75));\n"+
+"  float crack=(1.0-smoothstep(0.0,0.030,v.y-v.x))*mask*uCrack;\n"+
+"  albedo*=1.0-crack*0.58;h-=crack*0.005;ao*=1.0-crack*0.4;}\n"+
+" if(uSpall>0.001){float spPatch=smoothstep(0.60,0.70,fbm2(sp*2.1+53.0))*uSpall;\n"+
+"  float grit=vnoise(sp*70.0);\n"+
+"  vec3 inner=vec3(0.42,0.38,0.34)*(0.75+0.5*grit);\n"+
+"  albedo=mix(albedo,inner,spPatch*0.9);h-=spPatch*0.007;rough=mix(rough,1.0,spPatch);ao*=1.0-spPatch*0.25;}\n"+
+" if(uTie>0.001&&vert>0.001){vec2 g=p/uTieSpacing;vec2 local=(fract(g)-0.5)*uTieSpacing;\n"+
+"  float d=length(local);float hole=(1.0-smoothstep(0.019,0.029,d))*uTie*vert;\n"+
+"  float rim=smoothstep(0.029,0.044,d)*(1.0-smoothstep(0.044,0.075,d))*uTie*vert;\n"+
+"  float drip=(1.0-smoothstep(0.008,0.045,abs(local.x)))*smoothstep(0.02,-0.35,local.y)*step(local.y,0.0)*uTie*vert;\n"+
+"  albedo*=1.0-hole*0.64-rim*0.15-drip*0.24;h-=hole*0.012;ao*=1.0-hole*0.5;}\n"+
+" if(uPanel>0.001){vec2 g=p/uPanelSpacing;vec2 f=fract(g);\n"+
+"  vec2 dE=min(f,1.0-f)*uPanelSpacing;\n"+
+"  float groove=(1.0-smoothstep(0.0,0.016,min(dE.x,dE.y)))*uPanel;\n"+
+"  albedo*=1.0-groove*0.55;h-=groove*0.008;ao*=1.0-groove*0.35;}\n"+
+" if(uMoss>0.001){float n=fbm2(sp*1.7)*0.72+vnoise(sp*9.0)*0.28;\n"+
+"  mossMask=smoothstep(0.54,0.74,n)*uMoss;}\n"+
+" return h;}\n"+
+"vec3 antiBlend(vec2 plane,vec3 a){\n"+
+" if(uAnti<0.001)return a;\n"+
+" vec2 uv2=mat2(0.80,-0.60,0.60,0.80)*(plane*0.371)/uTile+vec2(0.37,0.71)+uSeed*0.013;\n"+
+" float m=smoothstep(0.32,0.68,fbm2(plane*0.16+uSeed*1.7))*uAnti;\n"+
+" return mix(a,texture(uAlb,uv2).rgb,m*0.85);}\n"+
+"vec3 perturbNormal(vec3 n,vec3 pos,float h){\n"+
+" vec3 dpx=dFdx(pos),dpy=dFdy(pos);float dhx=dFdx(h),dhy=dFdy(h);\n"+
+" vec3 r1=cross(dpy,n),r2=cross(n,dpx);float det=dot(dpx,r1);\n"+
+" vec3 grad=sign(det)*(dhx*r1+dhy*r2);\n"+
+" return normalize(abs(det)*n-grad);}\n"+
+"void main(){\n"+
+" vec3 wp=vWp;vec3 wn=normalize(vN);\n"+
+" float camDist=distance(wp,uCam);\n"+
+" float detailFade=1.0-smoothstep(4.0,14.0,camDist);\n"+
+" bool useDetail=uDetail>0.001&&detailFade>0.001;\n"+
+" vec3 albedo=vec3(0.0);vec3 orm=vec3(0.0);vec3 n=wn;\n"+
+" float rough=0.0;float ao=1.0;float mossMask=0.0;float procH=0.0;\n"+
+" vec3 detailWorld=wn;\n"+
+" if(uTri>0.5){\n"+
+"  vec3 rp=wp;vec3 rn=wn;float pc=1.0,ps=0.0;\n"+
+"  if(abs(uProjRot)>0.001){float a=uProjRot*0.01745329252;pc=cos(a);ps=sin(a);\n"+
+"   rp=vec3(pc*wp.x-ps*wp.z,wp.y,ps*wp.x+pc*wp.z);\n"+
+"   rn=normalize(vec3(pc*wn.x-ps*wn.z,wn.y,ps*wn.x+pc*wn.z));}\n"+
+"  vec3 w=pow(abs(rn),vec3(uSharp));w/=(w.x+w.y+w.z);\n"+
+"  if(uPerfSingle>0.5){if(w.x>=w.y&&w.x>=w.z)w=vec3(1,0,0);else if(w.y>=w.z)w=vec3(0,1,0);else w=vec3(0,0,1);}\n"+
+"  vec3 nx=vec3(0,0,1),ny=vec3(0,0,1),nz=vec3(0,0,1);\n"+
+"  vec3 dnx=vec3(0,0,1),dny=vec3(0,0,1),dnz=vec3(0,0,1);\n"+
+"  if(w.x>0.01){vec2 uv=rp.zy/uTile;vec3 a=texture(uAlb,uv).rgb;vec3 o=texture(uOrm,uv).rgb;\n"+
+"   nx=texture(uNrm,uv).rgb*2.0-1.0;float r=clamp(o.g*uRoughScale,0.0,1.0);float aoA=o.r;float mm;\n"+
+"   a=antiBlend(rp.zy,a);float hh=patternPlane(rp.zy,1.0,a,r,aoA,mm);\n"+
+"   albedo+=a*w.x;if(uWet>0.001)orm+=o*w.x;rough+=r*w.x;ao=mix(ao,aoA,w.x);mossMask+=mm*w.x;procH+=hh*w.x;\n"+
+"   if(useDetail)dnx=texture(uNrm,rp.zy/1.8).rgb*2.0-1.0;}\n"+
+"  if(w.y>0.01){vec2 uv=rp.xz/uTile;vec3 a=texture(uAlb,uv).rgb;vec3 o=texture(uOrm,uv).rgb;\n"+
+"   ny=texture(uNrm,uv).rgb*2.0-1.0;float r=clamp(o.g*uRoughScale,0.0,1.0);float aoA=o.r;float mm;\n"+
+"   a=antiBlend(rp.xz,a);float hh=patternPlane(rp.xz,0.0,a,r,aoA,mm);\n"+
+"   albedo+=a*w.y;if(uWet>0.001)orm+=o*w.y;rough+=r*w.y;ao=mix(ao,aoA,w.y);mossMask+=mm*w.y;procH+=hh*w.y;\n"+
+"   if(useDetail)dny=texture(uNrm,rp.xz/1.8).rgb*2.0-1.0;}\n"+
+"  if(w.z>0.01){vec2 uv=rp.xy/uTile;vec3 a=texture(uAlb,uv).rgb;vec3 o=texture(uOrm,uv).rgb;\n"+
+"   nz=texture(uNrm,uv).rgb*2.0-1.0;float r=clamp(o.g*uRoughScale,0.0,1.0);float aoA=o.r;float mm;\n"+
+"   a=antiBlend(rp.xy,a);float hh=patternPlane(rp.xy,1.0,a,r,aoA,mm);\n"+
+"   albedo+=a*w.z;if(uWet>0.001)orm+=o*w.z;rough+=r*w.z;ao=mix(ao,aoA,w.z);mossMask+=mm*w.z;procH+=hh*w.z;\n"+
+"   if(useDetail)dnz=texture(uNrm,rp.xy/1.8).rgb*2.0-1.0;}\n"+
+"  vec3 nX=vec3(nx.xy+rn.zy,abs(nx.z)*rn.x);\n"+
+"  vec3 nY=vec3(ny.xy+rn.xz,abs(ny.z)*rn.y);\n"+
+"  vec3 nZ=vec3(nz.xy+rn.xy,abs(nz.z)*rn.z);\n"+
+"  n=normalize(nX.zyx*w.x+nY.xzy*w.y+nZ.xyz*w.z);\n"+
+"  n=normalize(mix(rn,n,clamp(uNormalStr,0.0,1.0)));\n"+
+"  if(useDetail){vec3 dnX=vec3(dnx.xy+rn.zy,abs(dnx.z)*rn.x);\n"+
+"   vec3 dnY=vec3(dny.xy+rn.xz,abs(dny.z)*rn.y);\n"+
+"   vec3 dnZ=vec3(dnz.xy+rn.xy,abs(dnz.z)*rn.z);\n"+
+"   detailWorld=normalize(dnX.zyx*w.x+dnY.xzy*w.y+dnZ.xyz*w.z);}\n"+
+"  if(abs(uProjRot)>0.001){n=normalize(vec3(pc*n.x+ps*n.z,n.y,-ps*n.x+pc*n.z));\n"+
+"   if(useDetail)detailWorld=normalize(vec3(pc*detailWorld.x+ps*detailWorld.z,detailWorld.y,-ps*detailWorld.x+pc*detailWorld.z));}\n"+
+" }else{\n"+
+"  vec2 uv=vUvM/uTile;albedo=antiBlend(vUvM,texture(uAlb,uv).rgb);orm=texture(uOrm,uv).rgb;\n"+
+"  vec3 tn=texture(uNrm,uv).rgb*2.0-1.0;\n"+
+"  rough=clamp(orm.g*uRoughScale,0.0,1.0);ao=orm.r;float mm;\n"+
+"  float vert=abs(wn.y)<0.7?1.0:0.0;\n"+
+"  procH=patternPlane(vUvM,vert,albedo,rough,ao,mm);mossMask=mm;\n"+
+"  vec3 T=normalize(vTan);vec3 B=normalize(cross(wn,T));\n"+
+"  tn.xy*=uNormalStr;n=normalize(T*tn.x+B*tn.y+wn*tn.z);\n"+
+"  if(useDetail){vec3 dn=texture(uNrm,vUvM/1.8).rgb*2.0-1.0;\n"+
+"   detailWorld=normalize(T*dn.x+B*dn.y+wn*dn.z);}\n"+
+" }\n"+
+" if(useDetail)n=normalize(n+(detailWorld-wn)*uDetail*detailFade*0.5);\n"+
+" if(abs(procH)>0.00001)n=perturbNormal(n,wp,procH);\n"+
+" albedo*=uTint;\n"+
+" if(uColourVar>0.001){float v=(fbm2(wp.xy*uVarScale+uSeed)+fbm2(wp.zy*uVarScale+uSeed))*0.5;\n"+
+"  albedo=mix(albedo,albedo*mix(vec3(0.90,0.97,1.06),vec3(1.10,1.0,0.86),v),uColourVar);}\n"+
+" if(uAnti>0.001){float macro=(fbm2(wp.xz*0.045+uSeed*2.3)+fbm2(wp.xy*0.045+uSeed))*0.5;\n"+
+"  float macro2=fbm2(wp.zy*0.21+uSeed*0.7);\n"+
+"  albedo*=1.0+((macro-0.5)*0.16+(macro2-0.5)*0.07)*uAnti;\n"+
+"  rough=clamp(rough+(macro2-0.5)*0.08*uAnti,0.0,1.0);}\n"+
+" if(uMoss>0.001){float up=clamp(0.30+0.70*wn.y,0.0,1.0);\n"+
+"  float m=clamp(mossMask*up*(0.55+0.65*(1.0-ao)),0.0,1.0);\n"+
+"  float det2=0.65+0.7*vnoise((wp.xz+wp.xy)*26.0+uSeed);\n"+
+"  albedo=mix(albedo,uMossColor*det2,m);rough=mix(rough,1.0,m);}\n"+
+" float wet=0.0;\n"+
+" if(uWet>0.001){float up=clamp(wn.y,0.0,1.0);float low=1.0-orm.b;\n"+
+"  wet=uWet*clamp(0.55+0.45*up,0.0,1.0);albedo*=1.0-wet*uWetDarken;\n"+
+"  float pool=uWet*up*smoothstep(0.45,0.85,low);\n"+
+"  rough=mix(rough,0.16,clamp(wet*0.75+pool,0.0,1.0));}\n"+
+" ao=clamp(mix(1.0,ao,uAoStr),0.0,1.0);albedo*=ao;\n"+
+" float farMix=smoothstep(uFarDist*0.45,uFarDist,camDist);\n"+
+" if(farMix>0.0){albedo=mix(albedo,uFarColor,farMix*0.85);rough=mix(rough,0.95,farMix);\n"+
+" n=normalize(mix(n,wn,farMix));}\n"+
+" vec3 L=normalize(uSunDir);vec3 V=normalize(uCam-wp);\n"+
+" float ndl=max(dot(n,L),0.0);\n"+
+" vec3 sun=vec3(1.0,0.96,0.90)*1.55*uSunI;\n"+
+" vec3 skyAmb=mix(vec3(0.16,0.15,0.14),vec3(0.38,0.44,0.50),n.y*0.5+0.5)*uAmbient;\n"+
+" vec3 col=albedo*(skyAmb+sun*ndl);\n"+
+" if(uSpec!=0.0&&uSunI!=0.0){vec3 H=normalize(L+V);float specPow=exp2((1.0-rough)*10.0+1.0);\n"+
+" float spec=pow(max(dot(n,H),0.0),specPow)*(1.0-rough);\n"+
+" col+=sun*spec*uSpec*(0.3+wet);}\n"+
+" if(uReflect!=0.0){vec3 R=reflect(-V,n);\n"+
+" vec3 probe=mix(vec3(0.20,0.19,0.18),vec3(0.45,0.55,0.65),clamp(R.y*0.5+0.5,0.0,1.0));\n"+
+" float fresBase=1.0-max(dot(n,V),0.0);float fres=fresBase*fresBase;fres*=fres*fresBase;\n"+
+" col+=probe*uReflect*(1.0-rough)*(0.04+0.96*fres)*ao;}\n"+
+" float fogF=1.0-exp(-camDist*0.012);\n"+
+" col=mix(col,pow(vec3(0.62,0.71,0.76),vec3(2.2)),fogF*0.75);\n"+
+" col*=1.02;\n"+
+" oCol=vec4(pow(col,vec3(1.0/2.2)),1.0);}\n";
+
+function compile(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s;}
+var prog=null;
+var U={};
+var vao=null;
+var buf=null;
+var vertCount=0;
+function initProgram(){
+prog=gl.createProgram();
+gl.attachShader(prog,compile(gl.VERTEX_SHADER,VS));
+gl.attachShader(prog,compile(gl.FRAGMENT_SHADER,FS));
+gl.linkProgram(prog);
+if(!gl.getProgramParameter(prog,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+U={};["uMVP","uAlb","uNrm","uOrm","uCam","uSunDir","uTint","uMossColor","uFarColor",
+"uTile","uTri","uSharp","uUvScale","uProjRot","uAnti","uColourVar","uVarScale","uSeed","uDetail","uPitting","uBoard","uBoardW",
+"uAgg","uAggScale","uBush","uRoughCast","uStain","uGrime","uMoss","uCrack","uSpall","uTie",
+"uTieSpacing","uPanel","uPanelSpacing","uPatchScale","uWet","uWetDarken","uNormalStr","uRoughScale","uAoStr",
+"uReflect","uSpec","uSunI","uAmbient","uFarDist","uPerfSingle","uPerfCheap"].forEach(function(n){U[n]=gl.getUniformLocation(prog,n);});
+}
+
+/* geometry: wall, monolith, column, steps, plinth+sphere, beam, ground */
+var verts=[];
+function quad(a,b,c,d,n,tan,uvs){
+  var idx=[a,b,c,a,c,d],uvIdx=[0,1,2,0,2,3];
+  idx.forEach(function(p,i){verts.push(p[0],p[1],p[2],n[0],n[1],n[2],
+    uvs[uvIdx[i]][0],uvs[uvIdx[i]][1],tan[0],tan[1],tan[2]);});
+}
+function box(cx,cy,cz,sx,sy,sz,rotY){
+  var hx=sx/2,hy=sy/2,hz=sz/2,cs=Math.cos(rotY||0),sn=Math.sin(rotY||0);
+  function P(x,y,z){return [cx+x*cs+z*sn,cy+y,cz-x*sn+z*cs];}
+  function N(x,y,z){return [x*cs+z*sn,y,-x*sn+z*cs];}
+  quad(P(-hx,-hy,hz),P(hx,-hy,hz),P(hx,hy,hz),P(-hx,hy,hz),N(0,0,1),N(1,0,0),
+       [[cx-hx,cy-hy],[cx+hx,cy-hy],[cx+hx,cy+hy],[cx-hx,cy+hy]]);
+  quad(P(hx,-hy,-hz),P(-hx,-hy,-hz),P(-hx,hy,-hz),P(hx,hy,-hz),N(0,0,-1),N(-1,0,0),
+       [[cx-hx,cy-hy],[cx+hx,cy-hy],[cx+hx,cy+hy],[cx-hx,cy+hy]]);
+  quad(P(hx,-hy,hz),P(hx,-hy,-hz),P(hx,hy,-hz),P(hx,hy,hz),N(1,0,0),N(0,0,-1),
+       [[cz-hz,cy-hy],[cz+hz,cy-hy],[cz+hz,cy+hy],[cz-hz,cy+hy]]);
+  quad(P(-hx,-hy,-hz),P(-hx,-hy,hz),P(-hx,hy,hz),P(-hx,hy,-hz),N(-1,0,0),N(0,0,1),
+       [[cz-hz,cy-hy],[cz+hz,cy-hy],[cz+hz,cy+hy],[cz-hz,cy+hy]]);
+  quad(P(-hx,hy,hz),P(hx,hy,hz),P(hx,hy,-hz),P(-hx,hy,-hz),N(0,1,0),N(1,0,0),
+       [[cx-hx,cz-hz],[cx+hx,cz-hz],[cx+hx,cz+hz],[cx-hx,cz+hz]]);
+  quad(P(-hx,-hy,-hz),P(hx,-hy,-hz),P(hx,-hy,hz),P(-hx,-hy,hz),N(0,-1,0),N(1,0,0),
+       [[cx-hx,cz-hz],[cx+hx,cz-hz],[cx+hx,cz+hz],[cx-hx,cz+hz]]);
+}
+function cylinder(cx,cz,r,h,seg){
+  for(var i=0;i<seg;i++){
+    var a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2;
+    var p0=[cx+Math.cos(a0)*r,0,cz+Math.sin(a0)*r],p1=[cx+Math.cos(a1)*r,0,cz+Math.sin(a1)*r];
+    var p2=[p1[0],h,p1[2]],p3=[p0[0],h,p0[2]];
+    var tan=[-Math.sin((a0+a1)/2),0,Math.cos((a0+a1)/2)];
+    var n0=[Math.cos(a0),0,Math.sin(a0)],n1=[Math.cos(a1),0,Math.sin(a1)];
+    tri([p0,p1,p2],[n0,n1,n1],tan,[[a0*r,0],[a1*r,0],[a1*r,h]]);
+    tri([p0,p2,p3],[n0,n1,n0],tan,[[a0*r,0],[a1*r,h],[a0*r,h]]);
+  }
+  for(var j=0;j<seg;j++){
+    var b0=j/seg*Math.PI*2,b1=(j+1)/seg*Math.PI*2;
+    quad([cx,h,cz],[cx+Math.cos(b0)*r,h,cz+Math.sin(b0)*r],
+         [cx+Math.cos(b1)*r,h,cz+Math.sin(b1)*r],[cx,h,cz],[0,1,0],[1,0,0],
+         [[cx,cz],[cx+Math.cos(b0)*r,cz+Math.sin(b0)*r],
+          [cx+Math.cos(b1)*r,cz+Math.sin(b1)*r],[cx,cz]]);
+  }
+}
+function sphere(cx,cy,cz,r,seg,rings){
+  for(var j=0;j<rings;j++){
+    var t0=j/rings*Math.PI,t1=(j+1)/rings*Math.PI;
+    for(var i=0;i<seg;i++){
+      var a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2;
+      function SP(t,a){return [cx+r*Math.sin(t)*Math.cos(a),cy+r*Math.cos(t),cz+r*Math.sin(t)*Math.sin(a)];}
+      function SN(t,a){return [Math.sin(t)*Math.cos(a),Math.cos(t),Math.sin(t)*Math.sin(a)];}
+      var am=(a0+a1)/2,tan2=[-Math.sin(am),0,Math.cos(am)];
+      tri([SP(t1,a0),SP(t1,a1),SP(t0,a1)],[SN(t1,a0),SN(t1,a1),SN(t0,a1)],tan2,
+          [[a0*r,(Math.PI-t1)*r],[a1*r,(Math.PI-t1)*r],[a1*r,(Math.PI-t0)*r]]);
+      tri([SP(t1,a0),SP(t0,a1),SP(t0,a0)],[SN(t1,a0),SN(t0,a1),SN(t0,a0)],tan2,
+          [[a0*r,(Math.PI-t1)*r],[a1*r,(Math.PI-t0)*r],[a0*r,(Math.PI-t0)*r]]);
+    }
+  }
+}
+/* rounded box: inset faces + 5-segment arc edges + spherical corners */
+function tri(pts,nrms,tan,uvs){
+  pts.forEach(function(pt,i){verts.push(pt[0],pt[1],pt[2],
+    nrms[i][0],nrms[i][1],nrms[i][2],uvs[i][0],uvs[i][1],tan[0],tan[1],tan[2]);});
+}
+function bevelBox(cx,cy,cz,sx,sy,sz,b,rotY){
+  var hx=sx/2,hy=sy/2,hz=sz/2,cs=Math.cos(rotY||0),sn=Math.sin(rotY||0);
+  function P(x,y,z){return [cx+x*cs+z*sn,cy+y,cz-x*sn+z*cs];}
+  function N(x,y,z){var l=Math.hypot(x,y,z);x/=l;y/=l;z/=l;
+    return [x*cs+z*sn,y,-x*sn+z*cs];}
+  function UV(x,y,z){return [cx+x,cy+y];}
+  var F=[ /* face: axis, sign */
+    [2,1],[2,-1],[0,1],[0,-1],[1,1],[1,-1]];
+  function facePt(axis,sign,u,v){
+    var c=[0,0,0];c[axis]=sign*[hx,hy,hz][axis];
+    var others=[0,1,2].filter(function(a){return a!==axis;});
+    c[others[0]]=u;c[others[1]]=v;return c;
+  }
+  function faceN(axis,sign){var n=[0,0,0];n[axis]=sign;return n;}
+  F.forEach(function(f){
+    var axis=f[0],sign=f[1],others=[0,1,2].filter(function(a){return a!==axis;});
+    var hu=[hx,hy,hz][others[0]]-b,hv=[hx,hy,hz][others[1]]-b;
+    var corners=[[-hu,-hv],[hu,-hv],[hu,hv],[-hu,hv]].map(function(uv){
+      return facePt(axis,sign,uv[0],uv[1]);});
+    if(sign<0)corners.reverse();
+    var n=faceN(axis,sign),tan=[0,0,0];tan[others[0]]=1;
+    var pts=corners.map(function(c){return P(c[0],c[1],c[2]);});
+    var nrms=corners.map(function(){return N(n[0],n[1],n[2]);});
+    var uvs=corners.map(function(c){return UV(c[0],c[1],c[2]);});
+    tri([pts[0],pts[1],pts[2]],nrms.slice(0,3),N(tan[0],tan[1],tan[2]),uvs.slice(0,3));
+    tri([pts[0],pts[2],pts[3]],[nrms[0],nrms[2],nrms[3]],N(tan[0],tan[1],tan[2]),
+        [uvs[0],uvs[2],uvs[3]]);
+  });
+  /* 12 rounded edges: 5-segment quarter-round arcs, smooth normals */
+  var SEG=5;
+  function emitQuad(cPts,cNrms,tan){
+    var n=cNrms[0];
+    var e1=[cPts[1][0]-cPts[0][0],cPts[1][1]-cPts[0][1],cPts[1][2]-cPts[0][2]];
+    var e2=[cPts[3][0]-cPts[0][0],cPts[3][1]-cPts[0][1],cPts[3][2]-cPts[0][2]];
+    var cr=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];
+    if(cr[0]*n[0]+cr[1]*n[1]+cr[2]*n[2]<0){cPts.reverse();cNrms.reverse();}
+    var pts=cPts.map(function(c){return P(c[0],c[1],c[2]);});
+    var nrms=cNrms.map(function(c){return N(c[0],c[1],c[2]);});
+    var uvs=cPts.map(function(c){return UV(c[0],c[1],c[2]);});
+    tri([pts[0],pts[1],pts[2]],nrms.slice(0,3),N(tan[0],tan[1],tan[2]),uvs.slice(0,3));
+    tri([pts[0],pts[2],pts[3]],[nrms[0],nrms[2],nrms[3]],N(tan[0],tan[1],tan[2]),
+        [uvs[0],uvs[2],uvs[3]]);
+  }
+  [[0,1],[0,2],[1,2]].forEach(function(pair){
+    var a1=pair[0],a2=pair[1],a3=3-a1-a2,H=[hx,hy,hz];
+    [1,-1].forEach(function(s1){[1,-1].forEach(function(s2){
+      var h3=H[a3]-b;
+      function arcPt(phi,t){
+        var c=[0,0,0],n=[0,0,0];
+        c[a1]=s1*(H[a1]-b+b*Math.cos(phi)); c[a2]=s2*(H[a2]-b+b*Math.sin(phi));
+        c[a3]=t; n[a1]=s1*Math.cos(phi); n[a2]=s2*Math.sin(phi);
+        return [c,n];
+      }
+      var tan=[0,0,0]; tan[a3]=1;
+      for(var i=0;i<SEG;i++){
+        var p0=i/SEG*Math.PI/2,p1=(i+1)/SEG*Math.PI/2;
+        var A=arcPt(p0,-h3),B=arcPt(p0,h3),C=arcPt(p1,h3),D=arcPt(p1,-h3);
+        emitQuad([A[0],B[0],C[0],D[0]],[A[1],B[1],C[1],D[1]],tan);
+      }
+    });});
+  });
+  /* 8 rounded corners: spherical octants, SEG x SEG, smooth normals */
+  [1,-1].forEach(function(sx2){[1,-1].forEach(function(sy2){[1,-1].forEach(function(sz2){
+    var cen=[sx2*(hx-b),sy2*(hy-b),sz2*(hz-b)];
+    function sph(theta,phi){
+      var d=[sx2*Math.sin(theta)*Math.cos(phi),sy2*Math.cos(theta),
+             sz2*Math.sin(theta)*Math.sin(phi)];
+      return [[cen[0]+b*d[0],cen[1]+b*d[1],cen[2]+b*d[2]],d];
+    }
+    for(var j=0;j<SEG;j++)for(var i=0;i<SEG;i++){
+      var t0=j/SEG*Math.PI/2,t1=(j+1)/SEG*Math.PI/2;
+      var f0=i/SEG*Math.PI/2,f1=(i+1)/SEG*Math.PI/2;
+      var A=sph(t0,f0),B=sph(t0,f1),C=sph(t1,f1),D=sph(t1,f0);
+      emitQuad([A[0],B[0],C[0],D[0]],[A[1],B[1],C[1],D[1]],[1,0,0]);
+    }
+  });});});
+}
+/* curved wall segment (arc) */
+function arcWall(cx,cz,r,h,a0,a1,seg,thick){
+  for(var i=0;i<seg;i++){
+    var t0=a0+(a1-a0)*i/seg,t1=a0+(a1-a0)*(i+1)/seg;
+    var o0=[cx+Math.cos(t0)*r,0,cz+Math.sin(t0)*r],o1=[cx+Math.cos(t1)*r,0,cz+Math.sin(t1)*r];
+    var tm=(t0+t1)/2,n=[Math.cos(tm),0,Math.sin(tm)],tan=[-Math.sin(tm),0,Math.cos(tm)];
+    quad(o0,o1,[o1[0],h,o1[2]],[o0[0],h,o0[2]],n,tan,
+         [[t0*r,0],[t1*r,0],[t1*r,h],[t0*r,h]]);
+    var ri=r-thick;
+    var i0=[cx+Math.cos(t0)*ri,0,cz+Math.sin(t0)*ri],i1=[cx+Math.cos(t1)*ri,0,cz+Math.sin(t1)*ri];
+    quad(i1,i0,[i0[0],h,i0[2]],[i1[0],h,i1[2]],[-n[0],0,-n[2]],tan,
+         [[t0*r,0],[t1*r,0],[t1*r,h],[t0*r,h]]);
+    quad([o0[0],h,o0[2]],[o1[0],h,o1[2]],[i1[0],h,i1[2]],[i0[0],h,i0[2]],[0,1,0],tan,
+         [[t0*r,0],[t1*r,0],[t1*r,thick],[t0*r,thick]]);
+  }
+  /* solid end caps: close the radial cut at both ends of the arc
+     (the start end runs into the sphere - no hollow/open face) */
+  [a0,a1].forEach(function(a,ei){
+    var ri=r-thick;
+    var o=[cx+Math.cos(a)*r,0,cz+Math.sin(a)*r];
+    var inn=[cx+Math.cos(a)*ri,0,cz+Math.sin(a)*ri];
+    var tan=[-Math.sin(a),0,Math.cos(a)];
+    var n=ei===0?[-tan[0],0,-tan[2]]:tan;
+    var radial=[Math.cos(a),0,Math.sin(a)];
+    quad(o,inn,[inn[0],h,inn[2]],[o[0],h,o[2]],n,radial,
+         [[0,0],[thick,0],[thick,h],[0,h]]);
+  });
+}
+/* --- the brutalist test structure (no ground plane) --- */
+bevelBox(0.2,-0.38,-0.2,15.5,0.76,9.5,0.12,0);        /* podium slab */
+bevelBox(-4.4,3.6,-1.4,2.5,7.2,2.5,0.12,0);            /* stair tower */
+bevelBox(-4.4,7.45,-1.4,3.1,0.5,3.1,0.07,0);           /* tower cap slab */
+for(var fi=0;fi<5;fi++)                                 /* tower slit fins */
+  box(-3.08,1.4+fi*1.25,-1.4,0.16,0.85,1.5,0);
+bevelBox(1.6,5.1,-1.2,7.6,2.3,3.4,0.14,0);             /* upper cantilevered block */
+bevelBox(-0.6,1.75,0.6,5.6,2.1,2.9,0.14,0);            /* lower cantilevered block */
+bevelBox(3.9,0.55,-2.6,3.4,1.1,2.2,0.08,0.35);         /* angled plinth block */
+cylinder(4.55,-0.4,0.62,3.95,40);                       /* column under cantilever */
+cylinder(-1.9,1.9,0.5,0.72,32);                         /* short drum */
+for(var fj=0;fj<7;fj++)                                 /* facade fins */
+  bevelBox(-1.35+fj*0.98,5.05,0.78,0.20,2.5,0.95,0.03,0);
+for(var st=0;st<7;st++)                                 /* external stair flight */
+  bevelBox(-2.55,0.28+st*0.52,2.9-st*0.62,1.5,0.56,0.66,0.04,0);
+arcWall(5.6,3.4,2.6,2.7,Math.PI*0.95,Math.PI*1.62,36,0.35); /* curved wall */
+sphere(2.9,1.55,2.7,1.05,40,26);                        /* sphere on drum */
+cylinder(2.9,2.7,0.78,0.55,36);
+
+function initBuffers(){
+vao=gl.createVertexArray(); gl.bindVertexArray(vao);
+buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
+var stride=11*4;
+[[0,3,0],[1,3,3],[2,2,6],[3,3,8]].forEach(function(a){
+  gl.enableVertexAttribArray(a[0]);
+  gl.vertexAttribPointer(a[0],a[1],gl.FLOAT,false,stride,a[2]*4);
+});
+vertCount=verts.length/11;
+}
+
+/* textures: the actual downloadable files */
+function loadTex(url,srgb,unit){
+  var tex=gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,
+                new Uint8Array([140,140,140,255]));
+  var img=new Image();
+  img.onload=function(){
+    if(contextLost)return;
+    gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+    gl.texImage2D(gl.TEXTURE_2D,0,srgb?gl.SRGB8_ALPHA8:gl.RGBA8,
+                  gl.RGBA,gl.UNSIGNED_BYTE,img);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    var ext=gl.getExtension("EXT_texture_filter_anisotropic");
+    if(ext)gl.texParameterf(gl.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT,
+                           Math.min(8,gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    gl.generateMipmap(gl.TEXTURE_2D); needsRender=true;
+  };
+  img.src=url;
+  return tex;
+}
+function initTextures(){
+loadTex("assets/ConcreteBrutalist_Albedo_2K.jpg",true,0);
+loadTex("assets/ConcreteBrutalist_Normal_2K.jpg",false,1);
+loadTex("assets/ConcreteBrutalist_ORM_2K.jpg",false,2);
+gl.uniform1i(U.uAlb,0); gl.uniform1i(U.uNrm,1); gl.uniform1i(U.uOrm,2);
+}
+function initGL(){
+initProgram();
+initBuffers();
+initTextures();
+}
+initGL();
+
+/* camera orbit */
+var yaw=0.38,pitch=0.26,dist=16.5,target=[0,3.1,-0.6];
+var needsRender=true;
+document.addEventListener('input',function(){needsRender=true;},true);
+document.addEventListener('click',function(){needsRender=true;},true);
+window.addEventListener('resize',function(){needsRender=true;});
+var dragging=false,lastX=0,lastY=0,pinchD=0;
+canvas.addEventListener("pointerdown",function(e){dragging=true;lastX=e.clientX;lastY=e.clientY;
+  canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointermove",function(e){if(!dragging)return;
+  yaw-=(e.clientX-lastX)*0.005; pitch+=(e.clientY-lastY)*0.005;
+  pitch=Math.max(0.03,Math.min(1.25,pitch)); lastX=e.clientX;lastY=e.clientY;needsRender=true;});
+canvas.addEventListener("pointerup",function(){dragging=false;});
+canvas.addEventListener("pointercancel",function(){dragging=false;});
+canvas.addEventListener("wheel",function(e){e.preventDefault();
+  dist=Math.max(6,Math.min(30,dist+e.deltaY*0.02));needsRender=true;},{passive:false});
+canvas.addEventListener("touchmove",function(e){
+  if(e.touches.length===2){e.preventDefault();
+    var dx=e.touches[0].clientX-e.touches[1].clientX,
+        dy=e.touches[0].clientY-e.touches[1].clientY,
+        d=Math.sqrt(dx*dx+dy*dy);
+    if(pinchD>0){dist=Math.max(6,Math.min(30,dist*pinchD/d));needsRender=true;}
+    pinchD=d;}
+},{passive:false});
+canvas.addEventListener("touchend",function(){pinchD=0;});
+
+function mat4Mul(a,b){var o=new Float32Array(16);
+  for(var c=0;c<4;c++)for(var r=0;r<4;r++){var s=0;
+    for(var k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k]; o[c*4+r]=s;} return o;}
+function lin(hex){var c=hexRgb(hex);return [Math.pow(c[0],2.2),Math.pow(c[1],2.2),Math.pow(c[2],2.2)];}
+
+function frame(){
+  rafId=null;
+  if(contextLost||document.hidden)return;
+  rafId=requestAnimationFrame(frame);
+  if(!needsRender)return;
+  needsRender=false;
+  var dpr=Math.min(window.devicePixelRatio||1,1.75);
+  var w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  gl.viewport(0,0,w,h);
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0.62,0.71,0.76,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+
+  var cam=[target[0]+dist*Math.cos(pitch)*Math.sin(yaw),
+           target[1]+dist*Math.sin(pitch),
+           target[2]+dist*Math.cos(pitch)*Math.cos(yaw)];
+  var fwd=[target[0]-cam[0],target[1]-cam[1],target[2]-cam[2]];
+  var fl=Math.hypot(fwd[0],fwd[1],fwd[2]); fwd=fwd.map(function(v){return v/fl;});
+  var right=[-fwd[2],0,fwd[0]]; var rl=Math.hypot(right[0],right[2])||1;
+  right=[right[0]/rl,0,right[2]/rl];
+  var up=[right[1]*fwd[2]-right[2]*fwd[1],right[2]*fwd[0]-right[0]*fwd[2],
+          right[0]*fwd[1]-right[1]*fwd[0]];
+  var view=new Float32Array([
+    right[0],up[0],-fwd[0],0, right[1],up[1],-fwd[1],0,
+    right[2],up[2],-fwd[2],0,
+    -(right[0]*cam[0]+right[1]*cam[1]+right[2]*cam[2]),
+    -(up[0]*cam[0]+up[1]*cam[1]+up[2]*cam[2]),
+    (fwd[0]*cam[0]+fwd[1]*cam[1]+fwd[2]*cam[2]),1]);
+  var asp=w/h,f=1/Math.tan(0.42),near=0.1,far=200;
+  var proj=new Float32Array([f/asp,0,0,0, 0,f,0,0,
+    0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0]);
+  gl.uniformMatrix4fv(U.uMVP,false,mat4Mul(proj,view));
+  gl.uniform3fv(U.uCam,cam);
+  var az=state.sunAz*Math.PI/180,el=state.sunEl*Math.PI/180;
+  gl.uniform3f(U.uSunDir,Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));
+  gl.uniform3fv(U.uTint,tintMul);
+  gl.uniform3fv(U.uMossColor,lin(state.mossColor));
+  gl.uniform3fv(U.uFarColor,lin(state.farColor));
+  gl.uniform1f(U.uTile,state.tileSize); gl.uniform1f(U.uTri,state.triplanar);
+  gl.uniform1f(U.uSharp,state.sharpness); gl.uniform1f(U.uUvScale,state.uvScale);
+  gl.uniform1f(U.uProjRot,state.projRot); gl.uniform1f(U.uAnti,state.antiRepeat);
+  gl.uniform1f(U.uColourVar,state.colourVar); gl.uniform1f(U.uVarScale,state.varScale);
+  gl.uniform1f(U.uSeed,state.seed); gl.uniform1f(U.uDetail,state.detail);
+  gl.uniform1f(U.uPitting,state.pitting);
+  gl.uniform1f(U.uBoard,state.board); gl.uniform1f(U.uBoardW,state.boardWidth);
+  gl.uniform1f(U.uAgg,state.aggregate); gl.uniform1f(U.uAggScale,state.aggScale);
+  gl.uniform1f(U.uBush,state.bush); gl.uniform1f(U.uRoughCast,state.roughCast);
+  gl.uniform1f(U.uStain,state.stain); gl.uniform1f(U.uGrime,state.grime);
+  gl.uniform1f(U.uMoss,state.moss); gl.uniform1f(U.uCrack,state.crack);
+  gl.uniform1f(U.uSpall,state.spall); gl.uniform1f(U.uTie,state.tie);
+  gl.uniform1f(U.uTieSpacing,state.tieSpacing); gl.uniform1f(U.uPanel,state.panel);
+  gl.uniform1f(U.uPanelSpacing,state.panelSpacing); gl.uniform1f(U.uPatchScale,state.patchScale);
+  gl.uniform1f(U.uWet,state.wet); gl.uniform1f(U.uWetDarken,state.wetDarken);
+  gl.uniform1f(U.uNormalStr,state.normalStr); gl.uniform1f(U.uRoughScale,state.roughScale);
+  gl.uniform1f(U.uAoStr,state.aoStr); gl.uniform1f(U.uReflect,state.reflect);
+  gl.uniform1f(U.uSpec,state.specular); gl.uniform1f(U.uSunI,state.sunI);
+  gl.uniform1f(U.uAmbient,state.ambient); gl.uniform1f(U.uFarDist,state.farDist);
+  gl.uniform1f(U.uPerfSingle,state.perfSingle); gl.uniform1f(U.uPerfCheap,state.perfCheap);
+  gl.drawArrays(gl.TRIANGLES,0,vertCount);
+}
+function startLoop(){if(rafId===null&&!contextLost&&!document.hidden){rafId=requestAnimationFrame(frame);}}
+function stopLoop(){if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}}
+canvas.addEventListener("webglcontextlost",function(e){e.preventDefault();contextLost=true;stopLoop();},false);
+canvas.addEventListener("webglcontextrestored",function(){contextLost=false;initGL();needsRender=true;startLoop();},false);
+document.addEventListener("visibilitychange",function(){if(document.hidden){stopLoop();}else if(!contextLost){needsRender=true;startLoop();}});
+window.addEventListener("pagehide",function(){stopLoop();if(loseExt){try{loseExt.loseContext();}catch(e){}}});
+window.addEventListener("pageshow",function(e){if(e.persisted){if(loseExt){try{if(typeof loseExt.restoreContext==="function")loseExt.restoreContext();else if(typeof loseExt.forceContextRestore==="function")loseExt.forceContextRestore();else if(typeof gl.forceContextRestore==="function")gl.forceContextRestore();}catch(err){}}if(!contextLost){needsRender=true;startLoop();}}else if(!contextLost){needsRender=true;startLoop();}});
+startLoop();
+}
+</script>
+<script>
+"use strict";
+/* clarity pass: group help, preview resets, dropdown anchors */
+(function(){
+  var GROUP_HELP=[
+    "How the texture is projected onto the surface. Triplanar On = quick-apply route for static objects, no UVs needed. Triplanar Off = UV mode for moving/cleanly unwrapped objects (UV scale works in Unity only; it does nothing in this preview). Tile size is metres per texture repeat.",
+    "The base poured concrete before variations: overall tint, large colour drift, pattern seed, close-up sharpness and blowhole holes. Pitting 0 = no holes at all.",
+    "The variation layers. Each amount is 0 (off, free on Quest) to 1 (full). Mix freely; on big screen-filling surfaces keep aggregate, bush-hammered and cracked to one at a time. Spacings and board width are in real-world metres. Panel joints are optional and off by default.",
+    "Wet look and how the surface responds to light: normal relief strength, roughness, occlusion, reflections, sun and ambient, plus distance fade so tiling melts away across a facade. Preview lighting is approximate; Unity uses your scene light, SH ambient and reflection probe.",
+    "Performance (opt-in, default off): single-axis triplanar keeps only the dominant projection (cheaper on curved surfaces, harder blend transitions); cheap noise drops fbm breakup to one octave (coarser patterns). Both start Off, presets turn them back Off, and the same toggles exist in Unity. See the Performance dropdown in section 05.",
+    "Viewer only: these two sliders move the preview sun and have no Unity equivalent. In Unity the sun is your scene directional light."
+  ];
+  document.querySelectorAll("#controls details").forEach(function(det,i){
+    if(!GROUP_HELP[i])return;
+    var p=document.createElement("p"); p.className="group-help"; p.textContent=GROUP_HELP[i];
+    var sum=det.querySelector("summary");
+    if(sum&&sum.nextSibling)det.insertBefore(p,sum.nextSibling); else det.appendChild(p);
+  });
+  var uv=document.getElementById("in_uvScale");
+  if(uv){uv.step="0.1";uv.value=state.uvScale;}
+  var rp=document.getElementById("reset-preset");
+  if(rp)rp.addEventListener("click",function(){applyPreset(0);});
+  var ru=document.getElementById("reset-unity");
+  if(ru)ru.addEventListener("click",function(){resetState();syncUI();markCustom();});
+  document.querySelectorAll("details.extra").forEach(function(det){
+    var state=det.querySelector(".extra-state");
+    det.addEventListener("toggle",function(){
+      if(state)state.textContent=det.open?"click to close":"click to open";
+    });
+  });
+  function openForHash(hash){
+    if(!hash||hash.length<2)return;
+    var el=document.getElementById(hash.slice(1));
+    if(!el)return;
+    if(el.tagName==="DETAILS")el.open=true;
+    var parent=el.closest?el.closest("details.extra"):null;
+    if(parent)parent.open=true;
+  }
+  document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    a.addEventListener("click",function(){openForHash(a.getAttribute("href"));});
+  });
+  openForHash(window.location.hash);
+})();
+</script>
+</body>
+</html>

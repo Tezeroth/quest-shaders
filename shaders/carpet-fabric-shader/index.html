@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Carpet &amp; Fabric Shader</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0a0b;--panel:#131314;--panel2:#17181a;--line:#2c2c2f;--line-strong:#3d3d41;
+--ink:#f2f2f0;--ink-dim:#a9a9a6;--ink-faint:#747471;--accent:#e07840;--accent-bright:#f2a06a;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,select,summary,input:not([type="checkbox"]){min-height:2.25rem}
+.top-nav{max-width:880px;margin:0 auto;padding:12px 16px 0}
+.top-nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 14px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:2px;color:var(--ink);text-decoration:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em}
+.top-nav a:active,.top-nav a:hover{border-color:var(--accent);color:var(--accent-bright)}
+.top-nav .back-sub{color:var(--ink-dim);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+header{max-width:880px;margin:0 auto;padding:14px 16px 12px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.sub{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.12em;margin-top:6px;line-height:1.7}
+.sub b{color:var(--accent);font-weight:400}
+.lede{font-size:14px;color:var(--ink-dim);max-width:64ch;margin:10px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+#wrap{position:relative;width:100%;background:linear-gradient(#14100c,#241a12 55%,#171008);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:48vh;min-height:405px;touch-action:none}
+@media(min-width:760px){canvas{height:62vh}}
+#hint{max-width:880px;margin:0 auto;padding:8px 16px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.08em;color:var(--ink-dim)}
+#fallback{display:none;margin:0;padding:12px 14px;background:#2c2210;color:#ecd9a0;font-size:13.5px}
+.section-label{max-width:880px;margin:0 auto;padding:14px 16px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9c4ba}
+.presets{display:flex;gap:8px;flex-wrap:wrap;max-width:880px;margin:0 auto;padding:10px 16px 4px}
+.presets button{background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:9px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;min-height:40px}
+.presets button.on{border-color:var(--accent);color:var(--accent)}
+#controls{max-width:880px;margin:0 auto;padding:4px 16px 8px}
+#controls details{border-top:1px solid #26272a;padding:2px 0}
+#controls summary{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:10px 0;cursor:pointer;color:var(--accent);min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none}
+#controls summary::-webkit-details-marker{display:none}
+#controls summary::after{content:"\25B8";font-size:14px;flex:0 0 auto}
+#controls details[open]>summary::after{content:"\25BE"}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 64px;gap:10px;align-items:center;padding:5px 0}
+.row label{font-size:13px;color:var(--ink-dim)}
+.row .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;text-align:right;color:var(--ink)}
+.row input[type=range]{width:100%;accent-color:var(--accent);min-height:36px}
+.row select,.row input[type=color]{width:100%;background:var(--panel2);color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;padding:6px;min-height:40px}
+.viewer-note{max-width:880px;margin:6px auto 0;padding:0 16px;font-size:13px;color:var(--ink-dim)}
+.viewer-note b{color:var(--ink)}
+.download-wrap{max-width:880px;margin:0 auto;padding:18px 16px 4px}
+.download-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:18px}
+.download-btn{display:flex;align-items:center;justify-content:center;width:100%;background:var(--accent);color:#2a1200;font-weight:700;font-size:15px;text-decoration:none;padding:14px 16px;min-height:52px;border-radius:2px;text-align:center}
+.dl-row{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
+.dl-row a{color:var(--accent-bright);font-size:14px;padding:8px 0;min-height:36px;display:inline-flex;align-items:center}
+.download-meta{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:12px 0 0}
+main{max-width:880px;margin:0 auto;padding:8px 16px 40px;font-size:14.5px;color:#d8d8d4}
+main h2{font-size:19px;text-transform:uppercase;letter-spacing:.05em;border-top:1px solid var(--line);padding-top:18px;margin:26px 0 8px;color:var(--ink)}
+main h2 .n{color:var(--accent);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;margin-right:8px}
+main h3{font-size:15px;margin:18px 0 6px;color:var(--ink)}
+main code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;background:#1c1c1e;padding:1px 5px;border-radius:2px;color:#f0c9a8;overflow-wrap:anywhere}
+.callout{background:var(--panel);border:1px solid var(--line-strong);padding:12px 14px;margin:12px 0}
+.callout .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixed}
+table.spec th,table.spec td{overflow-wrap:break-word}
+table.spec th{text-align:left;vertical-align:top;padding:7px 10px 7px 0;color:var(--ink);font-weight:600;width:34%}
+table.spec td{padding:7px 0;color:var(--ink-dim);border-top:1px solid #232325}
+table.spec tr th{border-top:1px solid #232325}
+dl dt{font-weight:600;color:var(--ink);margin-top:12px} dl dd{margin:2px 0 0;color:var(--ink-dim)}
+ol.step-checklist{list-style:none;padding:0;margin:8px 0}
+ol.step-checklist li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid #222224}
+.step-num{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--accent);font-size:12px;padding-top:3px;flex:0 0 22px}
+.step-body{flex:1;min-width:0}
+li.done .step-body{color:var(--ink-faint)}
+.step-tick{flex:0 0 44px;width:44px;height:44px;margin:-9px -4px -9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.step-tick input{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
+.step-progress{display:flex;align-items:center;gap:10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--ink-dim);margin:4px 0 10px;flex-wrap:wrap}
+.step-progress .track{flex:1;min-width:80px;height:4px;background:#26272a}
+.step-progress .fill{height:100%;background:var(--accent);width:0}
+.step-reset{background:var(--panel2);color:var(--ink-dim);border:1px solid var(--line-strong);border-radius:2px;padding:6px 10px;cursor:pointer;min-height:36px}
+.verify{background:#1a1408;border:1px solid #4a3a14;padding:12px 14px;font-size:13.5px}
+.decision{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:14px;margin:14px 0}
+.decision h3{margin-top:0}
+.decision-grid{display:grid;grid-template-columns:1fr;gap:12px;margin:10px 0}
+@media(min-width:680px){.decision-grid{grid-template-columns:1fr 1fr}}
+.decision-grid>div{background:var(--panel2);border:1px solid var(--line);padding:12px}
+.decision-grid h4{margin:0 0 6px;font-size:14px;color:var(--ink)}
+.decision-grid ul{margin:6px 0 0;padding-left:18px;color:var(--ink-dim)}
+.decision-grid li{margin:5px 0}
+.route-note{background:#191410;border:1px solid #4a3a14;padding:11px 13px;margin:10px 0 12px;font-size:14px}
+.route-note .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.route-note p{margin:6px 0 0}
+.quick{max-width:880px;margin:6px auto 16px;padding:0 16px}
+.quick-card{background:var(--panel);border:1px solid var(--line-strong);border-top:3px solid var(--accent);padding:16px 18px 12px}
+.quick h2{margin:0 0 6px;font-size:20px;text-transform:uppercase;letter-spacing:.05em}
+.quick p{margin:6px 0;font-size:14.5px;color:#d8d8d4}
+.quick a,.viewer-note a{color:var(--accent-bright)}
+.quick-links{font-size:13.5px;color:var(--ink-dim)}
+.preview-note{max-width:880px;margin:10px auto 0;padding:0 16px;font-size:13.5px;color:var(--ink-dim)}
+.preview-note b{color:var(--ink)}
+.note-list{margin:6px 0;padding-left:20px}
+.note-list li{margin:5px 0}
+.file-list{margin:10px 0 0;padding-left:20px;font-size:13.5px;color:var(--ink-dim);line-height:1.65}
+.file-list code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;background:#1c1c1e;padding:1px 5px;border-radius:2px;color:#f0c9a8}
+details.drop{background:var(--panel);border:1px solid var(--line-strong);margin:14px 0;padding:0 14px}
+details.drop>summary{cursor:pointer;list-style:none;padding:14px 0;min-height:44px;display:block}
+details.drop>summary::-webkit-details-marker{display:none}
+details.drop>summary .drop-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;font-size:17px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink)}
+details.drop>summary .drop-title::after{content:"\25B8  Open";font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.1em;color:var(--accent);flex:0 0 auto;padding-top:4px}
+details.drop[open]>summary .drop-title::after{content:"\25BE  Close"}
+details.drop>summary .drop-intro{display:block;margin-top:6px;font-size:14px;line-height:1.55;color:var(--ink-dim);text-transform:none;letter-spacing:0;font-weight:400}
+details.drop .drop-body{padding:2px 0 14px;border-top:1px solid var(--line)}
+details.drop .n{color:var(--accent);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;margin-right:8px}
+section[id],div[id]{scroll-margin-top:12px}
+</style>
+</head>
+<body>
+<nav class="top-nav" aria-label="Site"><a href="../../quest-shaders/index.html">&larr; Quest Shaders <span class="back-sub">Back to main page</span></a></nav>
+<header>
+  <h1>Carpet &amp; Fabric Shader</h1>
+  <div class="sub">QUEST 3 &middot; UNITY 2022.3.22f1 &middot; BUILT-IN RP &middot; <b>PROCEDURAL SMART MATERIAL, NO TEXTURES</b> &middot; 31 PATTERNS &middot; 6 PILE/WEAVE TYPES &middot; 38 PRESETS &middot; RUGS, WALL-TO-WALL, SOFA &amp; CURTAIN FABRIC</div>
+  <p class="lede">One drag-and-drop material for <strong>rugs, wall-to-wall carpet and sofa/curtain fabric</strong> &mdash; <strong>31 patterns, 38 presets, 6 pile/weave types, zero texture memory</strong>. <strong>New here? Do the quick apply directly below first</strong>, then try the preview. Unity draws the carpet <strong>once</strong> in the main opaque pass (pattern, weave and lighting together in that single draw &mdash; not a stack of transparent layers); extra realtime lights and shadow-casting can add their own passes, as with a Standard material.</p>
+</header>
+
+<section class="quick" id="quick" aria-label="Quick apply">
+  <div class="quick-card">
+    <h2>Start here &mdash; quick apply</h2>
+    <p><strong>The whole job:</strong> download the zip, make a material, pick a preset, <strong>drag the material onto your object</strong>. Tick each step off as you do it &mdash; ticks are saved on this device, so you can leave and come back.</p>
+    <ol class="step-checklist" data-group="quick">
+      <li><a href="#download">Download <code>CarpetFabricQuest.zip</code></a> (section 01 below), unzip it, and drag the unzipped <code>CarpetFabricQuest</code> folder into your Unity project&rsquo;s <code>Assets</code> folder. Wait for it to compile; the Console should show no shader errors. There are no textures to import.</li>
+      <li>In Unity&rsquo;s Project window: right-click &rarr; <strong>Create &rarr; Material</strong>. Name it for the job, e.g. <code>Rug_Persian</code>. With it selected, set its <strong>Shader</strong> dropdown to <strong>Quest &rarr; CarpetFabric</strong>.</li>
+      <li>Pick a <strong>Preset</strong> at the top of the Inspector that matches your surface (a rug preset for a rug, a fabric preset for a sofa/curtain, a wall-to-wall preset for a floor). The preset sets pattern, colours, scale <strong>and Projection</strong> for that surface, so there is no mode left to fix up.</li>
+      <li><strong>Rug rule &mdash; a rug must be a thick slab, not a flat plane.</strong> Model the rug as a thin box with real thickness (about 1&ndash;3&nbsp;cm) and its top face UV-mapped 0&ndash;1 across the whole rug. Then the pattern sits on top, inset inside its border; the <strong>sides are solid Edge Colour</strong> and the pattern never wraps over the edge; the underside is woven backing. A flat plane has no sides, so it can never show a proper edge &mdash; do not use one for a rug people walk up to. Keep <strong>Cull = Back</strong> (one-sided, the default).</li>
+      <li><strong>Drag the material onto the object</strong> (for a rug, onto the thick slab from step 4 &mdash; not a flat plane) in the Scene view (or onto the object&rsquo;s name in the Hierarchy). That is it applied &mdash; now adjust colours/scale in the Inspector if you want.</li>
+      <li>Check it from standing height and low at a corner. Rug: border on top, solid-colour side, no pattern on the edge. Floor: repeat size looks right in metres. Sofa/curtain: weave size looks right on the mesh.</li>
+    </ol>
+    <p class="quick-links">Need the detail? Full tick-by-tick routes are in <a href="#setup">section 02</a> (import, rug, wall-to-wall, fabric). Everything advanced &mdash; baking, stripping code, Inspector reference, Quest cost, troubleshooting &mdash; is in closed dropdown boxes further down; open only what you need.</p>
+  </div>
+</section>
+<div id="wrap"><canvas id="gl"></canvas><div id="hint">PREVIEW &mdash; DRAG TO ORBIT &middot; PINCH OR SCROLL TO ZOOM &middot; GET LOW TO SEE THE RUG EDGE</div></div>
+<p id="fallback"><strong>WebGL2 isn&rsquo;t available on this device</strong>, so the live preview can&rsquo;t run here. You can still download the shader below and use it in Unity 2022.3 &mdash; see the setup steps.</p>
+
+<p class="preview-note"><b>What this preview is:</b> a <b>WebGL approximation running in your browser &mdash; not a Quest render</b>. It uses the same pattern/weave/border maths as the Unity shader, but its lighting (one directional light plus hemisphere ambient, no cast shadows) is not your Unity scene, so brightness will not match exactly. <b>Unity 2022.3 compile and Quest 3 frame time are unverified</b> &mdash; check the Console on import and profile in headset. <b>Presets and sliders below change this preview only</b> &mdash; they do not change the download or any Unity material; to use a look in Unity, pick the same preset name there and copy any slider values you changed into the Inspector.</p>
+<div class="section-label">Presets &mdash; tap one to load it in the preview (38 carpets, rugs &amp; fabrics)</div>
+<p class="viewer-note">These are the same 38 presets as the <b>Preset</b> dropdown in Unity. Tapping one loads it here and highlights it; changing any slider afterwards makes it a custom look and clears the highlight.</p>
+<div class="presets" id="presets"></div>
+<div class="section-label">Controls &mdash; same values as the Unity Inspector (tap a group heading to open/close it)</div>
+<p class="viewer-note"><b>Sliders change the preview only.</b> Every control&rsquo;s range and starting value matches the Unity shader property of the same name (checked against <code>CarpetFabricQuest.shader</code>) &mdash; there are no hidden range or default mismatches. The one exception is <b>Sun Angle</b>, which is preview-only and has no Unity equivalent (in Unity the light is your scene light). Greyed-out controls are inactive in the current Projection mode, and the note under the controls says which and why.</p>
+<div id="controls"></div>
+<p class="viewer-note" id="mode-note"></p>
+<div class="viewer-note"><b>Viewer notes &mdash; how the preview differs from one Unity material:</b>
+<ul class="note-list">
+<li>The test set is a <b>thick rug slab</b> (patterned top, solid-colour sides, backing underneath), a <b>cushion</b> and a <b>folded curtain</b>, so you can judge rug, upholstery and drape in one look.</li>
+<li>The rug is shown as the <b>border/edge instance</b> and the cushion/curtain as <b>fabric instances</b> (Border Width 0). One Unity material cannot be both at once &mdash; in Unity you duplicate the material per surface (section 02), which is also how the presets are set up.</li>
+<li>In <b>Triplanar</b> mode the preview patterns every face including the rug sides, exactly as Unity does. Orbit low and close to check the <b>solid edge</b> in UV mode: no pattern starts on the side faces.</li>
+<li>The material <b>receives and casts shadows in Unity</b>; the preview does not cast them.</li>
+<li>The preview opens on <b>Persian Red Medallion</b>, and so does a new Unity material.</li>
+</ul></div>
+
+<div class="download-wrap" id="download">
+  <div class="download-card">
+    <h2 style="border-top:0;padding-top:0;margin-top:0;font-size:19px;text-transform:uppercase;letter-spacing:.05em"><span class="n">01</span> Download &mdash; get the files</h2>
+    <p class="download-meta" style="margin-top:0">Download the zip, unzip it, drag the <code>CarpetFabricQuest</code> folder into <code>Assets</code> &mdash; then follow the quick apply at the top of this page. <strong>Built-in Render Pipeline only</strong> (Unity 2022.3.22f1, VRChat Worlds SDK 3.10.6, standalone Quest) &mdash; not a URP/HDRP drop-in.</p>
+    <a class="download-btn" href="assets/CarpetFabricQuest.zip" download="CarpetFabricQuest.zip">Download CarpetFabricQuest.zip &mdash; everything, no textures (22,711 bytes)</a>
+    <div class="dl-row">
+      <a href="assets/CarpetFabricQuest.shader" download="CarpetFabricQuest.shader">CarpetFabricQuest.shader &mdash; shader only, no preset dropdown or tools (38,628 bytes)</a>
+      <a href="assets/README.txt" download="README.txt">README.txt &mdash; every preset&rsquo;s values, for manual entry (10,261 bytes)</a>
+    </div>
+    <p class="download-meta"><b>Inside <code>CarpetFabricQuest.zip</code></b> (folder <code>CarpetFabricQuest/</code>):</p>
+    <ul class="file-list">
+      <li><code>CarpetFabricQuest.shader</code> &mdash; the shader itself (<code>Quest/CarpetFabric</code> in the Shader dropdown).</li>
+      <li><code>Editor/CarpetFabricShaderGUI.cs</code> &mdash; the 38-preset dropdown in the Inspector. Keep the <code>Editor</code> folder in <code>Assets</code> or the dropdown, slim export and bake window won&rsquo;t appear (the shader still works without it).</li>
+      <li><code>Editor/CarpetFabricSlimExport.cs</code> &mdash; optional: export a preset-only slim shader (section 06, route 3).</li>
+      <li><code>Editor/CarpetFabricBakeWindow.cs</code> &mdash; optional: bake a finished preset to tileable PBR textures (section 06, route 4).</li>
+      <li><code>README.txt</code> &mdash; setup notes and every preset&rsquo;s values.</li>
+    </ul>
+    <p class="download-meta"><strong>No textures to import.</strong> The two links above the list are the same <code>CarpetFabricQuest.shader</code> and <code>README.txt</code> on their own, if you don&rsquo;t want the zip.</p>
+  </div>
+</div>
+
+<main>
+<p><strong>How this page is laid out:</strong> quick apply at the top, then preview, presets, controls and download. Below: full setup routes with tick boxes (02, kept open). Everything extra or advanced (03&ndash;09) is in <strong>closed dropdown boxes</strong> &mdash; each box says what is inside; tap <strong>Open</strong> only for the part you need.</p>
+<section id="setup">
+  <h2><span class="n">02</span> Setup in Unity &mdash; full routes, tick as you go</h2>
+  <p>Assumes <strong>Unity 2022.3.22f1</strong>, VRChat SDK 3.10.6, <strong>Built-in Render Pipeline</strong>. Three routes: a <strong>rug</strong> (thick slab, UV), <strong>wall-to-wall carpet</strong> (triplanar, metres) and <strong>sofa/curtain fabric</strong> (UV, no border). Tick steps off as you go &mdash; ticks save on this device, separately for each part, and each part has its own progress count and reset button.</p>
+  <div class="callout"><span class="tag">Drag-and-drop, confirmed</span>
+  <p>Yes &mdash; it is a drag-and-drop material. Unzip into <code>Assets</code>, make a material, pick <strong>Quest &rarr; CarpetFabric</strong>, pick a <strong>Preset</strong>, drag the material onto the mesh. The preset also sets <strong>Projection</strong> to match its surface (rug/fabric = UV, wall-to-wall = Triplanar), so there is no mode left to fix up. The only mesh requirements: a rug needs <strong>real thickness with UV 0&ndash;1 on top</strong>, fabric needs ordinary fabric UVs, wall-to-wall needs no UV preparation at all. No textures to import, nothing to wire up.</p></div>
+
+  <details class="drop decision">
+    <summary><span class="drop-title">Extra &mdash; bake or stay procedural?</span><span class="drop-intro">You do <strong>not</strong> need this to use the shader &mdash; the normal route is procedural (drag-and-drop, below). Open this only if you are deciding whether to freeze a finished carpet into textures for performance.</span></summary>
+    <div class="drop-body">
+    <p><strong>Start procedural.</strong> That is the normal drag-and-drop route below, and for most rugs, sofas and curtains it is the right final answer too. <strong>Baking</strong> means freezing one finished look into ordinary image textures (albedo + normal + mask) for a plain Standard material, using the bake window in section 06, route 4. It is an optimisation for a carpet that is <em>finished</em>, not a step you must do to use the shader &mdash; and you do <strong>not</strong> have to bake the pattern just because you bake lightmaps: the procedural material receives lightmaps and probes as it is.</p>
+    <div class="decision-grid">
+      <div>
+        <h4>Bake it when&hellip;</h4>
+        <ul>
+          <li><strong>It is static and finished</strong> &mdash; pattern, colours, scale and wear are locked and nobody will retune them.</li>
+          <li><strong>It is distant, background, or very large</strong> &mdash; wall-to-wall carpet, a corridor runner seen from metres away, many repeats of the same carpet. Close-up pile detail is not doing any work there.</li>
+          <li><strong>Runtime cost matters more than flexibility</strong> &mdash; a baked carpet is just texture lookups on a Standard material, cheaper per pixel than running the pattern/weave maths every frame, which helps most when carpet fills a lot of the screen on Quest.</li>
+          <li><strong>You want it in a texture atlas or on a shared Standard material</strong> with other static props, or locked down alongside a baked-lighting/lightmap setup.</li>
+          <li><strong>The pattern tiles</strong> &mdash; plain twist, office tile, pub carpet, tartan, linen and other repeating fields bake cleanly.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Stay procedural when&hellip;</h4>
+        <ul>
+          <li><strong>It is a hero piece people get close to</strong> &mdash; the main rug, sofa or curtain. Pile sheen flipping as you walk round it, fuzz rim and weave relief are the point, and baking loses the sheen and fuzz.</li>
+          <li><strong>You are still choosing</strong> &mdash; preset, colours, scale, border, wear and dirt stay live sliders; a bake freezes all of them and any change means rebaking.</li>
+          <li><strong>The solid rug edge matters</strong> &mdash; border inset, solid-colour sides and woven backing only exist in the procedural shader. A baked rug has no proper edge, and a Persian medallion/border does not tile.</li>
+          <li><strong>Texture memory or download size is tight</strong> &mdash; procedural costs zero texture memory and stays sharp at any size; a bake adds albedo/normal/mask textures (512, 1024 or 2048, plus mipmaps) at a fixed resolution that can soften close up and can show tiling repeats or seams.</li>
+          <li><strong>You want several variations</strong> &mdash; one shader, many materials, no extra textures. Effects set to 0 are gated off and skipped, and only the chosen pattern/weave actually runs.</li>
+        </ul>
+      </div>
+    </div>
+    <p><strong>Rule of thumb:</strong> if in doubt, stay procedural. Finish the look first, ship it procedural, and only bake a carpet that is static, distant or huge <em>and</em> profiling says it needs it. The middle ground is the slim export (section 06, route 3): still procedural and tweakable, but with every unused pattern and weave stripped out. Each route below repeats the short version for that surface before its steps.</p>
+    </div>
+  </details>
+  <h3>Part 1 &mdash; import and make the material (once)</h3>
+  <ol class="step-checklist" data-group="part1">
+    <li>Download <code>CarpetFabricQuest.zip</code> from section 01 and unzip it: <code>CarpetFabricQuest.shader</code>, <code>README.txt</code> and an <code>Editor</code> folder. No textures.</li>
+    <li>Drag the unzipped folder into <code>Assets</code>. Wait for compile; Console should show no shader errors.</li>
+    <li>Right-click in Project &rarr; <strong>Create &rarr; Material</strong>, name it for the job, e.g. <code>Rug_Persian</code>.</li>
+    <li>Select it, <strong>Shader</strong> dropdown &rarr; <strong>Quest &rarr; CarpetFabric</strong>. The preview sphere shows the Persian medallion straight away.</li>
+    <li>Pick a starting preset from the <strong>Preset</strong> dropdown at the top of the Inspector. It sets pattern, weave, scale, colours, border, finish <strong>and Projection</strong> for that surface; it leaves Rotation, Seed, Weave Relief and Cull alone. If the preset name is already showing but the material has been changed since, click <strong>Apply preset</strong>. (Keep the <code>Editor</code> folder in <code>Assets</code> or the dropdown, slim export and bake window won&rsquo;t appear; the shader works without it and <code>README.txt</code> lists every value.)</li>
+  </ol>
+  <h3>Part 2 &mdash; rug (thick slab, solid edge)</h3>
+  <div class="route-note"><span class="tag">Bake or stay procedural? &mdash; rug</span><p><strong>Stay procedural for almost every rug.</strong> The border, solid-colour sides, backing, pile sheen and fuzz are exactly what baking loses, and a medallion/border pattern does not tile. Only bake a rug if it is a finished, flat, repeating field pattern seen from a distance &mdash; and accept it becomes a plain textured slab with no proper edge. If it is the rug people stand on and look down at, do not bake it.</p></div>
+  <ol class="step-checklist" data-group="rug">
+    <li>Model the rug as a <strong>thin box/slab with real thickness</strong> (1&ndash;3&nbsp;cm), top face UV-mapped 0&ndash;1 across the whole rug. A flat plane has no sides, so it can never show a proper edge &mdash; do not use one for a rug people walk up to.</li>
+    <li>Drag the material onto the rug mesh. A rug preset already set <strong>Projection = UV</strong>; keep <strong>Cull = Back</strong> (one-sided, the default). The thick mesh supplies the sides; you do not need two-sided rendering.</li>
+    <li>Set <strong>Border Width</strong> (0.1&ndash;0.16 suits Persian/kilim) and <strong>Edge Colour</strong> to the rug&rsquo;s binding colour. The pattern is inset inside the border, the outer band and all four side faces are solid edge colour, and the underside is woven backing &mdash; pattern never starts on the edge.</li>
+    <li>Set <strong>UV Scale</strong>: 1 for a single Persian medallion, 3&ndash;7 for repeating kilim/stripes/pub patterns. Check from standing height and from low at the corner: border, solid side, no pattern wrap.</li>
+  </ol>
+  <h3>Part 3 &mdash; wall-to-wall carpet (triplanar)</h3>
+  <div class="route-note"><span class="tag">Bake or stay procedural? &mdash; wall-to-wall</span><p><strong>This is the best candidate for baking &mdash; later.</strong> Start procedural so you can set the repeat size, colour and wear in the room. Once a large static floor is finished, baking it (section 06, route 4) gives the cheapest runtime and lets it share a Standard material/atlas, at the cost of texture memory, a fixed resolution and possible visible tiling. Small rooms and hero floors: stay procedural, zero textures, sharp at your feet.</p></div>
+  <ol class="step-checklist" data-group="wall">
+    <li>Duplicate the material (Ctrl+D) and pick a wall-to-wall preset (Office Tile, Pub Carpet, Plain Twist) &mdash; it sets <strong>Projection = Triplanar, Border Width = 0</strong> for you &mdash; then drag it onto the floor mesh. No UV preparation: pattern is in world metres and survives mesh scaling.</li>
+    <li>Set <strong>Pattern Scale</strong> to the real repeat size in metres (office tile 0.5 = 50&nbsp;cm tiles with seams; plain twist 0.8). A bigger floor just gets more repeats.</li>
+    <li>Good wall-to-wall starting points: Plain Twist Greige/Teal, Office Tile Charcoal/Blue Fleck, Pub Carpet Classic. Berber Oatmeal and Sisal Natural also work on a floor, but their presets are UV rug presets &mdash; after picking one, set <strong>Projection = Triplanar</strong> and <strong>Border Width = 0</strong> yourself.</li>
+  </ol>
+  <h3>Part 4 &mdash; sofa, cushion &amp; curtain fabric</h3>
+  <div class="route-note"><span class="tag">Bake or stay procedural? &mdash; sofa &amp; curtain fabric</span><p><strong>Stay procedural for velvet, boucl&eacute;, shag and any curtain or sofa people sit next to</strong> &mdash; sheen and fuzz do the work and baking removes them. Bake only finished, distant, repeating fabric (background linen, tartan, gingham, office-style upholstery) where nobody sees the pile flip and cheaper runtime or an atlas matters more than live tweaks.</p></div>
+  <ol class="step-checklist" data-group="fabric">
+    <li>Duplicate the material and pick a fabric preset (Velvet, Linen, Gingham&hellip;) &mdash; it sets <strong>Projection = UV, Border Width = 0</strong> for you. With no border, every face is fabric and the edge/backing logic stays out of the way. Do not drag a <em>rug</em> preset (Border Width above 0) onto a curtain: the rug-edge rule makes the whole curtain solid Edge Colour.</li>
+    <li>Drag it onto the sofa/cushion/curtain mesh and set <strong>UV Scale</strong> so the weave/pattern size looks right on that mesh (velvet 2, linen 10, corduroy 14 in the presets).</li>
+    <li>Keep <strong>Cull = Back</strong> (one-sided) here too. A curtain seen from behind needs a <strong>thick/closed curtain mesh</strong> or <strong>two one-sided planes back to back</strong> &mdash; never a flat two-sided plane. <code>Cull = Off</code> is reserved for genuinely thick geometry (section 04).</li>
+  </ol>
+</section>
+
+<section>
+  <details class="drop"><summary><span class="drop-title"><span class="n">03</span> Presets, patterns and pile types</span><span class="drop-intro">Reference list: all 31 patterns, 6 pile/weave types and 38 preset names. You don&rsquo;t need this to apply a preset &mdash; open it to browse names or check what can combine with what.</span></summary><div class="drop-body">
+  <p>Every preset is just a parameter set in the one shader &mdash; switching preset costs nothing and adds no textures. Pattern and pile/weave type are independent: any of the <strong>31 patterns</strong> can carry any of the <strong>6 pile/weave types</strong> (Cut pile, Loop pile, Shag pile, Flatweave, Velvet, Woven fabric) &mdash; a kilim in shag pile or a Persian in velvet both work, however daft.</p>
+  <p>Patterns: Plain Twist Pile, Persian Medallion, Kilim Diamonds, Tartan Plaid, Runner Stripes, Art Deco Fans, Chevron, Damask, Berber Fleck, Sisal Basketweave, Shag, Velvet Plain, Linen Plainweave, Tweed, Corduroy, Denim Twill, Office Carpet Tile, Pub Carpet, Worn Threadbare, Herringbone, Boucle Loops, Moroccan Trellis, Tribal Bands, Gingham Check, Ikat, Leopard, Pinstripe Suiting, Oriental All-Over, Seventies Swirl, Chintz Floral, Houndstooth.</p>
+  <p>The 38 presets: Persian Red Medallion, Persian Indigo, Kilim Anatolian, Kilim Sand, Tartan Royal Stewart, Tartan Black Watch, Runner Stripes Indigo, Art Deco Gold, Chevron Grey Wool, Damask Sage, Berber Oatmeal, Sisal Natural, Shag Burnt Orange, Shag Cream, Velvet Emerald Sofa, Velvet Burgundy Curtain, Linen Natural Curtain, Tweed Donegal, Corduroy Rust, Denim Indigo, Office Tile Charcoal, Office Tile Blue Fleck, Pub Carpet Classic, Worn Hall Runner, Herringbone Wool, Bouclé Ivory Sofa, Moroccan Trellis, Tribal Bands Earth, Gingham Red Curtain, Ikat Indigo, Leopard Lounge, Pinstripe Charcoal Suit, Oriental All-Over Blue, Seventies Swirl, Chintz Rose Sofa, Houndstooth Coat, Plain Twist Greige Carpet, Plain Twist Deep Teal.</p>
+  <div class="callout"><span class="tag">Colour variations</span>
+  <p>Colour A (field), B (motif), C (accent) and Edge Colour are free pickers on every preset, and Dye Variation breaks up large areas so a wall-to-wall carpet doesn&rsquo;t read as one stamped repeat. Try Persian with A deep green / B gold, tartan in your own clan colours, or pub carpet pushed darker and dirtier.</p></div>
+  </div></details>
+</section>
+
+<section>
+  <details class="drop"><summary><span class="drop-title"><span class="n">04</span> The rug edge &mdash; one-sided, thick, solid colour</span><span class="drop-intro">The thick-rug rule in full: why one-sided (Cull = Back) is correct, when two-sided is allowed, and how top/sides/underside are split. The short version is step 4 of the quick apply at the top.</span></summary><div class="drop-body">
+  <p><strong>Default is one-sided</strong> (<code>Cull = Back</code>). That is correct for everything closed: rug slab, sofa, cushion, wall-to-wall floor. Two-sided rendering (<code>Cull = Off</code>) is only for a mesh that genuinely has to be seen from behind &mdash; and for a rug that still means a <strong>thick polygon with real side faces</strong>, never a flat plane: a flat two-sided plane shows the pattern mirrored from underneath with no edge at all, which is exactly the fake look this shader avoids.</p>
+  <p>On a thick rug in UV mode the shader splits faces by world normal: <strong>top</strong> gets the pattern inset inside the border (guard-stripe border bands, then a solid outer band), <strong>sides</strong> get solid Edge Colour with fibre break-up only, darker toward the floor, and the <strong>underside</strong> gets woven backing. The pattern field is remapped to start <em>inside</em> the border, so no motif is ever cut by, or starts on, the edge of the polygon. Set Border Width to 0 and all of that switches off &mdash; that is the fabric mode.</p>
+  </div></details>
+</section>
+
+<section>
+  <details class="drop"><summary><span class="drop-title"><span class="n">05</span> Pile realism &mdash; weave, sheen, fuzz, wear</span><span class="drop-intro">How the pile look is built (weave relief, sheen, fuzz rim, wear/dirt/fade) and the anti-shimmer fix for curtains and distant carpet. Background reading &mdash; nothing to set up here.</span></summary><div class="drop-body">
+  <p>Four layers, cheapest first. <strong>Weave relief</strong> turns a procedural height field (fibre clumps for cut pile, loop rows, shag strands, warp ribs for flatweave, plainweave threads for fabric) into a derivative bump normal, so light rakes across the pile; it fades out between 5&ndash;14&nbsp;m in the main (ForwardBase) pass so it can&rsquo;t shimmer across a room; extra realtime lights (ForwardAdd) do not fade it. <strong>Pile sheen</strong> is an anisotropic highlight along the pile lean &mdash; the light/dark flip you get walking around a real carpet &mdash; strongest on velvet and cut pile. <strong>Fuzz rim</strong> is a fresnel edge glow tinted by the pile colour, the halo of loose fibres at grazing angles. <strong>Wear, dirt and fade</strong> crush the pile pale in traffic lanes, darken dirt into the pile valleys (not on top of the pattern), and desaturate sun-faded areas.</p>
+  <p><strong>Anti-shimmer (curtain fix):</strong> pattern edges are anti-aliased with screen-space derivatives (<code>fwidth</code>) scaled by each motif&rsquo;s real derivative, and every fine detail &mdash; weave threads, Berber flecks, tweed, office speckle, corduroy ribs, linen slubs, shag streaks, border guard diamonds, backing weave &mdash; fades to its <strong>average colour</strong> as it approaches pixel size: full detail below ~0.2 detail-cycles per pixel, fully settled by ~0.55, past Nyquist where detail can only sparkle. That matters most on a <strong>folded curtain</strong>, where the pixel footprint stretches across the folds: the weave now settles to a calm average instead of grain, and close up the full thread detail comes back. Two curtain-specific faults were fixed with it: pile sheen no longer uses a fixed world direction that degenerates on vertical fabric (rug pile leans forward, curtain pile runs down), and wear/dirt are sampled in surface space instead of world XZ, so a curtain gets no traffic-lane streaks. Same maths in the preview and in Unity. All of wear/dirt/fade/sheen/fuzz are <strong>gated free at 0</strong>: set one to zero and its maths is skipped entirely.</p>
+  </div></details>
+</section>
+
+<section>
+  <details class="drop"><summary><span class="drop-title"><span class="n">06</span> Stripping unused code &mdash; gates, variants, slim export, bake-down</span><span class="drop-intro">Advanced/optional, for shipping a finished world: what already costs nothing, why there are no shader variants, and tick-by-tick routes for the slim export and bake-to-textures tools. Skip until a carpet is finished.</span></summary><div class="drop-body">
+  <p>The full shader carries all 31 patterns &times; 6 weave types so you can browse presets live. Four routes keep that from costing you in a shipped world, in order of effort. <strong>Before each route, the same question: bake or stay procedural?</strong> Baking (route 4) is the cheapest runtime but freezes the look into textures, costs texture memory, can show tiling, and loses pile sheen, fuzz, live presets and the solid rug edge. Staying procedural (routes 1&ndash;3) keeps zero texture memory, live controls and the full pile/edge behaviour, and pays pattern/weave maths per pixel instead &mdash; with gates and the slim export keeping that cost down. If you are unsure, stay procedural: you can always bake a finished carpet later, but you cannot un-bake sheen and edge back into a texture.</p>
+  <h3>1 &mdash; Uniform gates (already on, free at 0)</h3>
+  <div class="route-note"><span class="tag">Bake or stay procedural? &mdash; route 1</span><p><strong>Stay procedural.</strong> This route needs no decision and no work: it is already on. Choose baking instead only for a finished, static, distant or very large repeating carpet where even the gated procedural maths is too much &mdash; not as a default.</p></div>
+  <p>Pattern, weave, projection and the wear/dirt/fade/sheen/fuzz effects are selected by <strong>uniform branches</strong> &mdash; every pixel in the draw takes the same side. On Quest&rsquo;s Adreno GPU a uniform branch is coherent: the untaken side costs <strong>no execution</strong>, only instruction-cache space. Triplanar projections are likewise gated by blend weight, so a flat floor pays for one projection. For most worlds this is enough and you do nothing.</p>
+  <h3>2 &mdash; Why there are no shader keywords / variants</h3>
+  <div class="route-note"><span class="tag">Bake or stay procedural? &mdash; route 2</span><p><strong>Stay procedural, without variants.</strong> This section explains why you do not need keyword variants to make the procedural route affordable. Baking remains the separate option for static/distant/tileable carpet; it is not needed to avoid variants, and it trades away sheen, fuzz, presets and the solid edge.</p></div>
+  <p>Keywords (<code>multi_compile</code>) would strip code per material, but 31 patterns &times; 6 weaves is <strong>186+ variants</strong> before projection &mdash; every one compiled, shipped in the world bundle, and a compile hitch risk the first time each appears. On Quest that trade is bad: variant count is the thing to keep down, not uniform branches. This shader deliberately uses <strong>zero keywords</strong> for pattern/weave selection.</p>
+  <h3>3 &mdash; Preset-only slim export (implemented)</h3>
+  <div class="route-note"><span class="tag">Bake or stay procedural? &mdash; route 3, slim export</span><p><strong>The middle ground: stay procedural, but stripped.</strong> Pick this when the carpet is finished enough to lock its pattern and weave, yet is a hero rug/sofa/curtain that still needs sheen, fuzz, border and solid edge, or you may still tweak colours and finish. Pick baking (route 4) instead only when it is static, distant/huge, tileable, and cheapest-possible runtime or an atlas matters more than those losses.</p></div>
+  <ol class="step-checklist" data-group="slim">
+    <li>Finish tweaking the material (preset, colours, border, finish) in the full shader.</li>
+    <li>Open <strong>Quest &rarr; Export Slim Carpet Fabric Shader</strong>, drag the material into the window&rsquo;s <strong>Carpet/fabric material</strong> slot (the window opens empty), then click <strong>Export slim shader</strong>.</li>
+    <li>It writes <code>Assets/CarpetFabricSlim/CarpetFabricSlim_&lt;material&gt;.shader</code> with pattern and weave locked as compile-time defines, so the compiler can remove every other pattern and weave branch from the compiled shader.</li>
+    <li>Duplicate the material, set its shader to <strong>Quest &rarr; CarpetFabricSlim</strong>. All Inspector values carry over (same properties); the preset dropdown is gone, which is the point &mdash; it&rsquo;s locked to that one carpet.</li>
+    <li>Keep the full shader in the project for editing other carpets; ship slim copies on finished ones. One slim shader per distinct pattern+weave pair you actually use.</li>
+  </ol>
+  <h3>4 &mdash; Bake-down to PBR textures (implemented)</h3>
+  <div class="route-note"><span class="tag">Bake or stay procedural? &mdash; route 4, bake-down</span><p><strong>Bake only if all of these are true:</strong> the look is finished and static; the surface is distant, background or large wall-to-wall; the pattern repeats/tiles; and cheaper runtime, a shared Standard material or a texture atlas is worth paying texture memory and fixed resolution. <strong>Do not bake</strong> a hero rug, velvet sofa or close curtain, anything you are still tuning, or anything needing the solid edge, sheen or fuzz &mdash; stay procedural or slim-export it (route 3). Baking lightmaps on its own is <em>not</em> a reason to bake the pattern: the procedural material already receives lightmaps.</p></div>
+  <p>The bake route turns a finished procedural carpet/fabric into ordinary tileable textures for a plain <strong>Standard</strong> material &mdash; zero procedural cost afterwards. Use it for distant wall-to-wall carpet and background fabric; keep hero rugs procedural (below).</p>
+  <ol class="step-checklist" data-group="bake">
+    <li>Finish the material first (preset, colours, scale, finish). Select it in the Project window.</li>
+    <li>Menu <strong>Quest &rarr; Bake Carpet Fabric</strong>. The window opens with an empty slot: drag the material into its <strong>Carpet/fabric material</strong> slot.</li>
+    <li>Pick <strong>Texture size</strong> (512, 1024 or 2048; 1024 is plenty for most carpets, 2048 only for a large hero floor) and <strong>Pattern repeats across bake</strong> (1&ndash;16, default 4 &mdash; more repeats per tile means a bigger metre tile and less obvious repetition).</li>
+    <li>Click <strong>Bake tileable PBR set</strong>. It writes <code>_Albedo.png</code>, <code>_Normal.png</code> and <code>_Mask.png</code> (R = roughness, B = height) to <code>Assets/CarpetFabricBakes</code>, restores your material, and reports <strong>the metre size one bake tile covers</strong> &mdash; note that number.</li>
+    <li>Select the Normal PNG in Project and set <strong>Texture Type = Normal map</strong>; set <strong>Wrap Mode = Repeat</strong> on Albedo and Normal. Apply.</li>
+    <li>Make a <strong>Standard</strong> material, assign Albedo and Normal, and set <strong>Tiling</strong> to (surface width &divide; bake metre size, surface depth &divide; bake metre size) using the reported number. Drag it onto the floor/fabric mesh.</li>
+    <li>Check the seams at a glancing angle and from standing height. If the repeat is obvious, rebake with more repeats across the bake rather than stretching Tiling.</li>
+    <li>What you lose: pile sheen, fuzz rim, live presets, pattern rotation (the bake ignores Rotation and UV Scale &mdash; repeats across the bake sets the density and the reported metre size comes from Pattern Scale), and the solid-edge/border behaviour &mdash; a baked rug has no proper edge, and Persian medallion/border patterns don&rsquo;t tile. Bake the field pattern of a repeating carpet/fabric; keep bordered hero rugs on the procedural shader.</li>
+  </ol>
+  </div></details>
+</section>
+
+<section>
+  <details class="drop"><summary><span class="drop-title">Extra &mdash; Performance: cost audit &amp; optimisation pass</span><span class="drop-intro">Findings first, then what was changed: every change is output-identical (exact-zero / early-out / reuse), with no property, range, default, preset or precision change and no half precision added. Open this only if you are profiling a world or checking what the pass did &mdash; nothing here needs setting up.</span></summary><div class="drop-body">
+  <h3>Findings &mdash; where the cost actually is</h3>
+  <ul>
+    <li><strong>Noise dominates.</strong> One <code>fbm</code> is 3 octaves of value noise = 12 hashes. A default Persian rug pixel (Cut pile, Border 0.14, Dye Variation 0.4, Wear 0.25, Dirt 0.15, Fade 0.1, Sheen 0.35, Fuzz 0.5, Roughness 0.92) ran the pattern, a dye <code>fbm</code>, weave <code>fbm</code> + value noise, a wear <code>fbm</code> and a dirt <code>fbm</code> &mdash; roughly 52 hashes before lighting. Every one of the 38 presets leaves wear/dirt/fade/sheen/fuzz and dye variation above 0 and roughness between 0.82 and 0.97, so no preset gets any of those gates or the probe for free.</li>
+    <li><strong>Border and field both ran everywhere.</strong> On the rug top, <code>patternAt</code> ran under the solid border (about 48% of the top at Border Width 0.14, where its result was replaced) and <code>borderAt</code> ran across the whole field (where its result was multiplied away). Side and underside faces already early-out to solid edge/backing and never run the pattern.</li>
+    <li><strong>Faded detail still paid for its noise.</strong> The anti-shimmer fade mixes detail toward 0.5, but the <code>fbm</code>/value-noise was evaluated even when the fade had settled to exactly 0 &mdash; precisely the distant/grazing case where a carpet fills the screen. The same applied to weave height, wear, dirt, dye, rug-side fibre and backing weave.</li>
+    <li><strong>Patterns/pile:</strong> only the chosen pattern and weave execute (uniform branches), but they are not equal: Leopard&rsquo;s 3&times;3 cell search is the heaviest pattern, Chintz pays <code>atan</code> + <code>sin</code>, Shag/Velvet/Plain pay extra <code>fbm</code>s, fleck patterns pay 1&ndash;2 hashes; Cut/Shag pile pay weave <code>fbm</code>, Loop/Woven/Flatweave pay value noise, Velvet pays a low-frequency <code>fbm</code>. All 31 patterns in one program also cost instruction cache / register pressure even though one runs &mdash; that is what the slim export (section 06, route 3) strips. A chintz-only hash also ran for the other 30 patterns.</li>
+    <li><strong>Projection:</strong> UV is one sample. Triplanar runs the <em>whole</em> sample (pattern + weave + wear + dirt) once per plane whose blend weight passes 0.01 &mdash; one plane on a flat floor, two or three on slopes, curves and edges &mdash; plus a <code>pow</code> blend, and it repeated the same rotation cos/sin per plane. Wear/dirt noise is also recomputed identically per plane (same surface-space input); that duplication is <em>not</em> fixed in this pass (see unresolved, below).</li>
+    <li><strong>Passes and overdraw:</strong> opaque, one ForwardBase pass; ShadowCaster runs no pattern maths. Each extra realtime light repeats the full sample in ForwardAdd &mdash; and ForwardAdd relief has no 5&ndash;14&nbsp;m distance fade, unlike ForwardBase. <code>Cull = Off</code> (two-sided) on a closed mesh roughly doubles covered pixels for faces nobody sees; one-sided <code>Cull = Back</code> on the thick slab is the cheap, correct default, and the thick-slab edge rule is unchanged.</li>
+    <li><strong>Normal/PBR/sheen actually present:</strong> derivative bump normal (cross products + normalize), wrapped diffuse, SH9 or lightmap ambient, anisotropic pile sheen (<code>pow</code>), fuzz fresnel (<code>pow</code>), specular (<code>exp2</code> + <code>pow</code>) and a box-projected reflection-probe cubemap sample on every ForwardBase pixel &mdash; the probe/specular ran even at Roughness exactly 1, where both terms are exactly 0.</li>
+    <li><strong>Branches:</strong> pattern/weave/projection and the wear/dirt/fade/sheen/fuzz gates are uniform (coherent, untaken side not executed); border coverage, triplanar plane weights and rug side/backing selection vary per pixel and can diverge at edges. No keywords/variants were added, and no existing toggle was keyword-converted, so saved materials are untouched.</li>
+    <li><strong>Editor cost is separate from runtime:</strong> the preset dropdown is editor CPU only and there is still no <code>_Preset</code> property; <code>_BakeMode</code>/<code>_BakeTiles</code> remain hidden inspector properties driven by the bake window. Baking is three full-screen editor blits; its normal pass ran a full pattern sample and discarded it. The GUI, slim-export and bake-window files are byte-identical to before this pass.</li>
+  </ul>
+  <h3>Applied &mdash; output-identical only</h3>
+  <ul>
+    <li>Border coverage is decided first: deep inside the solid border the pattern maths is skipped, in the field the border maths is skipped, and only the 0.008-wide blend band runs both, exactly as before. Weave height, wear, dirt and fade still apply over the border, so the look is unchanged.</li>
+    <li>Footprint-faded noise is skipped when its fade is exactly 0 (dye, wear, dirt, weave height, Plain/Shag/Velvet/Sisal/Denim/Pinstripe detail, Worn backing noise, rug-side fibre, backing weave), and dye is skipped at Dye Variation exactly 0. At any fade above 0 the same maths runs.</li>
+    <li>The chintz-only hash runs only for Chintz; one rotation cos/sin is shared by the triplanar planes; derivative relief is skipped at exactly zero strength (Weave Relief 0, or past 14&nbsp;m in ForwardBase); specular and the probe sample are skipped at Roughness exactly 1; the editor normal-bake no longer runs the discarded pattern sample.</li>
+    <li><strong>No new Performance toggle:</strong> wear/dirt/fade/sheen/fuzz already gate off at 0, and slim export / bake-down are the existing opt-in cheaper routes for a finished carpet. A new property would have needed preview and Inspector changes for a quality-changing option that already exists in those forms. Default look, behaviour, properties, ranges, defaults, presets, routes, one-sided/two-sided and bake-vs-procedural explanations, preview labels (including viewer-only Sun Angle) and tick boxes are all preserved.</li>
+  </ul>
+  <h3>Snapshot, risk and what is unresolved</h3>
+  <p class="verify"><strong>Pre-pass snapshot recorded before editing</strong> (local snapshot, not in the download): <code>index.html</code> 100,946 bytes, SHA-256 <code>7c3814c3044a8e1df2cea56b90ab0f57c1826943be551f70677594d2445a0088</code>; shader 36,032 bytes, <code>8fc3627d36ed13feb31e6ef3f707f192deacb17c89f0848edfeefb6057111243</code>; zip 20,868 bytes, <code>1dd16740bf462478abe2be3f847f80749c3a858cf2c6fddd180dc2c164a1773b</code>; README 8,137 bytes, <code>59944f75f6de65133d3b120e95333d16211c77b56b550966410f2878805f3e4a</code>; Editor GUI 14,552 bytes, <code>a49480e0fa4204acb449309c56c1574c355f35734c29d22a5b5735ba743223b9</code>; slim export 2,605 bytes, <code>76bc7eed11e32b6a3826a1c6e6db13b9c7fd6dcd6a8c6f7d3a00f8543c728461</code>; bake window 3,599 bytes, <code>e26fa0ab28f938a8ef60f0a70233e321e3940437bb8976b2f7b310c95253ecdc</code> (the three Editor files are unchanged, so those hashes still match). <strong>Snapshot risk:</strong> The baseline test of the pre-pass shader is still pending, so this pass deliberately preserves the baseline exactly &mdash; any baseline fault is preserved too, and rollback depends on that local snapshot, not on anything in the zip. <strong>No frame-time gain is claimed.</strong> Unresolved: triplanar wear/dirt noise duplication across planes, ForwardAdd relief lacking the distance fade (fixing it would change the look under extra lights), a few faded value-noise evaluations left in Linen slubs / Ikat jitter / Leopard break-up, and the probe still sampling at roughness below 1 (every preset) where its contribution is tiny but non-zero. Unity 2022.3 compile, editor GUI/bake, VRChat upload and Quest frame time remain unverified.</p>
+  </div></details>
+</section>
+
+<section>
+  <details class="drop"><summary><span class="drop-title"><span class="n">07</span> Inspector reference</span><span class="drop-intro">Every Inspector property explained in one table &mdash; what it does, its range, and which mode it acts in. Open it while tweaking a material.</span></summary><div class="drop-body">
+  <table class="spec">
+    <tr><th>Preset</th><td>38 named carpets/rugs/fabrics (GUI dropdown). Applies pattern/weave/scale/colours/edge/border/finish <strong>and Projection</strong> for that surface; leaves rotation, seed, weave relief and cull alone.</td></tr>
+    <tr><th>Pattern</th><td>Plain Twist Pile, Persian Medallion, Kilim Diamonds, Tartan Plaid, Runner Stripes, Art Deco Fans, Chevron, Damask, Berber Fleck, Sisal Basketweave, Shag, Velvet Plain, Linen Plainweave, Tweed, Corduroy, Denim Twill, Office Carpet Tile, Pub Carpet, Worn Threadbare, Herringbone, Boucle Loops, Moroccan Trellis, Tribal Bands, Gingham Check, Ikat, Leopard, Pinstripe Suiting, Oriental All-Over, Seventies Swirl, Chintz Floral, Houndstooth.</td></tr>
+    <tr><th>Pile / Weave Type</th><td>Cut pile / Loop pile / Shag pile / Flatweave / Velvet / Woven fabric &mdash; drives the height field, relief and sheen character.</td></tr>
+    <tr><th>UV Scale</th><td>Pattern repeats across UV 0&ndash;1, <strong>UV mode only</strong> (greyed out in Triplanar). Rug: 1 = one medallion. Fabric: raise until weave size looks right.</td></tr>
+    <tr><th>Pattern Scale (m)</th><td>Triplanar repeat size in world metres &mdash; 0.1&ndash;4, <strong>Triplanar mode only</strong> (greyed out in UV). Office tile 0.5, plain carpet 0.8.</td></tr>
+    <tr><th>Pattern Rotation / Seed</th><td>Rotate the pattern in its plane; Seed reshuffles flecks, dye and wear.</td></tr>
+    <tr><th>Colour A / B / C / Edge</th><td>Field, motif, accent, and the solid side/outer-band colour.</td></tr>
+    <tr><th>Border Width</th><td>Fraction of rug width per side, 0&ndash;0.25. Above 0 = rug mode (border + solid edge + backing). 0 = fabric/wall-to-wall.</td></tr>
+    <tr><th>Dye Variation</th><td>Large-scale tonal break-up. The anti-repeat control.</td></tr>
+    <tr><th>Pile Height</th><td>Relief depth and light wrap. Shag high, linen/denim low.</td></tr>
+    <tr><th>Pile Sheen / Fuzz Rim</th><td>Anisotropic pile highlight; fresnel fibre halo. Both gated free at 0.</td></tr>
+    <tr><th>Weave Relief</th><td>Strength of the derivative bump normal. Fades with distance (5&ndash;14&nbsp;m, ForwardBase only).</td></tr>
+    <tr><th>Roughness</th><td>0.3&ndash;1. Carpet 0.9+; velvet lower with sheen doing the work.</td></tr>
+    <tr><th>Wear / Dirt / Sun Fade</th><td>Crushed pale traffic lanes; dirt in pile valleys; desaturating fade. Gated free at 0.</td></tr>
+    <tr><th>Projection / Sharpness</th><td>UV (rug/fabric) or Triplanar (wall-to-wall, world metres, every face patterned); blend hardness applies in Triplanar only. Presets set Projection for you.</td></tr>
+    <tr><th>Cull</th><td>Back = one-sided (default, correct for thick/closed meshes). Off = two-sided, only for genuinely thick geometry seen from behind (e.g. a thick rug from below, a thick curtain) &mdash; never a flat plane. Front = inside faces only. The preview Cull control does the same thing.</td></tr>
+  </table>
+  </div></details>
+</section>
+
+<section>
+  <details class="drop"><summary><span class="drop-title"><span class="n">08</span> Quest cost audit</span><span class="drop-intro">What the shader costs on Quest (passes, textures, variants), the download checksums, and plainly what is <strong>not verified</strong> (Unity compile, Quest frame time).</span></summary><div class="drop-body">
+  <ul>
+    <li><strong>Opaque, one ForwardBase pass</strong> (+ ForwardAdd only where extra realtime lights actually touch it, + ShadowCaster). No transparency, no depth prepass, no grab pass.</li>
+    <li><strong>Zero textures</strong> &mdash; all 38 presets together cost no texture memory and nothing in world download size beyond the shader itself.</li>
+    <li><strong>Uniform-gated everything:</strong> one pattern, one weave, one projection (on flat floors) actually executes; wear/dirt/fade/sheen/fuzz skip entirely at 0. Output-identical early-outs from the Performance pass (dropdown above section 07) also skip pattern maths under the solid border, border maths in the field, footprint-faded noise at exactly zero fade, and specular/probe at Roughness exactly 1.</li>
+    <li><strong>No keywords/variants</strong> for pattern or weave (section 06) &mdash; nothing to compile per preset in headset.</li>
+    <li>Receives and casts shadows, supports lightmaps and reflection probes (box-projected), fog, GPU instancing and single-pass stereo instancing.</li>
+    <li>Cheapest shipped form: slim-export the finished carpet (section 06, route 3), or bake distant carpet/fabric down to Standard (route 4).</li>
+  </ul>
+  <p class="verify">Control audit: every preview control maps 1:1 to a Unity Inspector property (Sun Angle is the only viewer-only control); controls that cannot act in the current Projection mode are greyed out rather than silently doing nothing, presets set Projection for their surface in both the preview and the Unity GUI, and the preview and downloadable shader use the same pattern/weave/border/anti-shimmer maths (the Unity shader additionally has the output-identical early-outs listed in the Performance dropdown, so the look is unchanged). Downloads serve the exact files: <code>CarpetFabricQuest.zip</code>, 22,711 bytes, SHA-256 <code>ead410170b6411a1a35628048d6450ca6cb581d8bd0d818135516036367cabef</code>; shader 38,628 bytes, SHA-256 <code>ed698bd3f2cbfe6cc7ee84354808cc74e8b9565f80ec171e3675c8ee2418d385</code>; README 10,261 bytes, SHA-256 <code>969ef76d12bf17a01db41bf862209bad1e361039034c491f89dd82805cf611d9</code>. <strong>Not verified: Unity 2022.3 compile and Quest 3 frame time.</strong> Check the Console on import and profile in headset before shipping a world with it.</p>
+  </div></details>
+</section>
+
+<section>
+  <details class="drop"><summary><span class="drop-title"><span class="n">09</span> Questions / troubleshooting</span><span class="drop-intro">Fixes for the common problems: pattern on the rug edge, invisible underside, repeating medallion, grainy curtain, solid-colour curtain, flat velvet, tapestries.</span></summary><div class="drop-body">
+  <dl>
+    <dt>Pattern wraps over the rug edge / starts on the side</dt>
+    <dd>That happens on a flat plane or with Border Width 0. Use a thick slab mesh, Projection = UV, Border Width above 0, and set Edge Colour &mdash; sides are then solid by construction (section 04).</dd>
+    <dt>Rug looks invisible from underneath</dt>
+    <dd>One-sided culling doing its job. If players can genuinely get under the rug, set Cull = Off on that material &mdash; on the thick mesh, so they see backing and solid sides, not mirrored pattern.</dd>
+    <dt>Medallion repeats instead of one big centrepiece</dt>
+    <dd>UV Scale is above 1, or Projection is Triplanar. Persian presets want UV Scale 1 in UV mode; triplanar tiles the medallion like wallpaper.</dd>
+    <dt>Curtain looks grainy / sparkles across the folds</dt>
+    <dd>Fine weave detail now fades to its average colour as it reaches pixel size, so a curtain should settle rather than grain &mdash; check you are on the current download. If it still crawls, the usual cause is UV Scale far too high for the mesh (threads far below pixel size everywhere): lower UV Scale until the weave is just visible close up, or lower Weave Relief. In headset, world MSAA settings also affect fold silhouettes; the shader cannot change those.</dd>
+    <dt>Curtain came out solid edge colour</dt>
+    <dd>A rug preset (Border Width above 0) was dragged onto it &mdash; the rug-edge rule treats vertical faces as rug sides. Duplicate the material, pick a fabric preset or set Border Width 0, and drag that on instead.</dd>
+    <dt>Carpet sparkles at distance</dt>
+    <dd>Detail should already fade with pixel footprint. If a fine pattern (office speckle, tweed) still shimmers across a big room, raise Pattern Scale slightly or bake that carpet down (section 06, route 4) so mipmaps take over.</dd>
+    <dt>Velvet looks flat</dt>
+    <dd>Velvet lives on sheen: Pile Sheen 0.8+, Fuzz Rim up, Roughness ~0.82, and a directional light or probe to catch. In flat ambient-only lighting any velvet looks flat.</dd>
+    <dt>Can I use it on walls / a tapestry?</dt>
+    <dd>Yes &mdash; UV mode with Border Width above 0 makes a bordered tapestry on a thin box; Border Width 0 makes plain hanging fabric. Kilim and tribal presets were made for it.</dd>
+  </dl>
+  </div></details>
+</section>
+</main>
+<script>
+"use strict";
+var PATTERNS=["Plain Twist Pile", "Persian Medallion", "Kilim Diamonds", "Tartan Plaid", "Runner Stripes", "Art Deco Fans", "Chevron", "Damask", "Berber Fleck", "Sisal Basketweave", "Shag", "Velvet Plain", "Linen Plainweave", "Tweed", "Corduroy", "Denim Twill", "Office Carpet Tile", "Pub Carpet", "Worn Threadbare", "Herringbone", "Boucle Loops", "Moroccan Trellis", "Tribal Bands", "Gingham Check", "Ikat", "Leopard", "Pinstripe Suiting", "Oriental All-Over", "Seventies Swirl", "Chintz Floral", "Houndstooth"];
+var WEAVES=["Cut pile", "Loop pile", "Shag pile", "Flatweave", "Velvet", "Woven fabric"];
+var PRESETS=[{"name": "Persian Red Medallion", "pattern": 1, "weave": 0, "uvScale": 1, "scale": 2.4, "A": "#7a1f24", "B": "#e8d9b0", "C": "#27436e", "edge": "#5c161b", "border": 0.14, "pile": 0.55, "sheen": 0.35, "fuzz": 0.5, "rough": 0.92, "wear": 0.25, "dirt": 0.15, "fade": 0.1, "var": 0.4,"proj":0}, {"name": "Persian Indigo", "pattern": 1, "weave": 0, "uvScale": 1, "scale": 2.4, "A": "#22355e", "B": "#e3d3a8", "C": "#9c2b2e", "edge": "#182747", "border": 0.14, "pile": 0.55, "sheen": 0.35, "fuzz": 0.5, "rough": 0.92, "wear": 0.2, "dirt": 0.12, "fade": 0.08, "var": 0.4,"proj":0}, {"name": "Kilim Anatolian", "pattern": 2, "weave": 3, "uvScale": 3, "scale": 0.9, "A": "#a63a2a", "B": "#e8dcc0", "C": "#2e4a5e", "edge": "#7e2c20", "border": 0.07, "pile": 0.3, "sheen": 0.15, "fuzz": 0.35, "rough": 0.95, "wear": 0.35, "dirt": 0.2, "fade": 0.2, "var": 0.5,"proj":0}, {"name": "Kilim Sand", "pattern": 2, "weave": 3, "uvScale": 3, "scale": 0.9, "A": "#d9c8a6", "B": "#8a5a3a", "C": "#5e6e5a", "edge": "#b8a37e", "border": 0.07, "pile": 0.3, "sheen": 0.15, "fuzz": 0.35, "rough": 0.95, "wear": 0.3, "dirt": 0.18, "fade": 0.15, "var": 0.5,"proj":0}, {"name": "Tartan Royal Stewart", "pattern": 3, "weave": 5, "uvScale": 4, "scale": 0.55, "A": "#a8232a", "B": "#1e3a2e", "C": "#e8e0c8", "edge": "#7e1a20", "border": 0, "pile": 0.25, "sheen": 0.25, "fuzz": 0.3, "rough": 0.9, "wear": 0.15, "dirt": 0.1, "fade": 0.05, "var": 0.3,"proj":0}, {"name": "Tartan Black Watch", "pattern": 3, "weave": 5, "uvScale": 4, "scale": 0.55, "A": "#1c2e3a", "B": "#14241c", "C": "#3a5a6e", "edge": "#121e26", "border": 0, "pile": 0.25, "sheen": 0.25, "fuzz": 0.3, "rough": 0.9, "wear": 0.15, "dirt": 0.1, "fade": 0.05, "var": 0.3,"proj":0}, {"name": "Runner Stripes Indigo", "pattern": 4, "weave": 3, "uvScale": 2, "scale": 1.1, "A": "#2e4460", "B": "#e0d6bc", "C": "#b0563a", "edge": "#22334a", "border": 0.05, "pile": 0.35, "sheen": 0.2, "fuzz": 0.4, "rough": 0.94, "wear": 0.3, "dirt": 0.2, "fade": 0.15, "var": 0.4,"proj":0}, {"name": "Art Deco Gold", "pattern": 5, "weave": 0, "uvScale": 5, "scale": 0.5, "A": "#1e2a30", "B": "#c9a24b", "C": "#e8dcc0", "edge": "#162024", "border": 0.04, "pile": 0.45, "sheen": 0.45, "fuzz": 0.45, "rough": 0.9, "wear": 0.1, "dirt": 0.08, "fade": 0.05, "var": 0.3,"proj":0}, {"name": "Chevron Grey Wool", "pattern": 6, "weave": 0, "uvScale": 6, "scale": 0.45, "A": "#8b8d90", "B": "#e6e2d8", "C": "#4a4c50", "edge": "#6e7073", "border": 0, "pile": 0.5, "sheen": 0.3, "fuzz": 0.5, "rough": 0.93, "wear": 0.2, "dirt": 0.15, "fade": 0.05, "var": 0.4,"proj":0}, {"name": "Damask Sage", "pattern": 7, "weave": 5, "uvScale": 4, "scale": 0.6, "A": "#9db09a", "B": "#e9ecdd", "C": "#6e8268", "edge": "#7e927a", "border": 0, "pile": 0.2, "sheen": 0.4, "fuzz": 0.35, "rough": 0.88, "wear": 0.1, "dirt": 0.08, "fade": 0.05, "var": 0.3,"proj":0}, {"name": "Berber Oatmeal", "pattern": 8, "weave": 1, "uvScale": 3, "scale": 0.8, "A": "#ddd2ba", "B": "#8a6f4d", "C": "#5e5648", "edge": "#c4b694", "border": 0.03, "pile": 0.45, "sheen": 0.2, "fuzz": 0.55, "rough": 0.96, "wear": 0.25, "dirt": 0.2, "fade": 0.1, "var": 0.55,"proj":0}, {"name": "Sisal Natural", "pattern": 9, "weave": 3, "uvScale": 8, "scale": 0.3, "A": "#c2a878", "B": "#a68a5c", "C": "#8a7148", "edge": "#a68a5c", "border": 0.02, "pile": 0.2, "sheen": 0.1, "fuzz": 0.3, "rough": 0.97, "wear": 0.2, "dirt": 0.2, "fade": 0.1, "var": 0.5,"proj":0}, {"name": "Shag Burnt Orange", "pattern": 10, "weave": 2, "uvScale": 3, "scale": 0.8, "A": "#c45a28", "B": "#e08a4a", "C": "#8a3a1c", "edge": "#9c4820", "border": 0, "pile": 0.95, "sheen": 0.4, "fuzz": 0.8, "rough": 0.95, "wear": 0.2, "dirt": 0.15, "fade": 0.15, "var": 0.6,"proj":0}, {"name": "Shag Cream", "pattern": 10, "weave": 2, "uvScale": 3, "scale": 0.8, "A": "#e9e0cc", "B": "#f4ecd9", "C": "#c9b896", "edge": "#d3c4a4", "border": 0, "pile": 0.95, "sheen": 0.4, "fuzz": 0.8, "rough": 0.95, "wear": 0.2, "dirt": 0.18, "fade": 0.08, "var": 0.5,"proj":0}, {"name": "Velvet Emerald Sofa", "pattern": 11, "weave": 4, "uvScale": 2, "scale": 1.0, "A": "#14503e", "B": "#1e6e54", "C": "#0c382c", "edge": "#0e4032", "border": 0, "pile": 0.35, "sheen": 0.85, "fuzz": 0.6, "rough": 0.82, "wear": 0.1, "dirt": 0.06, "fade": 0.05, "var": 0.35,"proj":0}, {"name": "Velvet Burgundy Curtain", "pattern": 11, "weave": 4, "uvScale": 2, "scale": 1.0, "A": "#5e1a26", "B": "#7e2838", "C": "#3e1018", "edge": "#4a141e", "border": 0, "pile": 0.35, "sheen": 0.85, "fuzz": 0.6, "rough": 0.82, "wear": 0.1, "dirt": 0.06, "fade": 0.05, "var": 0.35,"proj":0}, {"name": "Linen Natural Curtain", "pattern": 12, "weave": 5, "uvScale": 10, "scale": 0.25, "A": "#e2d8c4", "B": "#cfc0a4", "C": "#b8a888", "edge": "#cfc0a4", "border": 0, "pile": 0.12, "sheen": 0.2, "fuzz": 0.3, "rough": 0.94, "wear": 0.12, "dirt": 0.1, "fade": 0.08, "var": 0.45,"proj":0}, {"name": "Tweed Donegal", "pattern": 13, "weave": 5, "uvScale": 8, "scale": 0.3, "A": "#6e6252", "B": "#a89880", "C": "#8a4a3a", "edge": "#5a5042", "border": 0, "pile": 0.18, "sheen": 0.2, "fuzz": 0.4, "rough": 0.95, "wear": 0.2, "dirt": 0.12, "fade": 0.08, "var": 0.6,"proj":0}, {"name": "Corduroy Rust", "pattern": 14, "weave": 4, "uvScale": 14, "scale": 0.18, "A": "#a8542e", "B": "#c46e40", "C": "#7e3c20", "edge": "#8a4426", "border": 0, "pile": 0.3, "sheen": 0.55, "fuzz": 0.5, "rough": 0.9, "wear": 0.25, "dirt": 0.15, "fade": 0.12, "var": 0.4,"proj":0}, {"name": "Denim Indigo", "pattern": 15, "weave": 5, "uvScale": 12, "scale": 0.2, "A": "#2c4468", "B": "#7e96b4", "C": "#1e304c", "edge": "#243856", "border": 0, "pile": 0.15, "sheen": 0.3, "fuzz": 0.3, "rough": 0.92, "wear": 0.4, "dirt": 0.15, "fade": 0.3, "var": 0.45,"proj":0}, {"name": "Office Tile Charcoal", "pattern": 16, "weave": 1, "uvScale": 6, "scale": 0.5, "A": "#3c3f44", "B": "#5a5e64", "C": "#2a2c30", "edge": "#303338", "border": 0, "pile": 0.3, "sheen": 0.12, "fuzz": 0.35, "rough": 0.97, "wear": 0.35, "dirt": 0.3, "fade": 0.05, "var": 0.5,"proj":1}, {"name": "Office Tile Blue Fleck", "pattern": 16, "weave": 1, "uvScale": 6, "scale": 0.5, "A": "#36486a", "B": "#5e7ca6", "C": "#26334c", "edge": "#2c3c58", "border": 0, "pile": 0.3, "sheen": 0.12, "fuzz": 0.35, "rough": 0.97, "wear": 0.35, "dirt": 0.3, "fade": 0.05, "var": 0.5,"proj":1}, {"name": "Pub Carpet Classic", "pattern": 17, "weave": 0, "uvScale": 7, "scale": 0.4, "A": "#6e1e24", "B": "#c9a24b", "C": "#2e4a3a", "edge": "#52161b", "border": 0, "pile": 0.5, "sheen": 0.25, "fuzz": 0.5, "rough": 0.94, "wear": 0.55, "dirt": 0.45, "fade": 0.2, "var": 0.5,"proj":1}, {"name": "Worn Hall Runner", "pattern": 18, "weave": 0, "uvScale": 2, "scale": 1.2, "A": "#8a4a42", "B": "#cbb894", "C": "#4a5a6e", "edge": "#6e3a34", "border": 0.08, "pile": 0.25, "sheen": 0.12, "fuzz": 0.3, "rough": 0.96, "wear": 0.9, "dirt": 0.5, "fade": 0.55, "var": 0.6,"proj":0}, {"name": "Herringbone Wool", "pattern": 19, "weave": 5, "uvScale": 8, "scale": 0.3, "A": "#7a7264", "B": "#a89c88", "C": "#5a5346", "edge": "#655e50", "border": 0, "pile": 0.18, "sheen": 0.25, "fuzz": 0.4, "rough": 0.94, "wear": 0.2, "dirt": 0.12, "fade": 0.08, "var": 0.5,"proj":0}, {"name": "Boucl\u00e9 Ivory Sofa", "pattern": 20, "weave": 1, "uvScale": 10, "scale": 0.25, "A": "#ece4d2", "B": "#f6f0e0", "C": "#d3c4a6", "edge": "#ddd0b4", "border": 0, "pile": 0.4, "sheen": 0.3, "fuzz": 0.65, "rough": 0.95, "wear": 0.12, "dirt": 0.1, "fade": 0.05, "var": 0.55,"proj":0}, {"name": "Moroccan Trellis", "pattern": 21, "weave": 0, "uvScale": 5, "scale": 0.5, "A": "#e6ddca", "B": "#3a4a5e", "C": "#b0563a", "edge": "#cbbfa2", "border": 0.04, "pile": 0.45, "sheen": 0.3, "fuzz": 0.5, "rough": 0.93, "wear": 0.2, "dirt": 0.15, "fade": 0.08, "var": 0.4,"proj":0}, {"name": "Tribal Bands Earth", "pattern": 22, "weave": 3, "uvScale": 3, "scale": 0.9, "A": "#b8a284", "B": "#7e3a2a", "C": "#33424e", "edge": "#9a8668", "border": 0.05, "pile": 0.3, "sheen": 0.15, "fuzz": 0.35, "rough": 0.95, "wear": 0.35, "dirt": 0.22, "fade": 0.2, "var": 0.5,"proj":0}, {"name": "Gingham Red Curtain", "pattern": 23, "weave": 5, "uvScale": 8, "scale": 0.3, "A": "#f0e8da", "B": "#b03a3a", "C": "#7e2828", "edge": "#d8cbb2", "border": 0, "pile": 0.12, "sheen": 0.2, "fuzz": 0.3, "rough": 0.92, "wear": 0.1, "dirt": 0.08, "fade": 0.1, "var": 0.3,"proj":0}, {"name": "Ikat Indigo", "pattern": 24, "weave": 3, "uvScale": 4, "scale": 0.6, "A": "#e3dcc8", "B": "#2e4468", "C": "#8aa2bc", "edge": "#c9bfa4", "border": 0.03, "pile": 0.3, "sheen": 0.2, "fuzz": 0.4, "rough": 0.94, "wear": 0.25, "dirt": 0.15, "fade": 0.15, "var": 0.5,"proj":0}, {"name": "Leopard Lounge", "pattern": 25, "weave": 0, "uvScale": 5, "scale": 0.5, "A": "#c99a5c", "B": "#3a2a1c", "C": "#8a5f34", "edge": "#a87e48", "border": 0, "pile": 0.5, "sheen": 0.4, "fuzz": 0.55, "rough": 0.92, "wear": 0.2, "dirt": 0.12, "fade": 0.08, "var": 0.5,"proj":0}, {"name": "Pinstripe Charcoal Suit", "pattern": 26, "weave": 5, "uvScale": 10, "scale": 0.25, "A": "#2e3034", "B": "#c9ccd2", "C": "#4a4e54", "edge": "#24262a", "border": 0, "pile": 0.12, "sheen": 0.35, "fuzz": 0.25, "rough": 0.9, "wear": 0.1, "dirt": 0.08, "fade": 0.05, "var": 0.3,"proj":0}, {"name": "Oriental All-Over Blue", "pattern": 27, "weave": 0, "uvScale": 6, "scale": 0.45, "A": "#2c4468", "B": "#e0d2a8", "C": "#9c3a34", "edge": "#22344e", "border": 0.1, "pile": 0.5, "sheen": 0.35, "fuzz": 0.5, "rough": 0.92, "wear": 0.25, "dirt": 0.15, "fade": 0.1, "var": 0.45,"proj":0}, {"name": "Seventies Swirl", "pattern": 28, "weave": 0, "uvScale": 4, "scale": 0.6, "A": "#c46a30", "B": "#e8c98a", "C": "#6e4a2a", "edge": "#9c5426", "border": 0, "pile": 0.6, "sheen": 0.35, "fuzz": 0.6, "rough": 0.93, "wear": 0.3, "dirt": 0.2, "fade": 0.25, "var": 0.5,"proj":0}, {"name": "Chintz Rose Sofa", "pattern": 29, "weave": 5, "uvScale": 4, "scale": 0.6, "A": "#f0e6d4", "B": "#c46a7e", "C": "#6e8a5a", "edge": "#d8c8ae", "border": 0, "pile": 0.15, "sheen": 0.3, "fuzz": 0.35, "rough": 0.9, "wear": 0.15, "dirt": 0.1, "fade": 0.12, "var": 0.4,"proj":0}, {"name": "Houndstooth Coat", "pattern": 30, "weave": 5, "uvScale": 9, "scale": 0.28, "A": "#e8e4da", "B": "#26282c", "C": "#8a8d92", "edge": "#cfc9ba", "border": 0, "pile": 0.15, "sheen": 0.25, "fuzz": 0.35, "rough": 0.93, "wear": 0.15, "dirt": 0.1, "fade": 0.05, "var": 0.35,"proj":0}, {"name": "Plain Twist Greige Carpet", "pattern": 0, "weave": 0, "uvScale": 3, "scale": 0.8, "A": "#a89c8c", "B": "#bcb0a0", "C": "#8a7e6e", "edge": "#948876", "border": 0, "pile": 0.55, "sheen": 0.35, "fuzz": 0.55, "rough": 0.94, "wear": 0.25, "dirt": 0.22, "fade": 0.08, "var": 0.5,"proj":1}, {"name": "Plain Twist Deep Teal", "pattern": 0, "weave": 0, "uvScale": 3, "scale": 0.8, "A": "#1e4a4e", "B": "#2a5e62", "C": "#143638", "edge": "#183c40", "border": 0, "pile": 0.55, "sheen": 0.35, "fuzz": 0.55, "rough": 0.94, "wear": 0.2, "dirt": 0.15, "fade": 0.05, "var": 0.5,"proj":1}];
+var state={pattern:1,weave:0,uvScale:1,scale:2.4,rotation:0,seed:7,A:"#7a1f24",B:"#e8d9b0",C:"#27436e",edge:"#5c161b",
+ border:0.14,pile:0.55,sheen:0.35,fuzz:0.5,weaveStr:1,rough:0.92,wear:0.25,dirt:0.15,fade:0.1,var:0.4,
+ projection:0,sharp:6,cull:2,sun:35};
+var GROUPS=[
+ ["Pattern & weave",[
+  {k:"pattern",label:"Pattern",type:"select",opts:PATTERNS},
+  {k:"weave",label:"Pile / Weave Type",type:"select",opts:WEAVES},
+  {k:"uvScale",label:"UV Scale (repeats, UV only)",min:0.5,max:16,step:0.1},
+  {k:"scale",label:"Pattern Scale (m, triplanar only)",min:0.1,max:4,step:0.05},
+  {k:"rotation",label:"Pattern Rotation (deg)",min:-180,max:180,step:1},
+  {k:"seed",label:"Seed",min:0,max:50,step:1}]],
+ ["Colours & rug edge",[
+  {k:"A",label:"Colour A (field)",type:"color"},
+  {k:"B",label:"Colour B (motif)",type:"color"},
+  {k:"C",label:"Colour C (accent)",type:"color"},
+  {k:"edge",label:"Edge Colour (rug sides, UV only)",type:"color"},
+  {k:"border",label:"Border Width (rug, UV only)",min:0,max:0.25,step:0.005},
+  {k:"var",label:"Dye Variation",min:0,max:1,step:0.01}]],
+ ["Pile, sheen & finish",[
+  {k:"pile",label:"Pile Height",min:0,max:1,step:0.01},
+  {k:"sheen",label:"Pile Sheen",min:0,max:1,step:0.01},
+  {k:"fuzz",label:"Fuzz Rim",min:0,max:1,step:0.01},
+  {k:"weaveStr",label:"Weave Relief (normal)",min:0,max:2,step:0.05},
+  {k:"rough",label:"Roughness",min:0.3,max:1,step:0.01}]],
+ ["Wear & age",[
+  {k:"wear",label:"Wear (crushed traffic lanes)",min:0,max:1,step:0.01},
+  {k:"dirt",label:"Dirt (in pile valleys)",min:0,max:1,step:0.01},
+  {k:"fade",label:"Sun Fade",min:0,max:1,step:0.01}]],
+ ["Projection, cull & viewer",[
+  {k:"projection",label:"Projection",type:"select",opts:["UV — rug / fabric","Triplanar — wall-to-wall"]},
+  {k:"sharp",label:"Triplanar Blend Sharpness (triplanar only)",min:1,max:16,step:0.5},
+  {k:"cull",label:"Cull",type:"select",opts:["Off — two-sided","Front — inside only","Back — one-sided (default)"]},
+  {k:"sun",label:"Sun Angle (viewer only)",min:-80,max:80,step:1}]]
+];
+function hexRgb(h){return [1,3,5].map(function(i){return Math.pow(parseInt(h.slice(i,i+2),16)/255,2.2);});}
+var canvas=document.getElementById("gl");
+var gl=canvas.getContext("webgl2",{antialias:true});
+if(!gl){document.getElementById("fallback").style.display="block";}
+var VERT="#version 300 es\nlayout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor;\nlayout(location=2) in vec2 aUv; layout(location=3) in float aKind;\nuniform mat4 uMVP; uniform mat4 uModel;\nout vec3 vW; out vec3 vN; out vec2 vUv; out float vKind;\nvoid main(){ vec4 w=uModel*vec4(aPos,1.0); vW=w.xyz; vN=normalize(mat3(uModel)*aNor);\n vUv=aUv; vKind=aKind; gl_Position=uMVP*vec4(aPos,1.0); }\n", FRAG="#version 300 es\nprecision highp float;\nin vec3 vW; in vec3 vN; in vec2 vUv; in float vKind;\nout vec4 outCol;\nuniform vec3 uCam; uniform vec3 uSunDir;\nuniform float uPattern,uWeave,uSeed,uVariation,uRotation,uUvScale,uScale,uProjection,uSharp;\nuniform vec3 uA,uB,uC,uEdge;\nuniform float uBorder,uPile,uSheen,uFuzz,uWeaveStr,uRough,uWear,uDirt,uFade;\n\nfloat hash21(vec2 p){ p=fract(p*vec2(234.34,435.345)); p+=dot(p,p+34.23); return fract(p.x*p.y); }\nfloat vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);\n  float a=hash21(i), b=hash21(i+vec2(1,0)), c=hash21(i+vec2(0,1)), d=hash21(i+vec2(1,1));\n  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }\nfloat fbm(vec2 p){ float v=0.0,a=0.5; for(int i=0;i<3;i++){ v+=a*vnoise(p); p=p*2.03+11.7; a*=0.5; } return v; }\nfloat aas(float x,float w){ return smoothstep(-w,w,x); }\n// Anti-shimmer: fw*freq = detail cycles per pixel. Full detail below\n// ~0.2 cycles/px, settled to its average colour by ~0.55 (past\n// Nyquist detail can only sparkle, especially on a folded curtain\n// where the footprint stretches across the folds).\nfloat detailFade(float fw,float freq){ return clamp((0.55-fw*freq)/0.35,0.0,1.0); }\nvec2 rot2(vec2 p,float deg){ float a=deg*0.01745329252; float c=cos(a),s=sin(a); return vec2(c*p.x-s*p.y,s*p.x+c*p.y); }\n\n// p = pattern repeats, q = 0..1 field (rug field UV in UV mode, repeat tile otherwise)\n// fw = pixel footprint in p units (anti-shimmer). Returns rgb + motif mask.\nvec4 patternAt(vec2 p, vec2 q, float fw){\n  float pat = uPattern;\n  vec3 A=uA, B=uB, C=uC;\n  float w = max(fw,0.002)*1.15;\n  vec2 g = fract(p)-0.5;              // centred cell\n  vec2 cell = floor(p);\n  float rnd = hash21(cell+uSeed);\n  vec3 col = A; float mask=0.0;\n  if(pat<0.5){ // Plain twist pile: dye-lot mottling only\n    float m=mix(0.5,fbm(p*1.7+uSeed),detailFade(fw,4.0)); col=mix(A,B,m*0.55); mask=m*0.3;\n  } else if(pat<1.5){ // Persian medallion (q = whole rug field)\n    vec2 c=q-0.5; c.x*=1.35;\n    float dia=abs(c.x)+abs(c.y)*1.25;\n    float motif=0.0;\n    vec2 mp=fract(p*3.0)-0.5; float md=abs(mp.x)+abs(mp.y);\n    motif=aas(0.16-md,w*6.0)*0.8;\n    col=mix(A,B,motif*0.55); col=mix(col,C,aas(0.05-length(mp),w*6.0));\n    float corner=aas(dia-0.88,w*1.8); col=mix(col,C,corner*0.9);\n    col=mix(col,B,aas(0.018-abs(dia-0.80),w*1.8));\n    col=mix(col,B,aas(0.52-dia,w*1.8)); col=mix(col,C,aas(0.45-dia,w*1.8));\n    col=mix(col,A,aas(0.37-dia,w*1.8)); col=mix(col,B,aas(0.015-abs(dia-0.33),w*1.8));\n    col=mix(col,C,aas(0.25-dia,w*1.8)); col=mix(col,B,aas(0.14-dia,w*1.8));\n    col=mix(col,C,aas(0.06-dia,w*1.8));\n    float pend=aas(0.035-abs(c.x),w*1.4)*aas(abs(c.y)-0.30,w*1.3)*aas(0.52-abs(c.y),w*1.3);\n    col=mix(col,B,pend);\n    mask=max(motif,aas(0.52-dia,w*1.8));\n  } else if(pat<2.5){ // Kilim diamonds, hooked stepped edges\n    vec2 kp=p*vec2(1.0,1.0); vec2 kg=fract(kp)-0.5;\n    float dia=abs(kg.x)+abs(kg.y);\n    float hook=step(0.5,fract(kp.x*8.0))*step(0.5,fract(kp.y*8.0))*0.04*detailFade(fw,8.0);\n    col=A; col=mix(col,B,aas(0.46-dia-hook,w*1.4)); col=mix(col,C,aas(0.34-dia,w*1.4));\n    col=mix(col,B,aas(0.22-dia,w*1.4)); col=mix(col,A,aas(0.12-dia,w*1.4));\n    float zig=aas(0.03-abs(abs(fract(p.x*2.0)-0.5)-abs(fract(p.y)-0.5)*0.5),w*2.0);\n    col=mix(col,C,zig*aas(dia-0.46,w*1.4)*0.8);\n    if(mod(cell.x+cell.y,2.0)>0.5){ col=mix(col,C,0.35); }\n    mask=aas(0.46-dia,w*1.4);\n  } else if(pat<3.5){ // Tartan: translucent warp over weft bands\n    float bx=aas(abs(fract(p.x)-0.5)-0.35,max(w,0.03));\n    float by=aas(abs(fract(p.y)-0.5)-0.35,max(w,0.03));\n    float lx=aas(0.035-abs(fract(p.x+0.25)-0.5),w);\n    float ly=aas(0.035-abs(fract(p.y+0.25)-0.5),w);\n    col=A; col=mix(col,B,bx*0.75); col=mix(col,B,by*0.55);\n    col=mix(col,C,max(lx,ly)*0.9); mask=max(bx,by)*0.6;\n  } else if(pat<4.5){ // Runner stripes\n    float s=fract(p.x); float band=0.0;\n    col=A;\n    band=aas(s-0.08,w)*aas(0.30-s,w); col=mix(col,B,band);\n    band=aas(s-0.34,w)*aas(0.40-s,w); col=mix(col,C,band);\n    band=aas(s-0.46,w)*aas(0.54-s,w); col=mix(col,B,band);\n    band=aas(s-0.60,w)*aas(0.66-s,w); col=mix(col,C,band);\n    band=aas(s-0.70,w)*aas(0.92-s,w); col=mix(col,B,band*0.85);\n    float dash=mix(0.5,step(0.5,fract(p.y*6.0)),detailFade(fw,6.0))*aas(0.02-abs(s-0.5),w);\n    col=mix(col,C,dash); mask=0.5;\n  } else if(pat<5.5){ // Art deco fans / scallops\n    vec2 fp=vec2(p.x+0.5*mod(floor(p.y*2.0),2.0),p.y*2.0);\n    vec2 fg=fract(fp)-vec2(0.5,0.0); float r=length(fg*vec2(1.0,1.6));\n    float ring=fract(r*3.0);\n    col=A; col=mix(col,B,aas(0.16-abs(ring-0.5)*0.33,w*1.3)*0.85);\n    col=mix(col,C,aas(0.05-abs(ring-0.16)*0.33,w*1.3));\n    col=mix(col,C,aas(0.10-r,w*1.6)); mask=aas(0.5-r,w*1.6);\n  } else if(pat<6.5){ // Chevron\n    float zig=abs(fract(p.x)-0.5)*1.4;\n    float s=fract(p.y+zig);\n    col=mix(A,B,aas(s-0.5,w*1.7)); col=mix(col,C,aas(0.045-abs(s-0.5),w*1.7));\n    mask=aas(s-0.5,w*1.7);\n  } else if(pat<7.5){ // Floral damask, mirrored motif\n    vec2 dp=abs(g)*2.0;\n    float petal=sin(dp.x*3.14159)*sin(dp.y*3.14159);\n    float dia=abs(g.x)+abs(g.y);\n    float m=aas(petal-0.42,w*3.0)*aas(0.48-dia,w*1.4);\n    float m2=aas(0.20-dia,w*1.4);\n    col=mix(A,B,m*0.8); col=mix(col,C,m2*0.7);\n    col=mix(col,B,aas(0.045-length(g),w));\n    vec2 gp=fract(p+0.5)-0.5; col=mix(col,B,aas(0.07-(abs(gp.x)+abs(gp.y)),w*1.4)*0.6);\n    mask=m;\n  } else if(pat<8.5){ // Berber fleck\n    float fl=hash21(floor(p*22.0)+uSeed);\n    float fl2=hash21(floor(p*22.0)+57.0+uSeed);\n    float fadeF=detailFade(fw,22.0);\n    col=mix(A,B,step(0.86,fl)*0.8*fadeF+0.11*(1.0-fadeF));\n    col=mix(col,C,step(0.93,fl2)*0.8*fadeF+0.05*(1.0-fadeF));\n    float line=aas(0.012-abs(fract(p.y*0.5)-0.5),w);\n    col=mix(col,C,line*0.35); mask=step(0.86,fl)*fadeF;\n  } else if(pat<9.5){ // Sisal basketweave blocks\n    vec2 bp=p*2.0; vec2 bc=floor(bp); vec2 bg=fract(bp);\n    float horiz=mod(bc.x+bc.y,2.0);\n    float strand=mix(sin(bg.y*18.85),sin(bg.x*18.85),horiz)*0.5+0.5;\n    float edge=min(min(bg.x,1.0-bg.x),min(bg.y,1.0-bg.y));\n    float fadeF=detailFade(fw,6.0);\n    strand=mix(0.5,strand,fadeF);\n    col=mix(A,B,strand*0.55); col*=0.72+0.28*aas(edge-0.03,w*2.0);\n    col=mix(col,C,mix(0.5,fbm(p*6.0),fadeF)*0.25); mask=strand*0.5;\n  } else if(pat<10.5){ // Shag: long streaked fibres\n    float streak=mix(0.5,fbm(vec2(p.x*26.0,p.y*3.0)+uSeed),detailFade(fw,14.0));\n    float streak2=mix(0.5,fbm(vec2(p.x*9.0+40.0,p.y*1.6)),detailFade(fw,6.0));\n    col=mix(A,B,streak); col=mix(col,C,streak2*0.35); mask=streak;\n  } else if(pat<11.5){ // Velvet plain: soft tonal clouds\n    float m=mix(0.5,fbm(p*0.9+uSeed),detailFade(fw,3.0)); col=mix(A,B,m*0.6); col=mix(col,C,mix(0.5,fbm(p*2.3+9.0),detailFade(fw,6.0))*0.18);\n    mask=m*0.3;\n  } else if(pat<12.5){ // Linen plainweave + slubs\n    vec2 wp=p*16.0; float over=mod(floor(wp.x)+floor(wp.y),2.0);\n    float thread=mix(sin(wp.y*3.14159),sin(wp.x*3.14159),over)*0.5+0.5;\n    float slub=smoothstep(0.75,0.95,vnoise(vec2(p.x*2.0,p.y*40.0)));\n    slub=mix(0.2,slub,detailFade(fw,24.0));\n    float fadeF=detailFade(fw,16.0);\n    col=mix(A,B,(thread*0.5+slub*0.4)*fadeF+0.18); mask=thread*fadeF;\n  } else if(pat<13.5){ // Tweed flecks over twill\n    float fl=hash21(floor(p*20.0)+uSeed);\n    float twill=sin((p.x+p.y)*40.0)*0.5+0.5;\n    float fadeF=detailFade(fw,20.0);\n    col=mix(A,B,twill*0.35*fadeF+0.1+0.08*(1.0-fadeF));\n    col=mix(col,B,step(0.82,fl)*0.85*fadeF+0.15*(1.0-fadeF));\n    col=mix(col,C,step(0.94,fl)*0.9*fadeF+0.05*(1.0-fadeF)); mask=step(0.82,fl)*fadeF;\n  } else if(pat<14.5){ // Corduroy ribs\n    float rib=sin(p.x*44.0)*0.5+0.5; rib=pow(rib,1.4);\n    float fadeF=detailFade(fw,14.0);\n    col=mix(C,A,rib*fadeF+(1.0-fadeF)*0.6); col=mix(col,B,pow(rib,3.0)*0.5*fadeF);\n    mask=rib*fadeF;\n  } else if(pat<15.5){ // Denim twill\n    float twill=fract((p.x+p.y)*9.0);\n    float line=aas(0.28-abs(twill-0.5),w*4.0);\n    float fadeF=detailFade(fw,18.0);\n    col=mix(B,A,line*fadeF+(1.0-fadeF)*0.75);\n    col=mix(col,C,mix(0.5,fbm(vec2(p.x*3.0,p.y*14.0)),detailFade(fw,10.0))*0.22);\n    mask=line*fadeF;\n  } else if(pat<16.5){ // Office carpet tile: speckle + seams\n    float sp=hash21(floor(p*30.0)+uSeed);\n    float fadeF=detailFade(fw,30.0);\n    col=A; col=mix(col,B,step(0.78,sp)*0.75*fadeF+0.16*(1.0-fadeF));\n    col=mix(col,C,step(0.92,sp)*0.8*fadeF+0.06*(1.0-fadeF));\n    float seam=max(aas(0.012-abs(g.x),w),aas(0.012-abs(g.y),w));\n    col*=1.0-seam*0.45; mask=step(0.78,sp)*fadeF;\n  } else if(pat<17.5){ // Pub carpet: dense busy motif\n    vec2 mp=fract(p*2.0)-0.5; float md=abs(mp.x)+abs(mp.y);\n    vec2 fp=fract(p*2.0+0.5)-0.5; float fr=length(fp);\n    col=A; col=mix(col,B,aas(0.30-md,w*2.0)*0.9);\n    col=mix(col,C,aas(0.19-md,w*2.0)); col=mix(col,B,aas(0.09-md,w*2.0));\n    col=mix(col,B,aas(0.16-fr,w*2.0)*0.85); col=mix(col,C,aas(0.07-fr,w*2.0));\n    float dot1=aas(0.035-length(fract(p*4.0)-0.5),w*4.0);\n    col=mix(col,B,dot1*0.7); mask=aas(0.30-md,w*2.0);\n  } else if(pat<18.5){ // Worn threadbare: faded motif, backing showing\n    float dia=abs(g.x)+abs(g.y);\n    col=mix(A,B,aas(0.36-dia,w*1.4)*0.45); col=mix(col,C,aas(0.20-dia,w*1.4)*0.4);\n    float bare=smoothstep(0.52,0.78,fbm(p*1.9+uSeed));\n    vec3 backing=vec3(0.42,0.38,0.33)*(0.8+0.4*mix(0.5,vnoise(p*30.0),detailFade(fw,30.0)));\n    col=mix(col,backing,bare*0.85); mask=bare;\n  } else if(pat<19.5){ // Herringbone blocks\n    vec2 hp=p*vec2(2.0,1.0); vec2 hc=floor(hp); vec2 hg=fract(hp);\n    float dir=mod(hc.x+hc.y,2.0);\n    float s=mix(hg.x+hg.y,hg.x-hg.y+1.0,dir);\n    float stripe=fract(s*3.0);\n    col=mix(A,B,aas(stripe-0.5,w*6.0)*0.85);\n    float seam=min(min(hg.x,1.0-hg.x),min(hg.y,1.0-hg.y));\n    col*=0.78+0.22*aas(seam-0.02,w*2.0); mask=aas(stripe-0.5,w*6.0);\n  } else if(pat<20.5){ // Boucl\u00e9 loops\n    vec2 lp=p*7.0; vec2 lc=floor(lp); vec2 lg=fract(lp)-0.5;\n    lg+= (vec2(hash21(lc+uSeed),hash21(lc+31.0))-0.5)*0.35;\n    float r=length(lg); float loop1=aas(0.10-abs(r-0.26),w*7.0);\n    float fadeF=detailFade(fw,14.0);\n    col=mix(A,B,loop1*0.8*fadeF+0.12+0.18*(1.0-fadeF));\n    col=mix(col,C,aas(0.12-r,w*7.0)*0.5*fadeF+0.04*(1.0-fadeF));\n    mask=loop1*fadeF;\n  } else if(pat<21.5){ // Moroccan trellis\n    float d1=abs(fract(p.x+p.y)-0.5); float d2=abs(fract(p.x-p.y)-0.5);\n    float line=max(aas(0.055-d1,w*2.2),aas(0.055-d2,w*2.2));\n    col=mix(A,B,line); col=mix(col,C,aas(0.07-length(g),w));\n    mask=line;\n  } else if(pat<22.5){ // Tribal bands\n    float band=floor(p.y*3.0); float by=fract(p.y*3.0);\n    float kind=mod(band,3.0); col=A;\n    if(kind<0.5){ float tri=aas(abs(fract(p.x*2.0)-0.5)-by*0.5,w*2.0);\n      col=mix(col,B,tri); }\n    else if(kind<1.5){ float zig=aas(0.09-abs(by-0.5- (abs(fract(p.x*2.0)-0.5)-0.25)),w*3.0);\n      col=mix(col,C,zig); col=mix(col,B,aas(0.05-abs(by-0.5),w*3.0)*0.5); }\n    else { float dots=aas(0.14-length(vec2(fract(p.x*3.0)-0.5,by-0.5)),w*3.0);\n      col=mix(col,B,dots); }\n    col=mix(col,C,aas(0.03-abs(by-0.02),w*3.0)*0.8);\n    mask=0.6;\n  } else if(pat<23.5){ // Gingham check\n    float bx=aas(fract(p.x)-0.5,w); float by=aas(fract(p.y)-0.5,w);\n    col=A; col=mix(col,B,bx*0.55); col=mix(col,B,by*0.55);\n    col=mix(col,C,bx*by*0.55); mask=max(bx,by)*0.5;\n  } else if(pat<24.5){ // Ikat: blurred jittered diamond\n    float jit=(vnoise(vec2(p.y*18.0,uSeed))-0.5)*0.14*detailFade(fw,18.0);\n    vec2 ip=vec2(g.x+jit,g.y); float dia=abs(ip.x)+abs(ip.y);\n    float soft=w*3.0+0.035;\n    col=A; col=mix(col,B,aas(0.40-dia,soft)); col=mix(col,C,aas(0.26-dia,soft));\n    col=mix(col,A,aas(0.13-dia,soft)); mask=aas(0.40-dia,soft);\n  } else if(pat<25.5){ // Leopard spots\n    vec2 lp=p*2.2; vec2 lc=floor(lp); vec2 lg=fract(lp)-0.5;\n    float best=9.0; float ringM=0.0;\n    for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){\n      vec2 cc=lc+vec2(float(i),float(j));\n      vec2 ctr=vec2(hash21(cc+uSeed),hash21(cc+47.0))-0.5;\n      float d=length(lg-(vec2(float(i),float(j))+ctr*0.7));\n      if(d<best){ best=d; ringM=hash21(cc+91.0); }\n    }\n    float spot=aas(0.34-best,w*2.2);\n    col=mix(A,C,spot*0.75);\n    float broken=mix(0.65,step(0.35,vnoise(p*9.0)),detailFade(fw,9.0));\n    col=mix(col,B,aas(0.09-abs(best-0.30),w*2.2)*broken);\n    mask=spot;\n  } else if(pat<26.5){ // Pinstripe suiting\n    float line=aas(0.018-abs(fract(p.x)-0.5),w);\n    float line2=aas(0.010-abs(fract(p.x+0.5)-0.5),w);\n    col=A; col=mix(col,B,line); col=mix(col,C,line2*0.7);\n    col=mix(col,B,mix(0.5,fbm(p*2.0),detailFade(fw,5.0))*0.12); mask=line;\n  } else if(pat<27.5){ // Oriental all-over boteh dots\n    vec2 bp=fract(p*2.0)-0.5; float bd=abs(bp.x)+abs(bp.y)*1.3;\n    vec2 bp2=fract(p*2.0+0.5)-0.5; float bd2=abs(bp2.x)+abs(bp2.y)*1.3;\n    col=A; col=mix(col,B,aas(0.24-bd,w*2.0)); col=mix(col,C,aas(0.13-bd,w*2.0));\n    col=mix(col,B,aas(0.05-bd,w*2.0));\n    col=mix(col,C,aas(0.16-bd2,w*2.0)*0.85); col=mix(col,B,aas(0.06-bd2,w*2.0));\n    mask=aas(0.24-bd,w*2.0);\n  } else if(pat<28.5){ // Seventies swirl\n    float sw=sin((p.x*1.4+sin(p.y*2.2)*0.9)*3.14159);\n    float band=fract(sw*0.5+p.y*0.35);\n    col=mix(A,B,aas(band-0.33,w*3.0)); col=mix(col,C,aas(band-0.66,w*3.0));\n    col=mix(col,B,aas(0.05-abs(band-0.33),w*3.0)*0.6); mask=aas(band-0.33,w*3.0);\n  } else if(pat<29.5){ // Chintz floral\n    vec2 fp=p*1.6; vec2 fc=floor(fp); vec2 fg=fract(fp)-0.5;\n    float ang=atan(fg.y,fg.x); float r=length(fg);\n    float petal=0.30+0.10*sin(ang*5.0+rnd*6.28);\n    float flower=aas(petal-r,w*1.6);\n    col=A; col=mix(col,B,flower); col=mix(col,C,aas(0.11-r,w*1.6));\n    vec2 lg=fract(fp+0.5)-0.5; float leaf=aas(0.16-(abs(lg.x)+abs(lg.y)*1.8),w*1.6);\n    col=mix(col,C,leaf*0.75); mask=flower;\n  } else { // Houndstooth\n    vec2 hp=p*2.0; vec2 hg=fract(hp);\n    float chk=mod(floor(hp.x)+floor(hp.y),2.0);\n    float diag=aas(hg.x+hg.y-1.0,w*4.0);\n    float tooth=mix(diag,1.0-diag,chk);\n    float bar=max(aas(0.16-abs(hg.x-0.5),w*2.0),aas(0.16-abs(hg.y-0.5),w*2.0));\n    col=mix(A,B,clamp(tooth*0.85+bar*chk*0.5,0.0,1.0));\n    col=mix(col,C,bar*(1.0-chk)*0.35); mask=tooth;\n  }\n  // dye variation + fibre-level tonal break-up, footprint-faded\n  float dye=mix(0.5,fbm(p*0.8+uSeed*1.7),detailFade(fw,2.5));\n  col*=1.0+(dye-0.5)*0.22*uVariation;\n  return vec4(col,mask);\n}\n\n// Border bands for a rug field: d = distance to field edge in UV (0..0.5),\n// t = coordinate along the nearest edge for guard motifs.\nvec3 borderAt(float d, float t, float bw, float fw){\n  float w=max(fw,0.0015);\n  vec3 col=uEdge;\n  float guard=aas(d-bw*0.22,w)*aas(bw*0.78-d,w);\n  col=mix(col,uC,guard);\n  float dia=abs(fract(t*14.0)-0.5)+abs((d/bw)-0.5);\n  col=mix(col,uB,guard*aas(0.34-dia,w*14.0)*detailFade(fw,14.0));\n  col=mix(col,uB,aas(0.012-abs(d-bw*0.16),w));\n  col=mix(col,uB,aas(0.012-abs(d-bw*0.86),w));\n  col=mix(col,uEdge,aas(bw*0.10-d,w));       // solid outer edge band\n  return col;\n}\n\n// Weave / pile height. p in pattern repeats; fibreScale ~ threads per repeat.\nfloat weaveHeight(vec2 p, float fw){\n  float fs = 34.0;\n  float fadeF=detailFade(fw,fs*0.9);\n  float h=0.5;\n  float wv=uWeave;\n  if(wv<0.5){ // cut pile: short fibre clumps leaning one way\n    h=fbm(vec2(p.x*fs,p.y*fs*0.45)+uSeed)*0.8+0.2*vnoise(p*fs*2.2);\n  } else if(wv<1.5){ // loop pile: rows of loops\n    vec2 lp=vec2(p.x*fs*0.6,p.y*fs*0.6);\n    vec2 lg=fract(lp)-0.5; h=1.0-length(lg)*1.5;\n    h=h*0.7+0.3*vnoise(p*fs);\n  } else if(wv<2.5){ // shag: long wandering strands\n    h=fbm(vec2(p.x*fs*0.8,p.y*fs*0.16)+uSeed);\n  } else if(wv<3.5){ // flatweave: warp ribs\n    h=sin(p.x*fs*1.57)*0.28+0.5+0.22*vnoise(vec2(p.x*fs,p.y*fs*0.3));\n  } else if(wv<4.5){ // velvet: near-smooth, soft clouds\n    fadeF=detailFade(fw,6.0);\n    h=0.5+0.25*mix(0.5,fbm(p*3.0+uSeed),fadeF);\n  } else { // woven fabric: plainweave threads\n    vec2 wp=p*fs*0.8;\n    float over=mod(floor(wp.x)+floor(wp.y),2.0);\n    h=mix(sin(wp.y*3.14159),sin(wp.x*3.14159),over)*0.5+0.5;\n    h=h*0.75+0.25*vnoise(p*fs*1.4);\n  }\n  return mix(0.5,clamp(h,0.0,1.0),fadeF);\n}\n\nvec3 perturbNormal(vec3 n, vec3 pos, float h, float strength){\n  vec3 dpx=dFdx(pos), dpy=dFdy(pos);\n  float dhx=dFdx(h), dhy=dFdy(h);\n  vec3 r1=cross(dpy,n), r2=cross(n,dpx);\n  float det=dot(dpx,r1);\n  vec3 grad=sign(det)*(dhx*r1+dhy*r2);\n  return normalize(abs(det)*n-grad*strength);\n}\nvoid main(){\n  vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N;\n  vec3 V=normalize(uCam-vW);\n  float dist=length(uCam-vW);\n  vec3 albedo; float height=0.5; float rough=uRough; float mask=0.0;\n  float kind=vKind;\n  if(kind>3.5){ // neutral floor the rug sits on (viewer only)\n    float plank=aas(fract(vW.z*1.4)-0.5,max(fwidth(vW.z)*1.4,0.01));\n    albedo=mix(vec3(0.16,0.13,0.10),vec3(0.20,0.16,0.12),plank);\n    albedo*=0.85+0.3*mix(0.5,fbm(vW.xz*2.0),detailFade(fwidth(vW.x)+fwidth(vW.z),4.0));\n    rough=0.8;\n  } else if(kind>0.5 && kind<1.5 && uProjection<0.5){ // rug SIDE: solid edge colour, never pattern\n    float fibre=mix(0.5,fbm(vec2((vW.x+vW.z)*36.0,vW.y*36.0)),detailFade(fwidth(vW.x)+fwidth(vW.z),36.0));\n    albedo=uEdge*(0.72+0.38*fibre);\n    albedo*=0.75+0.25*vUv.y;             // darker toward the floor\n    height=fibre; rough=min(1.0,uRough+0.05);\n  } else if(kind>1.5 && kind<2.5 && uProjection<0.5){ // backing underside\n    float weave=mix(0.5,sin(vUv.x*220.0)*sin(vUv.y*220.0)*0.5+0.5,detailFade(fwidth(vUv.x)+fwidth(vUv.y),35.0));\n    albedo=mix(uEdge*0.45,vec3(0.30,0.27,0.23),0.55)*(0.8+0.35*weave);\n    height=weave; rough=0.98;\n  } else {\n    // top face (kind 0), fabric cushion/curtain (kind 3), or any face\n    // in triplanar mode (sides/backing pattern too, as in Unity)\n    vec2 p; vec2 q; float fw; vec2 wearP;\n    bool rugTop = kind<0.5;\n    if(uProjection>0.5){ // triplanar wall-to-wall, world metres\n      vec3 wgt=pow(abs(N),vec3(uSharp)); wgt/=wgt.x+wgt.y+wgt.z;\n      vec2 px=rot2(vW.zy/uScale,uRotation), py=rot2(vW.xz/uScale,uRotation), pz=rot2(vW.xy/uScale,uRotation);\n      fw=fwidth(py.x)+fwidth(py.y);\n      vec4 s=vec4(0.0);\n      if(wgt.x>0.01) s+=patternAt(px,fract(px),fw)*wgt.x;\n      if(wgt.y>0.01) s+=patternAt(py,fract(py),fw)*wgt.y;\n      if(wgt.z>0.01) s+=patternAt(pz,fract(pz),fw)*wgt.z;\n      albedo=s.rgb; mask=s.a;\n      height=weaveHeight(py,fw);\n      wearP=vW.xz*0.9;\n    } else { // UV: rug field with border inset, or fabric\n      vec2 uv=vUv;\n      float bw = rugTop ? uBorder : 0.0;\n      float d=min(min(uv.x,1.0-uv.x),min(uv.y,1.0-uv.y));\n      vec2 fieldUv = bw>0.001 ? clamp((uv-bw)/(1.0-2.0*bw),0.0,1.0) : uv;\n      p=rot2(fieldUv*uUvScale,uRotation);\n      q=fieldUv;\n      fw=fwidth(p.x)+fwidth(p.y);\n      vec4 s=patternAt(p,q,fw);\n      albedo=s.rgb; mask=s.a;\n      height=weaveHeight(p,fw);\n      wearP=(bw>0.001?fieldUv*2.4:uv*1.8);\n      if(bw>0.001){\n        float along = (d==uv.x||d==1.0-uv.x) ? uv.y : uv.x;\n        vec3 bc=borderAt(d,along,bw,fwidth(uv.x)+fwidth(uv.y));\n        float inBorder=1.0-smoothstep(bw-0.004,bw+0.004,d);\n        albedo=mix(albedo,bc,inBorder);\n        mask=mix(mask,0.7,inBorder);\n      }\n    }\n    // wear: pile crushed pale in traffic lanes; dirt in valleys; sun fade\n    float traffic=mix(0.5,fbm(wearP+uSeed*3.0),detailFade(fwidth(wearP.x)+fwidth(wearP.y),3.0));\n    float worn=uWear*smoothstep(0.45,0.85,traffic);\n    albedo=mix(albedo,albedo*1.25+vec3(0.05),worn*0.55);\n    height=mix(height,0.35,worn*0.6);\n    float dirtM=uDirt*(0.35+0.65*smoothstep(0.6,0.2,height))*(0.4+0.6*mix(0.5,fbm(wearP*1.7+7.0),detailFade(fwidth(wearP.x)+fwidth(wearP.y),5.0)));\n    albedo*=1.0-dirtM*0.45;\n    albedo=mix(albedo,vec3(dot(albedo,vec3(0.333)))*1.06,uFade*0.45);\n    rough=clamp(uRough+worn*0.08-dirtM*0.05,0.05,1.0);\n  }\n  float reliefFade=1.0-smoothstep(5.0,14.0,dist);\n  vec3 n=perturbNormal(N,vW,height*(0.012+uPile*0.05),uWeaveStr*reliefFade*(kind>3.5?0.2:1.0));\n  vec3 L=normalize(uSunDir);\n  float wrap=0.35+uPile*0.3;\n  float ndl=clamp((dot(n,L)+wrap)/(1.0+wrap),0.0,1.0);\n  vec3 hemi=mix(vec3(0.20,0.18,0.16),vec3(0.55,0.58,0.62),n.y*0.5+0.5);\n  vec3 col=albedo*(hemi+vec3(1.15,1.05,0.92)*ndl);\n  // pile sheen: anisotropic highlight along pile lean + fresnel fuzz rim\n  vec3 H=normalize(L+V);\n  vec3 pileRef=mix(vec3(0.0,1.0,0.0),vec3(0.25,0.0,1.0),smoothstep(0.55,0.85,abs(N.y)));\n  vec3 pileDir=normalize(pileRef-N*dot(N,pileRef)+vec3(0.0001));\n  float th=dot(pileDir,H);\n  float aniso=pow(max(0.0,sqrt(max(0.0,1.0-th*th))),mix(60.0,8.0,rough));\n  float sheenAmt=uSheen*(kind>3.5?0.0:1.0);\n  col+=vec3(1.1,1.02,0.9)*aniso*sheenAmt*0.35*ndl*mix(vec3(1.0),albedo*2.2,0.45);\n  float fres=pow(1.0-max(dot(n,V),0.0),3.0);\n  col+=fres*uFuzz*(kind>3.5?0.0:0.28)*mix(vec3(0.9),albedo*2.4,0.5)*(0.35+0.65*ndl);\n  float spec=pow(max(dot(n,H),0.0),mix(90.0,6.0,rough))*(1.0-rough)*0.25;\n  col+=vec3(1.1,1.05,0.95)*spec*ndl;\n  col=mix(col,vec3(0.05,0.07,0.08),smoothstep(9.0,20.0,dist)*0.55);\n  outCol=vec4(pow(max(col,vec3(0.0)),vec3(0.4545)),1.0);\n}\n";
+function compile(t,s){var sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);
+ if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(sh));} return sh;}
+var prog=null,uni={},count=0;
+var loseExt=gl?gl.getExtension("WEBGL_lose_context"):null;
+var ctxLost=false,released=false;
+function initGL(){
+ prog=gl.createProgram();
+ gl.attachShader(prog,compile(gl.VERTEX_SHADER,VERT));
+ gl.attachShader(prog,compile(gl.FRAGMENT_SHADER,FRAG));
+ gl.linkProgram(prog);
+ if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){console.error(gl.getProgramInfoLog(prog));}
+ gl.useProgram(prog);
+ uni={};
+ ["uMVP","uModel","uCam","uSunDir","uPattern","uWeave","uSeed","uVariation","uRotation","uUvScale","uScale","uProjection","uSharp","uA","uB","uC","uEdge","uBorder","uPile","uSheen","uFuzz","uWeaveStr","uRough","uWear","uDirt","uFade"].forEach(function(n){uni[n]=gl.getUniformLocation(prog,n);});
+ buildGeometry();
+}
+if(gl){initGL();}
+function buildGeometry(){
+ var pos=[],nor=[],uv=[],kind=[];
+ function quad(a,b,c,d,n,k,uvs){[a,b,c,a,c,d].forEach(function(v,i){pos.push(v[0],v[1],v[2]);nor.push(n[0],n[1],n[2]);
+   var u=uvs?uvs[[0,1,2,0,2,3][i]]:[0,0];uv.push(u[0],u[1]);kind.push(k);});}
+ // floor
+ quad([-7,0,-5],[-7,0,5],[7,0,5],[7,0,-5],[0,1,0],4,[[0,0],[0,1],[1,1],[1,0]]);
+ // thick rug slab: top kind0, sides kind1 (solid edge), bottom kind2
+ var W=1.9,D=1.3,H=0.055;
+ quad([-W,H,-D],[-W,H,D],[W,H,D],[W,H,-D],[0,1,0],0,[[0,0],[0,1],[1,1],[1,0]]);
+ quad([-W,0,D],[W,0,D],[W,H,D],[-W,H,D],[0,0,1],1,[[0,0],[1,0],[1,1],[0,1]]);
+ quad([W,0,-D],[-W,0,-D],[-W,H,-D],[W,H,-D],[0,0,-1],1,[[0,0],[1,0],[1,1],[0,1]]);
+ quad([W,0,D],[W,0,-D],[W,H,-D],[W,H,D],[1,0,0],1,[[0,0],[1,0],[1,1],[0,1]]);
+ quad([-W,0,-D],[-W,0,D],[-W,H,D],[-W,H,-D],[-1,0,0],1,[[0,0],[1,0],[1,1],[0,1]]);
+ quad([-W,0,D],[-W,0,-D],[W,0,-D],[W,0,D],[0,-1,0],2,[[0,0],[0,1],[1,1],[1,0]]);
+ // cushion: squashed sphere, fabric kind3
+ (function(){var cx=-2.35,cy=0.42,cz=-1.0,rx=0.85,ry=0.42,rz=0.62,la=20,lo=28;
+  function pt(i,j){var th=i/la*Math.PI,ph=j/lo*Math.PI*2;
+   var p=[cx+rx*Math.sin(th)*Math.cos(ph),cy+ry*Math.cos(th),cz+rz*Math.sin(th)*Math.sin(ph)];
+   var n=[Math.sin(th)*Math.cos(ph)/rx,Math.cos(th)/ry,Math.sin(th)*Math.sin(ph)/rz];
+   var l=Math.hypot(n[0],n[1],n[2]);return{p:p,n:[n[0]/l,n[1]/l,n[2]/l],u:[j/lo,i/la]};}
+  for(var i=0;i<la;i++)for(var j=0;j<lo;j++){
+   [pt(i,j),pt(i+1,j),pt(i+1,j+1),pt(i,j),pt(i+1,j+1),pt(i,j+1)].forEach(function(v){
+    pos.push(v.p[0],v.p[1],v.p[2]);nor.push(v.n[0],v.n[1],v.n[2]);uv.push(v.u[0],v.u[1]);kind.push(3);});}})();
+ // curtain: folded vertical plane, fabric kind3
+ (function(){var seg=64,rows=12,x0=0.95,x1=2.8,top=2.45;
+  function pt(i,j){var fx=i/seg,fy=j/rows;var x=x0+(x1-x0)*fx;
+   var z=-2.0+Math.sin(fx*Math.PI*10)*0.14*(0.4+0.6*fy);
+   var dzdx=Math.cos(fx*Math.PI*10)*0.14*(0.4+0.6*fy)*Math.PI*10/(x1-x0);
+   var n=[-dzdx,0,1],l=Math.hypot(n[0],n[2]);
+   return{p:[x,top*(1-fy)+0.02,z],n:[n[0]/l,0,n[2]/l],u:[fx,fy]};}
+  for(var i=0;i<seg;i++)for(var j=0;j<rows;j++){
+   [pt(i,j),pt(i,j+1),pt(i+1,j+1),pt(i,j),pt(i+1,j+1),pt(i+1,j)].forEach(function(v){
+    pos.push(v.p[0],v.p[1],v.p[2]);nor.push(v.n[0],v.n[1],v.n[2]);uv.push(v.u[0],v.u[1]);kind.push(3);});}})();
+ count=pos.length/3;
+ function buf(data,loc,size){var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0);}
+ buf(pos,0,3);buf(nor,1,3);buf(uv,2,2);buf(kind,3,1);
+}
+var yaw=0.5,pitch=0.5,dist=6.6,pointers={},lastPinch=0;
+canvas.addEventListener("pointerdown",function(e){pointers[e.pointerId]=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointermove",function(e){
+ if(!pointers[e.pointerId])return;
+ var prev=pointers[e.pointerId];pointers[e.pointerId]=[e.clientX,e.clientY];
+ var ids=Object.keys(pointers);
+ if(ids.length===2){var a=pointers[ids[0]],b=pointers[ids[1]];
+  var d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+  if(lastPinch>0){dist=Math.min(12,Math.max(2.6,dist*lastPinch/Math.max(d,1)));requestDraw();}
+  lastPinch=d;return;}
+ yaw-=(e.clientX-prev[0])*0.008;
+ pitch=Math.min(1.45,Math.max(0.08,pitch+(e.clientY-prev[1])*0.008));
+ requestDraw();});
+function endPointer(e){delete pointers[e.pointerId];if(Object.keys(pointers).length<2)lastPinch=0;}
+canvas.addEventListener("pointerup",endPointer);
+canvas.addEventListener("pointercancel",endPointer);
+canvas.addEventListener("wheel",function(e){e.preventDefault();
+ dist=Math.min(12,Math.max(2.6,dist*(1+Math.sign(e.deltaY)*0.08)));requestDraw();},{passive:false});
+function sub(a,b){return[a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+function cross(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+function norm(a){var l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l];}
+function mul(A,B){var o=new Array(16).fill(0);
+ for(var c=0;c<4;c++)for(var r=0;r<4;r++)for(var k=0;k<4;k++)o[c*4+r]+=A[k*4+r]*B[c*4+k];return o;}
+function mvp(aspect){
+ var dEff=dist*(aspect<0.9?1.5:aspect<1.3?1.2:1.0);
+ var eye=[dEff*Math.cos(pitch)*Math.sin(yaw),dEff*Math.sin(pitch)+0.3,dEff*Math.cos(pitch)*Math.cos(yaw)];
+ var tgt=[0.05,0.42,-0.35];
+ var f=norm(sub(tgt,eye)),r=norm(cross(f,[0,1,0])),u=cross(r,f);
+ var view=[r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,eye),-dot(u,eye),dot(f,eye),1];
+ var t=1/Math.tan(0.42),near=0.1,far=60;
+ var proj=[t/aspect,0,0,0,0,t,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0];
+ return{m:mul(proj,view),eye:eye};}
+function resize(){var dpr=Math.min(window.devicePixelRatio||1,2);
+ var w=canvas.clientWidth,h=canvas.clientHeight;
+ if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);} }
+function draw(){if(!gl)return;resize();
+ gl.viewport(0,0,canvas.width,canvas.height);
+ gl.enable(gl.DEPTH_TEST);
+ if(state.cull===0){gl.disable(gl.CULL_FACE);}
+ else{gl.enable(gl.CULL_FACE);gl.cullFace(state.cull===1?gl.FRONT:gl.BACK);}
+ gl.clearColor(0.07,0.055,0.04,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ var cam=mvp(canvas.width/Math.max(canvas.height,1));
+ gl.uniformMatrix4fv(uni.uMVP,false,cam.m);
+ gl.uniformMatrix4fv(uni.uModel,false,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+ gl.uniform3fv(uni.uCam,cam.eye);
+ var sa=state.sun*Math.PI/180;
+ gl.uniform3f(uni.uSunDir,Math.sin(sa)*0.8,0.85,Math.cos(sa)*0.55);
+ function F(n,v){gl.uniform1f(uni[n],v);}
+ F("uPattern",state.pattern);F("uWeave",state.weave);F("uSeed",state.seed);
+ F("uVariation",state.var);F("uRotation",state.rotation);F("uUvScale",state.uvScale);
+ F("uScale",state.scale);F("uProjection",state.projection);F("uSharp",state.sharp);
+ gl.uniform3fv(uni.uA,hexRgb(state.A));gl.uniform3fv(uni.uB,hexRgb(state.B));
+ gl.uniform3fv(uni.uC,hexRgb(state.C));gl.uniform3fv(uni.uEdge,hexRgb(state.edge));
+ F("uBorder",state.border);F("uPile",state.pile);F("uSheen",state.sheen);F("uFuzz",state.fuzz);
+ F("uWeaveStr",state.weaveStr);F("uRough",state.rough);F("uWear",state.wear);
+ F("uDirt",state.dirt);F("uFade",state.fade);
+ gl.drawArrays(gl.TRIANGLES,0,count);}
+var drawQueued=false,rafId=0;
+function requestDraw(){if(!gl||drawQueued||ctxLost||document.hidden)return;drawQueued=true;
+ rafId=requestAnimationFrame(function(){drawQueued=false;rafId=0;draw();});}
+function stopLoop(){if(rafId){cancelAnimationFrame(rafId);rafId=0;}drawQueued=false;}
+window.addEventListener("resize",requestDraw);
+/* GPU release rule: stop drawing while the page is hidden, release the
+   WebGL context when the page is left, and restore + reinitialise the
+   preview cleanly when returning from the back/forward cache. */
+canvas.addEventListener("webglcontextlost",function(e){e.preventDefault();ctxLost=true;stopLoop();},false);
+canvas.addEventListener("webglcontextrestored",function(){ctxLost=false;released=false;if(gl)initGL();requestDraw();},false);
+document.addEventListener("visibilitychange",function(){
+ if(document.hidden){stopLoop();}
+ else if(!ctxLost){requestDraw();}});
+window.addEventListener("pagehide",function(){stopLoop();
+ if(loseExt){released=true; loseExt.loseContext(); }});
+window.addEventListener("pageshow",function(e){
+ if(e.persisted&&released){
+  if(loseExt&&typeof loseExt.restoreContext==="function"){loseExt.restoreContext();}
+  else if(loseExt&&typeof loseExt.forceContextRestore==="function"){loseExt.forceContextRestore();}
+  else if(gl&&typeof gl.forceContextRestore==="function"){gl.forceContextRestore();}
+ }});
+var inputs={},vals={},rows={};
+var controlsEl=document.getElementById("controls");
+GROUPS.forEach(function(group,gi){
+ var det=document.createElement("details");det.open=(gi===0);
+ var sum=document.createElement("summary");sum.textContent=group[0];det.appendChild(sum);
+ group[1].forEach(function(c){
+  var row=document.createElement("div");row.className="row";
+  var lab=document.createElement("label");lab.textContent=c.label;lab.htmlFor="ctl-"+c.k;
+  var inp,val=document.createElement("span");val.className="val";
+  if(c.type==="select"){inp=document.createElement("select");
+   c.opts.forEach(function(o,i){var op=document.createElement("option");op.value=i;op.textContent=o;inp.appendChild(op);});
+   inp.addEventListener("change",function(){state[c.k]=parseInt(inp.value,10);val.textContent=state[c.k];markCustom();});
+  }else if(c.type==="color"){inp=document.createElement("input");inp.type="color";
+   inp.addEventListener("input",function(){state[c.k]=inp.value;val.textContent=inp.value;markCustom();});
+  }else{inp=document.createElement("input");inp.type="range";
+   inp.min=c.min;inp.max=c.max;inp.step=c.step;
+   inp.addEventListener("input",function(){state[c.k]=parseFloat(inp.value);
+    val.textContent=fmt(state[c.k]);markCustom();});}
+  inp.id="ctl-"+c.k;inputs[c.k]=inp;vals[c.k]=val;rows[c.k]=row;
+  row.appendChild(lab);row.appendChild(inp);row.appendChild(val);det.appendChild(row);});
+ controlsEl.appendChild(det);});
+function fmt(v){return (Math.round(v*1000)/1000).toString();}
+function syncControls(){Object.keys(inputs).forEach(function(k){var e=inputs[k];
+ e.value=state[k];vals[k].textContent=(typeof state[k]==="number")?fmt(state[k]):state[k];});
+ refreshMode();}
+function refreshMode(){
+ var tri=state.projection>0.5;
+ [["scale",!tri],["sharp",!tri],["uvScale",tri],["border",tri],["edge",tri]]
+ .forEach(function(pair){var k=pair[0],dis=pair[1];
+  if(inputs[k])inputs[k].disabled=dis;
+  if(rows[k])rows[k].style.opacity=dis?"0.42":"1";});
+ var note=document.getElementById("mode-note");
+ if(note)note.textContent=tri?
+  "Triplanar mode: UV Scale, Border Width and Edge Colour are inactive (greyed) — pattern is in world metres on every face, rug sides included. That is the wall-to-wall route; switch Projection to UV for a bordered rug or fabric.":
+  "UV mode: Pattern Scale and Triplanar Blend Sharpness are inactive (greyed) — switch Projection to Triplanar for wall-to-wall carpet in metres. Border Width and Edge Colour act on the rug slab; the cushion and curtain are fabric instances (Border Width 0 in Unity).";}
+var presetBtns=[];
+var presetsEl=document.getElementById("presets");
+PRESETS.forEach(function(p,i){var b=document.createElement("button");b.type="button";b.textContent=p.name;
+ b.addEventListener("click",function(){applyPreset(i);});
+ presetsEl.appendChild(b);presetBtns.push(b);});
+function applyPreset(i){var p=PRESETS[i];
+ ["pattern","weave","uvScale","scale","A","B","C","edge","border","pile","sheen","fuzz","rough","wear","dirt","fade","var"].forEach(function(k){state[k]=p[k];});
+ state.projection=p.proj;
+ presetBtns.forEach(function(b,j){b.classList.toggle("on",j===i);});
+ syncControls();requestDraw();}
+function markCustom(){presetBtns.forEach(function(b){b.classList.remove("on");});refreshMode();requestDraw();}
+applyPreset(0);
+/* step tick boxes, saved on this device per part */
+document.querySelectorAll("ol.step-checklist").forEach(function(ol){
+ var group=ol.getAttribute("data-group"),KEY="carpet-fabric-ticks-"+group,saved=[];
+ try{saved=JSON.parse(localStorage.getItem(KEY)||"[]");}catch(e){saved=[];}
+ var prog=document.createElement("div");prog.className="step-progress";
+ prog.innerHTML='<span class="count"></span><span class="track"><span class="fill" style="display:block"></span></span><button type="button" class="step-reset">Reset ticks for this part</button><span>Ticks save on this device, separately for each part.</span>';
+ ol.parentNode.insertBefore(prog,ol);
+ var boxes=[];
+ function update(){var done=boxes.filter(function(b){return b.checked;}).length;
+  prog.querySelector(".count").textContent=done+" / "+boxes.length+" done";
+  prog.querySelector(".fill").style.width=(boxes.length?done/boxes.length*100:0)+"%";
+  boxes.forEach(function(b){b.closest("li").classList.toggle("done",b.checked);});
+  try{localStorage.setItem(KEY,JSON.stringify(boxes.map(function(b){return b.checked?1:0;})));}catch(e){}}
+ prog.querySelector(".step-reset").addEventListener("click",function(){
+  boxes.forEach(function(b){b.checked=false;});update();});
+ Array.prototype.slice.call(ol.children).forEach(function(li,idx){
+  var body=document.createElement("span");body.className="step-body";
+  while(li.firstChild)body.appendChild(li.firstChild);
+  var num=document.createElement("span");num.className="step-num";num.textContent=(idx+1)+".";
+  var tick=document.createElement("label");tick.className="step-tick";
+  tick.setAttribute("aria-label","Mark step "+(idx+1)+" done");
+  var box=document.createElement("input");box.type="checkbox";box.checked=!!saved[idx];
+  box.addEventListener("change",update);
+  tick.appendChild(box);boxes.push(box);
+  li.appendChild(num);li.appendChild(tick);li.appendChild(body);});
+ update();});
+</script>
+</body>
+</html>
