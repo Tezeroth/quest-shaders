@@ -6,15 +6,6 @@ downloadable Unity package with a ready-made material.
 
 **The main objective of this project is to make world builders' lives easier.**
 
-## Screenshots
-
-| | | |
-|---|---|---|
-| ![Birds](assets/thumb-birds.jpg) | ![Dry Stone Wall](assets/thumb-dry-stone-wall.jpg) | ![Storm Sky](assets/thumb-storm.jpg) |
-| Birds | Dry Stone Wall | Storm Sky |
-| ![Water](assets/thumb-water.jpg) | ![Wood Planks & Beams](assets/thumb-wood.jpg) | ![Wallpaper](assets/thumb-wallpaper.jpg) |
-| Water | Wood Planks & Beams | Wallpaper |
-
 ## What's here
 
 | Folder | What it is |
@@ -41,16 +32,10 @@ On GitHub Pages the same structure is the site.
 
 ## Note on this copy
 
-This repository is the complete library: text layer exported from the
-Muse-hosted library on 25 December 2026, and all binary files (texture sets,
-Unity download packages, audio) pushed from the owner's PC on 26 December
-2026 (commit `6b519a4`). The GitHub Pages site serves this same tree.
-Leather & Upholstery is not included — its page is finished but its sharing
-is blocked by an image check, and the owner has not cleared it.
-
-## Working on this repo
-
-**Read [`HANDOVER.md`](HANDOVER.md) first.** It carries the project rules,
-the packaging standard, what is parked or deleted, the known open faults and
-the build queue — everything an incoming developer or agent needs to
-continue the work without breaking the owner's requirements.
+This repository was exported from the Muse-hosted library on 25 December 2026.
+The pages' code and text are complete; the large binary files (texture sets and
+Unity download packages) are carried in the full export archive held by the
+owner and are pushed to this repo from a full git client, because the
+connector used for the initial upload can only transfer text files.
+Leather & Upholstery is not included yet — its page is finished but its
+sharing is blocked by an image check, and the owner has not cleared it.
