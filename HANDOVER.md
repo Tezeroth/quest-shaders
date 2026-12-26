@@ -39,9 +39,9 @@ each for VRChat, then AltspaceVR, then WebXR/A-Frame — in that order.
 | `quest-3d-assets/` | 3D assets companion page |
 | `README.md` | Public index of the library |
 
-State at handover (26 Dec 2026): **49 VRChat shaders live, 33 AltspaceVR
+State at handover (26 Dec 2026): **50 VRChat shaders live, 33 AltspaceVR
 editions in this repo.** Catalogue numbers run 1–52; #41 and #46 were deleted
-(see below), #47 is Leather (excluded, see below), #52 is Birds, the newest.
+(see below), #47 is Leather (added 26 Dec 2026, see below), #52 is Birds, the newest.
 
 ## How a shader page is built
 
@@ -104,9 +104,11 @@ editions in this repo.** Catalogue numbers run 1–52; #41 and #46 were deleted
   Ground Fog fisheye, Terracotta pitch-black preview, Modular Road
   integration (never destroy the original Asphalt page; snapshot and owner
   review first).
-- Leather & Upholstery (#47): page finished but **excluded from this repo**
-  at the owner's order (an image content check blocked its sharing). Do not
-  add it until he clears it.
+- Leather & Upholstery (#47): **added to this repo on 26 Dec 2026 at the
+  owner's order** — page, textures and Unity package are in
+  `shaders/leather-upholstery-shader/`, carded on the main page and live on
+  the splash. Its Muse-hosted sharing is still blocked by an image check;
+  that affects only the Muse copy, not this repo.
 
 ## Known open faults
 
