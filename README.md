@@ -6,6 +6,15 @@ downloadable Unity package with a ready-made material.
 
 **The main objective of this project is to make world builders' lives easier.**
 
+## Screenshots
+
+| | | |
+|---|---|---|
+| ![Birds](assets/thumb-birds.jpg) | ![Dry Stone Wall](assets/thumb-dry-stone-wall.jpg) | ![Storm Sky](assets/thumb-storm.jpg) |
+| Birds | Dry Stone Wall | Storm Sky |
+| ![Water](assets/thumb-water.jpg) | ![Wood Planks & Beams](assets/thumb-wood.jpg) | ![Wallpaper](assets/thumb-wallpaper.jpg) |
+| Water | Wood Planks & Beams | Wallpaper |
+
 ## What's here
 
 | Folder | What it is |
