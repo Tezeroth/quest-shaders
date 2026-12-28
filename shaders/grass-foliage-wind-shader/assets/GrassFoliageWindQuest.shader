@@ -1,3 +1,25 @@
+// ---- FIX NOTES: black stretched streaks in VRChat ----------------------
+// SYMPTOM: long black triangles across the grass in VRChat. They went
+//   away with the material switched to Unlit/Color.
+// CAUSE: the distance-fade keep test used each VERTEX's camera distance.
+//   A collapsed vertex is moved to float4(2,2,2,1), off-screen. When only
+//   one vertex of a blade failed the test, the triangle stretched out to
+//   that point. Black = the collapsed vertex's colours are zero.
+// EVIDENCE: the streaks in a VRChat screenshot all aimed at the place
+//   where (2,2) lands on screen.
+// FIX (needs BOTH files):
+//   1. GrassPatchGenerator.cs stores the blade root in TEXCOORD2, the
+//      same value on all 3 vertices.
+//   2. GrassFoliageWindQuest.shader measures the fade from that root, and
+//      from the midpoint of the two eyes in VR.
+//   Also: per-vertex camDist is now only computed for the cloud texture.
+// AFTER UPDATING: delete and regenerate all grass. Old meshes have no
+//   TEXCOORD2, so their fade would be measured from the object's origin.
+// RULE: anything that decides whether to collapse a vertex must give the
+//   same answer for all 3 vertices of a blade.
+// STATUS: not yet compiled in Unity or tested in VRChat.
+// -------------------------------------------------------------------------
+//
 // Grass & Foliage Wind — Quest / VRChat (Unity 2022.3, Built-in Render Pipeline)
 // Untextured grass blades, ONE TRIANGLE EACH (3 vertices: root pair + tip),
 // in merged sector/cell chunk meshes (one draw call per chunk, sectors
@@ -54,6 +76,10 @@
 //   G = per-blade random variation, B = per-blade phase
 //   A = baked light/shadow tint (1 = full light; FBX/foliage meshes
 //       without painted alpha read as 1)
+// TEXCOORD2 (grass mode) = blade root position in object space, the
+// SAME value on all 3 vertices. The distance fade is measured from it,
+// so a blade is always kept or collapsed as a whole. Meshes made by an
+// older generator do not have it: regenerate them.
 // Mesh-scattered grass (generator Route E) also writes uv.x = root
 // height; tick "Mesh-scattered grass" on the material for that route
 // only, so height scaling works around roots at different heights.
@@ -186,6 +212,7 @@ Shader "Quest/Grass Foliage Wind"
                 float4 tangent : TANGENT; // xyz = blade right, w = signed half-width
                 float4 color : COLOR;     // R height, G/B randoms, A baked tint
                 float2 uv : TEXCOORD0;    // foliage/UV-height; Route E uv.x = root height
+                float3 bladeRoot : TEXCOORD2; // same value on all 3 vertices
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -296,17 +323,28 @@ Shader "Quest/Grass Foliage Wind"
                 float3 localPos = v.vertex.xyz;
                 float3 worldPos = mul(unity_ObjectToWorld,
                                       float4(localPos, 1.0)).xyz;
-                // Camera distance is read by the grass distance fade
-                // and by the cloud-texture mip choice. In foliage mode
-                // with procedural cloud neither reads it, so the
-                // distance (a sqrt per vertex) is not computed there.
-                #if !defined(_FOLIAGE_MODE) || defined(_CLOUDSOURCE_TEXTURE)
+                // Per-vertex camera distance is only read by the
+                // cloud-texture mip choice.
+                #if defined(_CLOUDSOURCE_TEXTURE)
                     float camDist = distance(worldPos, _WorldSpaceCameraPos);
                 #else
                     float camDist = 0.0;
                 #endif
                 #if !defined(_FOLIAGE_MODE)
-                    float fadeT = saturate((camDist - _FadeStart)
+                    // Distance fade is per BLADE, never per vertex: all
+                    // three vertices must reach the same keep result, or
+                    // one gets thrown off-screen alone and the triangle
+                    // stretches into a black streak.
+                    float3 rootWS = mul(unity_ObjectToWorld,
+                                        float4(v.bladeRoot, 1.0)).xyz;
+                    // Midpoint of the eyes, so both eyes agree too.
+                    #if defined(USING_STEREO_MATRICES)
+                        float3 fadeCam = 0.5 * (unity_StereoWorldSpaceCameraPos[0]
+                                              + unity_StereoWorldSpaceCameraPos[1]);
+                    #else
+                        float3 fadeCam = _WorldSpaceCameraPos;
+                    #endif
+                    float fadeT = saturate((distance(rootWS, fadeCam) - _FadeStart)
                                   / max(_FadeEnd - _FadeStart, 0.001));
                 #else
                     float fadeT = 0.0; // foliage has no distance fade
@@ -315,8 +353,9 @@ Shader "Quest/Grass Foliage Wind"
                 #if !defined(_FOLIAGE_MODE)
                     // Density thinning + distance fade keep test FIRST:
                     // a collapsed blade early-outs before any gust,
-                    // cloud or colour maths. Same hash on all 3
-                    // vertices, so the whole blade goes together.
+                    // cloud or colour maths. Same hash and same root
+                    // distance on all 3 vertices, so the whole blade
+                    // goes together.
                     // At density 1 every hash in [0,1) passes
                     // step(hash, 1), so the hash itself is skipped;
                     // below 1 the same hash decides as before. The
@@ -515,4 +554,6 @@ Shader "Quest/Grass Foliage Wind"
     // fails to compile you get pink grass and a Console error naming
     // the line — fix that, do not rely on a fallback hiding it.
     FallBack Off
+
+    CustomEditor "GrassWindShaderGUI"
 }

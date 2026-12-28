@@ -1,3 +1,25 @@
+// ---- FIX NOTES: black stretched streaks in VRChat ----------------------
+// SYMPTOM: long black triangles across the grass in VRChat. They went
+//   away with the material switched to Unlit/Color.
+// CAUSE: the distance-fade keep test used each VERTEX's camera distance.
+//   A collapsed vertex is moved to float4(2,2,2,1), off-screen. When only
+//   one vertex of a blade failed the test, the triangle stretched out to
+//   that point. Black = the collapsed vertex's colours are zero.
+// EVIDENCE: the streaks in a VRChat screenshot all aimed at the place
+//   where (2,2) lands on screen.
+// FIX (needs BOTH files):
+//   1. GrassPatchGenerator.cs stores the blade root in TEXCOORD2, the
+//      same value on all 3 vertices.
+//   2. GrassFoliageWindQuest.shader measures the fade from that root, and
+//      from the midpoint of the two eyes in VR.
+//   Also: per-vertex camDist is now only computed for the cloud texture.
+// AFTER UPDATING: delete and regenerate all grass. Old meshes have no
+//   TEXCOORD2, so their fade would be measured from the object's origin.
+// RULE: anything that decides whether to collapse a vertex must give the
+//   same answer for all 3 vertices of a blade.
+// STATUS: not yet compiled in Unity or tested in VRChat.
+// -------------------------------------------------------------------------
+//
 // Grass Patch Generator — editor tool for GrassFoliageWindQuest.shader
 // Unity 2022.3.22f1 / Built-in Render Pipeline / VRChat standalone Quest.
 //
@@ -22,13 +44,16 @@
 //     not read lightmaps/light probes — the baked tint is how a shaded
 //     slope gets darker grass.
 //   - tangent.xyz = blade right vector, tangent.w = signed half-width
-//   - NO normals. Flat routes also write NO UVs (~102 bytes/blade:
-//     position 36 + tangent 48 + colour 12 + 16-bit indices 6). The mesh
-//     route adds one UV channel (uv.x = root height) so the shader can
-//     scale blade height around roots that sit at different heights;
-//     that route is ~126 bytes/blade. Trade-off of one triangle, plainly:
-//     no mid joint, so wind moves the tip and the straight blade pivots
-//     from its root — tip sway, not a curved bend.
+//   - UV channel 2 (TEXCOORD2) = blade root position, the SAME value on
+//     all three vertices, so the shader fades/collapses a blade as one
+//     unit.
+//   - NO normals. Flat routes write no UV0 (~174 bytes/blade
+//     uncompressed: position 36 + tangent 48 + colour 48 + root 36 +
+//     16-bit indices 6). The mesh route adds UV0 (uv.x = root height)
+//     so the shader can scale blade height around roots that sit at
+//     different heights; that route is ~198 bytes/blade. Trade-off of
+//     one triangle, plainly: no mid joint, so wind moves the tip and the
+//     straight blade pivots from its root — tip sway, not a curved bend.
 //
 // CULLING — SECTOR CHUNKS: Unity culls per renderer, so one whole ring
 // mesh is drawn even when you look the other way. The ring set is split
@@ -819,6 +844,7 @@ public class GrassPatchGenerator : EditorWindow
         var vertices = new Vector3[count * 3];
         var tangents = new Vector4[count * 3];
         var colours = new Color[count * 3];
+        var bladeRoots = new Vector3[count * 3];
         var uvs = writeRootHeightUV ? new Vector2[count * 3] : null;
         var triangles = new int[count * 3];
         float maxHeightInChunk = 0f;
@@ -844,6 +870,9 @@ public class GrassPatchGenerator : EditorWindow
             colours[v]     = new Color(0f, b.variation, b.phase, b.tint);
             colours[v + 1] = new Color(0f, b.variation, b.phase, b.tint);
             colours[v + 2] = new Color(1f, b.variation, b.phase, b.tint);
+            // Same anchor on all three vertices: the shader's distance
+            // fade uses it, so a blade is kept or collapsed as a whole.
+            bladeRoots[v] = bladeRoots[v + 1] = bladeRoots[v + 2] = b.root;
             if (uvs != null)
             {
                 // uv.x = root height, so the shader scales blade height
@@ -862,6 +891,7 @@ public class GrassPatchGenerator : EditorWindow
         mesh.SetTangents(tangents);
         mesh.SetColors(colours);
         if (uvs != null) mesh.SetUVs(0, new List<Vector2>(uvs));
+        mesh.SetUVs(2, new List<Vector3>(bladeRoots)); // TEXCOORD2
         mesh.SetTriangles(triangles, 0);
         mesh.RecalculateBounds();
         // Pad bounds: GPU wind displacement does not update CPU bounds.
