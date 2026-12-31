@@ -41,7 +41,7 @@ Shader "QuestShaders/Dirt Path & Ground Blend"
     {
         [Enum(Ground,0,Ribbon,1)] _Mode ("Mode", Float) = 0
 
-        [Header(Ground material (surrounding ground))]
+        [Header(Ground material - surrounding ground)]
         _GroundAlbedoHeight ("Ground Albedo (RGB) + Height (A)", 2D) = "white" {}
         _GroundNormal ("Ground Normal", 2D) = "bump" {}
         _GroundScale ("Ground Scale (tiles per metre, planar XZ)", Float) = 0.3333
@@ -49,7 +49,7 @@ Shader "QuestShaders/Dirt Path & Ground Blend"
         _GroundSmoothness ("Ground Smoothness", Range(0,1)) = 0.05
         _GroundPriority ("Ground Priority", Range(0.01,2)) = 1
 
-        [Header(Dirt material (the path / worn material))]
+        [Header(Dirt material - the path / worn material)]
         _DirtAlbedoHeight ("Dirt Albedo (RGB) + Height (A)", 2D) = "white" {}
         _DirtNormal ("Dirt Normal", 2D) = "bump" {}
         _DirtScale ("Dirt Scale (Ground: tiles per metre. Ribbon: unused, UVs carry scale)", Float) = 0.3333
@@ -57,7 +57,7 @@ Shader "QuestShaders/Dirt Path & Ground Blend"
         _DirtSmoothness ("Dirt Smoothness", Range(0,1)) = 0.1
         _DirtPriority ("Dirt Priority", Range(0.01,2)) = 1
 
-        [Header(Mask (Ground mode))]
+        [Header(Mask - Ground mode)]
         [Enum(Vertex Colour R,0,Coverage Texture,1,Ribbon U,2)] _MaskMode ("Mask Source", Float) = 1
         _CoverageTex ("Coverage Texture (R = path mask, sRGB off)", 2D) = "black" {}
         _PatchOrigin ("Patch Origin (world XZ stored in XY)", Vector) = (0,0,0,0)
@@ -78,7 +78,7 @@ Shader "QuestShaders/Dirt Path & Ground Blend"
         _CentreRidgeGrass ("Centre Ridge Grass (cart tracks)", Range(0,1)) = 0.6
         _WornCentreLighten ("Worn Centre Lighten", Range(0,0.5)) = 0.15
 
-        [Header(Damp (mud as a state, both modes))]
+        [Header(Damp - mud as a state in both modes)]
         _DampDarken ("Damp Darken (1 = off)", Range(0.3,1)) = 0.7
         _DampSmoothnessBoost ("Damp Smoothness Boost", Range(0,1)) = 0.35
     }
