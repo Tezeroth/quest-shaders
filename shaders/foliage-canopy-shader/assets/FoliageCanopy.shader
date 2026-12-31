@@ -67,7 +67,7 @@ Shader "QuestShaders/Foliage Canopy"
         _TranslucencyPower ("Translucency Power (SG form, ~3)", Float) = 3
         _TranslucencyDistortion ("Translucency Distortion (normal bend)", Range(0,1)) = 0.1
 
-        [Header(Wind - vertex shader only - masks in vertex colour)]
+        [Header(Wind vertex masks in vertex colour)]
         [Toggle] _WIND_ON ("Wind On (uniform gate)", Float) = 1
         _WindStrength ("Wind Strength (branch sway, ~0.35 m at tips at 1)", Range(0,1)) = 0.25
         _WindFlutter ("Wind Flutter (per-card, ~3 cm at 1)", Range(0,1)) = 0.35
