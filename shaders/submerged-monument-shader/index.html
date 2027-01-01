@@ -1552,9 +1552,12 @@ void main()
    exactly what the shader does: from inside, ONE cubemap sample by
    view direction (plus a wobble and a fresnel edge tint); from
    outside, the dome stands in the owner's cyberspace environment
-   — its own cubemap, baked from his scene shader by direction
-   and kept alive a face at a time — and its glossy shell reflects
-   that. No raymarching anywhere — direction sampling only, which
+   — on the high tier the background is that scene evaluated per
+   pixel (DIRECT: no bake, correct from the first outside frame),
+   while the glossy shell reflects a cubemap of the same scene,
+   baked on its own separated path and kept alive a face at a
+   time; on the phone tier the outside stays on the 384 cubemap
+   for both. No raymarching anywhere — direction sampling only, which
    is the point.
    ================================================================ */
 
@@ -1566,7 +1569,9 @@ var VERT_SRC = [
 /* ---------------- DIAGNOSTIC MODE (hidden: ?diag=1) ----------------
    Rung 0 + Rung 1 of the performance experiment ladder. Enabled ONLY
    when the page address carries ?diag=1. With diag off, nothing in
-   this block runs beyond the parameter check above the block: no
+   this block runs beyond the parameter check above the block and
+   directActive() (which the production DIRECT background consults:
+   diag off means DIRECT on the high tier): no
    panel, no timers, no extra program, no behaviour change. With
    diag on, a small monospace readout in the corner of the preview
    shows load-stage timings, per-program compile+link times, and —
@@ -1574,7 +1579,7 @@ var VERT_SRC = [
    per-pass split (GPU timer queries where the browser exposes
    EXT_disjoint_timer_query, CPU timing around the passes
    otherwise, labelled either way). The Rung 1 stub toggle (panel
-   button, or the B key) swaps the cyberspace bake to a SEPARATE
+   button, or the B key) swaps the reflection bake to a SEPARATE
    stub program whose fragment shader returns one flat colour and
    never runs the supplied scene shader at all — the cubemap
    machinery, face size, re-bake loop and cadence, the transparent
@@ -1590,7 +1595,11 @@ var DIAG_ON = (function(){
     return /[?&]diag=1(?:&|$)/.test(q);
   } catch (e) { return false; }
 })();
-var diagMode = "real"; /* "real" | "stub" | "direct" — cycled by the panel button / B key */
+var diagMode = "direct"; /* "real" | "stub" | "direct" — cycled by the panel button / B key.
+   Starts on "direct" because DIRECT is the production outside
+   background on the high tier (see directActive below): the
+   panel opens showing the shipped configuration, and cycling
+   to REAL or STUB is a comparison against it, not the default. */
 var cyberStubProg = null, STU = {};
 var cyberDirectProg = null, DU = {};
 var diagBenchBtn = null;
@@ -1682,7 +1691,7 @@ function diagQPoll(){
 function diagBakePass(){
   var q = diagQBegin();
   var t0 = performance.now();
-  stepCyberBake();
+  stepReflBake();
   diagPass.bakeCpu = performance.now() - t0;
   diagQEnd(q, "bake");
 }
@@ -1709,16 +1718,25 @@ function diagSetMode(m){
   diagMode = m;
   if (diagStubBtn){
     diagStubBtn.textContent = "Cyberspace mode: " + m.toUpperCase() + " — tap to cycle (B)";
-    diagStubBtn.setAttribute("aria-pressed", m !== "real" ? "true" : "false");
+    diagStubBtn.setAttribute("aria-pressed", m !== "direct" ? "true" : "false");
   }
   diagRender();
 }
 function diagCycleMode(){
   diagSetMode(DIAG_MODES[(DIAG_MODES.indexOf(diagMode) + 1) % DIAG_MODES.length]);
 }
-/* DIRECT is a HIGH-tier-only experiment: the phone tier never
+/* DIRECT is the PRODUCTION outside background on the HIGH
+   tier: with diag off it is simply on — no toggle, no bake,
+   nothing to cook after a refresh. Under ?diag=1 the panel's
+   REAL / STUB / DIRECT cycle can still select the old cubemap
+   background (REAL) or the flat-colour bake (STUB) for
+   comparison. DIRECT is HIGH-tier only: the phone tier never
    leaves the cubemap path. */
-function diagDirectActive(){ return DIAG_ON && diagMode === "direct" && Q.hq; }
+function directActive(){
+  if (!Q.hq) return false;
+  if (!DIAG_ON) return true;
+  return diagMode === "direct";
+}
 function diagBenchLine(size, r){
   var s = "bench " + size + ": total " + r.wall.toFixed(1) + " ms · " + (r.wall / 6).toFixed(2) + " ms/face (wall, performance.now + gl.finish)";
   if (r.gpu !== null && r.gpu !== undefined) s += "\n  GPU timer: total " + r.gpu.toFixed(1) + " ms · " + (r.gpu / 6).toFixed(2) + " ms/face (EXT_disjoint_timer_query)";
@@ -1736,8 +1754,11 @@ function diagBenchLine(size, r){
    live cubemap, tier and cadence are exactly as they were. */
 function diagBenchOneSize(S){
   var tex = makeCubeTexture(S, gl.LINEAR);
-  if (!bakeFB) bakeFB = gl.createFramebuffer();
-  gl.bindFramebuffer(gl.FRAMEBUFFER, bakeFB);
+  /* The bench bakes cyberspace faces, so it runs on the
+     REFLECTION path's own framebuffer (reflFB) — never the
+     interior scenes' bakeFB. The bakes are separated. */
+  if (!reflFB) reflFB = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, reflFB);
   bindTriangle(cyberProg);
   gl.uniform2f(CU.uFaceRes, S, S);
   var q = null;
@@ -1748,7 +1769,7 @@ function diagBenchOneSize(S){
     } catch (e) { diagTimerBroken = true; q = null; }
   }
   var t0 = performance.now();
-  for (var f = 0; f < 6; f++) bakeCyberFace(tex, f, S, simTime);
+  for (var f = 0; f < 6; f++) bakeReflFace(tex, f, S, simTime);
   if (q){
     try {
       diagTimerExt.endQueryEXT(diagTimerExt.TIME_ELAPSED_EXT);
@@ -1828,18 +1849,18 @@ function diagRender(){
   lines.push("timing method: " + diagPass.method);
   var bk = diagPass.bakeGpu !== null ? diagPass.bakeGpu : diagPass.bakeCpu;
   var mn = diagPass.mainGpu !== null ? diagPass.mainGpu : diagPass.mainCpu;
-  lines.push("cyber re-bake pass:  " + diagFmt(bk));
+  lines.push("reflection re-bake:  " + diagFmt(bk));
   lines.push("main render pass:    " + diagFmt(mn));
   lines.push("— cyberspace —");
-  lines.push("cubemap live: " + (cyberHQ ? "1024 HQ" : "384 fast") + (cyberHQBake ? " (1024 upgrade baking)" : ""));
-  lines.push("re-bake cadence: " + (!cyberBaked ? ("filling " + cyberFaces + "/6 faces") : (cyberHQ ? ("1 face / " + CYBER_HI_REBAKE_EVERY + " frames") : "1 face / frame")));
   if (diagMode === "direct"){
-    lines.push("cyber mode: DIRECT" + (Q.hq ? " (per-pixel background; shell reflects the cubemap)" : " — HIGH TIER ONLY: outside view stays on the cubemap"));
+    lines.push("cyber mode: DIRECT" + (Q.hq ? " (production default: per-pixel background; shell reflects the reflection cubemap)" : " — HIGH TIER ONLY: outside view stays on the cubemap"));
   } else if (diagMode === "stub"){
     lines.push("cyber mode: STUB (flat colour bake)");
   } else {
-    lines.push("cyber mode: REAL");
+    lines.push("cyber mode: REAL (cubemap background, pre-DIRECT path)");
   }
+  lines.push("reflection cubemap: " + (reflHQ ? "1024" : "384") + (reflHQBake ? " (1024 upgrade baking)" : "") + (reflTex ? "" : " (not allocated yet)"));
+  lines.push("reflection cadence: " + (!reflBaked ? ("filling " + reflFaces + "/6 faces, 1 face / frame") : ("1 face / " + (reflHQ ? REFL_REBAKE_EVERY_FRAMES : 1) + " frame(s) · full rotation " + (reflHQ ? REFL_REBAKE_EVERY_FRAMES * 6 : 6) + " frames · size " + (reflSizeUsed || (reflHQ ? REFL_HI_SIZE : 384)))));
   lines.push("— scene keys —");
   lines.push("[ = previous scene · ] = next scene");
   lines.push("(work while pointer-locked / in fullscreen)");
@@ -1873,7 +1894,7 @@ function diagInitPanel(){
   diagBenchBtn.addEventListener("click", function(){ diagRunBench(); });
   diagPanel.appendChild(diagBenchBtn);
   box.appendChild(diagPanel);
-  diagSetMode("real");
+  diagSetMode("direct");
   setInterval(diagRender, 300);
 }
 if (DIAG_ON){
@@ -4553,65 +4574,92 @@ function stepHQBake(){
    block above and used as given — its scene maths is not
    rewritten here). It is sampled exactly the way the file's
    interface specifies — SceneColour(normalised world direction,
-   time in seconds) — through the same cubemap machinery as the
-   interior scenes: a dedicated bake program renders the scene
-   into a cubemap face by face, and the main shader only ever
-   samples that cubemap, so the heavy per-pixel work (fbm clouds,
-   lightning, ripple loops) never runs as a full-screen pass.
-   Tier discipline matches the interior bakes: the first bake
-   is the fast one — 384 px faces, on both tiers — and on the
-   HIGH tier the cubemap then gets the interiors' upgrade: a
-   fresh 1024 px cubemap baked progressively, one face per
-   frame in place of the rolling re-bake, its mip chain
+   time in seconds) — in TWO independent ways:
+
+   1. THE BACKGROUND (HIGH tier): DIRECT. A dedicated fullscreen
+      program (cyberDirectProg, see renderCyberDirect) evaluates
+      SceneColour per screen pixel from the camera direction,
+      drawn after the main pass over exactly the pixels the main
+      pass did not cover with the shell. There is NO background
+      bake on this tier: nothing fills in, nothing cooks after
+      a refresh — the background is the shader itself, full
+      resolution and animating every frame, from the first
+      outside frame. This is the production default with diag
+      on or off (directActive); the ?diag=1 REAL mode restores
+      the old cubemap background for comparison only.
+
+   2. THE SHELL REFLECTION: a cubemap (reflTex) baked from the
+      same scene by a dedicated bake program (cyberProg). This
+      bake path is FULLY SEPARATED from the interior scene
+      bakes, by the owner's explicit order: it owns its state
+      (reflTex / reflBaked / reflFace / reflFaces / reflSizeUsed
+      / reflHQ / reflHQBake / reflTick), its own framebuffer
+      (reflFB — the interiors use bakeFB and never touch
+      reflFB, and this path never touches bakeFB), its own
+      program and uniform map (cyberProg / CU — the interiors
+      use bakeProg / BU), and its own schedule (one step per
+      frame while the visitor is outside, driven from the frame
+      loop independently of stepHQBake and of the idle chain —
+      neither side can delay, overwrite or interleave with the
+      other; the only shared helpers are stateless: the
+      fullscreen-triangle buffer and the cubemap factory, which
+      keep no per-bake state). The interior corruption fault
+      came from shared bake state; separation makes that class
+      of fault impossible between inside and outside.
+
+   Reflection bake shape: the first bake is the fast one —
+   384 px faces, on both tiers — and on the HIGH tier the
+   cubemap then gets its upgrade: a fresh 1024 px cubemap
+   baked progressively, one face per frame, its mip chain
    generated and its min filter switched to trilinear
    (LINEAR_MIPMAP_LINEAR) the moment it completes, swapping
    in as the 384 cubemap is deleted. The animation does not
-   stop at 1024: the rolling re-bake continues there, but
-   throttled to one face every 10 frames, with the mip chain
-   regenerated once per full rotation. The balance, counted
-   whole: one rotation is 60 frames and costs six face bakes
-   (6 x 1048576 = 6291456 heavy-shader px) plus one full
-   mip-chain regeneration (about a third of the six faces'
-   base texels again, 2097152) — 8388608 in total, about
-   139810 px per frame, under the 384 build's
-   one-face-per-frame 147456 px per frame, so the outside
-   frame rate is not worse for the sharper picture. (The
-   mip texels are plain downsamples, far cheaper per texel
-   than the scene shader's pixels, so the true margin is
-   wider than the raw count.) The whole cubemap still
-   refreshes every 60 frames: binary lanes stream, clouds
-   drift, lightning strikes. The PHONE tier is unchanged —
-   384 px faces, one
-   re-baked per frame, no 1024 allocation ever. Anisotropy
-   is 1 via makeCubeTexture. The bake is LAZY and SPREAD
-   OUT: nothing is compiled, allocated or baked for it at
-   first load — the program compiles and the cubemap fills
-   only when the visitor first goes outside, and no call
-   ever bakes more than ONE face, so the heavy shader never
-   lands as a single blocking spike. The six faces arrive
-   one per frame once the visitor is outside; after that the
-   rotation above keeps the scene alive at a bounded, spread
-   cost. Its textures join the same release discipline as
-   every other allocation: a replacement deletes the
-   previous cubemap (the upgrade swap included), an
-   in-progress upgrade is dropped with the rest, and
-   forgetGLHandles drops its handles on context loss. */
-var cyberTex = null;
-var cyberBaked = false;
-var cyberFace = 0;
-var cyberFaces = 0;
-var cyberSizeUsed = 0;
-/* HIGH-tier upgrade state, mirroring the interiors' hqBake:
-   cyberHQ is true once the displayed cubemap is the 1024
-   mipmapped one; cyberHQBake holds the in-progress upgrade
-   ({ tex, f }) while its faces bake one per frame; cyberTick
-   throttles the 1024 rolling re-bake (see the balance note
-   in the section comment above). */
-var cyberHQ = false;
-var cyberHQBake = null;
-var cyberTick = 0;
-var CYBER_HI_SIZE = 1024;
-var CYBER_HI_REBAKE_EVERY = 10;
+   stop at 1024: the rolling re-bake refreshes ONE FACE PER
+   FRAME there too — a full rotation every 6 frames — with
+   the mip chain regenerated once per rotation, so the
+   reflection stays LIVE (binary lanes stream, clouds drift,
+   lightning strikes), never a static bake. The PHONE tier
+   is unchanged: background AND reflection both come from
+   the 384 px cubemap, one face re-baked per frame, no 1024
+   allocation ever, and DIRECT never runs there. Anisotropy
+   is 1 via makeCubeTexture. The reflection bake is LAZY:
+   nothing is compiled, allocated or baked for it at first
+   load — its program compiles and its cubemap fills only
+   when the visitor first goes outside, and no call ever
+   bakes more than ONE face, so the heavy shader never lands
+   as a single blocking spike. Its textures join the same
+   release discipline as every other allocation: a
+   replacement deletes the previous cubemap (the upgrade
+   swap included), an in-progress upgrade is dropped with
+   the rest, and forgetGLHandles drops its handles —
+   reflFB included — on context loss. */
+var reflTex = null;
+var reflBaked = false;
+var reflFace = 0;
+var reflFaces = 0;
+var reflSizeUsed = 0;
+/* The reflection path's OWN framebuffer — created lazily by
+   bakeReflOneFace (and by the diag bake bench), used by no
+   other path. The interior scene bakes render through
+   bakeFB; the two framebuffers never cross. */
+var reflFB = null;
+/* HIGH-tier upgrade state, the reflection path's own (the
+   interiors keep theirs separately in hqBake): reflHQ is
+   true once the displayed reflection cubemap is the 1024
+   mipmapped one; reflHQBake holds the in-progress upgrade
+   ({ tex, f }) while its faces bake one per frame; reflTick
+   counts frames toward the rolling re-bake cadence below. */
+var reflHQ = false;
+var reflHQBake = null;
+var reflTick = 0;
+var REFL_HI_SIZE = 1024;
+/* FAST REFLECTIONS (owner's requirement): at 1024 the rolling
+   re-bake runs ONE FACE PER FRAME — a full rotation every 6
+   frames — replacing the old throttled 1-face-per-10-frames
+   cadence. The background no longer consumes any bake budget
+   (DIRECT is per-pixel), so the whole outside bake budget
+   belongs to this reflection. */
+var REFL_REBAKE_EVERY_FRAMES = 1;
 
 function cyberSourceBody(){
   var src = document.getElementById("cyber-frag").textContent;
@@ -4637,7 +4685,7 @@ function cyberSource(){
     "}"
   ].join("\n");
 }
-function cyberBakeSize(){
+function reflBakeSize(){
   return 384;
 }
 /* The bake program itself is compiled LAZILY, at the same
@@ -4660,21 +4708,31 @@ function ensureCyberProg(){
     cyberStubProg = makeProgram(CYBER_STUB_FRAG, "cyberspace stub (diag)");
     if (cyberStubProg) STU = uniformMap(cyberStubProg, ["uFaceRes","uFwd","uRight","uUp","uTime"]);
   }
-  if (DIAG_ON) ensureCyberDirectProg();
+  /* The DIRECT background program is deliberately NOT compiled
+     here: it belongs to the render path, not to this bake path
+     (the bakes are separated). renderCyberDirect compiles it
+     itself, lazily, on the first outside frame that needs it. */
 }
-/* ---------------- DIRECT mode (diag only) ----------------
-   A diag-only extra program: the supplied cyberspace shader
-   body (byte-for-byte, via cyberSourceBody) with a fullscreen
-   entry point that evaluates SceneColour per screen pixel from
-   the camera's view direction — the way the shader's standalone
-   test page runs it. It is drawn AFTER the main pass and
-   discards exactly the pixels the main pass covered with the
-   dome shell (same ray/sphere test, same ground rule), so the
-   shell — and its cubemap reflection — is the main pass's own
-   output, untouched, and the heavy shader is never evaluated
-   twice per pixel. Compiled only in diag mode, at the same
-   lazy moment as the real cyberspace program; forgetGLHandles
-   drops it with every other handle on context loss. */
+/* ---------------- DIRECT background (production, HIGH tier) ----------------
+   The production outside background on the high tier: the
+   supplied cyberspace shader body (byte-for-byte, via
+   cyberSourceBody) with a fullscreen entry point that
+   evaluates SceneColour per screen pixel from the camera's
+   view direction — the way the shader's standalone test page
+   runs it. It is drawn AFTER the main pass and discards
+   exactly the pixels the main pass covered with the dome
+   shell (same ray/sphere test, same ground rule), so the
+   shell — and its reflection-cubemap reflection — is the
+   main pass's own output, untouched, and the heavy shader
+   is never evaluated twice per pixel. There is no background
+   bake behind it: the program compiles lazily on the first
+   outside frame (from renderCyberDirect itself — never from
+   the reflection bake path; the bakes are separated) and the
+   background is correct from that first frame, including
+   straight after a page refresh. Under ?diag=1 the panel's
+   REAL / STUB modes can still switch it off for comparison
+   (directActive). forgetGLHandles drops it with every other
+   handle on context loss. */
 var cyberDirectTried = false;
 function cyberDirectSource(){
   return cyberSourceBody() + [
@@ -4706,16 +4764,16 @@ function cyberDirectSource(){
   ].join("\n");
 }
 function ensureCyberDirectProg(){
-  if (!DIAG_ON || cyberDirectProg || cyberDirectTried || !gl || ctxLost) return;
+  if (cyberDirectProg || cyberDirectTried || !gl || ctxLost) return;
   cyberDirectTried = true;
   var derivExt = gl.getExtension("OES_standard_derivatives");
   var pre = derivExt ? "#extension GL_OES_standard_derivatives : enable\n" : "";
-  cyberDirectProg = makeProgram(pre + cyberDirectSource(), "cyberspace direct (diag)");
-  if (!cyberDirectProg && pre) cyberDirectProg = makeProgram(cyberDirectSource(), "cyberspace direct (diag, no-deriv retry)");
+  cyberDirectProg = makeProgram(pre + cyberDirectSource(), "cyberspace direct");
+  if (!cyberDirectProg && pre) cyberDirectProg = makeProgram(cyberDirectSource(), "cyberspace direct (no-deriv retry)");
   if (cyberDirectProg) DU = uniformMap(cyberDirectProg, ["uRes","uCamPos","uCamFwd","uCamRight","uCamUp","uTanFov","uRadius","uTime"]);
 }
 function renderCyberDirect(b){
-  if (!diagDirectActive() || isInside()) return;
+  if (!directActive() || isInside()) return;
   ensureCyberDirectProg();
   if (!cyberDirectProg) return;
   bindTriangle(cyberDirectProg);
@@ -4730,7 +4788,7 @@ function renderCyberDirect(b){
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   bindTriangle(mainProg);
 }
-function bakeCyberFace(tex, f, S, t){
+function bakeReflFace(tex, f, S, t){
   var fc = CUBE_FACES[f];
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, tex, 0);
   if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return;
@@ -4741,10 +4799,10 @@ function bakeCyberFace(tex, f, S, t){
   gl.uniform1f(CU.uTime, t);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
-function cancelCyberHQBake(){
-  if (!cyberHQBake) return;
-  if (cyberHQBake.tex) gl.deleteTexture(cyberHQBake.tex);
-  cyberHQBake = null;
+function cancelReflHQBake(){
+  if (!reflHQBake) return;
+  if (reflHQBake.tex) gl.deleteTexture(reflHQBake.tex);
+  reflHQBake = null;
 }
 /* One face of the HIGH-tier upgrade, mirroring stepHQBake for
    the interiors: the fresh 1024 cubemap fills face by face
@@ -4754,40 +4812,45 @@ function cancelCyberHQBake(){
    cubemap is deleted in the same step, so the replacement
    never leaks. Each face is baked with the current time, so
    the swapped-in cubemap is as alive as the one it replaces.
-   Runs with the bake framebuffer and program already bound. */
-function stepCyberHQBake(){
-  var S = CYBER_HI_SIZE;
-  if (!cyberHQBake) cyberHQBake = { tex: makeCubeTexture(S, gl.LINEAR), f: 0 };
+   Runs with the reflection framebuffer (reflFB) and the
+   reflection program already bound by bakeReflOneFace. */
+function stepReflHQBake(){
+  var S = REFL_HI_SIZE;
+  if (!reflHQBake) reflHQBake = { tex: makeCubeTexture(S, gl.LINEAR), f: 0 };
   gl.uniform2f(CU.uFaceRes, S, S);
-  bakeCyberFace(cyberHQBake.tex, cyberHQBake.f, S, simTime);
-  cyberHQBake.f++;
-  if (cyberHQBake.f >= 6){
-    var tex = cyberHQBake.tex;
-    cyberHQBake = null;
+  bakeReflFace(reflHQBake.tex, reflHQBake.f, S, simTime);
+  reflHQBake.f++;
+  if (reflHQBake.f >= 6){
+    var tex = reflHQBake.tex;
+    reflHQBake = null;
     gl.bindTexture(gl.TEXTURE_CUBE_MAP, tex);
     gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
     gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    if (cyberTex) gl.deleteTexture(cyberTex);
-    cyberTex = tex;
-    cyberSizeUsed = S;
-    cyberHQ = true;
-    cyberFace = 0;
-    cyberTick = 0;
+    if (reflTex) gl.deleteTexture(reflTex);
+    reflTex = tex;
+    reflSizeUsed = S;
+    reflHQ = true;
+    reflFace = 0;
+    reflTick = 0;
   }
 }
-/* Advance the cyberspace bake by exactly ONE face — never
+/* Advance the REFLECTION bake by exactly ONE face — never
    more, so the heavy shader never lands as a blocking spike.
-   Which face depends on the state: the next unbaked face
-   while the fast cubemap is still filling in; on the HIGH
-   tier, the next upgrade face until the 1024 cubemap swaps
-   in; the next face in the animation rotation after that
-   (every frame at 384; every 10th frame at 1024, with the
-   mip chain regenerated once the rotation completes).
+   This is the reflection path's own step, on its own schedule:
+   it binds only reflFB and the reflection program, sets the
+   reflection uniforms itself on every step, and shares no
+   state with the interior bakes. Which face depends on the
+   state: the next unbaked face while the fast cubemap is
+   still filling in; on the HIGH tier, the next upgrade face
+   until the 1024 cubemap swaps in; the next face in the
+   animation rotation after that — one face per frame at BOTH
+   sizes (full rotation every 6 frames), with the mip chain
+   regenerated once the rotation completes at 1024.
    Allocates the fast cubemap
    on first use; if the tier size no longer matches, the old
    cubemap is deleted as the new one takes its place and the
    fill-in starts over. */
-function bakeCyberOneFace(){
+function bakeReflOneFace(){
   if (!gl || ctxLost) return;
   ensureCyberProg();
   if (!cyberProg) return;
@@ -4795,81 +4858,84 @@ function bakeCyberOneFace(){
      in-progress upgrade) exists: drop back to the fast bake
      and refill, deleting the 1024 allocations as they go —
      the phone tier never holds a 1024 cyberspace cubemap. */
-  if (!Q.hq && (cyberHQ || cyberHQBake)){
-    cancelCyberHQBake();
-    if (cyberTex) gl.deleteTexture(cyberTex);
-    cyberTex = null;
-    cyberSizeUsed = 0;
-    cyberHQ = false;
-    cyberBaked = false;
-    cyberFaces = 0;
-    cyberFace = 0;
-    cyberTick = 0;
+  if (!Q.hq && (reflHQ || reflHQBake)){
+    cancelReflHQBake();
+    if (reflTex) gl.deleteTexture(reflTex);
+    reflTex = null;
+    reflSizeUsed = 0;
+    reflHQ = false;
+    reflBaked = false;
+    reflFaces = 0;
+    reflFace = 0;
+    reflTick = 0;
   }
-  var S = cyberBakeSize();
-  if (!cyberTex || (!cyberHQ && cyberSizeUsed !== S)){
+  var S = reflBakeSize();
+  if (!reflTex || (!reflHQ && reflSizeUsed !== S)){
     var tex = makeCubeTexture(S, gl.LINEAR);
-    if (cyberTex) gl.deleteTexture(cyberTex);
-    cyberTex = tex;
-    cyberSizeUsed = S;
-    cyberFaces = 0;
-    cyberBaked = false;
-    cyberFace = 0;
-    cyberHQ = false;
-    cyberTick = 0;
+    if (reflTex) gl.deleteTexture(reflTex);
+    reflTex = tex;
+    reflSizeUsed = S;
+    reflFaces = 0;
+    reflBaked = false;
+    reflFace = 0;
+    reflHQ = false;
+    reflTick = 0;
   }
-  if (!bakeFB) bakeFB = gl.createFramebuffer();
-  gl.bindFramebuffer(gl.FRAMEBUFFER, bakeFB);
+  if (!reflFB) reflFB = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, reflFB);
   var useStub = DIAG_ON && diagMode === "stub" && !!cyberStubProg;
   var savedCU = CU;
   if (useStub) CU = STU;
   bindTriangle(useStub ? cyberStubProg : cyberProg);
-  if (!cyberBaked){
+  if (!reflBaked){
     gl.uniform2f(CU.uFaceRes, S, S);
-    bakeCyberFace(cyberTex, cyberFaces, S, simTime);
-    cyberFaces++;
-    if (cyberFaces >= 6){ cyberBaked = true; cyberFace = 0; if (DIAG_ON) diagStage("outsideBake", performance.now()); }
-  } else if (Q.hq && !cyberHQ){
-    stepCyberHQBake();
-  } else if (cyberHQ){
-    cyberTick++;
-    if (cyberTick >= CYBER_HI_REBAKE_EVERY){
-      cyberTick = 0;
-      gl.uniform2f(CU.uFaceRes, cyberSizeUsed, cyberSizeUsed);
-      bakeCyberFace(cyberTex, cyberFace, cyberSizeUsed, simTime);
-      cyberFace = (cyberFace + 1) % 6;
-      if (cyberFace === 0){
+    bakeReflFace(reflTex, reflFaces, S, simTime);
+    reflFaces++;
+    if (reflFaces >= 6){ reflBaked = true; reflFace = 0; if (DIAG_ON) diagStage("outsideBake", performance.now()); }
+  } else if (Q.hq && !reflHQ){
+    stepReflHQBake();
+  } else if (reflHQ){
+    reflTick++;
+    if (reflTick >= REFL_REBAKE_EVERY_FRAMES){
+      reflTick = 0;
+      gl.uniform2f(CU.uFaceRes, reflSizeUsed, reflSizeUsed);
+      bakeReflFace(reflTex, reflFace, reflSizeUsed, simTime);
+      reflFace = (reflFace + 1) % 6;
+      if (reflFace === 0){
         /* Once per full rotation the trilinear chain is
            regenerated from the current faces — not after
            every face: a cubemap generateMipmap rebuilds all
            six faces' chains, and its cost is part of the
            rebake balance (see the section comment). */
-        gl.bindTexture(gl.TEXTURE_CUBE_MAP, cyberTex);
+        gl.bindTexture(gl.TEXTURE_CUBE_MAP, reflTex);
         gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
       }
     }
   } else {
     gl.uniform2f(CU.uFaceRes, S, S);
-    bakeCyberFace(cyberTex, cyberFace, S, simTime);
-    cyberFace = (cyberFace + 1) % 6;
+    bakeReflFace(reflTex, reflFace, S, simTime);
+    reflFace = (reflFace + 1) % 6;
   }
   if (useStub) CU = savedCU;
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   bindTriangle(mainProg);
 }
-function ensureCyber(){
-  if (cyberBaked && cyberTex && (cyberHQ || !Q.hq)) return;
-  bakeCyberOneFace();
+function ensureRefl(){
+  if (reflBaked && reflTex && (reflHQ || !Q.hq)) return;
+  bakeReflOneFace();
 }
-/* Per-frame step while the visitor is outside: the fast
-   cubemap completes within six frames of the first trip
-   outside; on the HIGH tier the 1024 upgrade completes six
-   frames after that, and the throttled rotation then keeps
-   it animated. This (via bakeCyberOneFace) is the ONLY
-   trigger that compiles the bake program or allocates the
-   cubemap. */
-function stepCyberBake(){
-  bakeCyberOneFace();
+/* Per-frame step while the visitor is outside, on the
+   reflection path's own schedule — independent of the
+   interior bakes' stepHQBake and idle chain, which run (or
+   don't) without affecting this cadence: the fast cubemap
+   completes within six frames of the first trip outside;
+   on the HIGH tier the 1024 upgrade completes six frames
+   after that, and the one-face-per-frame rotation then
+   keeps it animated. This (via bakeReflOneFace) is the ONLY
+   trigger that compiles the reflection bake program or
+   allocates the reflection cubemap. */
+function stepReflBake(){
+  bakeReflOneFace();
 }
 
 /* ---------------- lazy subsystem inits ----------------
@@ -5971,12 +6037,17 @@ function frame(ts){
   var iHi = Math.max(0, Math.min(5, Math.ceil(P.sceneIndex)));
   ensureScene(iLo);
   if (iHi !== iLo) ensureScene(iHi);
-  /* The cyberspace environment compiles and bakes only while
-     the visitor is outside — one face per frame, completing
-     within six frames of the first trip out, then rotating to
-     stay animated. Inside, it costs nothing at all. */
+  /* The REFLECTION bake steps only while the visitor is
+     outside — one face per frame on its own schedule,
+     completing its fill within six frames of the first trip
+     out, then rotating to stay animated. It shares no state
+     with the interior bakes above (stepHQBake / ensureScene):
+     neither path's progress gates this step. Inside, it
+     costs nothing at all. (The outside BACKGROUND needs no
+     bake on the high tier — DIRECT draws it per pixel in
+     the render pass below.) */
   if (!isInside()){
-    if (DIAG_ON) diagBakePass(); else stepCyberBake();
+    if (DIAG_ON) diagBakePass(); else stepReflBake();
   }
   var b = camBasis();
   var holoW = isInside() ? Math.max(0, 1 - Math.abs(P.sceneIndex - 3)) : 0;
@@ -6005,7 +6076,7 @@ function frame(ts){
   gl.uniform1i(MU.uCubeE, 4);
   gl.uniform1i(MU.uCubeF, 5);
   gl.activeTexture(gl.TEXTURE9);
-  gl.bindTexture(gl.TEXTURE_CUBE_MAP, cyberTex || placeholderTex);
+  gl.bindTexture(gl.TEXTURE_CUBE_MAP, reflTex || placeholderTex);
   gl.uniform1i(MU.uCubeCyber, 9);
   gl.activeTexture(gl.TEXTURE0);
   gl.uniform1f(MU.uSceneIndex, P.sceneIndex);
@@ -6061,13 +6132,17 @@ function frame(ts){
     gl.uniform1f(MU.uSignsOn, signAtlas.on ? 1 : 0);
   }
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  /* DIRECT mode (diag only, HIGH tier): the per-pixel cyberspace
-     pass overwrites the background the main pass just drew from
-     the cubemap; the shell pixels are discarded, so the shell
-     and its cubemap reflection stay the main pass's own. It is
-     timed as part of the main pass, so the readout's per-pass
-     split prices DIRECT against REAL and STUB directly. */
-  if (DIAG_ON) renderCyberDirect(b);
+  /* DIRECT background (production, HIGH tier): the per-pixel
+     cyberspace pass overwrites the background the main pass
+     just drew from the cubemap; the shell pixels are
+     discarded, so the shell and its reflection-cubemap
+     reflection stay the main pass's own. Runs whenever
+     directActive() — diag on or off; renderCyberDirect
+     itself no-ops inside the dome, on the phone tier, and
+     in the diag REAL / STUB comparison modes. Under diag it
+     is timed as part of the main pass, so the readout's
+     per-pass split prices DIRECT against REAL and STUB. */
+  renderCyberDirect(b);
   if (DIAG_ON) diagMainEnd();
 
   /* Arctic Snowfall's near flakes: real points around the viewer,
@@ -6281,8 +6356,9 @@ function forgetGLHandles(){
      valid left to delete) so re-init allocates fresh objects
      instead of reusing corpse handles. */
   mainProg = null; bakeProg = null; cyberProg = null; MU = {}; BU = {}; CU = {};
-  cyberTex = null; cyberBaked = false; cyberFace = 0; cyberFaces = 0; cyberSizeUsed = 0;
-  cyberHQ = false; cyberHQBake = null; cyberTick = 0;
+  reflTex = null; reflBaked = false; reflFace = 0; reflFaces = 0; reflSizeUsed = 0;
+  reflHQ = false; reflHQBake = null; reflTick = 0;
+  reflFB = null;
   cyberProgTried = false;
   cyberDirectProg = null; DU = {}; cyberDirectTried = false;
   if (DIAG_ON) diagOnContextLoss();
