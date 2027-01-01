@@ -438,8 +438,8 @@
           </div>
 
           <div class="ctl">
-            <div class="ctl-head"><label for="cExposure">Projection Exposure</label><output id="oExposure">0.55</output></div>
-            <input type="range" id="cExposure" min="0.2" max="3" step="0.05" value="0.55" />
+            <div class="ctl-head"><label for="cExposure">Projection Exposure</label><output id="oExposure">0.40</output></div>
+            <input type="range" id="cExposure" min="0.2" max="3" step="0.05" value="0.40" />
           </div>
 
           <div class="ctl">
@@ -4124,12 +4124,17 @@ var MAIN_FRAG = [
 
 /* ---------------- state ---------------- */
 var P = {
-  sceneIndex: 0, radius: 8, exposure: 0.55, interiorOpacity: 0.97,
+  sceneIndex: 0, radius: 8, exposure: 0.40, interiorOpacity: 0.97,
   wobble: 0.012, wobbleSpeed: 0.6,
   shellColour: [0.55, 0.75, 0.85], shellOpacity: 0.22,
   fresnelPower: 3.0, edgeTint: 0.35
 };
 var SCENE_NAMES = ["Monolith Fog Field", "Cloud Sea", "The Deep", "Nebula Night", "Arctic Snowfall", "Salt Flat Dawn"];
+/* Per-scene default projection exposure, in SCENE_NAMES order.
+   A scene loads and switches in with its own default; the
+   exposure slider then adjusts freely from that starting value
+   until the next switch restores the new scene's default. */
+var SCENE_EXPOSURE = [0.40, 1.20, 1.20, 1.20, 0.90, 0.80];
 
 var canvas = document.getElementById("gl");
 var gl = null, mainProg = null, bakeProg = null, cyberProg = null, MU = {}, BU = {}, CU = {}, loseCtxExt = null;
@@ -5715,8 +5720,20 @@ var sceneSlider = document.getElementById("cSceneIndex");
 var sceneOut = document.getElementById("oSceneIndex");
 var sliderScrubbing = false;
 
+var appliedExposureScene = 0; /* scene whose default exposure is live */
+function applySceneExposure(i){
+  appliedExposureScene = i;
+  P.exposure = SCENE_EXPOSURE[i];
+  var el = document.getElementById("cExposure");
+  if (el) el.value = P.exposure;
+  var out = document.getElementById("oExposure");
+  if (out) out.textContent = P.exposure.toFixed(2);
+}
 function setScene(i){
   sceneTarget = ((Math.round(i) % 6) + 6) % 6;
+  /* The destination scene's default projection exposure loads
+     with the switch; the slider stays free to adjust from it. */
+  applySceneExposure(sceneTarget);
   /* A switch bakes its destination now, at click time, so the
      cubemap is ready before the crossfade arrives; the frame
      loop's own ensure covers the scenes passed through. */
@@ -5744,6 +5761,11 @@ slotBtns.forEach(function(b){
 sceneSlider.addEventListener("input", function(){
   sceneTarget = null;
   P.sceneIndex = parseFloat(sceneSlider.value);
+  /* Scrubbing the scene slider is a switch too: when the scrub
+     reaches a new nearest scene, that scene's default exposure
+     loads, exactly as a button or key switch would load it. */
+  var near = Math.round(P.sceneIndex);
+  if (near !== appliedExposureScene) applySceneExposure(near);
   syncSceneUI();
 });
 sceneSlider.addEventListener("pointerdown", function(){ sliderScrubbing = true; });
