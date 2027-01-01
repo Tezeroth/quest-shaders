@@ -1590,8 +1590,12 @@ var DIAG_ON = (function(){
     return /[?&]diag=1(?:&|$)/.test(q);
   } catch (e) { return false; }
 })();
-var diagStubOn = false;
+var diagMode = "real"; /* "real" | "stub" | "direct" — cycled by the panel button / B key */
 var cyberStubProg = null, STU = {};
+var cyberDirectProg = null, DU = {};
+var diagBenchBtn = null;
+var diagBench = { running: false, note: "", r1024: null, r384: null };
+var diagBenchQueries = []; /* bench timer queries live apart: the frame loop's queue is capped and would delete them before they resolve */
 var CYBER_STUB_FRAG = [
   "precision highp float;",
   "uniform vec2 uFaceRes;",
@@ -1657,7 +1661,20 @@ function diagQPoll(){
       diagQueries.shift();
       if (!disjoint && ns > 0){
         var ms = ns / 1000000;
-        if (it.kind === "bake") diagPass.bakeGpu = ms; else diagPass.mainGpu = ms;
+        if (it.kind === "bake") diagPass.bakeGpu = ms;
+        else if (it.kind === "main") diagPass.mainGpu = ms;
+      }
+    }
+    while (diagBenchQueries.length){
+      var bq = diagBenchQueries[0];
+      if (!diagTimerExt.getQueryObjectEXT(bq.q, diagTimerExt.QUERY_RESULT_AVAILABLE_EXT)) break;
+      var bns = diagTimerExt.getQueryObjectEXT(bq.q, diagTimerExt.QUERY_RESULT_EXT);
+      var bDisjoint = gl.getParameter(diagTimerExt.GPU_DISJOINT_EXT);
+      diagTimerExt.deleteQueryEXT(bq.q);
+      diagBenchQueries.shift();
+      if (!bDisjoint && bns > 0){
+        var br = bq.size === 1024 ? diagBench.r1024 : diagBench.r384;
+        if (br){ br.gpu = bns / 1000000; br.gpuPending = false; diagRender(); }
       }
     }
   } catch (e) { diagTimerBroken = true; }
@@ -1686,16 +1703,94 @@ function diagFrameTick(ts){
   diagLastTs = ts;
   diagQPoll();
 }
-function diagSetStub(on){
-  diagStubOn = !!on;
+var DIAG_MODES = ["real", "stub", "direct"];
+function diagSetMode(m){
+  if (DIAG_MODES.indexOf(m) < 0) m = "real";
+  diagMode = m;
   if (diagStubBtn){
-    diagStubBtn.textContent = "Cyberspace bake: " + (diagStubOn ? "STUB" : "REAL") + " — tap to switch (B)";
-    diagStubBtn.setAttribute("aria-pressed", diagStubOn ? "true" : "false");
+    diagStubBtn.textContent = "Cyberspace mode: " + m.toUpperCase() + " — tap to cycle (B)";
+    diagStubBtn.setAttribute("aria-pressed", m !== "real" ? "true" : "false");
   }
   diagRender();
 }
+function diagCycleMode(){
+  diagSetMode(DIAG_MODES[(DIAG_MODES.indexOf(diagMode) + 1) % DIAG_MODES.length]);
+}
+/* DIRECT is a HIGH-tier-only experiment: the phone tier never
+   leaves the cubemap path. */
+function diagDirectActive(){ return DIAG_ON && diagMode === "direct" && Q.hq; }
+function diagBenchLine(size, r){
+  var s = "bench " + size + ": total " + r.wall.toFixed(1) + " ms · " + (r.wall / 6).toFixed(2) + " ms/face (wall, performance.now + gl.finish)";
+  if (r.gpu !== null && r.gpu !== undefined) s += "\n  GPU timer: total " + r.gpu.toFixed(1) + " ms · " + (r.gpu / 6).toFixed(2) + " ms/face (EXT_disjoint_timer_query)";
+  else if (r.gpuPending) s += "\n  GPU timer: pending… (EXT_disjoint_timer_query)";
+  else s += "\n  GPU timer: unavailable on this browser";
+  return s;
+}
+/* BAKE BENCH (diag only, on demand only): bake all six REAL
+   cyberspace faces consecutively into a throwaway cubemap,
+   bracketed by one GPU timer query where available, with a
+   wall-clock delta taken after a single gl.finish() — the
+   finish() exists ONLY inside this bench action, never in the
+   live render loop. Runs at 1024 and at 384, then deletes its
+   cubemaps and restores the framebuffer/program state, so the
+   live cubemap, tier and cadence are exactly as they were. */
+function diagBenchOneSize(S){
+  var tex = makeCubeTexture(S, gl.LINEAR);
+  if (!bakeFB) bakeFB = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, bakeFB);
+  bindTriangle(cyberProg);
+  gl.uniform2f(CU.uFaceRes, S, S);
+  var q = null;
+  if (diagTimerExt && !diagTimerBroken){
+    try {
+      q = diagTimerExt.createQueryEXT();
+      diagTimerExt.beginQueryEXT(diagTimerExt.TIME_ELAPSED_EXT, q);
+    } catch (e) { diagTimerBroken = true; q = null; }
+  }
+  var t0 = performance.now();
+  for (var f = 0; f < 6; f++) bakeCyberFace(tex, f, S, simTime);
+  if (q){
+    try {
+      diagTimerExt.endQueryEXT(diagTimerExt.TIME_ELAPSED_EXT);
+      diagBenchQueries.push({ q: q, size: S });
+    } catch (e) { diagTimerBroken = true; }
+  }
+  gl.finish();
+  var wall = performance.now() - t0;
+  gl.deleteTexture(tex);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { wall: wall, gpu: null, gpuPending: !!q };
+}
+function diagRunBench(){
+  if (!DIAG_ON || diagBench.running) return;
+  if (!gl || ctxLost){ diagBench.note = "unavailable (no live GL context)"; diagRender(); return; }
+  ensureCyberProg();
+  if (!cyberProg){ diagBench.note = "unavailable (cyberspace program did not compile)"; diagRender(); return; }
+  diagBench.running = true;
+  diagBench.note = "";
+  diagRender();
+  /* Let the panel paint "running" before the blocking measure. */
+  setTimeout(function(){
+    try {
+      diagBench.r1024 = diagBenchOneSize(1024);
+      diagBench.r384 = diagBenchOneSize(384);
+      diagBench.note = "done — view restored to the live cubemap";
+    } catch (e) {
+      diagBench.note = "failed: " + (e && e.message ? e.message : String(e));
+    }
+    try {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      if (mainProg) bindTriangle(mainProg);
+    } catch (e) {}
+    diagBench.running = false;
+    diagRender();
+  }, 30);
+}
 function diagOnContextLoss(){
   cyberStubProg = null; STU = {};
+  cyberDirectProg = null; DU = {};
+  diagBench.running = false; diagBench.note = ""; diagBench.r1024 = null; diagBench.r384 = null;
+  diagBenchQueries = [];
   diagPrograms = [];
   diagT.context = null; diagT.firstBake = null; diagT.firstFrame = null;
   diagT.outsideBake = null; diagT.outsideFrame = null;
@@ -1738,7 +1833,22 @@ function diagRender(){
   lines.push("— cyberspace —");
   lines.push("cubemap live: " + (cyberHQ ? "1024 HQ" : "384 fast") + (cyberHQBake ? " (1024 upgrade baking)" : ""));
   lines.push("re-bake cadence: " + (!cyberBaked ? ("filling " + cyberFaces + "/6 faces") : (cyberHQ ? ("1 face / " + CYBER_HI_REBAKE_EVERY + " frames") : "1 face / frame")));
-  lines.push("bake mode: " + (diagStubOn ? "STUB (flat colour)" : "REAL"));
+  if (diagMode === "direct"){
+    lines.push("cyber mode: DIRECT" + (Q.hq ? " (per-pixel background; shell reflects the cubemap)" : " — HIGH TIER ONLY: outside view stays on the cubemap"));
+  } else if (diagMode === "stub"){
+    lines.push("cyber mode: STUB (flat colour bake)");
+  } else {
+    lines.push("cyber mode: REAL");
+  }
+  lines.push("— scene keys —");
+  lines.push("[ = previous scene · ] = next scene");
+  lines.push("(work while pointer-locked / in fullscreen)");
+  lines.push("— bake bench —");
+  if (diagBench.running) lines.push("bench: running…");
+  else if (diagBench.note) lines.push("bench: " + diagBench.note);
+  if (diagBench.r1024) lines.push(diagBenchLine(1024, diagBench.r1024));
+  if (diagBench.r384) lines.push(diagBenchLine(384, diagBench.r384));
+  if (diagBenchBtn) diagBenchBtn.textContent = diagBench.running ? "Bake bench (running…)" : "Bake bench";
   diagPre.textContent = lines.join("\n");
 }
 function diagInitPanel(){
@@ -1755,10 +1865,15 @@ function diagInitPanel(){
   diagPanel.appendChild(diagPre);
   diagStubBtn = document.createElement("button");
   diagStubBtn.type = "button";
-  diagStubBtn.addEventListener("click", function(){ diagSetStub(!diagStubOn); });
+  diagStubBtn.addEventListener("click", function(){ diagCycleMode(); });
   diagPanel.appendChild(diagStubBtn);
+  diagBenchBtn = document.createElement("button");
+  diagBenchBtn.type = "button";
+  diagBenchBtn.textContent = "Bake bench";
+  diagBenchBtn.addEventListener("click", function(){ diagRunBench(); });
+  diagPanel.appendChild(diagBenchBtn);
   box.appendChild(diagPanel);
-  diagSetStub(false);
+  diagSetMode("real");
   setInterval(diagRender, 300);
 }
 if (DIAG_ON){
@@ -1768,7 +1883,7 @@ if (DIAG_ON){
     diagRender();
   });
   window.addEventListener("keydown", function(e){
-    if (e.code === "KeyB" && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) diagSetStub(!diagStubOn);
+    if (e.code === "KeyB" && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) diagCycleMode();
   });
 }
 
@@ -4210,15 +4325,30 @@ function setBakeSceneUniforms(s){
   gl.uniform1f(BU.uSeamI, prm.seamI);
   gl.uniform1f(BU.uAmbient, prm.ambient);
 }
+/* Bake one face of scene s into tex. The bake program's
+   per-scene uniforms are set HERE, on every single face bake:
+   the program is shared by every bake path (the click-time
+   bake, the idle chain, the tier-fall re-bake and this
+   progressive HIGH-tier bake), those paths interleave freely,
+   and bindTriangle never resets uniforms — so a face baked
+   after another scene's bake would otherwise be drawn with
+   that scene's parameters into this scene's cubemap. No bake
+   path may rely on uniforms surviving from texture creation
+   or from any earlier call. Returns true only when the face
+   was actually drawn; an incomplete framebuffer returns
+   false and the caller must not count the face (or the
+   scene) as baked. */
 function bakeFace(tex, s, f, S){
   var fc = CUBE_FACES[f];
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, tex, 0);
-  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return;
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return false;
   gl.viewport(0, 0, S, S);
+  setBakeSceneUniforms(s);
   gl.uniform3f(BU.uFwd, fc.f[0], fc.f[1], fc.f[2]);
   gl.uniform3f(BU.uRight, fc.r[0], fc.r[1], fc.r[2]);
   gl.uniform3f(BU.uUp, fc.u[0], fc.u[1], fc.u[2]);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+  return true;
 }
 /* Bake ONE scene's cubemap at the fast settings — 384 px, base
    detail: the phone tier's bake, and on the HIGH tier the first
@@ -4233,14 +4363,23 @@ function bakeOneScene(s){
   gl.uniform1f(BU.uHQ, 0);
   gl.uniform1f(BU.uAA, 2.2 / 384);
   var tex = makeCubeTexture(384, gl.LINEAR);
-  setBakeSceneUniforms(s);
-  for (var f = 0; f < 6; f++) bakeFace(tex, s, f, 384);
+  var drawn = 0;
+  for (var f = 0; f < 6; f++) if (bakeFace(tex, s, f, 384)) drawn++;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  bindTriangle(mainProg);
+  if (drawn < 6){
+    /* A face was skipped (incomplete framebuffer): the scene
+       is NOT flagged baked and the partial cubemap is dropped,
+       so the scene keeps whatever it had (the placeholder, if
+       never baked) and is retried by ensureScene or the idle
+       chain — never swapped in as good. */
+    gl.deleteTexture(tex);
+    return;
+  }
   if (sceneTex[s]) gl.deleteTexture(sceneTex[s]);
   sceneTex[s] = tex;
   sceneBaked[s] = true;
   sceneHQ[s] = false;
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  bindTriangle(mainProg);
   if (Q.hq){ hqPending[s] = true; if (!hqBake) startHQBake(); }
 }
 /* Bake scene s now if it has no cubemap yet. Called when a
@@ -4300,8 +4439,15 @@ function bakeScenes(S, hqDetail, mip){
   for (var s = 0; s < 6; s++){
     if (!sceneBaked[s]) continue;
     var tex = makeCubeTexture(S, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
-    setBakeSceneUniforms(s);
-    for (var f = 0; f < 6; f++) bakeFace(tex, s, f, S);
+    var drawn = 0;
+    for (var f = 0; f < 6; f++) if (bakeFace(tex, s, f, S)) drawn++;
+    if (drawn < 6){
+      /* Incomplete bake: drop the partial cubemap and keep the
+         scene's existing one and flags untouched — a skipped
+         face never turns into a "baked" scene. */
+      gl.deleteTexture(tex);
+      continue;
+    }
     if (mip){
       gl.bindTexture(gl.TEXTURE_CUBE_MAP, tex);
       gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
@@ -4361,10 +4507,19 @@ function stepHQBake(){
   for (var n = 0; n < 2 && hqBake; n++){
     var s = hqBake.s, f = hqBake.f;
     if (!hqBake.tex[s]){
+      /* Texture creation only — deliberately NO per-scene
+         uniforms here: other bake paths run between this
+         bake's steps and overwrite them, so bakeFace sets
+         them again for scene s on every face it draws. */
       hqBake.tex[s] = makeCubeTexture(S, gl.LINEAR);
-      setBakeSceneUniforms(s);
     }
-    bakeFace(hqBake.tex[s], s, f, S);
+    if (!bakeFace(hqBake.tex[s], s, f, S)){
+      /* Face skipped (incomplete framebuffer): stay on this
+         face so it is retried on a later step. The scene is
+         flagged HQ only once all six faces have actually
+         been drawn, so a partial cubemap never swaps in. */
+      break;
+    }
     f++;
     if (f >= 6){
       var tex = hqBake.tex[s];
@@ -4458,7 +4613,7 @@ var cyberTick = 0;
 var CYBER_HI_SIZE = 1024;
 var CYBER_HI_REBAKE_EVERY = 10;
 
-function cyberSource(){
+function cyberSourceBody(){
   var src = document.getElementById("cyber-frag").textContent;
   /* The supplied file is a standalone shader: it declares the
      vDir varying its own main() reads and ends with that main.
@@ -4469,7 +4624,10 @@ function cyberSource(){
   src = src.replace("varying vec3 vDir;", "");
   var cut = src.indexOf("// --- standalone entry point");
   if (cut >= 0) src = src.slice(0, cut);
-  return src + [
+  return src;
+}
+function cyberSource(){
+  return cyberSourceBody() + [
     "uniform vec2 uFaceRes;",
     "uniform vec3 uFwd, uRight, uUp;",
     "void main(){",
@@ -4502,6 +4660,75 @@ function ensureCyberProg(){
     cyberStubProg = makeProgram(CYBER_STUB_FRAG, "cyberspace stub (diag)");
     if (cyberStubProg) STU = uniformMap(cyberStubProg, ["uFaceRes","uFwd","uRight","uUp","uTime"]);
   }
+  if (DIAG_ON) ensureCyberDirectProg();
+}
+/* ---------------- DIRECT mode (diag only) ----------------
+   A diag-only extra program: the supplied cyberspace shader
+   body (byte-for-byte, via cyberSourceBody) with a fullscreen
+   entry point that evaluates SceneColour per screen pixel from
+   the camera's view direction — the way the shader's standalone
+   test page runs it. It is drawn AFTER the main pass and
+   discards exactly the pixels the main pass covered with the
+   dome shell (same ray/sphere test, same ground rule), so the
+   shell — and its cubemap reflection — is the main pass's own
+   output, untouched, and the heavy shader is never evaluated
+   twice per pixel. Compiled only in diag mode, at the same
+   lazy moment as the real cyberspace program; forgetGLHandles
+   drops it with every other handle on context loss. */
+var cyberDirectTried = false;
+function cyberDirectSource(){
+  return cyberSourceBody() + [
+    "uniform vec2 uRes;",
+    "uniform vec3 uCamPos, uCamFwd, uCamRight, uCamUp;",
+    "uniform float uTanFov;",
+    "uniform float uRadius;",
+    "void main(){",
+    "  vec2 uv = (2.0 * gl_FragCoord.xy - uRes) / uRes.y;",
+    "  vec3 ro = uCamPos;",
+    "  vec3 rd = normalize(uCamFwd + uTanFov * (uv.x * uCamRight + uv.y * uCamUp));",
+    "  float R = uRadius;",
+    "  float bb = dot(ro, rd);",
+    "  float cq = dot(ro, ro) - R * R;",
+    "  float disc = bb * bb - cq;",
+    "  if (disc > 0.0){",
+    "    float tHit = -bb - sqrt(disc);",
+    "    if (tHit > 0.0){",
+    "      vec3 hp = ro + rd * tHit;",
+    "      if (hp.y >= -0.02){",
+    "        float tGround = 1e9;",
+    "        if (rd.y < -0.00001 && ro.y > 0.0) tGround = -ro.y / rd.y;",
+    "        if (tHit <= tGround) discard;",
+    "      }",
+    "    }",
+    "  }",
+    "  gl_FragColor = vec4(SceneColour(rd, uTime), 1.0);",
+    "}"
+  ].join("\n");
+}
+function ensureCyberDirectProg(){
+  if (!DIAG_ON || cyberDirectProg || cyberDirectTried || !gl || ctxLost) return;
+  cyberDirectTried = true;
+  var derivExt = gl.getExtension("OES_standard_derivatives");
+  var pre = derivExt ? "#extension GL_OES_standard_derivatives : enable\n" : "";
+  cyberDirectProg = makeProgram(pre + cyberDirectSource(), "cyberspace direct (diag)");
+  if (!cyberDirectProg && pre) cyberDirectProg = makeProgram(cyberDirectSource(), "cyberspace direct (diag, no-deriv retry)");
+  if (cyberDirectProg) DU = uniformMap(cyberDirectProg, ["uRes","uCamPos","uCamFwd","uCamRight","uCamUp","uTanFov","uRadius","uTime"]);
+}
+function renderCyberDirect(b){
+  if (!diagDirectActive() || isInside()) return;
+  ensureCyberDirectProg();
+  if (!cyberDirectProg) return;
+  bindTriangle(cyberDirectProg);
+  gl.uniform2f(DU.uRes, canvas.width, canvas.height);
+  gl.uniform3f(DU.uCamPos, cam.pos[0], cam.pos[1], cam.pos[2]);
+  gl.uniform3f(DU.uCamFwd, b.fwd[0], b.fwd[1], b.fwd[2]);
+  gl.uniform3f(DU.uCamRight, b.right[0], b.right[1], b.right[2]);
+  gl.uniform3f(DU.uCamUp, b.up[0], b.up[1], b.up[2]);
+  gl.uniform1f(DU.uTanFov, Math.tan(27.5 * Math.PI / 180));
+  gl.uniform1f(DU.uRadius, P.radius);
+  gl.uniform1f(DU.uTime, simTime);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  bindTriangle(mainProg);
 }
 function bakeCyberFace(tex, f, S, t){
   var fc = CUBE_FACES[f];
@@ -4593,7 +4820,7 @@ function bakeCyberOneFace(){
   }
   if (!bakeFB) bakeFB = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, bakeFB);
-  var useStub = DIAG_ON && diagStubOn && !!cyberStubProg;
+  var useStub = DIAG_ON && diagMode === "stub" && !!cyberStubProg;
   var savedCU = CU;
   if (useStub) CU = STU;
   bindTriangle(useStub ? cyberStubProg : cyberProg);
@@ -5433,6 +5660,10 @@ function cycleScene(){
   var cur = sceneTarget !== null ? sceneTarget : Math.round(P.sceneIndex);
   setScene(cur + 1);
 }
+function prevScene(){
+  var cur = sceneTarget !== null ? sceneTarget : Math.round(P.sceneIndex);
+  setScene(cur - 1);
+}
 function syncSceneUI(){
   sceneOut.textContent = P.sceneIndex.toFixed(2);
   if (!sliderScrubbing) sceneSlider.value = P.sceneIndex;
@@ -5481,6 +5712,26 @@ window.addEventListener("keydown", function(e){
   if ((locked || document.activeElement === canvas) &&
       (e.code === "Space" || e.code.indexOf("Arrow") === 0)) e.preventDefault();
   keys[e.code] = true;
+});
+/* Keyboard scene switching for fullscreen recording: [ is the
+   previous scene, ] is the next. The scene slot buttons and
+   the slider live outside the fullscreened canvas box, and
+   while the pointer is locked there is no cursor to reach the
+   diag panel's buttons — these keys are the way to change
+   domes in fullscreen with the diag panel up. [ and ] are
+   free: movement owns WASD, the arrows, Q/E (down/up) and
+   Space, and B cycles the diag cyberspace mode. The keys act
+   while the pointer is locked, while the preview is in
+   fullscreen, or while the canvas holds focus — the states
+   where the visitor is driving the preview — and key repeat
+   is ignored so a held key cannot thrash the crossfade. */
+window.addEventListener("keydown", function(e){
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.code !== "BracketLeft" && e.code !== "BracketRight") return;
+  var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+  if (!locked && !fsEl && document.activeElement !== canvas) return;
+  if (e.code === "BracketLeft") prevScene();
+  else cycleScene();
 });
 window.addEventListener("keyup", function(e){ keys[e.code] = false; });
 window.addEventListener("blur", function(){ keys = {}; });
@@ -5810,6 +6061,13 @@ function frame(ts){
     gl.uniform1f(MU.uSignsOn, signAtlas.on ? 1 : 0);
   }
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+  /* DIRECT mode (diag only, HIGH tier): the per-pixel cyberspace
+     pass overwrites the background the main pass just drew from
+     the cubemap; the shell pixels are discarded, so the shell
+     and its cubemap reflection stay the main pass's own. It is
+     timed as part of the main pass, so the readout's per-pass
+     split prices DIRECT against REAL and STUB directly. */
+  if (DIAG_ON) renderCyberDirect(b);
   if (DIAG_ON) diagMainEnd();
 
   /* Arctic Snowfall's near flakes: real points around the viewer,
@@ -6026,6 +6284,7 @@ function forgetGLHandles(){
   cyberTex = null; cyberBaked = false; cyberFace = 0; cyberFaces = 0; cyberSizeUsed = 0;
   cyberHQ = false; cyberHQBake = null; cyberTick = 0;
   cyberProgTried = false;
+  cyberDirectProg = null; DU = {}; cyberDirectTried = false;
   if (DIAG_ON) diagOnContextLoss();
   for (var s = 0; s < 6; s++){
     sceneTex[s] = null;
