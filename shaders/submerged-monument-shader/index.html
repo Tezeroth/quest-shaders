@@ -350,7 +350,7 @@
       <p class="lead">
         Stand inside a dome and a whole world wraps around you — a city of monoliths lost in
         fog, an eclipsed red sun over a sea of cloud, the abyss with a holographic
-        whale drifting through it, a starfield, a daytime whiteout of falling snow under a low pale
+        whale drifting through it, rolling grass hills under a grey storm sky, a daytime whiteout of falling snow under a low pale
         sun, a dawn salt flat whose floor is a perfect mirror under a huge sky — for the
         cost of <strong>one texture sample per pixel</strong>. The scene
         itself is ordinary low-poly models built <strong>outside</strong> the dome; a camera at
@@ -419,7 +419,7 @@
             <button class="btn slot" type="button" data-scene="0" aria-pressed="true"><b>A</b> · Monolith Fog Field</button>
             <button class="btn slot" type="button" data-scene="1" aria-pressed="false"><b>B</b> · Cloud Sea</button>
             <button class="btn slot" type="button" data-scene="2" aria-pressed="false"><b>C</b> · The Deep</button>
-            <button class="btn slot" type="button" data-scene="3" aria-pressed="false"><b>D</b> · Nebula Night</button>
+            <button class="btn slot" type="button" data-scene="3" aria-pressed="false"><b>D</b> · Moorland</button>
             <button class="btn slot" type="button" data-scene="4" aria-pressed="false"><b>E</b> · Arctic Snowfall</button>
             <button class="btn slot" type="button" data-scene="5" aria-pressed="false"><b>F</b> · Salt Flat Dawn</button>
           </div>
@@ -2444,47 +2444,156 @@ var BAKE_FRAG = [
 "  return col;",
 "}",
 "",
-"vec3 NebulaScene(vec3 dir){",
+"/* ---- Moorland (scene D): rolling grass hills under a grey",
+"   storm sky, ringed by far moor hills. A showcase of four of",
+"   the library's own shaders at their own default parameters,",
+"   pinned from the shader files themselves.",
+"   THE GRASS is Grass & Foliage Wind (GrassFoliageWindQuest)",
+"   at FULL capacity — density 1: real blade geometry, drawn",
+"   live over this bake by the grass pass (never fragment",
+"   detail in the bake), reaching 150 m out on the high",
+"   tier (95 m on the phone tier) so defined blades run",
+"   from the foreground to the fog line: root colour",
+"   (0.05, 0.14, 0.03) to tip colour (0.35, 0.62, 0.16),",
+"   per-blade variation 0.35,",
+"   gradient curve 1.4. Wind: direction 35 degrees, strength",
+"   0.35, gust speed 3.5, gust scale 0.08, gust amount 0.75,",
+"   blade stiffness 0.35, flutter 0.03 at speed 7 — ONE wind,",
+"   shared with the storm clouds: the live layer in the main",
+"   shader travels this same gust field and drifts the cloud",
+"   deck along the same 35-degree vector, and the whole field",
+"   runs on one 25-second loop — the gust phase completes",
+"   exactly 7 cycles in that span and wraps exactly; the",
+"   flutter, ground and cloud-drift terms crossfade back to",
+"   their first frame across the same span (see the grass",
+"   section) — so grass and clouds never move in different",
+"   directions and the frame at the loop's end is the frame",
+"   at its start.",
+"   THE GROUND under the grass is Textured Grass Ground",
+"   (TexturedGrassGroundQuest) at its defaults: zone colours",
+"   A (0.205, 0.381, 0.102), B (0.332, 0.509, 0.133),",
+"   C (0.084, 0.212, 0.063); patch strength 0.65, patch scale",
+"   0.08, patch contrast 0.55; dry patches (0.451, 0.352,",
+"   0.112) at 0.25; dirt (0.156, 0.093, 0.040) at 0.30; 3 m",
+"   tiles. The blade gradient spans the ground's own zone",
+"   range — deep C at the roots to light B at the tips — so",
+"   blades and ground read as one surface.",
+"   THE FAR HILLS are real geometry, not a band in this",
+"   bake: a heightfield ring mesh standing 170-1600 m out,",
+"   drawn live by the geometry pass alongside the blades,",
+"   wearing Moorland Peat (MoorlandPeatQuest) at its",
+"   defaults with its full material treatment — bare peat",
+"   (0.16, 0.10, 0.06), heather (0.49, 0.29, 0.48) at amount",
+"   0.25 and scale 0.16, grass tuft amount 1, tuft merge",
+"   0.45, clump height 0.5, detail 0.65, large variation",
+"   0.45, wetness 0.45, wet darkening 0.55, 20 m tiles,",
+"   sampled in true world space so the pattern mottles in",
+"   patches instead of streaking, lit by the storm light",
+"   with a wet-peat sheen in the wet patches. Between the",
+"   grass field and the hills there is no band and no edge:",
+"   grass, ground and hills all fade on ONE fog — the same",
+"   rate (0.0032) toward the same grey-green (0.525, 0.560,",
+"   0.500), a tone matched to the hazed grass itself — so",
+"   the field melts into fog and the hills rise out of it.",
+"   THE SKY is grey overcast storm cover in strictly neutral",
+"   greys — no blue, no sun disc — and the light on the",
+"   terrain is flat diffuse storm light, no directional sun.",
+"   Every brightness value is graded inside the visible",
+"   range; nothing clips flat. The blades are geometry in one",
+"   static buffer: their density costs one draw per frame,",
+"   and only while this scene is showing. ---- */",
+"float MoorHill(vec2 p){",
+"  return Fbm(vec3(p * 0.016, 2.3)) * 16.0 + Fbm(vec3(p * 0.055, 8.9)) * 4.0;",
+"}",
+"vec3 MoorlandScene(vec3 dir){",
 "  float az = atan(dir.x, dir.z);",
-"  float hillH = -0.020 + 0.045 * sin(az * 3.0 + 1.7)",
-"              + 0.030 * sin(az * 7.0 + 0.5)",
-"              + 0.018 * sin(az * 13.0 + 2.9);",
-"  vec3 col = mix(vec3(0.045, 0.060, 0.105), vec3(0.006, 0.010, 0.028),",
-"                 pow(smoothstep(-0.05, 0.70, dir.y), 0.8));",
-"  /* nebula in a tilted galactic band */",
-"  vec3 bandN = normalize(vec3(0.35, 0.55, -0.40));",
-"  float band = exp(-pow(dot(dir, bandN) * 2.4, 2.0));",
-"  vec3 warp = vec3(FbmQ(dir * 2.0 + 7.0, 1.0), FbmQ(dir * 2.0 + 3.0, 1.0), FbmQ(dir * 2.0 + 11.0, 1.0)) - 0.5;",
-"  float neb = FbmQ(dir * 3.2 + warp * 1.7, 1.0);",
-"  float neb2 = FbmQ(dir * 7.0 - warp * 1.3, 1.0);",
-"  vec3 nebCol = mix(vec3(0.10, 0.36, 0.46), vec3(0.46, 0.20, 0.56), smoothstep(0.35, 0.78, neb2));",
-"  nebCol += vec3(0.55, 0.26, 0.36) * pow(max(neb - 0.42, 0.0), 2.0) * 2.2;",
-"  float nebAmt = band * smoothstep(0.36, 0.82, neb) * 1.35;",
-"  col += nebCol * nebAmt;",
-"  col += vec3(0.10, 0.12, 0.17) * band * 0.30;",
-"  /* stars — dimmed where the nebula thickens */",
-"  float dim = (1.0 - clamp(nebAmt * 0.85, 0.0, 0.85)) * smoothstep(-0.02, 0.10, dir.y);",
-"  float s1 = StarLayer(dir, 55.0, 0.90);",
-"  float s2 = StarLayer(dir, 130.0, 0.93);",
-"  col += vec3(0.85, 0.90, 1.05) * s1 * 1.15 * dim;",
-"  col += vec3(1.05, 0.92, 0.78) * s2 * 0.65 * dim;",
-"  /* moon */",
-"  vec3 moonDir = normalize(vec3(0.52, 0.38, -0.62));",
-"  float md = dot(dir, moonDir);",
-"  col += vec3(0.88, 0.93, 1.02) * smoothstep(0.99925, 0.99965, md) * 1.25;",
-"  col += vec3(0.32, 0.40, 0.55) * pow(max(md, 0.0), 160.0) * 0.35;",
-"  /* night hills */",
-"  float mHill = mix(step(dir.y, hillH), smoothstep(hillH + uAA, hillH - uAA, dir.y), uHQ);",
-"  float g = smoothstep(hillH, -0.30, dir.y);",
-"  vec3 hillCol = mix(vec3(0.030, 0.045, 0.062), vec3(0.006, 0.010, 0.018), g);",
-"  col = mix(col, hillCol, mHill);",
-"  col += vec3(0.05, 0.07, 0.10) * exp(-abs(dir.y - hillH) * 26.0) * 0.45 * (1.0 - mHill);",
+"  /* the one wind: 35 degrees (0 = +X, 90 = +Z) */",
+"  vec2 wd = vec2(0.8192, 0.5736);",
+"  vec2 wp = vec2(-wd.y, wd.x);",
+"  /* SKY: heavy grey storm cloud cover, neutral greys only —",
+"     R = G = B everywhere, so no blue can dominate */",
+"  vec2 cp = dir.xz / (dir.y + 0.45);",
+"  /* the cloud deck at full detail: the two broad octaves the",
+"     deck has always had, plus two finer ones (6.3 and 12.7)",
+"     so the cover resolves into individual cloud texture",
+"     instead of soft billows — weights renormalised to sum",
+"     to 1, so the deck's overall grey is unchanged */",
+"  float cloudN = FbmQ(vec3(cp * 1.15, 3.7), 1.0) * 0.54 + FbmQ(vec3(cp * 3.1 + 7.0, 9.1), 1.0) * 0.26",
+"               + FbmQ(vec3(cp * 6.3 + 13.0, 5.3), 1.0) * 0.13 + FbmQ(vec3(cp * 12.7 + 3.0, 7.9), 1.0) * 0.07;",
+"  float skyV = mix(0.60, 0.40, pow(clamp(dir.y, 0.0, 1.0), 0.55)) * (0.78 + 0.44 * cloudN);",
+"  skyV = mix(skyV, 0.62, exp(-abs(dir.y) * 9.0) * 0.55);",
+"  vec3 col = vec3(skyV);",
+"  /* THE FAR HILLS are not in this bake any more: they are a",
+"     real heightfield ring mesh drawn live by the geometry",
+"     pass (see the Moorland hills section of the script),",
+"     standing 170-1600 m out and wearing Moorland Peat at",
+"     full strength. What the bake holds at the horizon is",
+"     fog: the ground below fades on the one shared fog, so",
+"     where the baked ground runs out the hills rise out of",
+"     the same grey-green the grass melts into — no band, no",
+"     hard edge, no colour step at the join. */",
+"  /* the near rolling hills: Textured Grass Ground — the soil",
+"     the live blade field stands in */",
+"  if (dir.y < 0.004){",
+"    float tG = -7.0 / min(dir.y, -0.004);",
+"    vec3 bp = dir * tG;",
+"    float dist = tG;",
+"    float fadeFar = clamp(240.0 / max(dist, 1.0), 0.0, 1.0);",
+"    /* rolling-hill shading from the height field's gradient,",
+"       lit by flat overcast light only — ambient-dominant,",
+"       wrapped diffuse from the zenith, no sun direction */",
+"    float e = 1.2;",
+"    float h0 = MoorHill(bp.xz);",
+"    float hx = MoorHill(bp.xz + vec2(e, 0.0));",
+"    float hz = MoorHill(bp.xz + vec2(0.0, e));",
+"    vec3 N = normalize(vec3(-(hx - h0) / e, 1.0, -(hz - h0) / e));",
+"    float light = 0.68 + 0.36 * clamp(N.y * 0.5 + 0.5, 0.0, 1.0);",
+"    /* Textured Grass Ground at its defaults: the three zone",
+"       colours by patch noise, dry patches, dirt in hollows */",
+"    float patch = FbmQ(vec3(bp.xz * 0.08, 5.1), fadeFar);   /* patch scale 0.08 */",
+"    float pc = clamp((patch - 0.5) * (1.0 + 0.55) + 0.5, 0.0, 1.0);  /* patch contrast 0.55 */",
+"    vec3 zone = mix(vec3(0.084, 0.212, 0.063), vec3(0.205, 0.381, 0.102), smoothstep(0.28, 0.55, pc));",
+"    zone = mix(zone, vec3(0.332, 0.509, 0.133), smoothstep(0.55, 0.82, pc));",
+"    vec3 ground = mix(vec3(0.205, 0.381, 0.102), zone, 0.65);   /* patch strength 0.65 */",
+"    float dryN = FbmQ(vec3(bp.xz * 0.045 + 9.0, 1.7), fadeFar);",
+"    ground = mix(ground, vec3(0.451, 0.352, 0.112), smoothstep(0.58, 0.80, dryN) * 0.25);  /* dry patches at 0.25 */",
+"    float dirtN = FbmQ(vec3(bp.xz * 0.11 + 3.0, 6.3), fadeFar);",
+"    float hollow = smoothstep(9.0, 4.0, h0) * smoothstep(0.45, 0.70, dirtN);",
+"    ground = mix(ground, vec3(0.156, 0.093, 0.040), hollow * 0.30);   /* dirt at 0.30 */",
+"    /* fine relief on the 3 m tile grid */",
+"    vec2 guv = bp.xz / 3.0;",
+"    float det = Noise3(vec3(guv * 6.0, 3.0));",
+"    float det2 = Noise3(vec3(guv * 17.0, 8.0));",
+"    ground *= 0.90 + 0.14 * det + 0.06 * det2;",
+"    /* The grass itself is NOT in this bake: it is real blade",
+"       geometry, drawn live over the projection by the grass",
+"       pass (see the Moorland grass section of the script) —",
+"       the Grass & Foliage Wind preview's own blade",
+"       construction, vertex-bent by this same wind on the",
+"       scene's 25-second loop. What the bake holds is the",
+"       ground the blades stand in: Textured Grass Ground at",
+"       its defaults, above. */",
+"    vec3 gcol = ground;",
+"    gcol *= light;",
+"    /* storm light greys everything a little; distance then",
+"       melts the ground into THE fog — the one shared horizon",
+"       fog (rate 0.0032 toward grey-green (0.525, 0.560,",
+"       0.500)) that the live blades and the hill geometry",
+"       fade on too, at the same rate toward the same colour,",
+"       so grass, ground and hills meet in one continuous",
+"       tone at the horizon with no step between them */",
+"    gcol = mix(gcol, vec3(dot(gcol, vec3(0.3333))), 0.08);",
+"    float fogF = 1.0 - exp(-dist * 0.0032);",
+"    gcol = mix(gcol, vec3(0.525, 0.560, 0.500), fogF);",
+"    col = mix(col, gcol, smoothstep(0.004, -0.004, dir.y));",
+"  }",
 "  return col;",
 "}",
 "",
 "/* ---- Arctic Snowfall (scene E): a daytime whiteout world.",
 "   Endless snowfield with pressure ridges and distant bergs, a low",
-"   pale sun at about 8 degrees with sun dogs at +/-22 degrees",
+"   sun at about 8 degrees — overbright, with a tight ice-crystal",
+"   bloom graded below the bake's clip point — and sun dogs at +/-22 degrees",
 "   azimuth (reddish inner edges) and a faint 22-degree halo. The",
 "   snow/ice palette and sparkle come from the library's own Snow",
 "   and Ice shaders: pale blue-white snow (0.92, 0.96, 1.0 family),",
@@ -2501,12 +2610,30 @@ var BAKE_FRAG = [
 "  vec3 col = mix(vec3(0.905, 0.925, 0.945), vec3(0.585, 0.675, 0.775),",
 "                 pow(clamp(rd.y, 0.0, 1.0), 0.50));",
 "  if (rd.y < 0.0) col = mix(vec3(0.905, 0.925, 0.945), vec3(0.80, 0.85, 0.90), clamp(-rd.y * 4.0, 0.0, 1.0));",
-"  col += vec3(1.00, 0.98, 0.92) * pow(sdPos, 24.0) * 0.16;",
-"  col += vec3(1.00, 0.99, 0.95) * smoothstep(0.99930, 0.99968, sd) * 0.50;",
+"  /* The sun, overbright — emission, not size. The disc keeps its",
+"     exact footprint (the same smoothstep window on sd as before)",
+"     and its core still totals ~2.5 in the bake, so ONLY the disc",
+"     itself clips to solid white. The halo around it is graded to",
+"     stay BELOW the bake's clip point everywhere outside the",
+"     disc, so the falloff survives to the screen as a visible",
+"     gradient instead of one flat white disc: three tight power",
+"     falloffs in a warm-white tint (the tint keeps the blue",
+"     channel, whose sky base sits highest, under clip too) add",
+"     ~0.165 just outside the disc edge, ~0.15 at 3 degrees (bake",
+"     total ~0.94-0.98 per channel, bright but a clear step down",
+"     from the clipped core), ~0.05 at 10 degrees (a faint glow",
+"     above the sky base) and under 0.01 at 22 degrees, where the",
+"     halo ring and sun dogs below provide the feature. No wide",
+"     wash. (The bake's hash dither, always on for this scene,",
+"     keeps the gradient band-free.) */",
+"  col += vec3(1.00, 0.88, 0.62) * pow(sdPos, 14.0) * 0.022;",
+"  col += vec3(1.00, 0.88, 0.62) * pow(sdPos, 80.0) * 0.115;",
+"  col += vec3(1.00, 0.88, 0.62) * pow(sdPos, 350.0) * 0.045;",
+"  col += vec3(1.00, 0.99, 0.95) * smoothstep(0.99930, 0.99968, sd) * 1.55;",
 "  /* faint 22-degree halo ring around the sun */",
 "  float angSun = acos(sd);",
 "  float halo = exp(-pow((angSun - 0.384) / 0.020, 2.0));",
-"  col += vec3(0.96, 0.97, 1.00) * halo * 0.08 * smoothstep(-0.03, 0.05, rd.y);",
+"  col += vec3(0.96, 0.97, 1.00) * halo * 0.10 * smoothstep(-0.03, 0.05, rd.y);",
 "  /* sun dogs: parhelia at +/-22 degrees azimuth, same elevation,",
 "     vertically stretched, reddish on the edge toward the sun */",
 "  float sunAz = atan(sunDir.x, sunDir.z);",
@@ -2516,7 +2643,7 @@ var BAKE_FRAG = [
 "    float dog = exp(-pow(dAz / 0.042, 2.0) - pow(dEl / 0.07, 2.0));",
 "    float redF = clamp(1.0 - (angSun - 0.28) / 0.24, 0.0, 1.0);",
 "    vec3 dogCol = mix(vec3(0.95, 0.96, 1.00), vec3(1.00, 0.50, 0.34), redF * 0.85);",
-"    col += dogCol * dog * 0.16 * smoothstep(-0.03, 0.04, rd.y);",
+"    col += dogCol * dog * 0.20 * smoothstep(-0.03, 0.04, rd.y);",
 "  }",
 "  /* distant bergs: three flat-topped slabs on the horizon */",
 "  gT = 1e9; gId = 0.0; gN = vec3(0.0, 1.0, 0.0); gP = vec3(0.0); gC = vec3(0.0); gH = vec3(0.0);",
@@ -2551,6 +2678,11 @@ var BAKE_FRAG = [
 "    /* far snow melts into the horizon luminance */",
 "    float hz = 1.0 - exp(-tGround * 0.006);",
 "    sc = mix(sc, vec3(0.90, 0.92, 0.94), hz * 0.85);",
+"    /* No forward-scatter glare term on the snow: stacked on the",
+"       snow's own near-white base it pushed the field toward the",
+"       sun over the bake's clip point and flattened with the old",
+"       halo. The sun's bloom now lives in the sky halo alone,",
+"       graded below clip; the sparkle glints above stay. */",
 "    col = sc;",
 "    gCrest = smoothstep(0.50, 0.92, pow(rn, 3.0)) * (1.0 - hz);",
 "  }",
@@ -2683,7 +2815,7 @@ var BAKE_FRAG = [
 "  vec3 dir = normalize(uFwd + ndc.x * uRight + ndc.y * uUp);",
 "  vec3 col = (uScene == 5) ? SaltFlatScene(dir)",
 "           : (uScene == 4) ? ArcticScene(dir)",
-"           : (uScene == 3) ? NebulaScene(dir)",
+"           : (uScene == 3) ? MoorlandScene(dir)",
 "           : (uScene == 2) ? DeepScene(dir)",
 "           : (uScene == 0) ? FogFieldScene(dir)",
 "           : CloudSeaScene(dir);",
@@ -2724,6 +2856,8 @@ var MAIN_FRAG = [
 "uniform float uHoloW;",
 "uniform sampler2D uArch;",
 "uniform float uArchW;",
+"uniform sampler2D uGrass;",
+"uniform float uGrassW;",
 "uniform sampler2D uHoloTV;",
 "uniform float uHoloTVOn;",
 "uniform sampler2D uSigns;",
@@ -3625,6 +3759,18 @@ var MAIN_FRAG = [
 "  return c;",
 "}",
 "",
+"/* Moorland's ground wind multiplier (scene D): the gust",
+"   brightening and flutter the live layer lays on the ground",
+"   under the blades, written as a function of time so the",
+"   caller can run it on the scene's 25-second loop. */",
+"float MoorGroundWind(vec2 xz, vec2 wd, vec2 wp, float t){",
+"  float gph = dot(xz, wd) * 0.08 - t * 3.5 + 1.7 * sin(dot(xz, wp) * 0.031);",
+"  float gw = 0.5 + 0.5 * sin(gph);",
+"  float gfac = clamp(1.0 + (gw - 0.5) * 0.75 * 0.35 * (1.0 - 0.35) * 2.0, 0.80, 1.20);",
+"  float flut = 1.0 + 0.03 * sin(t * 7.0 + dot(xz, vec2(3.1, 4.3)));",
+"  return gfac * flut;",
+"}",
+"",
 "vec3 SampleScene(vec3 dir){",
 "  /* Salt Flat Dawn live layers (scene F, weight follows the",
 "     Scene Index crossfade). ZERO wobble in the vertex sense —",
@@ -3993,15 +4139,70 @@ var MAIN_FRAG = [
 "       a total whiteout would leave the viewer no reference. */",
 "    c = mix(c, vec3(0.863, 0.894, 0.918), wA * sq * 0.85);",
 "  }",
-"  /* Nebula Night twinkle: bright star pixels shimmer on their own phases */",
-"  float w = clamp(1.0 - abs(uSceneIndex - 3.0), 0.0, 1.0);",
-"  if (w > 0.001 && dir.y > -0.05){",
-"    float lum = dot(c, vec3(0.299, 0.587, 0.114));",
-"    float starAmt = smoothstep(0.30, 0.85, lum);",
-"    if (starAmt > 0.001){",
-"      float h = Hash13(floor(dir * 150.0));",
-"      float tw = sin(uTime * (1.1 + h * 2.6) + h * 43.7) * 0.5 + 0.5;",
-"      c *= 1.0 + w * starAmt * (tw - 0.5) * 0.6;",
+"  /* Moorland wind (scene D, weight follows the Scene Index",
+"     crossfade): ONE wind drives everything that moves in",
+"     this scene — the grass shader's own wind. Direction 35",
+"     degrees (0 = +X, 90 = +Z): wd = (0.8192, 0.5736). The",
+"     grass itself is real blade geometry in the grass pass,",
+"     vertex-bent by this same field; here the ground under",
+"     the blades breathes with it — the field in the grass",
+"     shader's own form: phase along the wind at gust scale",
+"     0.08, running at gust speed 3.5, depth from gust amount",
+"     0.75 and wind strength 0.35 softened by blade stiffness",
+"     0.35, plus the shader's flutter 0.03 at speed 7 — so",
+"     waves of wind sweep the hills along the 35-degree",
+"     vector and the ground brightens as each gust passes.",
+"     The cloud half: the storm deck's shading is re-sampled",
+"     from the same cloud pattern with its coordinates",
+"     carried along the SAME wd vector, so the clouds drift",
+"     across the sky on exactly the axis the gusts travel.",
+"     Grass and clouds can never move in different",
+"     directions: both are this one vector. And the whole",
+"     field runs on ONE seamless loop of 25 seconds: in the",
+"     grass shader's own gust form the phase completes",
+"     exactly 7 cycles in that span, so the field at the",
+"     loop's end is the field at its start; the terms that",
+"     run in radians (the flutter, and this ground layer's",
+"     older form) cannot wrap whole in any loop length, so",
+"     they crossfade back to their first frame across the",
+"     same span, and the cloud drift below covers one",
+"     loop-length along wd and crossfades back too — the",
+"     whole scene is seamless on the one clock. */",
+"  float wD = clamp(1.0 - abs(uSceneIndex - 3.0), 0.0, 1.0);",
+"  if (wD > 0.001){",
+"    vec2 wd = vec2(0.8192, 0.5736);",
+"    vec2 wp = vec2(-wd.y, wd.x);",
+"    float ltD = mod(uTime, 25.0);",
+"    float lfD = ltD / 25.0;",
+"    if (dir.y < 0.03){",
+"      float tEst = min(-7.0 / min(dir.y, -0.03), 260.0);",
+"      vec3 gp = dir * tEst;",
+"      /* the ground multiplier on the loop: this layer's own",
+"         older form runs at 3.5 rad/s, which no 25 s loop",
+"         wraps whole, so — like the clouds below and the",
+"         blades' flutter — its value crossfades back to its",
+"         first frame across the loop */",
+"      float gm = mix(MoorGroundWind(gp.xz, wd, wp, ltD), MoorGroundWind(gp.xz, wd, wp, ltD - 25.0), lfD);",
+"      float gnd = smoothstep(0.03, -0.02, dir.y);",
+"      c *= mix(1.0, gm, wD * gnd * 0.85);",
+"    }",
+"    if (dir.y > 0.004){",
+"      /* storm clouds drifting along the same 35-degree wind,",
+"         on the grass loop's own clock: over one loop of",
+"         25 seconds the drift carries the pattern one",
+"         loop-length along wd at the same 0.055 rate as",
+"         before, and the sample crossfades back to the",
+"         loop's first frame across the same span, so the",
+"         drift is continuous AND seamless — at the loop's",
+"         end the sky is the sky at its start */",
+"      vec2 cp = dir.xz / (dir.y + 0.45);",
+"      vec2 cuv = cp - wd * (ltD * 0.055);",
+"      vec2 cuv0 = cuv + wd * (25.0 * 0.055);",
+"      float cnA = Noise3(vec3(cuv * 1.15, 3.7)) * 0.50 + Noise3(vec3(cuv * 3.1 + 7.0, 9.1)) * 0.26 + Noise3(vec3(cuv * 6.3 + 13.0, 5.3)) * 0.15 + Noise3(vec3(cuv * 12.7 + 3.0, 7.9)) * 0.09;",
+"      float cnB = Noise3(vec3(cuv0 * 1.15, 3.7)) * 0.50 + Noise3(vec3(cuv0 * 3.1 + 7.0, 9.1)) * 0.26 + Noise3(vec3(cuv0 * 6.3 + 13.0, 5.3)) * 0.15 + Noise3(vec3(cuv0 * 12.7 + 3.0, 7.9)) * 0.09;",
+"      float cn = mix(cnA, cnB, lfD);",
+"      float cf = clamp(0.84 + 0.32 * cn, 0.84, 1.16);",
+"      c *= mix(1.0, cf, wD * smoothstep(0.004, 0.05, dir.y));",
 "    }",
 "  }",
 "  return c;",
@@ -4104,6 +4305,17 @@ var MAIN_FRAG = [
 "    vec4 ar = texture2D(uArch, gl_FragCoord.xy / uRes);",
 "    col = mix(col, ar.rgb, clamp(ar.a, 0.0, 1.0) * uArchW);",
 "  }",
+"  /* Moorland's grass AND far hills: real geometry — blades",
+"     vertex-bent by the scene's one wind, and the peat hill",
+"     ring — drawn into one supersampled offscreen target in",
+"     the geometry pass and composited here weighted by how",
+"     much of scene D is showing. It is composited BEFORE",
+"     the dome floor below, so the platform occludes them",
+"     exactly as it occludes the projection. */",
+"  if (inside && uGrassW > 0.001){",
+"    vec4 gr = texture2D(uGrass, gl_FragCoord.xy / uRes);",
+"    col = mix(col, gr.rgb, clamp(gr.a, 0.0, 1.0) * uGrassW);",
+"  }",
 "  /* Scene A city layer: once, on the pixel's view direction,",
 "     over the finished projection (see CityLayer). The dome floor",
 "     disc is drawn after this, so the platform the viewer",
@@ -4140,12 +4352,12 @@ var P = {
   shellColour: [0.55, 0.75, 0.85], shellOpacity: 0.22,
   fresnelPower: 3.0, edgeTint: 0.35
 };
-var SCENE_NAMES = ["Monolith Fog Field", "Cloud Sea", "The Deep", "Nebula Night", "Arctic Snowfall", "Salt Flat Dawn"];
+var SCENE_NAMES = ["Monolith Fog Field", "Cloud Sea", "The Deep", "Moorland", "Arctic Snowfall", "Salt Flat Dawn"];
 /* Per-scene default projection exposure, in SCENE_NAMES order.
    A scene loads and switches in with its own default; the
    exposure slider then adjusts freely from that starting value
    until the next switch restores the new scene's default. */
-var SCENE_EXPOSURE = [0.40, 1.20, 1.20, 1.20, 0.90, 0.80];
+var SCENE_EXPOSURE = [0.40, 1.20, 1.20, 1.00, 0.90, 0.80];
 
 var canvas = document.getElementById("gl");
 var gl = null, mainProg = null, bakeProg = null, cyberProg = null, MU = {}, BU = {}, CU = {}, loseCtxExt = null;
@@ -4164,8 +4376,8 @@ var CUBE_FACES = [
 
 /* Scene palettes for the bake. A is the Monolith Fog Field — a PALE
    fog palette: the whole frame hazes, near blocks stay readable,
-   distance dissolves. B (Cloud Sea), C (The Deep) and D (Nebula
-   Night) carry their palettes inside their own scene functions. */
+   distance dissolves. B (Cloud Sea), C (The Deep) and D (Moorland)
+   carry their palettes inside their own scene functions. */
 var SUN_DIR = (function(){
   var v = [-0.38, 0.74, -0.42], l = Math.sqrt(v[0]*v[0] + v[1]*v[1] + v[2]*v[2]);
   return [v[0]/l, v[1]/l, v[2]/l];
@@ -4459,7 +4671,8 @@ function scheduleIdleWork(){
     if (!holoInitDone){ ensureHolo(); scheduleIdleWork(); return; }
     if (!snowInitDone){ ensureSnow(); scheduleIdleWork(); return; }
     if (!bubbleInitDone){ ensureBubbles(); scheduleIdleWork(); return; }
-    if (!fireworkInitDone){ ensureFireworks(); scheduleIdleWork(); return; }
+    if (!birdInitDone){ ensureBirds(); scheduleIdleWork(); return; }
+    if (!grassInitDone){ ensureGrass(); scheduleIdleWork(); return; }
     if (!archInitDone){ ensureArch(); return; }
   };
   if (window.requestIdleCallback) requestIdleCallback(step, { timeout: 1500 });
@@ -4958,7 +5171,7 @@ function stepReflBake(){
 
 /* ---------------- lazy subsystem inits ----------------
    The whale and koi (scene C), snowfall (scene E), bubbles (scene C),
-   fireworks (scene D) and arch (scene F) subsystems each compile their own programs
+   birds (scene D) and arch (scene F) subsystems each compile their own programs
    and build their own geometry. None of that belongs in the
    first load: each inits on first approach to its scene (from
    the frame loop), or in idle time once every scene is baked.
@@ -4966,12 +5179,13 @@ function stepReflBake(){
    whose init fails is never retried frame after frame.
    forgetGLHandles resets the flags, so a restored context
    re-inits each subsystem the same lazy way. */
-var holoInitDone = false, snowInitDone = false, archInitDone = false, bubbleInitDone = false, fireworkInitDone = false;
+var holoInitDone = false, snowInitDone = false, archInitDone = false, bubbleInitDone = false, birdInitDone = false, grassInitDone = false;
 function ensureHolo(){ if (!holoInitDone){ holoInitDone = true; if (gl && !ctxLost) initHolo(); } }
 function ensureSnow(){ if (!snowInitDone){ snowInitDone = true; if (gl && !ctxLost) initSnow(); } }
 function ensureBubbles(){ if (!bubbleInitDone){ bubbleInitDone = true; if (gl && !ctxLost) initBubbles(); } }
-function ensureFireworks(){ if (!fireworkInitDone){ fireworkInitDone = true; if (gl && !ctxLost) initFireworks(); } }
+function ensureBirds(){ if (!birdInitDone){ birdInitDone = true; if (gl && !ctxLost) initBirds(); } }
 function ensureArch(){ if (!archInitDone){ archInitDone = true; if (gl && !ctxLost) initArch(); } }
+function ensureGrass(){ if (!grassInitDone){ grassInitDone = true; if (gl && !ctxLost) initGrass(); } }
 
 function initGL(){
   var opts = Q.hq
@@ -4999,7 +5213,7 @@ function initGL(){
   MU = uniformMap(mainProg, ["uRes","uTime","uCamPos","uCamFwd","uCamRight","uCamUp","uTanFov",
     "uCubeA","uCubeB","uCubeC","uCubeD","uCubeE","uCubeF","uCubeCyber","uSceneIndex","uRadius","uExposure","uInteriorOpacity",
     "uWobble","uWobbleSpeed","uShellColour","uShellOpacity","uFresnelPower","uEdgeTint",
-    "uHolo","uHoloW","uArch","uArchW","uHoloTV","uHoloTVOn","uSigns","uSignsOn","uHQ"]);
+    "uHolo","uHoloW","uArch","uArchW","uGrass","uGrassW","uHoloTV","uHoloTVOn","uSigns","uSignsOn","uHQ"]);
   makePlaceholderTex();
   bakeVisibleScenes();
   if (DIAG_ON) diagStage("firstBake", performance.now());
@@ -5877,166 +6091,112 @@ function renderBubbles(weight){
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
 }
 
-/* ---------------- Nebula Night: live fireworks ----------------
+/* ---------------- Moorland: live birds ----------------
    Real GL points, drawn live over the projection exactly like the
-   snowfall and The Deep's bubbles — never baked into Nebula
-   Night's cubemap, so the bursts sit IN FRONT of the aurora and
-   nebula backdrop and parallax slightly against it as the viewer
-   moves. The whole show is scheduled deterministically in the
-   vertex shader: time is cut into launch slots, a hash of the
-   slot decides whether anything launches at all (about a third
-   of slots stay quiet), and two extra variants in the same slot
-   are gated much harder, so most launches are singles with an
-   occasional small volley. Each burst is placed far off (24–40 m)
-   and high (11–17 m), always well above the baked hill line, in a
-   per-burst colour — gold, green, red, violet or cyan-white —
-   and one of three patterns: an expanding sphere, a tilted ring,
-   or a slow cascade that droops under gravity. Rockets rise from
-   the ground line below each burst point on a decelerating
-   (gravity) curve with a flickering trail behind the head, burst,
-   and the sparks then expand against drag, fall under gravity,
-   cool from white-hot to their colour, flicker as they die, and
-   dissolve by height before they can reach the ground. Drawn
-   only while scene D is showing and the viewer is inside the
-   dome. */
-var FW_SPARK_PER = 64;
-var FW_VARIANTS = 3;
-var FW_BACKS = 2;
-var FW_SPARK_TOTAL = FW_SPARK_PER * FW_VARIANTS * FW_BACKS;
-var FW_ROCKET_PER = 10; /* 1 head + 9 trail points */
-var FW_ROCKET_TOTAL = FW_ROCKET_PER * FW_VARIANTS * FW_BACKS;
-var FW_VERT = [
+   snowfall and The Deep's bubbles — never baked into Moorland's
+   cubemap, so the flock parallaxes against the hills and sky as
+   the viewer moves. The flight is the library Birds system's own
+   maths, ported: each bird flies a circuit around a shared flock
+   anchor that itself drifts slowly, so the flock crosses the
+   scene, spreads and moves on instead of tracing one rigid ring;
+   circuit radius and height drift slowly on each bird's own
+   clock. The flock is crows, flying the library's crow circuit
+   (radius 26 m, glide share 0.55 — long glides between flap
+   bursts) at HALF the library's circling rate, as the owner
+   marked: the circuit angle advances at speed * 0.5 / radius,
+   a nominal ~46.7 s per circuit instead of ~23.3 s; everything
+   else about the flight is the library's own. The flap–glide envelope and the counter-phase
+   body bob are computed per bird from its seed, so no two birds
+   flap in time. Each point is drawn as a small bird glyph in the
+   fragment shader — body plus two wings whose tips rise and fall
+   with the flap phase and lock flat through a glide — dark crows
+   against the grey sky. Drawn only while scene
+   D is showing and the viewer is inside the dome. */
+var BIRD_COUNT = 30;
+var BIRD_COUNT_PHONE = 20;
+var BIRD_VERT = [
   "attribute vec4 aSeed;",
   "uniform mat4 uVP;",
   "uniform vec3 uCamPos;",
   "uniform float uTime, uPixH;",
-  "varying vec3 vCol;",
   "varying float vA;",
+  "varying float vWing;",
+  "varying float vCrow;",
   "float hash1(float n){ return fract(sin(n) * 43758.5453123); }",
-  "vec3 burstColour(float idx){",
-  "  if (idx < 0.5) return vec3(1.00, 0.72, 0.30);",
-  "  if (idx < 1.5) return vec3(0.45, 1.00, 0.55);",
-  "  if (idx < 2.5) return vec3(1.00, 0.36, 0.30);",
-  "  if (idx < 3.5) return vec3(0.72, 0.52, 1.00);",
-  "  return vec3(0.78, 0.94, 1.00);",
-  "}",
   "void main(){",
-  "  float kind = step(3.5, aSeed.x); /* 0 spark, 1 rocket */",
-  "  float back = aSeed.x - kind * 4.0;",
-  "  float variant = aSeed.y;",
-  "  float r1 = aSeed.z, r2 = aSeed.w;",
-  "  float r3 = hash1(r1 * 91.7 + r2 * 13.3);",
-  "  float r4 = hash1(r1 * 47.9 + r2 * 71.7);",
-  "  float r5 = hash1(r1 * 17.3 + r2 * 39.1);",
-  "  float r6 = hash1(r1 * 63.1 + r2 * 27.7);",
-  "  float SLOT = 3.4;",
-  "  float S = floor(uTime / SLOT) - back;",
-  "  float hS = hash1(S * 0.731 + 3.17);",
-  "  /* cadence: the single launch fires in most slots, the two",
-  "     volley partners only in rare ones — celebration in the",
-  "     distance, with genuinely quiet slots between */",
-  "  float gate = (variant < 0.5) ? step(0.30, hS)",
-  "             : (variant < 1.5) ? step(0.86, hS) : step(0.93, hS);",
-  "  float launchT = S * SLOT + hS * 1.1 + variant * 0.45;",
-  "  float hb1 = hash1(S * 1.37 + variant * 7.91 + 0.53);",
-  "  float hb2 = hash1(S * 2.11 + variant * 3.77 + 9.13);",
-  "  float hb3 = hash1(S * 0.97 + variant * 5.31 + 4.71);",
-  "  float azim = hb1 * 6.28318 + variant * 0.55;",
-  "  float dist = mix(24.0, 40.0, hb2);",
-  "  float burstH = mix(11.0, 17.0, hb3);",
-  "  vec3 burstPos = vec3(sin(azim) * dist, burstH, cos(azim) * dist);",
-  "  float riseT = mix(1.30, 1.80, hb2);",
-  "  float pat = floor(hash1(S * 3.71 + variant * 11.31 + 1.93) * 2.999);",
-  "  vec3 bCol = burstColour(floor(hash1(S * 5.13 + variant * 13.77 + 2.37) * 4.999));",
-  "  vec3 wp = vec3(0.0);",
-  "  float alpha = 0.0;",
-  "  float sizeW = 0.10;",
-  "  vec3 col = bCol;",
-  "  if (kind > 0.5){",
-  "    /* rocket: the head (r1 = 0) and its trail (r1 = lag), all",
-  "       riding the same decelerating climb from the ground line",
-  "       below the burst point up to the burst itself */",
-  "    float lag = r1 * 0.55;",
-  "    float age = uTime - launchT - lag;",
-  "    float headAge = uTime - launchT;",
-  "    float k = clamp(age / riseT, 0.0, 1.0);",
-  "    wp = vec3(burstPos.x, burstH * (2.0 * k - k * k), burstPos.z);",
-  "    float flick = 0.72 + 0.28 * sin(uTime * 42.0 + S * 17.0 + r1 * 26.0);",
-  "    alpha = gate * step(0.0, age) * (1.0 - step(riseT + 0.05, headAge));",
-  "    alpha *= (1.0 - r1 * 0.75) * flick;",
-  "    alpha *= smoothstep(0.0, 0.10, headAge);",
-  "    col = mix(vec3(1.0, 0.86, 0.62), vec3(1.0, 0.62, 0.30), r1);",
-  "    sizeW = mix(0.17, 0.09, r1);",
-  "  } else {",
-  "    float age = uTime - launchT - riseT;",
-  "    vec3 dirv; float speed; float life;",
-  "    float th = r1 * 6.28318;",
-  "    if (pat < 0.5){",
-  "      /* sphere: even shell of sparks */",
-  "      float cph = r3 * 2.0 - 1.0;",
-  "      float sph = sqrt(max(1.0 - cph * cph, 0.0));",
-  "      dirv = vec3(cos(th) * sph, cph, sin(th) * sph);",
-  "      speed = mix(3.4, 5.0, r4);",
-  "      life = mix(1.7, 2.6, r5);",
-  "    } else if (pat < 1.5){",
-  "      /* ring: even circle in a plane tilted per burst */",
-  "      vec3 nrm = normalize(vec3(hb1 - 0.5, hb3 - 0.5, hb2 - 0.5) + vec3(0.13, 0.31, 0.07));",
-  "      vec3 e1 = (abs(nrm.y) > 0.9) ? vec3(1.0, 0.0, 0.0) : normalize(cross(nrm, vec3(0.0, 1.0, 0.0)));",
-  "      vec3 e2 = cross(nrm, e1);",
-  "      dirv = cos(th) * e1 + sin(th) * e2;",
-  "      speed = mix(3.6, 4.5, r4);",
-  "      life = mix(1.8, 2.7, r5);",
-  "    } else {",
-  "      /* cascade: a slow outward cone that droops and hangs */",
-  "      dirv = normalize(vec3(cos(th), -0.15 - 0.55 * r3, sin(th)));",
-  "      speed = mix(1.7, 2.9, r4);",
-  "      life = mix(2.6, 3.6, r5);",
-  "    }",
-  "    /* expansion against drag, then gravity takes the fall */",
-  "    float reach = (1.0 - exp(-0.70 * age)) / 0.70;",
-  "    wp = burstPos + dirv * speed * reach;",
-  "    wp.y -= 0.575 * age * age;",
-  "    float flick = mix(1.0, 0.78 + 0.22 * sin(uTime * 24.0 + r6 * 44.0), smoothstep(life * 0.40, life, age));",
-  "    alpha = gate * step(0.0, age) * (1.0 - smoothstep(life * 0.55, life, age));",
-  "    alpha *= smoothstep(0.0, 0.05, age) * flick;",
-  "    /* dissolve by height: no spark ever reaches the ground */",
-  "    alpha *= smoothstep(0.2, 2.4, wp.y);",
-  "    /* white-hot at the burst, cooling into the burst colour */",
-  "    col = mix(vec3(1.0), bCol, smoothstep(0.0, 0.35, age));",
-  "    if (pat > 1.5) col = mix(col, vec3(1.0, 0.80, 0.45), 0.40);",
-  "    col *= 0.85 + 0.30 * r6;",
-  "    sizeW = mix(0.13, 0.20, r5);",
-  "  }",
-  "  vCol = col;",
-  "  vA = alpha;",
-  "  float distC = length(wp - uCamPos);",
-  "  gl_PointSize = clamp(sizeW * uPixH / max(distC, 0.001), 1.5, 11.0);",
-  "  gl_Position = (alpha <= 0.003) ? vec4(0.0, 0.0, -3.0, 1.0) : uVP * vec4(wp, 1.0);",
+  "  float sp = aSeed.x; /* 0 crow, 1 pigeon */",
+  "  float s1 = aSeed.y, s2 = aSeed.z, s3 = aSeed.w;",
+  "  float isCrow = 1.0 - sp;",
+  "  /* the flock anchor drifts slowly across the scene front,",
+  "     so the flock keeps crossing the view and moving on */",
+  "  vec3 anchor = vec3(sin(uTime * 0.021) * 10.0, 0.0, -15.0 + cos(uTime * 0.017) * 5.0);",
+  "  /* library circuits: crow radius 26, pigeon radius 20, each",
+  "     bird's radius and height drifting on its own slow clock */",
+  "  float radius = mix(20.0, 26.0, isCrow) * (0.80 + 0.40 * s1);",
+  "  radius *= 1.0 + 0.18 * sin(uTime * 0.05 + s3 * 40.0);",
+  "  float height = mix(8.5, 13.5, isCrow) + s2 * 4.5 + sin(uTime * 0.07 + s1 * 40.0) * 1.5;",
+  "  float speed = mix(5.5, 7.0, isCrow);",
+  "  /* circling at HALF the library rate, as marked on the",
+  "     owner's screenshot: the circuit angle advances at",
+  "     speed * 0.5 / radius, so a crow's nominal circuit",
+  "     (radius 26, speed 7) takes ~46.7 s instead of ~23.3 s.",
+  "     Radius, height, flap and glide are untouched. */",
+  "  float ang = s3 * 6.28318 + uTime * speed * 0.5 / max(radius, 1.0);",
+  "  /* flap-glide envelope: glide share crow 0.55, pigeon 0.30;",
+  "     through a glide the wings lock and the bob stops */",
+  "  float envPh = uTime * 0.14 + s1 * 40.0;",
+  "  float glideShare = mix(0.30, 0.55, isCrow);",
+  "  float gliding = smoothstep(0.05, 0.45, sin(envPh) - (1.0 - 2.0 * glideShare));",
+  "  float flapAmp = mix(1.0, 0.05, gliding);",
+  "  float flapPh = uTime * mix(30.0, 22.0, isCrow) + s2 * 40.0;",
+  "  float wing = sin(flapPh) * flapAmp;",
+  "  float bob = cos(flapPh) * 0.09 * flapAmp + sin(uTime * 0.9 + s3 * 40.0) * 0.15;",
+  "  vec3 wp = anchor + vec3(cos(ang) * radius, height + bob, sin(ang) * radius);",
+  "  float dist = length(wp - uCamPos);",
+  "  vA = smoothstep(4.0, 9.0, dist) * (1.0 - smoothstep(58.0, 78.0, dist));",
+  "  vWing = wing;",
+  "  vCrow = isCrow;",
+  "  float span = mix(0.68, 0.92, isCrow);",
+  "  gl_PointSize = clamp(span * uPixH / max(dist, 0.001), 2.0, 110.0);",
+  "  gl_Position = (vA <= 0.001) ? vec4(0.0, 0.0, -3.0, 1.0) : uVP * vec4(wp, 1.0);",
   "}"
 ].join("\n");
-var FW_FRAG = [
+var BIRD_FRAG = [
   "precision mediump float;",
   "uniform float uWeight;",
-  "varying vec3 vCol;",
   "varying float vA;",
+  "varying float vWing;",
+  "varying float vCrow;",
+  "float segDist(vec2 p, vec2 a, vec2 b){",
+  "  vec2 pa = p - a, ba = b - a;",
+  "  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.0001), 0.0, 1.0);",
+  "  return length(pa - ba * h);",
+  "}",
   "void main(){",
-  "  vec2 pc = gl_PointCoord - 0.5;",
-  "  float d = length(pc) * 2.0;",
-  "  if (d > 1.0) discard;",
-  "  /* a hard little core inside a soft glow — sparks read bright",
-  "     against the night sky, never as flat discs */",
-  "  float core = smoothstep(0.55, 0.05, d);",
-  "  float halo = exp(-d * 3.2) * 0.55;",
-  "  float a = (core + halo) * vA * uWeight;",
+  "  vec2 pc = (gl_PointCoord - 0.5) * 2.0;",
+  "  pc.y = -pc.y;",
+  "  /* two wings meeting at the body, tips carried by the flap",
+  "     phase: high on the upstroke, flat through a glide */",
+  "  float tipY = vWing * 0.62;",
+  "  float dw = min(segDist(pc, vec2(0.0, 0.0), vec2(-0.92, tipY)),",
+  "                 segDist(pc, vec2(0.0, 0.0), vec2( 0.92, tipY)));",
+  "  float thick = mix(0.13, 0.20, abs(pc.x));",
+  "  float wingA = smoothstep(thick, thick * 0.35, dw);",
+  "  float bodyA = smoothstep(1.0, 0.55, length(pc * vec2(3.1, 4.6)));",
+  "  float tailA = smoothstep(0.30, 0.10, segDist(pc, vec2(0.0, -0.05), vec2(0.0, -0.42))) * 0.8;",
+  "  float a = max(max(wingA, bodyA), tailA) * vA * uWeight;",
   "  if (a < 0.004) discard;",
-  "  gl_FragColor = vec4(vCol * (core * 1.6 + halo) * vA * uWeight, 1.0);",
+  "  vec3 crowCol = vec3(0.045, 0.042, 0.052);",
+  "  vec3 pigeonCol = mix(vec3(0.46, 0.48, 0.51), vec3(0.30, 0.31, 0.34), abs(pc.x));",
+  "  vec3 col = mix(pigeonCol, crowCol, vCrow);",
+  "  gl_FragColor = vec4(col, a * 0.96);",
   "}"
 ].join("\n");
-var firework = { ok: false, prog: null, buf: null, mainQuad: null };
-var FWU = {};
-function makeFireworkProgram(){
-  var vs = compileShader(gl.VERTEX_SHADER, FW_VERT);
-  var fs = compileShader(gl.FRAGMENT_SHADER, FW_FRAG);
+var bird = { ok: false, prog: null, buf: null, mainQuad: null };
+var BRU = {};
+function makeBirdProgram(){
+  var vs = compileShader(gl.VERTEX_SHADER, BIRD_VERT);
+  var fs = compileShader(gl.FRAGMENT_SHADER, BIRD_FRAG);
   if (!vs || !fs) return null;
   var pr = gl.createProgram();
   gl.attachShader(pr, vs);
@@ -6046,82 +6206,761 @@ function makeFireworkProgram(){
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
   return pr;
 }
-function initFireworks(){
+function initBirds(){
   try {
     var dt0 = DIAG_ON ? performance.now() : 0;
-    var pr = makeFireworkProgram();
-    if (DIAG_ON) diagProgramTime("fireworks", performance.now() - dt0);
+    var pr = makeBirdProgram();
+    if (DIAG_ON) diagProgramTime("birds", performance.now() - dt0);
     if (!pr) return;
-    firework.prog = pr;
-    FWU = uniformMap(pr, ["uVP", "uCamPos", "uTime", "uPixH", "uWeight"]);
-    var seeds = new Float32Array((FW_SPARK_TOTAL + FW_ROCKET_TOTAL) * 4);
-    var p = 0, i, bk, vr, j, xa, xb;
-    /* sparks first, spark-major: the phone tier draws the first
-       half of this region and still gets every burst, at half
-       the sparks per burst */
-    for (i = 0; i < FW_SPARK_PER; i++){
-      for (bk = 0; bk < FW_BACKS; bk++){
-        for (vr = 0; vr < FW_VARIANTS; vr++){
-          xa = Math.sin((p + 1) * 127.1) * 43758.5453;
-          xb = Math.sin((p + 1) * 311.7) * 12543.1237;
-          seeds[p++] = bk;
-          seeds[p++] = vr;
-          seeds[p++] = (i + ((xa - Math.floor(xa)) - 0.5) * 0.6) / FW_SPARK_PER;
-          seeds[p++] = xb - Math.floor(xb);
-        }
-      }
+    bird.prog = pr;
+    BRU = uniformMap(pr, ["uVP", "uCamPos", "uTime", "uPixH", "uWeight"]);
+    var seeds = new Float32Array(BIRD_COUNT * 4);
+    for (var i = 0; i < BIRD_COUNT; i++){
+      var xa = Math.sin((i + 1) * 127.1) * 43758.5453;
+      var xb = Math.sin((i + 1) * 311.7) * 12543.1237;
+      var xc = Math.sin((i + 1) * 74.7) * 9876.5432;
+      /* the whole flock flies the library's crow treatment —
+         Moorland's brief is crows only */
+      seeds[i * 4]     = 0;
+      seeds[i * 4 + 1] = xa - Math.floor(xa);
+      seeds[i * 4 + 2] = xb - Math.floor(xb);
+      seeds[i * 4 + 3] = xc - Math.floor(xc);
     }
-    /* rockets after the sparks: head + trail per burst variant */
-    for (bk = 0; bk < FW_BACKS; bk++){
-      for (vr = 0; vr < FW_VARIANTS; vr++){
-        for (j = 0; j < FW_ROCKET_PER; j++){
-          xa = Math.sin((p + 1) * 127.1) * 43758.5453;
-          seeds[p++] = bk + 4.0;
-          seeds[p++] = vr;
-          seeds[p++] = j / FW_ROCKET_PER;
-          seeds[p++] = xa - Math.floor(xa);
-        }
-      }
-    }
-    firework.buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, firework.buf);
+    bird.buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, bird.buf);
     gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW);
-    firework.mainQuad = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, firework.mainQuad);
+    bird.mainQuad = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, bird.mainQuad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
-    firework.ok = true;
+    bird.ok = true;
   } catch (e) {
-    firework.ok = false;
+    bird.ok = false;
   }
 }
-function renderFireworks(weight){
+function renderBirds(weight){
   var w = canvas.width, h = canvas.height;
   var b = camBasis();
   var view = matViewFromCam(b, cam.pos);
   var proj = matPerspective(1 / Math.tan(27.5 * Math.PI / 180), w / h, 0.1, 120);
   var vp = matMul4(proj, view);
-  gl.useProgram(firework.prog);
-  gl.bindBuffer(gl.ARRAY_BUFFER, firework.buf);
+  gl.useProgram(bird.prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bird.buf);
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
-  gl.uniformMatrix4fv(FWU.uVP, false, vp);
-  gl.uniform3f(FWU.uCamPos, cam.pos[0], cam.pos[1], cam.pos[2]);
-  gl.uniform1f(FWU.uTime, simTime);
-  gl.uniform1f(FWU.uPixH, h / (2 * Math.tan(27.5 * Math.PI / 180)));
-  gl.uniform1f(FWU.uWeight, weight);
+  gl.uniformMatrix4fv(BRU.uVP, false, vp);
+  gl.uniform3f(BRU.uCamPos, cam.pos[0], cam.pos[1], cam.pos[2]);
+  gl.uniform1f(BRU.uTime, simTime);
+  gl.uniform1f(BRU.uPixH, h / (2 * Math.tan(27.5 * Math.PI / 180)));
+  gl.uniform1f(BRU.uWeight, weight);
   gl.enable(gl.BLEND);
-  gl.blendFunc(gl.ONE, gl.ONE); /* additive: glow over a night sky */
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.disable(gl.DEPTH_TEST);
-  gl.drawArrays(gl.POINTS, 0, Q.hq ? FW_SPARK_TOTAL : FW_SPARK_TOTAL / 2);
-  gl.drawArrays(gl.POINTS, FW_SPARK_TOTAL, FW_ROCKET_TOTAL);
+  gl.drawArrays(gl.POINTS, 0, Q.hq ? BIRD_COUNT : BIRD_COUNT_PHONE);
   gl.disable(gl.BLEND);
   /* hand GL state back to the main pass exactly as it expects it */
   gl.useProgram(mainProg);
-  gl.bindBuffer(gl.ARRAY_BUFFER, firework.mainQuad);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bird.mainQuad);
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.disableVertexAttribArray(1);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+}
+
+/* ---------------- Moorland: the live grass ----------------
+   The scene's grass IS the library's Grass & Foliage Wind
+   grass — the blade construction of that shader's own WebGL
+   preview (the grass-foliage-wind-shader page), ported
+   construction for construction, not a substitute:
+   - ONE TRIANGLE PER BLADE (root pair + tip), no texture, no
+     alpha test, merged into one static field of LOD rings.
+     The rings now run all the way out to the fog line, so
+     individually defined blades reach the mid-distance and
+     the field reads as grass to the horizon: high tier —
+     0-12 m / 150,000, 12-30 m / 96,000, 30-55 m / 64,000,
+     55-95 m / 60,000, 95-150 m / 55,000 (425,000 total);
+     phone tier — the same construction reaching 95 m:
+     0-12 m / 70,000, 12-30 m / 45,000, 30-55 m / 28,000,
+     55-95 m / 18,000 (161,000 total). The preview's own
+     bladeScaleAt already saturates at 48 m, so the outer
+     rings continue the field in exactly its own sizing —
+     nothing about the blade itself changes with reach.
+   - Rings split into 16 angular sectors each, frustum-culled
+     per sector with the preview's own plane test and margin.
+   - Placement is the preview's buildGrass, formula for
+     formula: the eased radial density falloff (the same CDF
+     and Newton inversion), blade size a continuous function
+     of radius (bladeScaleAt), height 0.35-0.75 m and width
+     0.06 m at the centre scaled by it, a random facing, the
+     baked tip lean, per-blade variation and phase seeds, the
+     preview's own RNG (seed 12345). The one omission is the
+     preview's within-sector shuffle: it exists only so its
+     density slider can thin evenly, and this scene's density
+     is pinned at 1 — every baked blade drawn.
+   - The vertex bend is the preview's vertex shader, term for
+     term: gust phase in cycles along the wind, the cross
+     phase at 3.1x scale and 2x rate, gust = mix(1, 0.25 +
+     1.75 * wave, amount), bend = strength * gust * mix(1,
+     0.25, stiffness) * t^2, flutter across the wind, tip
+     drop bend^2 * 0.35 * t, and the distance fade (120 /
+     165 m high tier, 70 / 100 m phone) with its hash
+     collapse and shrink — the fade now sits out at the fog
+     line, where the shared horizon fog has taken the field
+     to over a third fog, so the blades thin out inside fog
+     instead of ending against clear ground. Every value is the
+     shader's own default — the pinned set: wind 35 degrees,
+     strength 0.35, gust speed 3.5, gust scale 0.08, gust
+     amount 0.75, stiffness 0.35, flutter 0.03 at speed 7;
+     root #0d2408 to tip #599e29, per-blade variation 0.35,
+     gradient curve 1.4, size / height / thickness variation
+     0.3 / 0.55 / 0.55, blade height and width scales 1.
+   - The fragment colour is the preview's: its gradient-curve
+     mapping and per-blade variation treatment, then this
+     scene's own distance grade (the bake's grey touch and
+     the one shared horizon fog) and the scene exposure. The preview's own
+     scenery terms do not travel: its cloud shadows and tip
+     backlight belong to its sunny sky, and Moorland's light
+     is flat storm light with no sun in it — those two terms
+     are zero here, as they would be under this sky.
+   The field stands on the bake's ground plane (y = -7)
+   around the dome centre and is drawn from the centre with
+   the main camera's orientation and field of view, into an
+   offscreen target like the arches, so every blade lands on
+   the exact ground pixel it grows from and the dome floor
+   occludes what stands behind it. The far hills (next
+   section) are drawn into the same target first, so blades
+   and hills share one depth buffer and one composite.
+   WIND ALIGNMENT, WHOLE FIELD: the gust phase is a function
+   of position along the one 35-degree wind vector —
+   dot(pos.xz, windDir) * gustScale — and the lean is along
+   that same vector, so the alignment the foreground has is
+   the alignment at 150 m by construction: gusts travel the
+   same vector across the whole reach, out to the fog line,
+   on the same axis the storm clouds drift. Extending the
+   rings changed coverage only, never the field's maths.
+   ANTI-ALIASING: the geometry target is SUPERSAMPLED —
+   rendered at 2x the canvas in each axis on the high tier
+   (1.5x on the phone tier, capped so the target never
+   exceeds 4096 px a side) and downsampled by the
+   composite's linear sample: a true 2x2 (resp. 1.5x1.5)
+   per-pixel resolve of the blade edges, not a blur — thin
+   triangles get real sub-pixel coverage instead of
+   shimmering on and off a single sample grid.
+   THE LOOP: one seamless loop of 25 seconds. In the
+   preview's gust form the phase runs at gustSpeed *
+   gustScale = 0.28 cycles per second, so over 25 s it
+   completes exactly 7 cycles (the cross phase exactly 14):
+   the gust field at the loop's end IS the field at its
+   start, no blend, no jump. The flutter term runs at
+   7 rad/s — 27.85 turns per loop, a count no loop length
+   can make whole at the pinned speeds — so the flutter
+   value alone crossfades back to its first frame across
+   the loop, the same treatment the storm clouds get; the
+   field's visible motion, the gusts, is exact. The storm
+   clouds in the main shader drift the same 25 s loop along
+   the same 35-degree vector. Drawn only while scene D is
+   showing and the viewer is inside the dome. */
+var GRASS_COUNT = 425000;        /* high tier: the field to the fog line, 150 m */
+var GRASS_COUNT_PHONE = 161000;  /* phone tier: the same field reaching 95 m */
+var GRASS_LOOP_T = 25.0;         /* seconds: exactly 7 gust cycles at 3.5 * 0.08 */
+var GRASS_VERT = [
+  "attribute vec3 aPos;",
+  "attribute vec4 aInfo;",
+  "attribute vec2 aRight;",
+  "uniform mat4 uVP;",
+  "uniform vec3 uCamPos;",
+  "uniform float uTime, uLoopF;",
+  "uniform vec2 uWindDir;",
+  "uniform float uWindStrength, uGustSpeed, uGustScale, uGustAmount, uStiffness,",
+  "  uFlutterAmount, uFlutterSpeed, uBladeHeight, uBladeWidth, uFadeStart, uFadeEnd,",
+  "  uSizeVariation, uHeightVariation, uThicknessVariation, uGroundY;",
+  "varying vec3 vW;",
+  "varying vec2 vData;",
+  "void main(){",
+  "  float t = aInfo.x;",
+  "  float variation = aInfo.y;",
+  "  float phase = aInfo.z * 6.2831853;",
+  "  float sizeHash = fract(variation * 41.31 + aInfo.z * 13.97 + 9.1);",
+  "  float heightHash = fract(variation * 23.71 + aInfo.z * 51.43 + 5.3);",
+  "  float thickHash = fract(variation * 59.17 + aInfo.z * 7.89 + 1.9);",
+  "  float sizeScale = 1.0 + (sizeHash - 0.5) * uSizeVariation;",
+  "  float heightScale = sizeScale * (1.0 + (heightHash - 0.5) * 1.2 * uHeightVariation);",
+  "  float thickScale = sizeScale * (1.0 + (thickHash - 0.5) * 1.4 * uThicknessVariation);",
+  "  vec3 pos = aPos;",
+  "  pos.y *= uBladeHeight * heightScale;",
+  "  float camDist = distance(vec3(pos.x, pos.y + uGroundY, pos.z), uCamPos);",
+  "  float fadeT = clamp((camDist - uFadeStart) / max(uFadeEnd - uFadeStart, 0.001), 0.0, 1.0);",
+  "  float keep = step(fadeT, variation * 0.999 + 0.001);",
+  "  pos.xz += aRight * (aInfo.w * (uBladeWidth * thickScale * (1.0 - fadeT * 0.6) - 1.0));",
+  "  pos.y *= mix(1.0, 1.0 - fadeT * 0.6, t) * keep;",
+  "  t *= keep;",
+  "  float gustPhase = dot(pos.xz, uWindDir) * uGustScale - uTime * uGustSpeed * uGustScale;",
+  "  float crossPhase = dot(pos.xz, vec2(-uWindDir.y, uWindDir.x)) * uGustScale * 3.1 - uTime * uGustSpeed * uGustScale * 2.0;",
+  "  float gustWave = 0.5 + 0.5 * sin(gustPhase * 6.2831853 + 1.7 * sin(crossPhase * 6.2831853));",
+  "  float gust = mix(1.0, 0.25 + 1.75 * gustWave, uGustAmount);",
+  "  float bend = uWindStrength * gust * mix(1.0, 0.25, uStiffness) * t * t;",
+  "  /* the preview's flutter, wrapped over the loop: the gust",
+  "     phase above completes whole cycles in 25 s and needs no",
+  "     help, but the flutter's 7 rad/s completes 27.85 turns in",
+  "     the same span — no loop length makes that whole — so the",
+  "     flutter value crossfades to its own first frame across",
+  "     the loop, the same treatment the storm clouds get */",
+  "  float flA = sin(uTime * uFlutterSpeed + phase + pos.x * 1.7 + pos.z * 1.3);",
+  "  float flB = sin((uTime - 25.0) * uFlutterSpeed + phase + pos.x * 1.7 + pos.z * 1.3);",
+  "  float flutter = mix(flA, flB, uLoopF) * uFlutterAmount * t;",
+  "  pos.xz += uWindDir * bend + vec2(-uWindDir.y, uWindDir.x) * flutter;",
+  "  pos.y -= bend * bend * 0.35 * t;",
+  "  vec3 wp = vec3(pos.x, pos.y + uGroundY, pos.z);",
+  "  vW = wp;",
+  "  vData = vec2(t, variation);",
+  "  gl_Position = uVP * vec4(wp, 1.0);",
+  "}"
+].join("\n");
+var GRASS_FRAG = [
+  "precision highp float;",
+  "uniform vec3 uRoot, uTip;",
+  "uniform float uVariation, uGradientCurve, uExposure;",
+  "varying vec3 vW;",
+  "varying vec2 vData;",
+  "void main(){",
+  "  /* a blade the distance fade collapsed has t = 0 at all",
+  "     three vertices; in the preview it lies flat in the",
+  "     ground plane and the ground's depth hides it — here",
+  "     the same blades are discarded outright, which costs a",
+  "     standing blade nothing (its t is 0 only on the exact",
+  "     base edge, at ground contact) */",
+  "  if (vData.x <= 0.0) discard;",
+  "  float t = vData.x;",
+  "  float variation = vData.y;",
+  "  float bright = 1.0 - (1.0 - t) * (1.0 - t);",
+  "  float dark = t * t * t;",
+  "  float grad = uGradientCurve < 1.0 ? mix(bright, t, uGradientCurve) : mix(t, dark, (uGradientCurve - 1.0) * 0.5);",
+  "  vec3 col = mix(uRoot, uTip, grad);",
+  "  float varAmt = (variation - 0.5) * uVariation;",
+  "  col *= 1.0 + varAmt * 0.7;",
+  "  col = mix(col, col * vec3(1.18, 1.05, 0.55), clamp(varAmt, 0.0, 1.0) * 0.8);",
+  "  /* the bake's own distance treatment: a touch of grey,",
+  "     then THE shared horizon fog — the same rate (0.0032)",
+  "     toward the same grey-green (0.525, 0.560, 0.500) the",
+  "     baked ground and the hill geometry fade on — so the",
+  "     field melts into the same fog the ground under it is",
+  "     melting into, and the hills rise out of that fog,",
+  "     with no colour step anywhere at the horizon */",
+  "  float dist = length(vW);",
+  "  col = mix(col, vec3(dot(col, vec3(0.3333))), 0.08);",
+  "  col = mix(col, vec3(0.525, 0.560, 0.500), 1.0 - exp(-dist * 0.0032));",
+  "  gl_FragColor = vec4(col * uExposure, 1.0);",
+  "}"
+].join("\n");
+var grass = { ok: false, prog: null, posBuf: null, infoBuf: null, rightBuf: null,
+              chunks: [], builtHQ: null, tex: null, fb: null, depth: null,
+              w: 0, h: 0, mainQuad: null };
+var GU = {};
+function makeGrassProgram(){
+  var vs = compileShader(gl.VERTEX_SHADER, GRASS_VERT);
+  var fs = compileShader(gl.FRAGMENT_SHADER, GRASS_FRAG);
+  if (!vs || !fs) return null;
+  var pr = gl.createProgram();
+  gl.attachShader(pr, vs);
+  gl.attachShader(pr, fs);
+  gl.bindAttribLocation(pr, 0, "aPos");
+  gl.bindAttribLocation(pr, 1, "aInfo");
+  gl.bindAttribLocation(pr, 2, "aRight");
+  gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+  return pr;
+}
+function makeGrassTarget(w, h){
+  if (grass.tex) gl.deleteTexture(grass.tex);
+  if (grass.fb) gl.deleteFramebuffer(grass.fb);
+  if (grass.depth) gl.deleteRenderbuffer(grass.depth);
+  grass.tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, grass.tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  grass.depth = gl.createRenderbuffer();
+  gl.bindRenderbuffer(gl.RENDERBUFFER, grass.depth);
+  gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+  grass.fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, grass.fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, grass.tex, 0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, grass.depth);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  grass.w = w; grass.h = h;
+}
+/* The preview's buildGrass, unchanged in construction: rings,
+   sectors, the eased radial falloff (same CDF, same Newton
+   inversion), bladeScaleAt, the preview's RNG and seed. Blade
+   positions are stored with y RELATIVE to the ground (0 at the
+   roots, h at the tip) exactly as the preview stores them; the
+   ground plane's height in the bake's space is a shader
+   uniform, added after the preview's own y operations. */
+function buildGrassField(hq){
+  /* the ring tables: identical construction and near-field
+     densities on both tiers; the high tier's field runs to
+     150 m, the phone tier's to 95 m (its cost cap) */
+  var rings = hq ? [[0, 12, 150000], [12, 30, 96000], [30, 55, 64000], [55, 95, 60000], [95, 150, 55000]]
+                 : [[0, 12, 70000], [12, 30, 45000], [30, 55, 28000], [55, 95, 18000]];
+  function smooth01(t){ t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }
+  function bladeScaleAt(r){
+    return 1 + 0.7 * smooth01((r - 6) / 16) + 1.1 * smooth01((r - 24) / 24);
+  }
+  var sectors = 16, chunks = [], total = 0;
+  rings.forEach(function(rg){
+    var ringCount = rg[2];
+    for (var sector = 0; sector < sectors; sector++){
+      var count = Math.floor((sector + 1) * ringCount / sectors) - Math.floor(sector * ringCount / sectors);
+      var a0 = sector / sectors * Math.PI * 2, a1 = (sector + 1) / sectors * Math.PI * 2, am = (a0 + a1) * 0.5;
+      var centreR = (rg[0] + rg[1]) * 0.5, cx = Math.cos(am) * centreR, cz = Math.sin(am) * centreR;
+      var radius = 0, rr, aa, dx, dz;
+      var radii = [rg[0], rg[1]], angles = [a0, a1, am];
+      for (var ri = 0; ri < 2; ri++) for (var ai = 0; ai < 3; ai++){
+        rr = radii[ri]; aa = angles[ai];
+        dx = Math.cos(aa) * rr - cx; dz = Math.sin(aa) * rr - cz;
+        radius = Math.max(radius, Math.hypot(dx, dz));
+      }
+      chunks.push({ ring: rg, sector: sector, start: total, count: count, cx: cx, cz: cz, radius: radius, scale: bladeScaleAt(rg[1]) });
+      total += count;
+    }
+  });
+  var pos = new Float32Array(total * 9), info = new Float32Array(total * 12), right = new Float32Array(total * 6);
+  var seed = 12345;
+  function rnd(){ seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+  chunks.forEach(function(chunk){
+    var rg = chunk.ring, count = chunk.count;
+    for (var i = 0; i < count; i++){
+      var u = rnd(), aFall = 0.8, sf = u;
+      for (var ni = 0; ni < 5; ni++){
+        var cdf = (1 + aFall) * sf - 2 * aFall * (sf * sf * sf - 0.5 * sf * sf * sf * sf);
+        var pdf = 1 + aFall - 2 * aFall * (3 * sf * sf - 2 * sf * sf * sf);
+        sf = Math.min(1, Math.max(0, sf - (cdf - u) / pdf));
+      }
+      var r = Math.sqrt(rg[0] * rg[0] + (rg[1] * rg[1] - rg[0] * rg[0]) * sf);
+      var a = (chunk.sector + rnd()) / sectors * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      var bScale = bladeScaleAt(r);
+      var h = (0.35 + 0.4 * rnd()) * bScale, w = 0.06 * (0.7 + 0.6 * rnd()) * bScale;
+      var f = rnd() * Math.PI * 2, rx = Math.cos(f), rz = Math.sin(f);
+      var lx = Math.cos(f + Math.PI / 2), lz = Math.sin(f + Math.PI / 2);
+      var lean = 0.25 * h * 0.35 * (rnd() - 0.3), variation = rnd(), phase = rnd();
+      var vi = (chunk.start + i) * 3;
+      for (var si = 0; si < 2; si++){
+        var side = si === 0 ? -1 : 1;
+        pos[vi * 3] = x + rx * side * w * 0.5; pos[vi * 3 + 1] = 0; pos[vi * 3 + 2] = z + rz * side * w * 0.5;
+        info[vi * 4] = 0; info[vi * 4 + 1] = variation; info[vi * 4 + 2] = phase; info[vi * 4 + 3] = side * w * 0.5;
+        right[vi * 2] = rx; right[vi * 2 + 1] = rz; vi++;
+      }
+      pos[vi * 3] = x + lx * lean; pos[vi * 3 + 1] = h; pos[vi * 3 + 2] = z + lz * lean;
+      info[vi * 4] = 1; info[vi * 4 + 1] = variation; info[vi * 4 + 2] = phase; info[vi * 4 + 3] = 0;
+      right[vi * 2] = rx; right[vi * 2 + 1] = rz;
+    }
+  });
+  return { pos: pos, info: info, right: right, chunks: chunks, total: total };
+}
+function buildGrassBuffers(){
+  var field = buildGrassField(Q.hq);
+  if (grass.posBuf) gl.deleteBuffer(grass.posBuf);
+  if (grass.infoBuf) gl.deleteBuffer(grass.infoBuf);
+  if (grass.rightBuf) gl.deleteBuffer(grass.rightBuf);
+  grass.posBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, grass.posBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, field.pos, gl.STATIC_DRAW);
+  grass.infoBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, grass.infoBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, field.info, gl.STATIC_DRAW);
+  grass.rightBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, grass.rightBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, field.right, gl.STATIC_DRAW);
+  grass.chunks = field.chunks;
+  grass.builtHQ = Q.hq;
+}
+function initGrass(){
+  try {
+    var dt0 = DIAG_ON ? performance.now() : 0;
+    var pr = makeGrassProgram();
+    if (DIAG_ON) diagProgramTime("grass", performance.now() - dt0);
+    if (!pr) return;
+    grass.prog = pr;
+    GU = uniformMap(pr, ["uVP", "uCamPos", "uTime", "uLoopF", "uWindDir",
+      "uWindStrength", "uGustSpeed", "uGustScale", "uGustAmount", "uStiffness",
+      "uFlutterAmount", "uFlutterSpeed", "uBladeHeight", "uBladeWidth",
+      "uFadeStart", "uFadeEnd", "uSizeVariation", "uHeightVariation",
+      "uThicknessVariation", "uGroundY", "uRoot", "uTip", "uVariation",
+      "uGradientCurve", "uExposure"]);
+    buildGrassBuffers();
+    grass.mainQuad = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, grass.mainQuad);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+    makeGrassTarget(2, 2);
+    grass.ok = true;
+    /* the far hills share this pass's target and lifecycle */
+    initHills();
+  } catch (e) {
+    grass.ok = false;
+  }
+}
+/* Frustum planes from the VP matrix and the sector test are
+   the preview's own (updateFrustumPlanes / chunkVisible),
+   with the pinned values in the margin: blade height 1,
+   size variation 0.3, height variation 0.55, wind strength
+   0.35, flutter amount 0.03. */
+var grassPlanes = new Float32Array(24);
+function grassSetPlane(i, a, b, c, d){
+  var l = Math.hypot(a, b, c) || 1;
+  grassPlanes[i * 4] = a / l; grassPlanes[i * 4 + 1] = b / l;
+  grassPlanes[i * 4 + 2] = c / l; grassPlanes[i * 4 + 3] = d / l;
+}
+function grassChunkVisible(chunk){
+  var margin = 0.75 * chunk.scale * 1.0 * (1 + 0.5 * 0.3) * (1 + 0.6 * 0.55)
+    + 0.35 * 2.2 + 0.03 + 0.5;
+  var r = chunk.radius + margin;
+  for (var i = 0; i < 6; i++){
+    if (grassPlanes[i * 4] * chunk.cx + grassPlanes[i * 4 + 2] * chunk.cz + grassPlanes[i * 4 + 3] < -r) return false;
+  }
+  return true;
+}
+function renderGrass(){
+  var w = canvas.width, h = canvas.height;
+  /* SUPERSAMPLED target: the geometry renders at 2x the
+     canvas in each axis on the high tier, 1.5x on the phone
+     tier, never beyond 4096 px a side, and the composite's
+     linear sample resolves it back down — true per-pixel
+     anti-aliasing for the blade edges (see the grass
+     section header). grass.w / grass.h hold the TARGET's
+     size, not the canvas's. */
+  var ss = Math.min(Q.hq ? 2.0 : 1.5, 4096 / Math.max(w, 1), 4096 / Math.max(h, 1));
+  if (ss < 1) ss = 1;
+  var tw = Math.max(2, Math.round(w * ss)), th = Math.max(2, Math.round(h * ss));
+  if (grass.w !== tw || grass.h !== th) makeGrassTarget(tw, th);
+  if (grass.builtHQ !== Q.hq) buildGrassBuffers();
+  var b = camBasis();
+  /* The field lives in the bake's space: viewed from the dome
+     centre with the camera's own orientation and field of
+     view, so the blades register with the projected ground
+     exactly, the way the cubemap itself does. */
+  var view = matViewFromCam(b, [0, 0, 0]);
+  var proj = matPerspective(1 / Math.tan(27.5 * Math.PI / 180), tw / th, 0.5, 2600);
+  var vp = matMul4(proj, view);
+  var m = vp;
+  grassSetPlane(0, m[3] + m[0], m[7] + m[4], m[11] + m[8], m[15] + m[12]);
+  grassSetPlane(1, m[3] - m[0], m[7] - m[4], m[11] - m[8], m[15] - m[12]);
+  grassSetPlane(2, m[3] + m[1], m[7] + m[5], m[11] + m[9], m[15] + m[13]);
+  grassSetPlane(3, m[3] - m[1], m[7] - m[5], m[11] - m[9], m[15] - m[13]);
+  grassSetPlane(4, m[3] + m[2], m[7] + m[6], m[11] + m[10], m[15] + m[14]);
+  grassSetPlane(5, m[3] - m[2], m[7] - m[6], m[11] - m[10], m[15] - m[14]);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, grass.fb);
+  gl.viewport(0, 0, tw, th);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+  gl.disable(gl.CULL_FACE);
+  /* the far hills first, into the same target and the same
+     depth buffer, so the blades draw over them with true
+     depth between the two — one geometry pass, one
+     composite, and the supersample resolves the hills'
+     silhouette against the sky along with the blades */
+  if (hills.ok) drawHills(vp);
+  gl.useProgram(grass.prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, grass.posBuf);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, grass.infoBuf);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, grass.rightBuf);
+  gl.enableVertexAttribArray(2);
+  gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
+  gl.uniformMatrix4fv(GU.uVP, false, vp);
+  gl.uniform3f(GU.uCamPos, 0, 0, 0);
+  /* the loop phase, taken in double precision on the CPU:
+     at simTime = the loop length this is exactly 0 again */
+  var lt = simTime % GRASS_LOOP_T;
+  gl.uniform1f(GU.uTime, lt);
+  gl.uniform1f(GU.uLoopF, lt / GRASS_LOOP_T);
+  gl.uniform2f(GU.uWindDir, 0.8191520, 0.5735764);   /* 35 degrees */
+  gl.uniform1f(GU.uWindStrength, 0.35);
+  gl.uniform1f(GU.uGustSpeed, 3.5);
+  gl.uniform1f(GU.uGustScale, 0.08);
+  gl.uniform1f(GU.uGustAmount, 0.75);
+  gl.uniform1f(GU.uStiffness, 0.35);
+  gl.uniform1f(GU.uFlutterAmount, 0.03);
+  gl.uniform1f(GU.uFlutterSpeed, 7.0);
+  gl.uniform1f(GU.uBladeHeight, 1.0);
+  gl.uniform1f(GU.uBladeWidth, 1.0);
+  gl.uniform1f(GU.uFadeStart, Q.hq ? 120.0 : 70.0);
+  gl.uniform1f(GU.uFadeEnd, Q.hq ? 165.0 : 100.0);
+  gl.uniform1f(GU.uSizeVariation, 0.3);
+  gl.uniform1f(GU.uHeightVariation, 0.55);
+  gl.uniform1f(GU.uThicknessVariation, 0.55);
+  gl.uniform1f(GU.uGroundY, -7.0);
+  gl.uniform3f(GU.uRoot, 0.05098, 0.14118, 0.03137);   /* #0d2408 */
+  gl.uniform3f(GU.uTip, 0.34902, 0.61961, 0.16078);    /* #599e29 */
+  gl.uniform1f(GU.uVariation, 0.35);
+  gl.uniform1f(GU.uGradientCurve, 1.4);
+  gl.uniform1f(GU.uExposure, P.exposure);
+  for (var ci = 0; ci < grass.chunks.length; ci++){
+    var chunk = grass.chunks[ci];
+    if (!grassChunkVisible(chunk)) continue;
+    gl.drawArrays(gl.TRIANGLES, chunk.start * 3, chunk.count * 3);
+  }
+  gl.disable(gl.DEPTH_TEST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  /* hand GL state back to the main pass exactly as it expects it */
+  gl.useProgram(mainProg);
+  gl.bindBuffer(gl.ARRAY_BUFFER, grass.mainQuad);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.disableVertexAttribArray(1);
+  gl.disableVertexAttribArray(2);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+}
+
+/* ---------------- Moorland: the far hills ----------------
+   REAL GEOMETRY, as marked on the owner's screenshot: a
+   heightfield ring mesh standing 170-1600 m out — an order
+   of magnitude further than the silhouette band the bake
+   used to carry — drawn into the grass pass's target before
+   the blades, so hills and grass share one depth buffer,
+   one composite and one supersample resolve. The mesh is a
+   true surface: a radial rise (the moor climbing away from
+   the field) plus two octaves of broad undulation, with
+   real per-vertex normals from the heightfield's gradient,
+   so its silhouette is a landscape's silhouette and its
+   slopes shade with genuine depth as the viewer moves.
+   THE MATERIAL is Moorland Peat (MoorlandPeatQuest) at FULL
+   strength — the level the page's geometry route allows,
+   and the level used: the shader's complete albedo stack
+   at its pinned defaults (bare peat, wetness with wet
+   darkening, large variation, grass tufts at amount 1 with
+   merge and clump height, heather at 0.25, fine detail),
+   sampled in true world space at the shader's 20 m tiling
+   exactly as the bake's ring sampled it, then the full
+   material response the flat band never had: hemisphere
+   ambient (grey storm sky over dark ground bounce), a
+   wrapped overcast diffuse from the mesh's real normals,
+   and a wet-peat specular sheen — broad sky reflection
+   that strengthens in the wet patches the wetness term
+   picks out, so wet hollows glisten and dry tops stay
+   matte. Fog: the one shared horizon fog (rate 0.0032
+   toward (0.525, 0.560, 0.500)), the same the blades and
+   the baked ground fade on, and the mesh's inner foot
+   fades in across 170-260 m inside that fog, so grass,
+   ground and hills meet in one continuous tone. */
+var HILLS_VERT = [
+  "attribute vec3 aPos;",
+  "attribute vec3 aNorm;",
+  "uniform mat4 uVP;",
+  "varying vec3 vW;",
+  "varying vec3 vN;",
+  "void main(){",
+  "  vW = aPos;",
+  "  vN = aNorm;",
+  "  gl_Position = uVP * vec4(aPos, 1.0);",
+  "}"
+].join("\n");
+var HILLS_FRAG = [
+  "precision highp float;",
+  "uniform float uHQ;",
+  "uniform float uExposure;",
+  "varying vec3 vW;",
+  "varying vec3 vN;",
+  "float Hash13(vec3 p){",
+  "  p = fract(p * 0.1031);",
+  "  p += dot(p, p.zyx + 31.32);",
+  "  return fract((p.x + p.y) * p.z);",
+  "}",
+  "float Noise3(vec3 p){",
+  "  vec3 i = floor(p); vec3 f = fract(p);",
+  "  f = f * f * (3.0 - 2.0 * f);",
+  "  float n000 = Hash13(i);",
+  "  float n100 = Hash13(i + vec3(1.0, 0.0, 0.0));",
+  "  float n010 = Hash13(i + vec3(0.0, 1.0, 0.0));",
+  "  float n110 = Hash13(i + vec3(1.0, 1.0, 0.0));",
+  "  float n001 = Hash13(i + vec3(0.0, 0.0, 1.0));",
+  "  float n101 = Hash13(i + vec3(1.0, 1.0, 1.0));",
+  "  float n011 = Hash13(i + vec3(0.0, 1.0, 1.0));",
+  "  float n111 = Hash13(i + vec3(1.0, 1.0, 1.0));",
+  "  return mix(mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),",
+  "             mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y), f.z);",
+  "}",
+  "float FbmQ(vec3 p, float fade){",
+  "  float a = 0.5, s = 0.0;",
+  "  for (int i = 0; i < 4; i++){ s += a * Noise3(p); p = p * 2.13 + 7.7; a *= 0.5; }",
+  "  float extra = uHQ * clamp(fade, 0.0, 1.0);",
+  "  if (extra > 0.003){",
+  "    s += a * Noise3(p) * extra; p = p * 2.13 + 7.7; a *= 0.5;",
+  "    s += a * Noise3(p) * extra;",
+  "  }",
+  "  return s * (0.9375 / (0.9375 + 0.046875 * extra));",
+  "}",
+  "void main(){",
+  "  vec3 rp3 = vW;   /* true world position, as the ring was sampled */",
+  "  /* ---- Moorland Peat albedo stack, pinned defaults ---- */",
+  "  float lv = FbmQ(rp3 * (0.35 / 20.0) + vec3(0.0, 0.0, 4.0), 1.0);",
+  "  vec3 moor = vec3(0.16, 0.10, 0.06);                /* bare peat */",
+  "  moor *= 1.0 - smoothstep(0.35, 0.75, lv) * 0.45 * 0.55;  /* wetness 0.45, wet darkening 0.55 */",
+  "  moor *= 1.0 + (lv - 0.5) * 0.45;                   /* large variation 0.45 */",
+  "  /* grass tufts: amount 1, merge 0.45, clump height 0.5 */",
+  "  float tuftN = FbmQ(rp3 * (2.6 / 20.0) + vec3(0.0, 0.0, 9.0), 1.0);",
+  "  float tuft = smoothstep(0.5 - 0.225, 0.5 + 0.225, tuftN) * 1.0;",
+  "  float vfrac = clamp((vW.y + 7.0) / 110.0, 0.0, 1.0);",
+  "  vec3 tuftCol = mix(vec3(0.30, 0.29, 0.13), vec3(0.45, 0.38, 0.19), FbmQ(rp3 * (1.3 / 20.0) + vec3(0.0, 0.0, 2.0), 1.0));",
+  "  tuftCol *= 0.75 + 0.50 * vfrac * 0.5;              /* clump height 0.5 */",
+  "  moor = mix(moor, tuftCol, tuft);",
+  "  /* heather: (0.49, 0.29, 0.48) at amount 0.25, scale 0.16 */",
+  "  float heathN = FbmQ(rp3 * 0.16 + vec3(0.0, 0.0, 17.0), 1.0);",
+  "  moor = mix(moor, vec3(0.49, 0.29, 0.48), smoothstep(0.46, 0.60, heathN) * 0.25);",
+  "  /* detail 0.65: fine grain over the whole surface */",
+  "  moor *= 1.0 + (Noise3(rp3 * 1.4 + vec3(0.0, 0.0, 8.0)) - 0.5) * 0.65 * 0.5;",
+  "  moor *= 0.78 + 0.30 * vfrac;",
+  "  /* ---- the material response: storm light on wet peat ---- */",
+  "  vec3 N = normalize(vN);",
+  "  vec3 V = normalize(-vW);            /* the pass renders from the dome centre */",
+  "  vec3 L = normalize(vec3(0.35, 0.80, 0.30));",
+  "  /* hemisphere ambient: grey storm sky above, dark moor bounce below */",
+  "  vec3 amb = mix(vec3(0.30, 0.28, 0.21), vec3(0.62, 0.62, 0.62), N.y * 0.5 + 0.5);",
+  "  /* wrapped diffuse: overcast light wraps far around the slopes */",
+  "  float dif = clamp((dot(N, L) + 0.7) / 1.7, 0.0, 1.0);",
+  "  vec3 lit = moor * (amb * 1.15 + vec3(0.55) * dif * 0.55);",
+  "  /* wet-peat sheen: the wet patches (the wetness mask",
+  "     above) catch a broad specular from the bright sky;",
+  "     dry peat stays matte */",
+  "  float wet = smoothstep(0.35, 0.75, lv);",
+  "  vec3 H = normalize(L + V);",
+  "  float spec = pow(max(dot(N, H), 0.0), 28.0) * (0.05 + 0.30 * wet);",
+  "  lit += vec3(0.75, 0.76, 0.78) * spec;",
+  "  float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);",
+  "  lit += vec3(0.56) * fres * (0.04 + 0.10 * wet);",
+  "  /* ---- the one shared horizon fog, and the inner foot",
+  "     fading in inside it ---- */",
+  "  float dist = length(vW);",
+  "  vec3 col = mix(lit, vec3(0.525, 0.560, 0.500), 1.0 - exp(-dist * 0.0032));",
+  "  float aIn = smoothstep(170.0, 260.0, dist);",
+  "  gl_FragColor = vec4(col * uExposure, aIn);",
+  "}"
+].join("\n");
+var hills = { ok: false, prog: null, posBuf: null, norBuf: null, idxBuf: null, count: 0 };
+var HU = {};
+function makeHillsProgram(){
+  var vs = compileShader(gl.VERTEX_SHADER, HILLS_VERT);
+  var fs = compileShader(gl.FRAGMENT_SHADER, HILLS_FRAG);
+  if (!vs || !fs) return null;
+  var pr = gl.createProgram();
+  gl.attachShader(pr, vs);
+  gl.attachShader(pr, fs);
+  gl.bindAttribLocation(pr, 0, "aPos");
+  gl.bindAttribLocation(pr, 1, "aNorm");
+  gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+  return pr;
+}
+/* The heightfield: the ground plane's own level (y = -7) at
+   the inner foot, a radial rise of 95 m as the moor climbs
+   away, and two octaves of broad undulation gated in with
+   distance so the foot meets the field smoothly. Deterministic
+   value noise, the same hash family the birds fly on. The
+   surface never dips below the ground plane: undulation can
+   only cancel the rise, so no part of the mesh can sink
+   under the baked ground and show beneath the horizon. */
+function hillHash(ix, iz){
+  var n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+function hillNoise(x, z){
+  var ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+  var sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
+  var a = hillHash(ix, iz), b = hillHash(ix + 1, iz), c = hillHash(ix, iz + 1), d = hillHash(ix + 1, iz + 1);
+  return a + (b - a) * sx + (c - a) * sz + (a - b - c + d) * sx * sz;
+}
+function hillFbm(x, z){
+  var s = 0, amp = 0.5, f = 1;
+  for (var i = 0; i < 4; i++){ s += amp * hillNoise(x * f, z * f); f *= 2.13; amp *= 0.5; }
+  return s / 0.9375;
+}
+function hillSstep(a, b, v){
+  var t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+function hillHeight(x, z){
+  var r = Math.hypot(x, z);
+  var rise = 95 * hillSstep(170, 900, r);
+  var und = (hillFbm(x * 0.0016 + 3.1, z * 0.0016 + 7.7) - 0.5) * 110 * hillSstep(170, 650, r)
+          + (hillFbm(x * 0.007 + 11.0, z * 0.007 + 1.0) - 0.5) * 14 * hillSstep(170, 420, r);
+  return -7 + Math.max(0, rise + und);
+}
+function buildHillsMesh(){
+  var SEG = 180;
+  var RADII = [170, 225, 295, 385, 495, 630, 790, 980, 1210, 1480, 1600];
+  var rows = RADII.length;
+  var pos = new Float32Array(SEG * rows * 3);
+  var nor = new Float32Array(SEG * rows * 3);
+  var idx = new Uint16Array(SEG * (rows - 1) * 6);
+  var vi = 0;
+  for (var j = 0; j < rows; j++){
+    for (var i = 0; i < SEG; i++){
+      var a = i / SEG * Math.PI * 2;
+      var x = Math.cos(a) * RADII[j], z = Math.sin(a) * RADII[j];
+      var y = hillHeight(x, z);
+      var e = 6;
+      var gx = (hillHeight(x + e, z) - hillHeight(x - e, z)) / (2 * e);
+      var gz = (hillHeight(x, z + e) - hillHeight(x, z - e)) / (2 * e);
+      var il = 1 / Math.hypot(gx, 1, gz);
+      pos[vi * 3] = x; pos[vi * 3 + 1] = y; pos[vi * 3 + 2] = z;
+      nor[vi * 3] = -gx * il; nor[vi * 3 + 1] = il; nor[vi * 3 + 2] = -gz * il;
+      vi++;
+    }
+  }
+  var ii = 0;
+  for (var j2 = 0; j2 < rows - 1; j2++){
+    for (var i2 = 0; i2 < SEG; i2++){
+      var iN = (i2 + 1) % SEG;
+      var v00 = j2 * SEG + i2, v01 = j2 * SEG + iN, v10 = (j2 + 1) * SEG + i2, v11 = (j2 + 1) * SEG + iN;
+      idx[ii++] = v00; idx[ii++] = v10; idx[ii++] = v01;
+      idx[ii++] = v01; idx[ii++] = v10; idx[ii++] = v11;
+    }
+  }
+  if (hills.posBuf) gl.deleteBuffer(hills.posBuf);
+  if (hills.norBuf) gl.deleteBuffer(hills.norBuf);
+  if (hills.idxBuf) gl.deleteBuffer(hills.idxBuf);
+  hills.posBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, hills.posBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);
+  hills.norBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, hills.norBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, nor, gl.STATIC_DRAW);
+  hills.idxBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, hills.idxBuf);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+  hills.count = idx.length;
+}
+function initHills(){
+  try {
+    var pr = makeHillsProgram();
+    if (!pr) return;
+    hills.prog = pr;
+    HU = uniformMap(pr, ["uVP", "uHQ", "uExposure"]);
+    buildHillsMesh();
+    hills.ok = true;
+  } catch (e) {
+    hills.ok = false;
+  }
+}
+function drawHills(vp){
+  gl.useProgram(hills.prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, hills.posBuf);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, hills.norBuf);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, hills.idxBuf);
+  gl.uniformMatrix4fv(HU.uVP, false, vp);
+  gl.uniform1f(HU.uHQ, Q.hq ? 1 : 0);
+  gl.uniform1f(HU.uExposure, P.exposure);
+  gl.drawElements(gl.TRIANGLES, hills.count, gl.UNSIGNED_SHORT, 0);
 }
 
 /* ---------------- Salt Flat Dawn: the two real arches ----------------
@@ -6810,6 +7649,12 @@ function frame(ts){
   var archW = isInside() ? Math.max(0, 1 - Math.abs(idxW - 5)) : 0;
   if (archW > 0.01) ensureArch();
   if (arch.ok && archW > 0.01) renderArch();
+  /* Moorland's grass: real blade geometry bent by the scene's
+     one wind, drawn into its target before the main pass
+     composites it — only while scene D is showing. */
+  var grassW = isInside() ? Math.max(0, 1 - Math.abs(idxW - 3)) : 0;
+  if (grassW > 0.01) ensureGrass();
+  if (grass.ok && grassW > 0.01) renderGrass();
   if (DIAG_ON) diagMainBegin();
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.uniform2f(MU.uRes, canvas.width, canvas.height);
@@ -6860,6 +7705,11 @@ function frame(ts){
   gl.bindTexture(gl.TEXTURE_2D, arch.tex);
   gl.uniform1i(MU.uArch, 7);
   gl.uniform1f(MU.uArchW, archW);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.activeTexture(gl.TEXTURE10);
+  gl.bindTexture(gl.TEXTURE_2D, grass.tex);
+  gl.uniform1i(MU.uGrass, 10);
+  gl.uniform1f(MU.uGrassW, grassW);
   gl.activeTexture(gl.TEXTURE0);
   if (MU.uHoloTV){
     /* The hologram TV shares texture unit 7 with the arch
@@ -6912,11 +7762,11 @@ function frame(ts){
   if (bubW > 0.01) ensureBubbles();
   if (bubble.ok && bubW > 0.01) renderBubbles(bubW);
 
-  /* Nebula Night's fireworks: real points bursting high over the
-     hills, drawn over the projection while scene D is showing. */
-  var fwW = isInside() ? Math.max(0, 1 - Math.abs(idxW - 3)) : 0;
-  if (fwW > 0.01) ensureFireworks();
-  if (firework.ok && fwW > 0.01) renderFireworks(fwW);
+  /* Moorland's birds: a live flock crossing the scene, drawn
+     over the projection while scene D is showing. */
+  var birdW = isInside() ? Math.max(0, 1 - Math.abs(idxW - 3)) : 0;
+  if (birdW > 0.01) ensureBirds();
+  if (bird.ok && birdW > 0.01) renderBirds(birdW);
 
   var inside = isInside();
   if (DIAG_ON && !inside) diagStage("outsideFrame", performance.now());
@@ -7173,7 +8023,7 @@ function forgetGLHandles(){
   hqBake = null;
   bakedHQ = false;
   placeholderTex = null;
-  holoInitDone = false; snowInitDone = false; archInitDone = false; bubbleInitDone = false; fireworkInitDone = false;
+  holoInitDone = false; snowInitDone = false; archInitDone = false; bubbleInitDone = false; birdInitDone = false; grassInitDone = false;
   idleGen++;
   idlePending = false;
   triBuf = null;
@@ -7189,7 +8039,14 @@ function forgetGLHandles(){
   arch.w = 0; arch.h = 0;
   snow.ok = false; snow.prog = null; snow.buf = null; snow.mainQuad = null;
   bubble.ok = false; bubble.prog = null; bubble.buf = null; bubble.mainQuad = null;
-  firework.ok = false; firework.prog = null; firework.buf = null; firework.mainQuad = null;
+  bird.ok = false; bird.prog = null; bird.buf = null; bird.mainQuad = null;
+  grass.ok = false; grass.prog = null;
+  grass.posBuf = null; grass.infoBuf = null; grass.rightBuf = null;
+  grass.chunks = []; grass.builtHQ = null;
+  grass.tex = null; grass.fb = null; grass.depth = null;
+  grass.mainQuad = null; grass.w = 0; grass.h = 0; GU = {};
+  hills.ok = false; hills.prog = null;
+  hills.posBuf = null; hills.norBuf = null; hills.idxBuf = null; hills.count = 0; HU = {};
 }
 function resumePreview(){
   if (ctxLost){
