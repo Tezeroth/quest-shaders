@@ -4447,6 +4447,7 @@ function scheduleIdleWork(){
     }
     if (!holoInitDone){ ensureHolo(); scheduleIdleWork(); return; }
     if (!snowInitDone){ ensureSnow(); scheduleIdleWork(); return; }
+    if (!bubbleInitDone){ ensureBubbles(); scheduleIdleWork(); return; }
     if (!archInitDone){ ensureArch(); return; }
   };
   if (window.requestIdleCallback) requestIdleCallback(step, { timeout: 1500 });
@@ -4944,18 +4945,19 @@ function stepReflBake(){
 }
 
 /* ---------------- lazy subsystem inits ----------------
-   The hologram (scene D), snowfall (scene E) and arch (scene F)
-   subsystems each compile their own programs and build their
-   own geometry. None of that belongs in the first load: each
-   inits on first approach to its scene (from the frame loop),
-   or in idle time once every scene is baked. The attempt flag
-   is set BEFORE the init runs, so a subsystem whose init fails
-   is never retried frame after frame. forgetGLHandles resets
-   the flags, so a restored context re-inits each subsystem the
-   same lazy way. */
-var holoInitDone = false, snowInitDone = false, archInitDone = false;
+   The hologram (scene D), snowfall (scene E), bubbles (scene C)
+   and arch (scene F) subsystems each compile their own programs
+   and build their own geometry. None of that belongs in the
+   first load: each inits on first approach to its scene (from
+   the frame loop), or in idle time once every scene is baked.
+   The attempt flag is set BEFORE the init runs, so a subsystem
+   whose init fails is never retried frame after frame.
+   forgetGLHandles resets the flags, so a restored context
+   re-inits each subsystem the same lazy way. */
+var holoInitDone = false, snowInitDone = false, archInitDone = false, bubbleInitDone = false;
 function ensureHolo(){ if (!holoInitDone){ holoInitDone = true; if (gl && !ctxLost) initHolo(); } }
 function ensureSnow(){ if (!snowInitDone){ snowInitDone = true; if (gl && !ctxLost) initSnow(); } }
+function ensureBubbles(){ if (!bubbleInitDone){ bubbleInitDone = true; if (gl && !ctxLost) initBubbles(); } }
 function ensureArch(){ if (!archInitDone){ archInitDone = true; if (gl && !ctxLost) initArch(); } }
 
 function initGL(){
@@ -5405,6 +5407,185 @@ function renderSnow(weight){
   /* hand GL state back to the main pass exactly as it expects it */
   gl.useProgram(mainProg);
   gl.bindBuffer(gl.ARRAY_BUFFER, snow.mainQuad);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.disableVertexAttribArray(1);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+}
+
+/* ---------------- The Deep: live bubble flurries ----------------
+   Real GL points, drawn live over the projection exactly like the
+   snowfall — never baked into The Deep's cubemap, so the streams
+   parallax against the projected abyss as the viewer moves.
+   Bubbles rise from six vent points on the floor, in FLURRIES:
+   each vent has its own slow burst envelope, evaluated at each
+   bubble's emission time, so a vent puffs out a cluster, falls
+   quiet, then puffs again — a bubble born in a burst stays lit
+   for its whole climb, and none are born in the gaps.
+   The climb follows the pressure: a bubble leaves the vent
+   pin-small (compressed at depth), grows steadily as it rises
+   and the pressure falls, rises FASTER as it grows (buoyancy
+   grows with volume — the height curve bends upward), and
+   wobbles more the bigger it gets, while the pin-small ones
+   near the floor stay near-spherical and steady. Near the top
+   of the column each bubble fades out rather than leaving the
+   scene. Drawn only while scene C is showing and the viewer is
+   inside the dome. */
+var BUBBLE_COUNT = 340;
+var BUBBLE_COUNT_PHONE = 170;
+var BUBBLE_VENTS = [
+  [-2.8, -4.0], [2.4, -4.6], [0.2, -5.6],
+  [-4.6, -1.4], [4.8, -1.8], [-1.2, 4.4]
+];
+var BUBBLE_VERT = [
+  "attribute vec4 aSeed;",
+  "uniform mat4 uVP;",
+  "uniform vec3 uCamPos;",
+  "uniform float uTime, uPixH, uRadius;",
+  "varying float vA;",
+  "varying float vH;",
+  "float hash1(float n){ return fract(sin(n) * 43758.5453123); }",
+  "void main(){",
+  "  float r1 = aSeed.z, r2 = aSeed.w;",
+  "  float r3 = hash1(r1 * 91.7 + r2 * 13.3);",
+  "  float r4 = hash1(r1 * 47.9 + r2 * 71.7);",
+  "  float r5 = hash1(r1 * 17.3 + r2 * 39.1);",
+  "  float life = mix(6.0, 11.0, r3);",
+  "  float age = mod(uTime + r1 * life * 13.0, life);",
+  "  float h = age / life;",
+  "  /* the vent's burst envelope at this bubble's emission time:",
+  "     two slow sines per vent make irregular flurries with",
+  "     genuinely quiet gaps between them */",
+  "  float vid = hash1(dot(aSeed.xy, vec2(12.9898, 78.233)));",
+  "  float emitT = uTime - age;",
+  "  float env = 0.62 * sin(emitT * 0.21 + vid * 41.0) + 0.38 * sin(emitT * 0.083 + vid * 17.0);",
+  "  float burst = smoothstep(-0.30, 0.35, env);",
+  "  burst *= 0.78 + 0.22 * sin(emitT * 1.25 + vid * 91.0);",
+  "  /* the column tops out just under the shell above the vent */",
+  "  float ventR = length(aSeed.xy);",
+  "  float colTop = sqrt(max(uRadius * uRadius - ventR * ventR, 1.0)) - 0.55;",
+  "  float H = colTop * mix(0.80, 1.0, r4);",
+  "  /* accelerating rise: the height curve bends upward, so the",
+  "     bubble climbs faster the higher (and bigger) it gets */",
+  "  float yy = h + 0.65 * h * h;",
+  "  float y = yy / 1.65 * H;",
+  "  /* lateral: a tight cluster at the vent, spreading as it",
+  "     rises, with a wobble whose amplitude grows with size —",
+  "     pin-small bubbles at the floor barely move sideways */",
+  "  vec2 jit = (vec2(r3, r4) - 0.5) * 0.30 * (0.35 + h * 1.3);",
+  "  float wobF = 1.15 + r5 * 0.9;",
+  "  vec2 wob = vec2(sin(uTime * wobF + r1 * 40.0 + h * 7.0),",
+  "                  cos(uTime * wobF * 0.87 + r2 * 40.0 + h * 6.0)) * (0.14 * h * h + 0.012 * h);",
+  "  vec3 wp = vec3(aSeed.x + jit.x + wob.x, y, aSeed.y + jit.y + wob.y);",
+  "  float dist = length(wp - uCamPos);",
+  "  float a = burst;",
+  "  a *= smoothstep(0.0, 0.05, h);",
+  "  a *= 1.0 - smoothstep(0.80, 0.99, h);",
+  "  a *= smoothstep(0.30, 1.05, dist);",
+  "  a *= 1.0 - smoothstep(10.0, 15.0, dist);",
+  "  vA = a;",
+  "  vH = h;",
+  "  /* growth: pin-small at the floor, several times wider near",
+  "     the top of the column as the pressure comes off */",
+  "  float diam = mix(0.018, 0.095, pow(h, 0.72)) * mix(0.70, 1.30, r5);",
+  "  gl_PointSize = clamp(diam * uPixH / max(dist, 0.001), 1.0, 44.0);",
+  "  gl_Position = (a <= 0.001) ? vec4(0.0, 0.0, -3.0, 1.0) : uVP * vec4(wp, 1.0);",
+  "}"
+].join("\n");
+var BUBBLE_FRAG = [
+  "precision mediump float;",
+  "uniform float uWeight;",
+  "varying float vA;",
+  "varying float vH;",
+  "void main(){",
+  "  vec2 pc = gl_PointCoord - 0.5;",
+  "  float r2 = dot(pc, pc) * 4.0;",
+  "  if (r2 > 1.0) discard;",
+  "  float nz = sqrt(1.0 - r2);",
+  "  vec3 N = vec3(pc.x * 2.0, -pc.y * 2.0, nz);",
+  "  /* fresnel rim: the shell of the bubble catches the light,",
+  "     the middle stays water — that is what makes it read as a",
+  "     bubble and not a bead */",
+  "  float rim = pow(1.0 - nz, 2.0);",
+  "  /* the glint: The Deep's light falls from the surface far",
+  "     above, so the highlight sits high on the bubble */",
+  "  vec3 L = normalize(vec3(-0.28, 0.78, 0.56));",
+  "  float glint = pow(max(dot(N, L), 0.0), 7.0);",
+  "  vec3 col = vec3(0.40, 0.60, 0.78) * (0.30 + 0.70 * rim);",
+  "  col += vec3(0.55, 0.75, 0.92) * rim * 0.55;",
+  "  col += vec3(0.92, 0.99, 1.0) * glint * 1.15;",
+  "  float a = (0.07 + rim * 0.50 + glint * 0.85) * vA * uWeight;",
+  "  if (a < 0.003) discard;",
+  "  gl_FragColor = vec4(col, a);",
+  "}"
+].join("\n");
+var bubble = { ok: false, prog: null, buf: null, mainQuad: null };
+var BBU = {};
+function makeBubbleProgram(){
+  var vs = compileShader(gl.VERTEX_SHADER, BUBBLE_VERT);
+  var fs = compileShader(gl.FRAGMENT_SHADER, BUBBLE_FRAG);
+  if (!vs || !fs) return null;
+  var pr = gl.createProgram();
+  gl.attachShader(pr, vs);
+  gl.attachShader(pr, fs);
+  gl.bindAttribLocation(pr, 0, "aSeed");
+  gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+  return pr;
+}
+function initBubbles(){
+  try {
+    var dt0 = DIAG_ON ? performance.now() : 0;
+    var pr = makeBubbleProgram();
+    if (DIAG_ON) diagProgramTime("bubbles", performance.now() - dt0);
+    if (!pr) return;
+    bubble.prog = pr;
+    BBU = uniformMap(pr, ["uVP", "uCamPos", "uTime", "uPixH", "uRadius", "uWeight"]);
+    var seeds = new Float32Array(BUBBLE_COUNT * 4);
+    for (var i = 0; i < BUBBLE_COUNT; i++){
+      var vent = BUBBLE_VENTS[i % BUBBLE_VENTS.length];
+      var xa = Math.sin((i + 1) * 127.1) * 43758.5453;
+      var xb = Math.sin((i + 1) * 311.7) * 12543.1237;
+      seeds[i * 4]     = vent[0];
+      seeds[i * 4 + 1] = vent[1];
+      seeds[i * 4 + 2] = xa - Math.floor(xa);
+      seeds[i * 4 + 3] = xb - Math.floor(xb);
+    }
+    bubble.buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, bubble.buf);
+    gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW);
+    bubble.mainQuad = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, bubble.mainQuad);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+    bubble.ok = true;
+  } catch (e) {
+    bubble.ok = false;
+  }
+}
+function renderBubbles(weight){
+  var w = canvas.width, h = canvas.height;
+  var b = camBasis();
+  var view = matViewFromCam(b, cam.pos);
+  var proj = matPerspective(1 / Math.tan(27.5 * Math.PI / 180), w / h, 0.1, 80);
+  var vp = matMul4(proj, view);
+  gl.useProgram(bubble.prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bubble.buf);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+  gl.uniformMatrix4fv(BBU.uVP, false, vp);
+  gl.uniform3f(BBU.uCamPos, cam.pos[0], cam.pos[1], cam.pos[2]);
+  gl.uniform1f(BBU.uTime, simTime);
+  gl.uniform1f(BBU.uPixH, h / (2 * Math.tan(27.5 * Math.PI / 180)));
+  gl.uniform1f(BBU.uRadius, P.radius);
+  gl.uniform1f(BBU.uWeight, weight);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.disable(gl.DEPTH_TEST);
+  gl.drawArrays(gl.POINTS, 0, Q.hq ? BUBBLE_COUNT : BUBBLE_COUNT_PHONE);
+  gl.disable(gl.BLEND);
+  /* hand GL state back to the main pass exactly as it expects it */
+  gl.useProgram(mainProg);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bubble.mainQuad);
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.disableVertexAttribArray(1);
@@ -6173,6 +6354,13 @@ function frame(ts){
   if (snowW > 0.01) ensureSnow();
   if (snow.ok && snowW > 0.01) renderSnow(snowW);
 
+  /* The Deep's bubble flurries: real points rising from the
+     floor vents, drawn over the projection while scene C is
+     showing. */
+  var bubW = isInside() ? Math.max(0, 1 - Math.abs(P.sceneIndex - 2)) : 0;
+  if (bubW > 0.01) ensureBubbles();
+  if (bubble.ok && bubW > 0.01) renderBubbles(bubW);
+
   var inside = isInside();
   if (DIAG_ON && !inside) diagStage("outsideFrame", performance.now());
   if (inside !== lastInside){
@@ -6392,7 +6580,7 @@ function forgetGLHandles(){
   hqBake = null;
   bakedHQ = false;
   placeholderTex = null;
-  holoInitDone = false; snowInitDone = false; archInitDone = false;
+  holoInitDone = false; snowInitDone = false; archInitDone = false; bubbleInitDone = false;
   idleGen++;
   idlePending = false;
   triBuf = null;
@@ -6407,6 +6595,7 @@ function forgetGLHandles(){
   arch.quadBuf = null; arch.quadNorBuf = null; arch.mainQuad = null;
   arch.w = 0; arch.h = 0;
   snow.ok = false; snow.prog = null; snow.buf = null; snow.mainQuad = null;
+  bubble.ok = false; bubble.prog = null; bubble.buf = null; bubble.mainQuad = null;
 }
 function resumePreview(){
   if (ctxLost){
