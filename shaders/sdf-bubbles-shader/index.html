@@ -61,6 +61,18 @@
       .preview-bar .dot{ width:9px; height:9px; border-radius:50%; background:var(--good); display:inline-block; margin-right:6px; }
       .preview-bar button{ margin-left:auto; background:none; border:1px solid var(--line); color:var(--ink);
         border-radius:8px; padding:4px 12px; font:inherit; font-size:.86rem; cursor:pointer; min-height:36px; }
+      .preview-bar button + button{ margin-left:0; }
+      /* Fullscreen preview: the whole preview card (canvas + its bar of
+         controls) fills the screen; the canvas box flexes and the canvas
+         fills it, so resize() re-derives the buffer from the new box and
+         the scene renders at the screen's own aspect — never stretched.
+         .fs-expanded is the in-page fallback where the Fullscreen API
+         is unavailable or refused. */
+      .preview-card:fullscreen, .preview-card.fs-expanded{ display:flex; flex-direction:column; background:var(--panel); }
+      .preview-card:fullscreen .canvas-box, .preview-card.fs-expanded .canvas-box{ flex:1 1 auto; min-height:0; }
+      .preview-card:fullscreen canvas#gl, .preview-card.fs-expanded canvas#gl{ width:100%; height:100%; aspect-ratio:auto; }
+      .preview-card.fs-expanded{ position:fixed; inset:0; z-index:1000; border-radius:0; }
+      body.fs-lock{ overflow:hidden; }
       kbd{ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.78em;
         background:var(--panel); border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:0 4px; }
 
@@ -186,6 +198,7 @@
           </div>
           <div class="preview-bar">
             <span><span class="dot" aria-hidden="true"></span><span id="previewState">Live preview — click to grab the mouse: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> fly, <kbd>Q</kbd>/<kbd>E</kbd> down/up, <kbd>Shift</kbd> fast · drag to look, scroll to move, touch drags orbit</span></span>
+            <button type="button" id="fsBtn" aria-pressed="false">Fullscreen</button>
             <button type="button" id="resetCam">Reset view</button>
           </div>
         </div>
@@ -1800,6 +1813,56 @@ if (initGL()){
     }
   });
 }
+
+/* ============ Fullscreen preview ============
+   The preview card (canvas + its control bar) goes fullscreen, not the
+   page. Real Fullscreen API where available; where it is missing or
+   refused (e.g. inside the app) the card expands in-page instead, with
+   the same button — now reading "Exit fullscreen" — and Esc as exits.
+   resize() runs every frame and sizes the buffer from the canvas box,
+   so the scene re-renders at the new aspect with no stretching, and
+   returning restores the normal in-page size the same way. The loop's
+   visibility/pagehide discipline above is untouched by either mode. */
+var fsBtn = document.getElementById("fsBtn");
+var previewCard = document.querySelector(".preview-card");
+var fsExpanded = false;
+function fsIsActive(){
+  return fsExpanded || document.fullscreenElement === previewCard;
+}
+function fsSync(){
+  var on = fsIsActive();
+  fsBtn.textContent = on ? "Exit fullscreen" : "Fullscreen";
+  fsBtn.setAttribute("aria-pressed", on ? "true" : "false");
+  resize();
+}
+function fsExpandFallback(){
+  fsExpanded = true;
+  previewCard.classList.add("fs-expanded");
+  document.body.classList.add("fs-lock");
+  fsSync();
+}
+function fsEnter(){
+  if (previewCard.requestFullscreen){
+    try {
+      var p = previewCard.requestFullscreen();
+      if (p && p.catch) p.catch(function(){ fsExpandFallback(); });
+    } catch (err) { fsExpandFallback(); }
+  } else fsExpandFallback();
+}
+function fsExit(){
+  if (fsExpanded){
+    fsExpanded = false;
+    previewCard.classList.remove("fs-expanded");
+    document.body.classList.remove("fs-lock");
+    fsSync();
+  }
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+}
+fsBtn.addEventListener("click", function(){ fsIsActive() ? fsExit() : fsEnter(); });
+document.addEventListener("fullscreenchange", fsSync);
+document.addEventListener("keydown", function(e){
+  if ((e.key === "Escape" || e.key === "Esc") && fsExpanded) fsExit();
+});
 </script>
 </body>
 </html>
